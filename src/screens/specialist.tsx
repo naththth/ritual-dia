@@ -34,7 +34,7 @@ export const SPECIALISTS: Record<Domain, { who: string; role: string; how: strin
     ]
   },
   food: {
-    who: 'Nutricionista esportiva', role: 'Alimentação, treino e Mounjaro',
+    who: 'Nutricionista esportiva', role: 'Dieta e treino',
     how: [
       'Constrói hábitos que se sustentam: proteína alta em todas as refeições, fibra, água e comida de verdade.',
       'Preserva massa magra e abastece o treino: carboidrato onde o treino pede, nunca corte agressivo.',
