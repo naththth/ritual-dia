@@ -8,6 +8,7 @@ import { addDays, isoWeekday, longDate, shortLabel, todayKey, weekDays, WEEKDAY_
 import { factDots, useFacts } from '../domain/facts';
 import { useSync } from '../sync/sync';
 import { whenHistoryIdle } from '../ui/ui';
+import { Wordmark } from '../ui/Brand';
 
 export function SyncDot() {
   const { state, session } = useSync();
@@ -59,7 +60,7 @@ export function TopBar({ right }: { right?: ReactNode }) {
   const nav = useNavigate();
   return (
     <div className="topbar">
-      <span className="row" style={{ gap: 4 }}><MenuButton /><span className="wordmark">Ritual<i>.</i></span><SyncDot /></span>
+      <span className="row" style={{ gap: 4 }}><MenuButton /><Wordmark /><SyncDot /></span>
       <span className="row" style={{ gap: 6 }}>
         {right}
         <button className="icon-btn" aria-label="Ajustes" onClick={() => nav('/ajustes')}><Cog size={22} /></button>
