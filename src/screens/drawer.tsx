@@ -5,6 +5,7 @@ import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ChartNoAxesColumn, 
 import { useRecord } from '../db/hooks';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
 import { todayKey } from '../lib/dates';
+import { Wordmark } from '../ui/Brand';
 
 type Item = { to: string; label: string; icon: JSX.Element; match?: string };
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -56,7 +57,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
       <div className="scrim dr-scrim" onClick={onClose} />
       <nav className="drawer" aria-label="Menu" data-testid="drawer">
         <div className="dr-head">
-          <span className="dr-brand">Ritual</span>
+          <Wordmark size={30} className="dr-brand" />
           <button className="icon-btn" aria-label="Fechar menu" onClick={onClose}><X size={22} /></button>
         </div>
         {GROUPS.map((g) => (
