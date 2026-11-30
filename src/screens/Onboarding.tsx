@@ -7,6 +7,7 @@ import { update } from '../db/db';
 import { toast } from '../state/store';
 import { Chip } from '../ui/ui';
 import { useSettings } from '../db/hooks';
+import { Wordmark } from '../ui/Brand';
 
 export function Onboarding() {
   const session = useSync((s) => s.session);
@@ -20,7 +21,7 @@ function Start({ onLocal }: { onLocal: () => void }) {
   return (
     <div className="screen no-nav" data-testid="onboarding">
       <div className="hero">
-        <span className="wordmark">Ritual</span>
+        <Wordmark size={32} />
         <h1 style={{ marginTop: 36 }}>Seu dia,<b>em poucos toques.</b></h1>
         <p>Tarefas, pele, alimentação, treino e hábitos, todos presos à mesma data. Você monta o plano; o dia chega sugerido e você confirma.</p>
       </div>
@@ -64,7 +65,7 @@ function ImportStep() {
   return (
     <div className="screen no-nav" data-testid="import-step">
       <div className="hero" style={{ paddingTop: 24 }}>
-        <span className="wordmark">Ritual</span>
+        <Wordmark size={32} />
         <h1 style={{ marginTop: 28, fontSize: 42 }}>Trazer<b>seus dados</b></h1>
         <p>Escolha o arquivo de importação que está no seu celular. Ele é lido aqui mesmo; nada dele fica no código do app.</p>
       </div>

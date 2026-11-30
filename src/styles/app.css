@@ -1442,7 +1442,7 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 61; width: min(300px, 84vw); background: var(--paper); padding: calc(14px + env(safe-area-inset-top)) 12px calc(18px + var(--safe-b)); overflow-y: auto; animation: dr-in .26s cubic-bezier(.2,.8,.2,1) both; border-radius: 0 26px 26px 0; box-shadow: 8px 0 30px rgba(42, 26, 16, .22); }
 @keyframes dr-in { from { transform: translateX(-104%); } to { transform: none; } }
 .dr-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 6px 10px; }
-.dr-brand { font-family: var(--f-display); font-size: 26px; letter-spacing: -.02em; }
+.dr-brand { font-size: 26px; }
 .dr-group { margin-top: 10px; }
 .dr-k { display: block; font-size: 11px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); opacity: .75; padding: 6px 12px 4px; }
 .dr-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 14px; background: none; border: 0; color: var(--ink); font-size: 15.5px; font-weight: 600; text-align: left; animation: rise-in .3s ease both; }
@@ -2773,3 +2773,9 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 .tp-ex .tp-check { width: 44px; height: 44px; }
 .tp-ex .tp-setbox .tp-why { padding: 4px 2px 0; }
 .tp-ex .tp-skip { margin: 0 0 0 2px; min-height: 40px; font-size: 14px; }
+
+/* Marca: anel aberto + ponto, ao lado do nome em minúsculas */
+.brand { display: inline-flex; align-items: center; gap: 8px; line-height: 1; white-space: nowrap; }
+.brand .rmark { flex-shrink: 0; display: block; }
+.brand .wordmark { font-weight: 700; font-size: 22px; letter-spacing: -0.02em; text-transform: lowercase; padding-bottom: 2px; }
+.dr-brand .wordmark { font-size: 28px; }
