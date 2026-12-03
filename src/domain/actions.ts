@@ -1,10 +1,10 @@
 // Ações com desfazer. Toda gravação passa por aqui ou pelo repositório.
-import { create, db, get, remove, restore, update, upsert, uid } from '../db/db';
+import { byDateRange, create, db, get, remove, restore, update, upsert, uid } from '../db/db';
 import type { AnyRecord, Habit, Meal, MealItem, Plan, PlanDomain, SkinLog, SkinPeriod, Task, Workout, WorkoutTemplate, MealTemplate, StrengthExercise } from '../db/types';
 import { withPlanned } from './strength';
 import type { DateKey } from '../lib/dates';
 import { haptic, toast } from '../state/store';
-import { completeTask, moveTask, reopenTask, planSaveTarget } from './rules';
+import { completeTask, moveTask, reopenTask, planSaveTarget, trainingPlanFirstDay } from './rules';
 import { todayKey, shortLabel } from '../lib/dates';
 
 async function snapshot(id: string) {
@@ -129,7 +129,9 @@ export async function copyMealsFrom(from: DateKey, to: DateKey): Promise<number>
 
 /* ---------- Planos ---------- */
 export async function savePlan(domain: PlanDomain, current: Plan | undefined, data: Partial<Plan>, silent = false) {
-  const target = planSaveTarget(current, todayKey());
+  // Treino: se ela já treinou hoje, o plano novo começa amanhã e hoje fica como estava.
+  const first = domain === 'training' ? trainingPlanFirstDay(todayKey(), await byDateRange('workout', todayKey(), todayKey())) : todayKey();
+  const target = planSaveTarget(current, first);
   if (target.mode === 'update') {
     await update<'plan'>(target.id, data);
   } else {
@@ -138,5 +140,5 @@ export async function savePlan(domain: PlanDomain, current: Plan | undefined, da
   if (domain === 'training') import('../sync/services').then((m) => m.pushTrainingSoon());
   if (silent) return;
   haptic();
-  toast(target.mode === 'create' && current ? 'Plano salvo. Vale a partir de hoje; dias anteriores mantêm o plano antigo.' : 'Plano salvo');
+  toast(target.mode === 'create' && current ? (first === todayKey() ? 'Plano salvo. Vale a partir de hoje; dias anteriores mantêm o plano antigo.' : 'Plano salvo. Vale a partir de amanhã; hoje fica como estava.') : 'Plano salvo');
 }
