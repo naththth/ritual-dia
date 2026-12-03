@@ -9,7 +9,7 @@ import { AreaNav } from './areas';
 import { useAll, useByRange, useSettings, useRecord } from '../db/hooks';
 import { useApp, toast } from '../state/store';
 import { planFor, slotCounts, trainingDay } from '../domain/rules';
-import { addDays, isoWeekday, shortLabel, todayKey, weekStart, WEEKDAY_LETTER, WEEKDAY_SHORT, dayNum, type DateKey } from '../lib/dates';
+import { addDays, isoWeekday, shortLabel, todayKey, weekStart, WEEKDAY_SHORT, dayNum, type DateKey } from '../lib/dates';
 import { workoutFromTemplate, skipPlanned, skipTraining, deleteRecord, savePlan, undoMove } from '../domain/actions';
 import { StepsView } from './ai-ui';
 import { importFitFiles } from '../domain/fitImport';
@@ -247,9 +247,9 @@ export function TrainingTab() {
       </details>
 
       {(() => {
+        // Os 7 dias seguintes inteiros, sem limite de itens: o domingo não pode ficar de fora.
         const ahead = Array.from({ length: 7 }, (_, i) => addDays(date, i + 1))
-          .flatMap((d) => plannedOf(d).filter((t) => !doneOf(d).some((w) => w.templateId === t.id || w.modalityId === t.modalityId) && !skips.some((x) => x.date === d && x.domain === 'training' && x.ref === t.id)).map((t) => ({ d, t })))
-          .slice(0, 4);
+          .flatMap((d) => plannedOf(d).filter((t) => !doneOf(d).some((w) => w.templateId === t.id || w.modalityId === t.modalityId) && !skips.some((x) => x.date === d && x.domain === 'training' && x.ref === t.id)).map((t) => ({ d, t })));
         if (!ahead.length) return null;
         return (
           <section className="upcoming" data-testid="training-upcoming">
@@ -270,7 +270,7 @@ export function TrainingTab() {
             {ahead.slice(1).map(({ d, t }) => (
               <button key={`${d}-${t.id}`} className="up-row" onClick={() => setDate(d)}>
                 <ActivityArt thumb kind={activityKind(t.name, modName(t.modalityId))} />
-                <span className="up-day"><b>{WEEKDAY_LETTER[isoWeekday(d)]}</b><span className="num">{dayNum(d)}</span></span>
+                <span className="up-day"><b>{WEEKDAY_SHORT[isoWeekday(d)]}</b><span className="num">{dayNum(d)}</span></span>
                 <span className="grow"><b>{t.name}</b><span className="small muted">{[t.time, `${t.duration} min`, t.intensity].filter(Boolean).join(' · ')}</span></span>
                 <ChevronRight size={18} />
               </button>

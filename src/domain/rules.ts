@@ -133,6 +133,12 @@ export function plannedFood(plan: Plan | undefined, date: DateKey, extras?: DayM
   return out;
 }
 
+/** Primeiro dia em que um plano de treino novo pode valer: hoje, ou amanhã se ela já treinou hoje.
+ *  Plano aprovado depois do treino do dia não acrescenta sessão nova a um dia que já foi cumprido. */
+export function trainingPlanFirstDay(today: DateKey, workouts: { date: DateKey; deleted?: 0 | 1 }[] | undefined): DateKey {
+  return (workouts ?? []).some((w) => w.date === today && !w.deleted) ? addDays(today, 1) : today;
+}
+
 /** Ao salvar um plano: se a versão vigente começou antes de hoje, cria nova versão a partir de hoje
  *  (o passado continua mostrando o plano antigo). Caso contrário, edita a versão de hoje. */
 export function planSaveTarget(current: Plan | undefined, today: DateKey): { mode: 'update'; id: string } | { mode: 'create'; validFrom: DateKey } {
