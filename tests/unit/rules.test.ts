@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays, addMonths, fromKey, isoWeekday, monthGrid, toKey, todayKey, weekStart } from '../../src/lib/dates';
 import {
   activesTogether, completeTask, habitDoneDates, habitProgress, matchesSearch, moveTask, planFor, plannedSkin,
-  plannedTraining, activeTraining, planSaveTarget, suggestTasks, suggestionReason, tasksForDay, daySummary, trainingDay, slotCounts, slotDone
+  plannedTraining, activeTraining, planSaveTarget, trainingPlanFirstDay, suggestTasks, suggestionReason, tasksForDay, daySummary, trainingDay, slotCounts, slotDone
 } from '../../src/domain/rules';
 import type { Habit, HabitLog, Plan, Product, SuggestionLog, Task, Workout } from '../../src/db/types';
 
@@ -80,6 +80,13 @@ describe('planos por dia da semana', () => {
     expect(planSaveTarget(plan, '2026-10-16')).toEqual({ mode: 'create', validFrom: '2026-10-16' });
     expect(planSaveTarget({ ...plan, validFrom: '2026-10-16' }, '2026-10-16')).toEqual({ mode: 'update', id: 'p1' });
     expect(planSaveTarget(undefined, '2026-10-16')).toEqual({ mode: 'create', validFrom: '2026-10-16' });
+  });
+  it('plano de treino aprovado depois do treino do dia começa amanhã', () => {
+    expect(trainingPlanFirstDay('2026-10-21', [])).toBe('2026-10-21');
+    expect(trainingPlanFirstDay('2026-10-21', [{ date: '2026-10-20' }, { date: '2026-10-21', deleted: 1 }])).toBe('2026-10-21');
+    expect(trainingPlanFirstDay('2026-10-21', [{ date: '2026-10-21' }])).toBe('2026-10-22');
+    // Com plano que começou hoje, a versão nova nasce amanhã e hoje continua no plano de hoje.
+    expect(planSaveTarget({ ...plan, validFrom: '2026-10-21' }, '2026-10-22')).toEqual({ mode: 'create', validFrom: '2026-10-22' });
   });
   it('treino de segunda, quarta e sexta', () => {
     const tp: Plan = { ...base, id: 'tp', kind: 'plan', domain: 'training', validFrom: '2026-10-01', training: { 1: ['musc'], 3: ['musc'], 5: ['musc'] } };

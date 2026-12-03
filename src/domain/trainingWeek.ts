@@ -9,6 +9,7 @@ import { wellnessForAI } from './wellness';
 import {
   PHASE_LABEL, SLOT_LABEL, SLOT_SPORT, countdown, runZones, doneBySport, macroWeeks, nextLevel, plannedBySport, skeletonFor, weekIndex, yogaSessionsFor
 } from './periodization';
+import { trainingPlanFirstDay } from './rules';
 
 export const MACRO_ID = 'macro:atual';
 export const tweekId = (monday: DateKey) => `tweek:${monday}`;
@@ -294,12 +295,14 @@ async function buildWeek(monday: DateKey, pedido?: string): Promise<TrainingWeek
 
 /** Aprova: cria as sessões da semana e põe no plano a partir da segunda (ou de hoje, se a semana já começou). */
 export async function approveWeek(tw: TrainingWeek): Promise<TrainingWeek> {
-  const validFrom = tw.validFrom ?? (tw.date < todayKey() ? todayKey() : tw.date);
-
   const today = todayKey();
+  // Se ela já treinou hoje, a semana nova começa amanhã: hoje fica como estava, sem sessão nova somada ao treino feito.
+  const first = trainingPlanFirstDay(today, await byDateRange('workout', today, today));
+  const validFrom = tw.validFrom && tw.validFrom >= first ? tw.validFrom : (tw.date < first ? first : tw.date);
+
   const live = tw.planId ? await get<'plan'>(tw.planId) : undefined;
-  // Refazendo uma semana já aprovada no meio dela: os dias que passaram ficam como estavam.
-  const past = (d: number) => !!live && addDays(tw.date, d - 1) < today;
+  // Refazendo uma semana já aprovada no meio dela: os dias que passaram (e hoje, se já treinou) ficam como estavam.
+  const past = (d: number) => !!live && addDays(tw.date, d - 1) < first;
   const training: Record<number, string[]> = {};
   for (let d = 1; d <= 7; d++) training[d] = past(d) ? [...(live?.training?.[d] ?? [])] : [];
   for (const s of tw.sessions) {
