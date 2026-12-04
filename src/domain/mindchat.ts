@@ -1,13 +1,12 @@
 // A especialista da Mente: acompanha humor, sono, remédios, café, treino e alimentação, ajuda a nomear o que ela sente
 // e prepara a pauta das consultas. Não é psiquiatra nem terapeuta e nunca mexe em medicação.
-import { all, byDateRange, get, getKind, getMeta, update, upsert } from '../db/db';
-import { activeTraining, planFor, plannedTraining, plannedFood } from './rules';
-import { totals } from './nutrition';
+import { all, byDateRange, get, getKind, update, upsert } from '../db/db';
 import { addDays, todayKey, type DateKey } from '../lib/dates';
 import { askAI } from './ai';
 import { chatMemory, rollbackAction, undoLog, type SpecMsg } from './specchat';
 import { addCaffeine, drinksOf, loadMind, markDose, saveCheckin } from './mindload';
 import { intakeLogId, moodId, observing } from './mind';
+import { intakesForAI, otherSpecialists, todayDetail } from './panorama';
 import type { MoodCheckin, Wellness } from '../db/types';
 
 /** Hoje e ontem como já estão no app: a Mente vê antes de lançar, para não duplicar o que ela marcou. */
@@ -32,7 +31,7 @@ export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg
   const name = (i: { name: string; alias?: string }) => i.alias?.trim() || i.name;
   const drinks = await drinksOf();
   const detail = await todayDetail(today);
-  const others = await otherSpecialists();
+  const others = await otherSpecialists('mente');
   const ctx = {
     hoje: today, hora_agora: new Date().toTimeString().slice(0, 5),
     fala_dela: text,
@@ -49,6 +48,7 @@ export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg
     meta_de_deitar: mind.bed,
     o_que_ela_toma: intakes.filter((i) => i.active).map((i) => ({
       item_id: i.id, nome: name(i), tipo: i.type, dose: i.alias ? undefined : i.dose, horarios: i.times, regra: i.rule,
+      ...(({ agenda, dias_da_semana, proxima_data, tem_hoje, ultima_tomada_registrada }) => ({ agenda, dias_da_semana, proxima_data, tem_hoje, ultima_tomada_registrada }))(intakesForAI([i], logs, today)[0]),
       tomadas_14_dias: `${logs.filter((l) => l.itemId === i.id && l.status === 'tomei').length} de ${i.times.length * 14}`,
       efeitos_anotados: logs.filter((l) => l.itemId === i.id && l.sideEffect).map((l) => `${l.date}: ${l.sideEffect}`)
     })),
@@ -138,56 +138,4 @@ export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg
     done: done.length ? done : undefined, failed: failed.length ? failed : undefined, undo: undo.length ? undo : undefined,
     suggestion: pauta.length ? pauta.map((p: string) => `• ${p}`).join('\n') : undefined
   };
-}
-
-/** Treinos (planejados, pulados, avulsos, feitos) e refeições de hoje e dos próximos 2 dias, como estão no app agora. */
-async function todayDetail(today: string) {
-  const to = addDays(today, 2);
-  const [plans, tmpls, mods, extras, skips, workouts, meals, foods, mtmpls, settings, water] = await Promise.all([
-    all('plan'), all('wtemplate'), all('modality'), byDateRange('extra', today, to), byDateRange('skip', today, to),
-    byDateRange('workout', today, today), byDateRange('meal', today, today), all('food'), all('mtemplate'), get<'settings'>('settings'), byDateRange('water', today, today)
-  ]);
-  const mod = (id?: string) => mods.find((m) => m.id === id)?.name;
-  const days = [];
-  for (let d = today; d <= to; d = addDays(d, 1)) {
-    // Só o que vale no dia; o que ela tirou (pulado, trocado ou mudado de dia) vai à parte, para não ser lido como treino do dia.
-    const plannedIds = plannedTraining(planFor(plans, 'training', d), d, extras);
-    const ids = activeTraining(planFor(plans, 'training', d), d, extras, skips);
-    const fora = plannedIds.filter((id) => !ids.includes(id)).map((id) => tmpls.find((t) => t.id === id)?.name).filter(Boolean);
-    const treinos = ids.map((id) => tmpls.find((t) => t.id === id)).filter(Boolean).map((t) => ({
-      nome: t!.name, modalidade: mod(t!.modalityId), minutos: t!.duration, intensidade: t!.intensity, horario: t!.time,
-      combinado_com_a_treinadora: extras.some((x) => x.date === d && (x.domain ?? 'training') === 'training' && x.ref === t!.id) || undefined
-    }));
-    const pf = plannedFood(planFor(plans, 'food', d), d, extras);
-    days.push({
-      data: d, treinos, treinos_tirados_do_dia: fora.length ? fora : undefined,
-      refeicoes_planejadas: Object.entries(pf).filter(([, v]) => v).map(([k, v]) => ({ refeicao: settings?.mealTypes?.find((m) => m.id === k)?.label ?? k, modelo: mtmpls.find((x) => x.id === v)?.name, pulada: skips.some((x) => x.domain === 'food' && x.date === d && x.ref === k) || undefined }))
-    });
-  }
-  const fname = (id: string) => foods.find((f) => f.id === id)?.name ?? '?';
-  const eaten = meals.filter((m) => m.items.length);
-  const tot = totals(eaten.flatMap((m) => m.items), foods).n;
-  return {
-    dias: days,
-    treinos_feitos_hoje: workouts.map((w) => ({ modalidade: mod(w.modalityId), minutos: w.duration, horario: w.startTime ? new Date(w.startTime).toTimeString().slice(0, 5) : undefined, esforco: w.rpe, como_foi: w.feeling })),
-    comeu_hoje: eaten.map((m) => ({ refeicao: settings?.mealTypes?.find((x) => x.id === m.mealType)?.label ?? m.mealType, registrada_as: new Date(m.createdAt).toTimeString().slice(0, 5), itens: m.items.map((i) => `${fname(i.foodId)} ${i.portion}`), kcal: Math.round(totals(m.items, foods).n.kcal), proteina_g: Math.round(totals(m.items, foods).n.p) })),
-    total_hoje: { kcal: Math.round(tot.kcal), proteina_g: Math.round(tot.p) },
-    meta_do_dia: settings?.targets ? { kcal: settings.targets.kcal, proteina_g: settings.targets.p } : undefined,
-    agua_hoje_ml: water.reduce((a, w) => a + (w.ml ?? 0), 0) || undefined
-  };
-}
-
-/** O que ela conversou e mudou com a treinadora, a dermatologista e a nutricionista (conversa aberta e as 3 últimas encerradas). */
-async function otherSpecialists() {
-  const pick = async (open: string, sess: string, who: string) => {
-    const msgs = ((await getMeta<any[]>(open)) ?? []).slice(-6);
-    const past = ((await getMeta<any[]>(sess)) ?? []).slice(0, 3);
-    if (!msgs.length && !past.length) return undefined;
-    return {
-      especialista: who,
-      conversa_aberta: msgs.map((m) => ({ quem: m.from === 'me' ? 'ela' : who, texto: String(m.text ?? '').slice(0, 400), mudou_no_app: m.undone ? undefined : m.done })),
-      anteriores: past.map((c) => ({ data: new Date(c.start).toISOString().slice(0, 10), assunto: c.title, mudou_no_app: (c.done ?? []).slice(0, 6) }))
-    };
-  };
-  return (await Promise.all([pick('coach-chat', 'coach-sessions', 'treinadora'), pick('food-chat', 'food-sessions', 'nutricionista'), pick('skin-chat', 'skin-sessions', 'dermatologista')])).filter(Boolean);
 }

@@ -46,6 +46,9 @@ async function seed(page: Page) {
     p('product:locao', 'F', 'Loção de ureia', 'corpo', 'corpo', { image: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==' });
     p('product:gelbanho', 'G', 'Gel & Espuma de Banho', 'corpo', 'corpo');
     st.put({ ...base, id: 'plan:skin1', kind: 'plan', domain: 'skin', validFrom: '2026-10-01', skin: { am: { base: ['product:gel'], days: {} }, pm: { base: ['product:gel', 'product:retinol', 'product:shampoo', 'product:locao'], days: {} }, recovery: { am: [], pm: [] } } });
+    // Mente: aplicação semanal às quartas (com apelido) e uma vitamina diária; a última aplicação foi na quarta passada.
+    st.put({ ...base, id: 'intake:inj', kind: 'intake', name: 'Nome real', alias: 'Injeção semanal', type: 'medicamento', dose: '1 caneta', times: ['22:00'], freq: 'semanal', days: [3], active: true, order: 1, createdAt: Date.parse('2026-10-01T12:00:00Z') });
+    st.put({ ...base, id: 'intakelog:2026-10-21:intake:inj:22:00', kind: 'intakelog', date: '2026-10-21', itemId: 'intake:inj', slot: '22:00', status: 'tomei', takenAt: '22:05' });
     st.put({ ...base, id: 'food:t-frango', kind: 'food', name: 'Frango grelhado', type: 'Proteínas', portions: ['100 g'], n: { kcal: 160, p: 32, c: 0, f: 3 } });
     const g = st.get('settings');
     await new Promise((r) => { g.onsuccess = r; });
@@ -55,6 +58,9 @@ async function seed(page: Page) {
   await page.goto('./#/');
   await page.reload();
 }
+
+/** A dermatologista também recebe o panorama, com treino e alimentação do dia. */
+const ctx2Skin = (c: any) => !!c.panorama_do_app?.treino_e_alimentacao?.dias?.length && !!c.panorama_do_app.remedios_vitaminas_e_aplicacoes?.length;
 
 test('rotina da noite por etapa e área, com produto que ela já tem', async ({ page }) => {
   await seed(page);
@@ -139,6 +145,16 @@ test('dermatologista muda a noite de hoje e a semana; nutricionista troca o jant
   await expect(page.getByTestId('spec-proposal')).toContainText('240 kcal');
   const fctx = await page.evaluate(() => (window as any).__ctx.food_coach);
   expect(fctx.proximos_dias[0].refeicoes.map((r: any) => r.refeicao)).toContain('jantar');
+  // A nutricionista enxerga o app todo: agenda da Mente (com o apelido) e a conversa com a dermatologista.
+  const inj = fctx.panorama_do_app.remedios_vitaminas_e_aplicacoes.find((i: any) => i.nome === 'Injeção semanal');
+  expect(inj.dias_da_semana).toEqual(['quarta']);
+  expect(inj.proxima_data).toBe('2026-10-28 (quarta)');
+  expect(inj.ultima_tomada_registrada).toBe('2026-10-21 (quarta) às 22:05');
+  expect(inj.dose).toBeUndefined();
+  expect(JSON.stringify(fctx)).not.toContain('Nome real');
+  expect(fctx.panorama_do_app.como_usar).toContain('Nunca diga que não tem acesso');
+  expect(fctx.panorama_do_app.conversas_com_as_outras_especialistas.map((c: any) => c.especialista)).toContain('dermatologista');
+  expect(ctx2Skin(await page.evaluate(() => (window as any).__ctx.skin_coach))).toBe(true);
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/nutri-proposta.png' });
   await page.getByTestId('spec-approve').click();
   await expect(page.getByTestId('spec-done').last()).toContainText('Frango com salada');
