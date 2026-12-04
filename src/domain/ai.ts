@@ -18,6 +18,8 @@ const MIND_RULES = 'Ela acompanha humor, sono e remédios na área Mente. Nunca 
 const MIND_AWARE = new Set<AITask>(['workout_feedback', 'meal_advice', 'skin_plan', 'training_plan', 'food_plan', 'day_brief', 'training_review', 'week_review', 'wellness_read', 'plan_chat', 'training_coach', 'training_week', 'skin_coach', 'food_coach', 'targets', 'ritual_am', 'ritual_pm', 'career_coach']);
 /** Recebem o que ela escreveu nos rituais (manhã vale para o dia; noite, para o dia seguinte). */
 const RITUAL_AWARE = new Set<AITask>(['day_brief', 'training_coach', 'skin_coach', 'food_coach', 'mind_coach', 'meal_advice', 'workout_feedback', 'plan_chat', 'wellness_read', 'mind_care', 'career_coach']);
+/** Conversas com as especialistas: todas enxergam o app inteiro (panorama_do_app). */
+const PANORAMA_WHO: Partial<Record<AITask, import('./panorama').PanoramaWho>> = { training_coach: 'treinadora', food_coach: 'nutricionista', skin_coach: 'dermatologista', mind_coach: 'mente', career_coach: 'carreira', day_brief: 'mente' };
 const CARE_AWARE = new Set<AITask>(['skin_plan', 'skin_coach', 'food_plan', 'food_coach', 'meal_advice', 'targets', 'plan_chat']);
 
 export function aiAvailable() {
@@ -38,10 +40,11 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   const fake = testAI();
-  if (fake) return fake(task, context) as T;
-  if (!supabase) throw new Error('Sincronização não configurada.');
-  if (!useSync.getState().session) throw new Error('Entre com Google para usar a IA.');
-  if (!navigator.onLine) throw new Error('Sem conexão. A IA precisa de internet.');
+  if (!fake) {
+    if (!supabase) throw new Error('Sincronização não configurada.');
+    if (!useSync.getState().session) throw new Error('Entre com Google para usar a IA.');
+    if (!navigator.onLine) throw new Error('Sem conexão. A IA precisa de internet.');
+  }
   // Todo pedido leva o perfil e os objetivos dela, para a IA responder como especialista que a conhece.
   let ctx = context;
   if (ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
@@ -75,8 +78,15 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
       const its = (await all('intake')).filter((i) => i.active && (i.type !== 'medicamento' || i.shareCare));
       if (its.length) extra.vitaminas_suplementos_e_tratamentos = its.map((i) => ({ nome: i.alias?.trim() || i.name, tipo: i.type, dose: i.alias ? undefined : i.dose, horarios: i.times }));
     }
+    const who = task === 'plan_chat' ? ({ skin: 'dermatologista', training: 'treinadora', food: 'nutricionista' } as const)[(ctx as any).dominio as 'skin'] : PANORAMA_WHO[task];
+    if (who) {
+      try { const { panoramaForAI } = await import('./panorama'); extra.panorama_do_app = await panoramaForAI(who); } catch (e) { console.error(e); }
+    }
     ctx = { ...extra, ...(ctx as object) };
   }
+  // Nos testes, a IA simulada recebe o mesmo contexto que iria para o servidor.
+  if (fake) return fake(task, ctx) as T;
+  if (!supabase) throw new Error('Sincronização não configurada.');
   const { data, error } = await Promise.race([
     supabase.functions.invoke(task === 'mind_coach' || task === 'mind_care' || task === 'week_cross' || task === 'ritual_am' || task === 'ritual_pm' || task === 'career_coach' || task === 'career_picks' ? 'ritual-mind' : task === 'training_week' ? 'ritual-plan' : 'ritual-ai', { body: { task, context: ctx, images, files } }),
     new Promise<never>((_, rej) => setTimeout(() => rej(new Error('A IA demorou demais para responder. Tente de novo.')), files?.length || images?.length || task === 'skin_plan' || task === 'plan_chat' || task === 'training_week' ? 150000 : 90000))
