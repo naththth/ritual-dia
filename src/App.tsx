@@ -61,7 +61,15 @@ export function App() {
     const unsub = useSync.subscribe((st) => { const id = st.session?.user.id; if (id && id !== last) { last = id; import('./sync/services').then((m) => m.healPush()); } });
     const update = registerSW({
       // Se a versão nova chegar enquanto o app ainda abre, troca na hora; depois de aberto, pergunta.
-      onNeedRefresh() { if (!bootedRef.current) update(true); else toast('Versão nova do Ritual pronta', () => update(true), 'default', { label: 'Atualizar', sticky: true }); }
+      onNeedRefresh() { if (!bootedRef.current) update(true); else toast('Versão nova do Ritual pronta', () => update(true), 'default', { label: 'Atualizar', sticky: true }); },
+      // O navegador só procura versão nova quando o app é aberto do zero. Como ela deixa o app aberto em segundo plano,
+      // procura também ao voltar para a tela e a cada 30 minutos.
+      onRegisteredSW(_url, reg) {
+        if (!reg) return;
+        const check = () => { if (navigator.onLine && document.visibilityState === 'visible') reg.update().catch(() => { /* tenta na próxima */ }); };
+        document.addEventListener('visibilitychange', check);
+        setInterval(check, 30 * 60_000);
+      }
     });
     return () => { unsub(); document.removeEventListener('visibilitychange', seen); };
   }, []);
