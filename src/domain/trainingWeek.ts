@@ -338,10 +338,11 @@ export async function approveWeek(tw: TrainingWeek): Promise<TrainingWeek> {
   const validFrom = tw.validFrom && tw.validFrom >= first ? tw.validFrom : (tw.date < first ? first : tw.date);
 
   const live = tw.planId ? await get<'plan'>(tw.planId) : undefined;
-  // Refazendo uma semana já aprovada no meio dela: os dias que passaram (e hoje, se já treinou) ficam como estavam.
+  // Refazendo uma semana já aprovada no meio dela: os dias que passaram (e hoje, se já treinou) estão fechados.
+  // O que ficou planejado neles e não foi feito sai do plano (a treinadora já redistribuiu); o que foi feito continua registrado.
   const past = (d: number) => !!live && addDays(tw.date, d - 1) < first;
   const training: Record<number, string[]> = {};
-  for (let d = 1; d <= 7; d++) training[d] = past(d) ? [...(live?.training?.[d] ?? [])] : [];
+  for (let d = 1; d <= 7; d++) training[d] = [];
   for (const s of tw.sessions) {
     if (past(s.day)) continue;
     // Sessão fixa (musculação, LPO, aula): usa o modelo de sempre, com o histórico de cargas e as fotos.

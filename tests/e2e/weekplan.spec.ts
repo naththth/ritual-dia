@@ -235,6 +235,9 @@ test('no meio da semana, pedido novo soma aos anteriores e os dias que passaram 
   await seed(page, '2026-11-08T18:00:00-03:00');
   await page.goto('./#/treino');
   await expect(page.getByTestId('week-plan')).toContainText('Semana 2 de 19');
+  // Aprovada no domingo, como de costume.
+  await page.getByTestId('week-approve').click();
+  await expect(page.getByTestId('week-plan-compact')).toBeVisible();
   // Quarta 11/11, 21h: segunda e terça passaram sem treino, LPO feito hoje.
   await page.evaluate(async () => {
     const req = indexedDB.open('ritual');
@@ -246,6 +249,9 @@ test('no meio da semana, pedido novo soma aos anteriores e os dias que passaram 
   await page.clock.setFixedTime(new Date('2026-11-11T21:00:00-03:00'));
   await page.reload();
   await page.goto('./#/treino');
+  // Refazer a semana aprovada abre a proposta com o pedido.
+  await page.getByTestId('week-plan-compact').locator('.wp-compact-head').click();
+  await page.getByTestId('week-undo').click();
   const days = page.getByTestId('wp-day');
   await expect(days.nth(0)).toContainText('Passou sem treino');
   await expect(days.nth(2)).toContainText('80 min');
@@ -271,4 +277,34 @@ test('no meio da semana, pedido novo soma aos anteriores e os dias que passaram 
   if (process.env.SHOTS) await page.getByTestId('week-plan').screenshot({ path: '/tmp/claude-0/shots/weekplan-meio-semana.png' });
   const tw = (await records(page, 'tweek')).find((t) => t.id === 'tweek:2026-11-09');
   expect(tw.pedidos).toHaveLength(2);
+});
+
+test('aprovar de novo no meio da semana tira do plano o que ficou para trás sem ser feito', async ({ page }) => {
+  await seed(page, '2026-11-08T18:00:00-03:00');
+  await page.goto('./#/treino');
+  await page.getByTestId('week-approve').click();
+  await expect(page.getByTestId('week-plan-compact')).toBeVisible();
+  const before = (await records(page, 'plan')).find((p) => p.validFrom === '2026-11-09');
+  expect(before.training['3'].length).toBeGreaterThan(0);
+  // Quarta à noite, com LPO feito no lugar da corrida: refaz com pedido e aprova.
+  await page.evaluate(async () => {
+    const req = indexedDB.open('ritual');
+    const db: IDBDatabase = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = db.transaction('records', 'readwrite');
+    tx.objectStore('records').put({ id: 'workout:lpo-quarta', kind: 'workout', createdAt: 1, updatedAt: 1, deleted: 0, date: '2026-11-11', modalityId: 'mod:lpo', duration: 80, intensity: 'intensa' });
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.clock.setFixedTime(new Date('2026-11-11T21:00:00-03:00'));
+  await page.reload();
+  await page.goto('./#/treino');
+  await page.getByTestId('week-plan-compact').locator('.wp-compact-head').click();
+  await page.getByTestId('week-redo').click();
+  await expect(page.getByTestId('week-approve')).toBeVisible();
+  await page.getByTestId('week-approve').click();
+  await expect(page.getByTestId('week-plan-compact')).toBeVisible();
+  const after = (await records(page, 'plan')).find((p) => p.id === before.id);
+  expect([after.training['1'], after.training['2'], after.training['3']]).toEqual([[], [], []]);
+  expect(after.training['4'].length).toBeGreaterThan(0);
+  const corridaQuarta = (await records(page, 'wtemplate')).find((t) => before.training['3'].includes(t.id));
+  expect(corridaQuarta).toBeUndefined();
 });
