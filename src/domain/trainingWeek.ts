@@ -68,7 +68,19 @@ const pace = (w: Workout) => {
   return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}/km`;
 };
 
-export async function weekContext(m: MacroCycle, monday: DateKey, skeleton: WeekSkeleton, holds: string[], pedido?: string) {
+/** Primeiro dia da semana (1 a 7) que ainda pode receber treino; 8 quando a semana já acabou. Hoje conta como passado se ela já treinou. */
+export function firstOpenDay(monday: DateKey, today: DateKey, todayWorkouts: { date: DateKey; deleted?: 0 | 1 }[] | undefined): number {
+  const first = trainingPlanFirstDay(today, todayWorkouts);
+  for (let d = 1; d <= 7; d++) if (addDays(monday, d - 1) >= first) return d;
+  return 8;
+}
+
+/** Como a versão atual da semana está, dia a dia, para a treinadora partir dela num pedido novo. */
+const currentVersion = (tw: TrainingWeek) => [1, 2, 3, 4, 5, 6, 7].map((d) => ({
+  dia: d, nome_dia: DAY[d], sessoes: tw.sessions.filter((s) => s.day === d).map((s) => `${s.name} (${s.duration} min)`)
+}));
+
+export async function weekContext(m: MacroCycle, monday: DateKey, skeleton: WeekSkeleton, holds: string[], pedido?: string, history?: { pedidos: string[]; atual?: TrainingWeek }) {
   const today = todayKey();
   const [settings, tmpls, hist, wel] = await Promise.all([get<'settings'>('settings'), all('wtemplate'), byDateRange('workout', addDays(today, -42), today), byDateRange('wellness', addDays(today, -7), today)]);
   const all120 = await byDateRange('workout', addDays(today, -120), today);
@@ -110,7 +122,25 @@ export async function weekContext(m: MacroCycle, monday: DateKey, skeleton: Week
       feito_minutos: doneBySport(await byDateRange('workout', prevMonday, addDays(prevMonday, 6))),
       sessoes_propostas: prev.sessions.filter((s) => !s.templateId).map((s) => ({ dia: s.day, nome: s.name, minutos: s.duration }))
     } : null,
-    pedido_dela: pedido || undefined
+    pedido_dela: pedido || undefined,
+    // Pedidos que ela já fez para esta semana: continuam valendo junto com o novo, salvo se o novo disser o contrário.
+    pedidos_anteriores: pedido && history?.pedidos.length ? history.pedidos : undefined,
+    versao_atual_da_semana: pedido && history?.atual && history.pedidos.length ? currentVersion(history.atual) : undefined,
+    ...(await pastDays(monday, today))
+  };
+}
+
+/** Semana já começada: o que já passou e o que ela fez de fato em cada dia, para a treinadora replanejar só o que falta. */
+async function pastDays(monday: DateKey, today: DateKey) {
+  const week = await byDateRange('workout', monday, addDays(monday, 6));
+  const open = firstOpenDay(monday, today, week.filter((w) => w.date === today));
+  if (open <= 1) return {};
+  return {
+    primeiro_dia_livre: open <= 7 ? { dia: open, nome_dia: DAY[open], data: addDays(monday, open - 1) } : null,
+    dias_que_ja_passaram: Array.from({ length: Math.min(open, 8) - 1 }, (_, i) => i + 1).map((d) => ({
+      dia: d, nome_dia: DAY[d],
+      feito: week.filter((w) => !w.deleted && w.date === addDays(monday, d - 1)).map((w) => `${w.modalityId.replace('mod:', '')} ${w.duration ?? '?'} min`)
+    }))
   };
 }
 
@@ -189,7 +219,7 @@ const totals = (days: Record<string, WeekSession[]>) => {
  * do planejado em corrida nem em corrida e pedal somados. A corrida longa não alonga e o desafio do ciclo não sai do dia.
  * O que passar dos limites volta ao original. Sem ajuste válido, devolve undefined.
  */
-export function adjustSkeleton(base: WeekSkeleton, r: any): WeekSkeleton | undefined {
+export function adjustSkeleton(base: WeekSkeleton, r: any, firstOpen = 1): WeekSkeleton | undefined {
   const plan: any[] | undefined = Array.isArray(r?.esqueleto_ajustado) ? r.esqueleto_ajustado : undefined;
   const commits: any[] = Array.isArray(r?.compromissos) ? r.compromissos : [];
   if (!plan && !commits.length) return undefined;
@@ -201,7 +231,8 @@ export function adjustSkeleton(base: WeekSkeleton, r: any): WeekSkeleton | undef
   if (plan) {
     for (const day of plan) {
       const d = Number(day?.dia);
-      if (!(d >= 1 && d <= 7) || !Array.isArray(day?.sessoes)) continue;
+      // Dia que já passou não recebe treino: o que ficou para trás só entra num dia que ainda vem.
+      if (!(d >= firstOpen && d <= 7) || !Array.isArray(day?.sessoes)) continue;
       for (const it of day.sessoes) {
         const from = Number(it?.de_dia);
         const orig = (base.days[from] ?? []).find((s) => s.key === String(it?.chave) && !used.has(s));
@@ -245,7 +276,7 @@ export function adjustSkeleton(base: WeekSkeleton, r: any): WeekSkeleton | undef
     const key = String(c?.chave) as SlotKey;
     const name = String(c?.nome ?? '').trim().slice(0, 60);
     const m = Math.round(Number(c?.minutos));
-    if (!(d >= 1 && d <= 7) || !COMMIT_KEYS.includes(key) || !name) continue;
+    if (!(d >= firstOpen && d <= 7) || !COMMIT_KEYS.includes(key) || !name) continue;
     days[d].push({ key, minutes: m >= 15 && m <= 600 ? m : 120, intent: String(c?.nota ?? '').trim() || name, commitment: name });
   }
   return { ...base, days };
@@ -279,16 +310,22 @@ async function buildWeek(monday: DateKey, pedido?: string): Promise<TrainingWeek
   const idx = weekIndex(m, monday);
   if (idx < 1 || idx > macroWeeks(m)) throw new Error('Essa semana está fora do ciclo de treino.');
   const { skeleton, holds } = await skeletonForWeek(m, monday);
-  const ctx = await weekContext(m, monday, skeleton, holds, pedido);
+  // Pedido novo se soma aos que ela já fez nesta semana; refazer sem pedido começa do zero.
+  const existing = await get<'tweek'>(tweekId(monday));
+  const before = existing && !existing.deleted ? existing.pedidos ?? (existing.pedido ? [existing.pedido] : []) : [];
+  const pedidos = pedido ? [...before.filter((x) => x !== pedido), pedido] : [];
+  const ctx = await weekContext(m, monday, skeleton, holds, pedido, { pedidos: pedido ? before.filter((x) => x !== pedido) : [], atual: existing });
   const r = await askAI<any>('training_week', ctx);
   const tmpls = await all('wtemplate');
+  const today = todayKey();
+  const open = firstOpenDay(monday, today, await byDateRange('workout', today, today));
   // Só o pedido dela muda dias e sessões; sem pedido, vale o esqueleto da regra.
-  const adjusted = pedido ? adjustSkeleton(skeleton, r) : undefined;
+  const adjusted = pedido ? adjustSkeleton(skeleton, r, open) : undefined;
   const sessions = sessionsFrom(adjusted ?? skeleton, r, (id) => tmpls.find((t) => t.id === id)?.name);
   // Se já havia uma versão aprovada, ela continua valendo no plano até esta nova ser aprovada.
   return upsert('tweek', tweekId(monday), {
     date: monday, status: 'proposta', skeleton: adjusted ?? skeleton, baseSkeleton: adjusted ? skeleton : undefined, holds, sessions,
-    mensagem: String(r?.mensagem ?? '').trim(), pedido: pedido || undefined, provider: typeof r?._provedor === 'string' ? r._provedor : undefined,
+    mensagem: String(r?.mensagem ?? '').trim(), pedido: pedido || undefined, pedidos: pedidos.length ? pedidos : undefined, provider: typeof r?._provedor === 'string' ? r._provedor : undefined,
     approvedAt: undefined, pendingPedido: undefined, pendingAt: undefined, pendingError: undefined
   });
 }

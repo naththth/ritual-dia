@@ -139,3 +139,30 @@ describe('sessão trocada na hora de preencher', () => {
     expect(ss.find((s) => s.day === 3)!.name).toBe('MyWhoosh · giros soltos');
   });
 });
+
+describe('semana já começada', () => {
+  it('não põe sessão nem compromisso em dia que já passou', () => {
+    const r = {
+      esqueleto_ajustado: [
+        { dia: 1, sessoes: [{ chave: 'bike', de_dia: 1 }] },
+        { dia: 4, sessoes: [{ chave: 'bike_long', de_dia: 6 }] },
+        { dia: 5, sessoes: [{ chave: 'strength', de_dia: 5 }] },
+        { dia: 7, sessoes: [{ chave: 'run_long', de_dia: 7 }] }
+      ],
+      compromissos: [{ dia: 2, chave: 'lpo', nome: 'Aula extra', minutos: 60 }]
+    };
+    const adj = adjustSkeleton(base, r, 4)!;
+    expect(adj.days[1]).toEqual([]);
+    expect(adj.days[2]).toEqual([]);
+    expect(adj.days[4].map((s) => s.key)).toEqual(['bike_long']);
+    expect(adj.days[7].map((s) => s.key)).toEqual(['run_long']);
+  });
+
+  it('primeiro dia livre: amanhã se ela já treinou hoje, hoje se não', async () => {
+    const { firstOpenDay } = await import('../../src/domain/trainingWeek');
+    expect(firstOpenDay('2030-01-07', '2030-01-09', [{ date: '2030-01-09' }])).toBe(4);
+    expect(firstOpenDay('2030-01-07', '2030-01-09', [])).toBe(3);
+    expect(firstOpenDay('2030-01-14', '2030-01-09', [])).toBe(1);
+    expect(firstOpenDay('2030-01-07', '2030-01-20', [])).toBe(8);
+  });
+});

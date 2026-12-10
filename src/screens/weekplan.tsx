@@ -7,7 +7,7 @@ import { update } from '../db/db';
 import type { MacroCycle, ProposedSession, TrainingWeek } from '../db/types';
 import { addDays, dayNum, isoWeekday, todayKey, weekStart, WEEKDAY_SHORT, type DateKey } from '../lib/dates';
 import { PHASE_LABEL, countdown, explainWeek, runZones, isDeload, macroWeeks, phaseOf, weekIndex, weekToPropose } from '../domain/periodization';
-import { MACRO_ID, approveWeek, isProposing, proposeWeek, tweekId, undoWeek } from '../domain/trainingWeek';
+import { MACRO_ID, approveWeek, firstOpenDay, isProposing, proposeWeek, tweekId, undoWeek } from '../domain/trainingWeek';
 import { aiAvailable } from '../domain/ai';
 import { toast } from '../state/store';
 import { StepsView } from './ai-ui';
@@ -166,6 +166,9 @@ export function WeekPlanCard() {
   const [pedido, setPedido] = useState('');
   const [more, setMore] = useState(false);
   const active = macro && macro.active && !macro.deleted ? macro : undefined;
+  const pendingNow = [cur, nxt].find((t): t is TrainingWeek => !!t && t.status === 'proposta');
+  const weekDone = useByRange('workout', pendingNow?.date ?? ws, addDays(pendingNow?.date ?? ws, 6));
+  const mods = useAll('modality');
 
   const propose = async (monday: DateKey, text?: string, silent = false) => {
     setBusy(text ? 'Refazendo a semana com o seu pedido…' : 'A treinadora está montando a semana…');
@@ -209,6 +212,10 @@ export function WeekPlanCard() {
   if (pending) {
     const sk = pending.skeleton;
     const days = Array.from({ length: 7 }, (_, i) => i + 1);
+    // Semana já começada: os dias que passaram mostram o que ela fez, não o plano que não vale mais.
+    const open = firstOpenDay(pending.date, today, (weekDone ?? []).filter((w) => w.date === today));
+    const modName = (id: string) => mods?.find((x) => x.id === id)?.name ?? id.replace('mod:', '');
+    const pedidos = pending.pedidos ?? (pending.pedido ? [pending.pedido] : []);
     const approve = async () => {
       setBusy('Colocando a semana no plano…');
       try {
@@ -230,7 +237,13 @@ export function WeekPlanCard() {
           </div>
         )}
         {pending.mensagem && <p className="wp-msg" data-testid="week-msg">{pending.mensagem}</p>}
-        {pending.pedido && <p className="small muted wp-pedido" data-testid="week-pedido">Seu pedido: “{pending.pedido}”</p>}
+        {pedidos.length === 1 && <p className="small muted wp-pedido" data-testid="week-pedido">Seu pedido: “{pedidos[0]}”</p>}
+        {pedidos.length > 1 && (
+          <div className="small muted wp-pedido" data-testid="week-pedido">
+            <span>Seus pedidos desta semana, todos valendo:</span>
+            {pedidos.map((x, i) => <span key={i} style={{ display: 'block', marginTop: 4 }}>{i + 1}. “{x}”</span>)}
+          </div>
+        )}
         {pending.holds.length > 0 && (
           <div className="wp-holds" data-testid="week-holds">
             {pending.holds.map((h) => <p key={h} className="small" style={{ margin: 0 }}>{h}</p>)}
@@ -242,11 +255,17 @@ export function WeekPlanCard() {
           {days.map((d) => {
             const date = addDays(pending.date, d - 1);
             const ss = pending.sessions.filter((s) => s.day === d);
+            const past = d < open;
+            const done = past ? (weekDone ?? []).filter((w) => !w.deleted && w.date === date) : [];
             return (
-              <div key={d} className={`wp-day ${date === today ? 'today' : ''}`} data-testid="wp-day">
+              <div key={d} className={`wp-day ${date === today ? 'today' : ''} ${past ? 'past' : ''}`} data-testid="wp-day">
                 <span className="wp-dl"><b>{WEEKDAY_SHORT[isoWeekday(date)]}</b><span className="num">{dayNum(date)}</span></span>
                 <div className="wp-ss">
-                  {ss.length ? ss.map((s, i) => <SessionRow key={`${d}-${i}`} s={s} />) : <span className="small muted wp-rest">Descanso</span>}
+                  {past
+                    ? (done.length
+                      ? done.map((w) => <div key={w.id} className="wp-s"><span className="wp-s-head wp-done" data-testid="wp-done"><span className="wp-sn"><Check size={15} aria-hidden /> {modName(w.modalityId)}</span><span className="wp-sm num">{w.duration ?? ''}{w.duration ? ' min' : ''}</span><span className="wp-chev" /></span></div>)
+                      : <span className="small muted wp-rest" data-testid="wp-missed">Passou sem treino</span>)
+                    : ss.length ? ss.map((s, i) => <SessionRow key={`${d}-${i}`} s={s} />) : <span className="small muted wp-rest">Descanso</span>}
                 </div>
               </div>
             );
