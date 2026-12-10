@@ -1,3 +1,4 @@
+import { UndoSlot } from '../ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Plus, Search, ScanFace, Camera, X, RotateCcw, ListOrdered } from 'lucide-react';
@@ -312,9 +313,11 @@ export function SkinScreen() {
         <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Observação" placeholder="Algo que mudou, reação, textura…" />
       </Fold>
 
+      <UndoSlot scope="skin" />
+
       <div className="save-bar">
         {log ? (
-          <button className="btn btn-soft" onClick={async () => { await deleteRecord(skinId(date, period), 'Registro apagado'); back(); }}>Apagar</button>
+          <button className="btn btn-soft" onClick={async () => { await deleteRecord(skinId(date, period), 'Registro da rotina apagado', 'skin'); }}>Apagar</button>
         ) : (
           <button className="btn btn-soft" onClick={() => save(true)}>Pular</button>
         )}

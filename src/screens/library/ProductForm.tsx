@@ -139,7 +139,7 @@ export function ProductForm({ product, initial, onDone }: { product?: Product; i
       <input type="date" value={d.openedAt ?? ''} onChange={(e) => set({ openedAt: e.target.value || undefined })} aria-label="Data de abertura" />
       <div className="row" style={{ marginTop: 18 }}>
         <button className="btn btn-soft" onClick={() => onDone()}>Cancelar</button>
-        <button className="btn btn-ink grow" onClick={save} data-testid="product-save">Salvar produto</button>
+        <button className="btn btn-ink grow" onClick={save} data-testid="product-save">Pronto</button>
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ export function SessionHero({ w }: { w: Workout }) {
   const tiles: { k: string; icon: ReactNode; tone: string; v: ReactNode; l: string }[] = [];
   if (m?.avgHr) tiles.push({ k: 'hr', icon: <HeartPulse size={18} />, tone: 'rose', v: <>{Math.round(m.avgHr)}{m.maxHr ? <small>/{Math.round(m.maxHr)}</small> : null}</>, l: m.maxHr ? 'FC méd/máx' : 'FC média' });
   if (m?.kcal) tiles.push({ k: 'kcal', icon: <Flame size={18} />, tone: 'honey', v: num(m.kcal), l: 'kcal' });
-  if (m?.tss) tiles.push({ k: 'tss', icon: <TrendingUp size={18} />, tone: 'blue', v: Math.round(m.tss), l: 'TSS · carga' });
+  if (m?.tss) tiles.push({ k: 'tss', icon: <TrendingUp size={18} />, tone: 'blue', v: Math.round(m.tss), l: 'carga (TSS)' });
   return (
     <section className="ss-hero" data-testid="session-hero">
       <div className="ss-cover">

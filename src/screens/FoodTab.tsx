@@ -212,7 +212,7 @@ export function FoodTab() {
                 )}
                 <div className="mc-acts">
                   <button className="add-line" onClick={() => nav(`/alimentacao/refeicao?m=${mt.id}`)} data-testid={`add-${mt.id}`}>{meal ? <><Pencil size={15} />Editar ou adicionar</> : <><Plus size={16} />Adicionar alimento</>}</button>
-                  {!meal && !skipped && (tpl || isNext) && <button className="mc-skip" onClick={() => skipPlanned(date, 'food', mt.id, 'Refeição marcada como não hoje')}>Pulei</button>}
+                  {!meal && !skipped && (tpl || isNext) && <button className="mc-skip" onClick={() => skipPlanned(date, 'food', mt.id, 'Refeição marcada como não hoje')}>Hoje não</button>}
                 </div>
               </div>
             )}

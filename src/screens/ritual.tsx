@@ -199,7 +199,7 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
         <span className="rt-label">O que marcou o dia</span>
         <div className="chips rt-chips">{CONTEXT_TAGS.map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
       </>}
-      <Foot primary={d.mood ? 'Salvar e seguir' : 'Seguir'} onPrimary={() => void save()} testId="rt-checkin-save" />
+      <Foot primary={'Seguir'} onPrimary={() => void save()} testId="rt-checkin-save" />
     </>
   );
 }
@@ -360,7 +360,7 @@ function SummaryStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone
             <span className="small">Conseguiu treinar?</span>
             <div className="chips" style={{ marginTop: 6 }}>
               <Chip on={tr === 'sim'} onClick={() => answer('sim')} testId="rt-trained-sim">Treinei</Chip>
-              <Chip on={tr === 'nao'} onClick={() => answer('nao')} testId="rt-trained-nao">Não deu</Chip>
+              <Chip on={tr === 'nao'} onClick={() => answer('nao')} testId="rt-trained-nao">Hoje não</Chip>
               <Chip on={tr === 'outro'} onClick={() => answer('outro')}>Fiz outra coisa</Chip>
             </div>
             {(tr === 'sim' || tr === 'outro') && <button className="link small" style={{ marginTop: 8, alignSelf: 'flex-start' }} onClick={() => nav('/treino')} data-testid="rt-train-log">Registrar no Treino</button>}

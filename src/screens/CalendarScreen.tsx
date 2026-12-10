@@ -35,7 +35,7 @@ export function CalendarScreen() {
         ))}
       </div>
       <div className="row wrap small muted" style={{ gap: 12, margin: '12px 0 4px' }}>
-        <Legend c="var(--rose-2)" t="Pele" /><Legend c="var(--honey-2)" t="Dieta" /><Legend c="var(--blue-2)" t="Treino" /><Legend c="var(--olive-2)" t="Hábitos" /><Legend c="var(--wine)" t="Tarefa concluída" />
+        <Legend c="var(--rose-2)" t="Cuidados" /><Legend c="var(--honey-2)" t="Dieta" /><Legend c="var(--blue-2)" t="Treino" /><Legend c="var(--olive-2)" t="Hábitos" /><Legend c="var(--wine)" t="Tarefa concluída" />
       </div>
       {date !== today && <button className="today-pill" style={{ marginTop: 8 }} onClick={() => setDate(today)}>Hoje</button>}
       <DayPanel onOpen={(p) => nav(p)} />
@@ -64,7 +64,7 @@ function DayPanel({ onOpen }: { onOpen: (path: string) => void }) {
   const dayTasks = tasksForDay(tasks ?? [], date);
   const ml = (water ?? []).reduce((a, w) => a + w.ml, 0);
   const rows = [
-    { k: 'Pele', v: [am ? 'manhã registrada' : 'manhã não registrada', pm ? 'noite registrada' : 'noite não registrada'].join(', '), c: 'var(--rose)', p: '/pele' },
+    { k: 'Cuidados', v: [am ? 'manhã registrada' : 'manhã não registrada', pm ? 'noite registrada' : 'noite não registrada'].join(', '), c: 'var(--rose)', p: '/pele' },
     { k: 'Dieta', v: (meals?.filter((m) => m.items.length).map((m) => mealTypes.find((t) => t.id === m.mealType)?.label ?? m.mealType).join(', ') || 'Não registrado') + (ml ? `. Água ${ml} mL` : ''), c: 'var(--honey)', p: '/alimentacao' },
     { k: 'Treino', v: workouts?.length ? workouts.map((w) => `${mods?.find((m) => m.id === w.modalityId)?.name}${w.duration ? ` ${w.duration} min` : ''}`).join(', ') : 'Não registrado', c: 'var(--blue)', p: '/treino' },
     { k: 'Hábitos', v: hlogs?.filter((h) => h.done).map((h) => habits?.find((x) => x.id === h.habitId)?.title).filter(Boolean).join(', ') || 'Não registrado', c: 'var(--olive)', p: '/' },

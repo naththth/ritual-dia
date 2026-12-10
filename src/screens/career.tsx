@@ -1,3 +1,5 @@
+import { UndoSlot } from '../ui/ui';
+import { deleteRecord } from '../domain/actions';
 // Área Carreira: trabalho atual, marca pessoal, conquistas, oportunidades e desenvolvimento, com a especialista de carreira.
 import { get as getRecord } from '../db/db';
 import { useEffect, useRef, useState } from 'react';
@@ -41,7 +43,7 @@ export function QuickAdd({ categoryId, alt, autoFocus, onAdded }: { categoryId?:
     <div className="qa" data-testid="quick-add">
       <div className="qa-row">
         <input ref={ref} autoFocus={autoFocus} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} placeholder="O que precisa ser feito?" aria-label="Nova tarefa" data-testid="qa-title" />
-        <button className="btn btn-ink qa-go" onClick={() => void add()} aria-label="Anotar" data-testid="qa-add"><Plus size={20} /></button>
+        <button className="btn btn-ink qa-go" onClick={() => void add()} aria-label="Adicionar" data-testid="qa-add"><Plus size={20} /></button>
       </div>
       <div className="chips qa-opts">
         {alt && alt.map((a) => <Chip key={a.id} on={cat === a.id} onClick={() => setCat(a.id)}>{a.label}</Chip>)}
@@ -137,6 +139,7 @@ export function CareerWorkPage() {
         ))}</div>}
       </>}
       <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Me ajuda a priorizar o trabalho desta semana')}><Sparkles size={15} /> Priorizar a semana com a especialista</button>
+      <UndoSlot scope="task" />
       <TaskSheet open={sheet} onClose={() => setSheet(false)} task={open} defaults={{ categoryId: base.workCategoryId }} />
     </AreaPage>
   );
@@ -154,7 +157,7 @@ function WorkSetup() {
     <div className="block b-paper">
       <b>Onde você trabalha hoje?</b>
       <p className="small muted">Vira o nome da aba e a categoria das tarefas de trabalho.</p>
-      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><button className="btn btn-ink btn-sm" onClick={() => void go()}>Salvar</button></div>
+      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><button className="btn btn-ink btn-sm" onClick={() => void go()}>Usar este nome</button></div>
     </div>
   );
 }
@@ -406,6 +409,7 @@ export function CareerGrowPage() {
           <button className="btn btn-ink btn-sm" onClick={() => void add()} disabled={!title.trim()} data-testid="dev-add">Adicionar</button>
         </div>
       </section>
+      <UndoSlot scope="devitem" />
       {(['fazendo', 'quero', 'feito'] as const).map((st) => {
         const list = items.filter((x) => x.status === st);
         return list.length ? (
@@ -415,7 +419,7 @@ export function CareerGrowPage() {
               <div key={x.id} className={`row-item ${st === 'feito' ? 'done' : ''}`} data-testid="dev-row">
                 <span className="grow"><div className="t">{x.title}</div><div className="s">{DEV_TYPE[x.type]}</div></span>
                 <button className="pill-act pa-blue" onClick={() => void update<'devitem'>(x.id, { status: DEV_NEXT[x.status] })}>{st === 'quero' ? 'Comecei' : st === 'fazendo' ? <><Check size={14} /> Concluí</> : 'Reabrir'}</button>
-                {st === 'feito' && <button className="icon-btn" aria-label="Apagar" onClick={() => void remove(x.id)}><Trash2 size={17} /></button>}
+                {st === 'feito' && <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(x.id, `${x.title} apagado`, 'devitem')}><Trash2 size={17} /></button>}
               </div>
             ))}</div>
           </div>

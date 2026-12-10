@@ -1,3 +1,4 @@
+import { UndoSlot } from '../ui/ui';
 import { useEffect, useRef, useState } from 'react';
 import { importGoodreads, coverCandidates, coverFromAmazon, stalledDays } from '../domain/goodreads';
 import { useNavigate } from 'react-router-dom';
@@ -119,6 +120,7 @@ export function ReadingScreen() {
   return (
     <div className="screen no-nav" data-testid="reading-screen">
       <PageHead title="Leitura" withDate={false} />
+      <UndoSlot scope="book" />
       {(() => {
         const cur = books.filter((b) => b.status === 'lendo').sort((a, b) => b.updatedAt - a.updatedAt)[0];
         if (!cur) return null;
@@ -131,7 +133,7 @@ export function ReadingScreen() {
               <b>{cur.title}</b>
               {cur.authors?.length ? <span className="small">{cur.authors.join(', ')}</span> : null}
               {pct != null && <><span className="rh-pct"><span className="num">{pct}%</span> pág. {cur.currentPage} de {cur.pages}</span><span className="rh-bar"><i style={{ width: `${pct}%` }} /></span></>}
-              <span className="rh-go">Anotar página</span>
+              <span className="rh-go">Registrar página</span>
             </span>
           </button>
         );
@@ -239,14 +241,14 @@ function BookSheet({ book, onClose }: { book: Book | null; onClose: () => void }
   return (
     <Sheet open={!!book} onClose={onClose} title={b.title} sub={b.authors.join(', ')}
       footer={<>
-        <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Remover livro" onClick={async () => { if (await ask({ title: 'Remover este livro da estante?', ok: 'Remover', danger: true })) { await deleteRecord(b.id, 'Livro removido'); onClose(); } }}><Trash2 size={18} /></button>
+        <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Remover livro" onClick={async () => { if (await ask({ title: 'Remover este livro da estante?', ok: 'Remover', danger: true })) { await deleteRecord(b.id, 'Livro removido', 'book'); onClose(); } }}><Trash2 size={18} /></button>
         <button className="btn btn-ink" onClick={async () => { if (review !== (b.review ?? '')) await update<'book'>(b.id, { review }); onClose(); }}>Pronto</button>
       </>}>
       <span className="label" style={{ marginTop: 0 }}>Estante</span>
       <div className="chips">{STATUS.map((s) => <Chip key={s.id} on={b.status === s.id} onClick={() => update<'book'>(b.id, { status: s.id, startedAt: s.id === 'lendo' && !b.startedAt ? todayKey() : b.startedAt, finishedAt: s.id === 'lido' ? (b.finishedAt ?? todayKey()) : b.finishedAt })}>{s.label === 'Lidos' ? 'Lido' : s.label === 'Parados' ? 'Parado' : s.label}</Chip>)}</div>
       <span className="label">Página atual {b.pages ? `(de ${b.pages})` : ''}</span>
       <div className="row"><input inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} aria-label="Página atual" />
-        <button className="btn btn-ink" onClick={() => { const n = Number(page); if (n >= 0) logPages(b, n); }}>Salvar</button></div>
+        <button className="btn btn-ink" onClick={() => { const n = Number(page); if (n >= 0) logPages(b, n); }}>Registrar página</button></div>
       {!b.pages && (
         <><span className="label">Total de páginas</span>
           <input inputMode="numeric" defaultValue="" onBlur={(e) => e.target.value && update<'book'>(b.id, { pages: Number(e.target.value) })} aria-label="Total de páginas" /></>

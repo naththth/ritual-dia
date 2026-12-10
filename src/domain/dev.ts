@@ -9,7 +9,7 @@ const SCREENS: [RegExp, string][] = [
   [/^\/$/, 'Dia'], [/^\/calendario/, 'Calendário'], [/^\/listas/, 'Listas'], [/^\/evolucao/, 'Evolução'],
   [/^\/treino\/registrar/, 'Treino · registrar'], [/^\/treino\/plano/, 'Treino · plano'], [/^\/treino\/sessoes/, 'Treino · sessões'], [/^\/treino/, 'Treino'],
   [/^\/alimentacao\/refeicao/, 'Alimentação · refeição'], [/^\/alimentacao\/plano/, 'Alimentação · plano'], [/^\/alimentacao\/alimentos/, 'Alimentação · alimentos'], [/^\/alimentacao\/refeicoes/, 'Alimentação · refeições'], [/^\/alimentacao/, 'Alimentação'],
-  [/^\/cuidados\/rotina/, 'Cuidados · rotina'], [/^\/cuidados\/produtos/, 'Cuidados · produtos'], [/^\/cuidados/, 'Cuidados'], [/^\/pele/, 'Pele'],
+  [/^\/cuidados\/rotina/, 'Cuidados · rotina'], [/^\/cuidados\/produtos/, 'Cuidados · produtos'], [/^\/cuidados/, 'Cuidados'], [/^\/pele/, 'Cuidados · registro'],
   [/^\/habitos/, 'Hábitos e metas'], [/^\/mais/, 'Mais'], [/^\/diario/, 'Diário'], [/^\/notas/, 'Notas'], [/^\/leitura/, 'Leitura'],
   [/^\/ajustes/, 'Ajustes'], [/^\/perfil/, 'Perfil'], [/^\/ciclo/, 'Ciclo'], [/^\/peso/, 'Peso'], [/^\/biblioteca/, 'Biblioteca'], [/^\/plano/, 'Plano'], [/^\/revisao/, 'Revisão de produtos']
 ];

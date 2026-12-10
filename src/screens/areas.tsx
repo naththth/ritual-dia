@@ -1,3 +1,4 @@
+import { UndoSlot } from '../ui/ui';
 // Cada área reúne o dia, o plano e os cadastros dela: Treino, Cuidados e Alimentação. Sem pular entre pastas.
 import { SkyScene } from '../ui/art';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -114,6 +115,7 @@ export function CareTodayPage() {
   };
   return (
     <AreaPage area="cuidados" testId="area-cuidados">
+      <UndoSlot scope="skin" />
       <DayStrip />
       <div className="care-cards">{hero === 'pm' ? <>{card('pm')}{card('am')}</> : <>{card('am')}{card('pm')}</>}</div>
       <button className="lib-item" onClick={() => nav('/cuidados/rotina')}>

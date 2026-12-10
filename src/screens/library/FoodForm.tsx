@@ -184,7 +184,7 @@ export function FoodForm({ food, onDone }: { food?: Food; onDone: (f?: Food) => 
       <div className="chips"><Chip on={!!d.favorite} onClick={() => set({ favorite: true })}>Sim</Chip><Chip on={!d.favorite} onClick={() => set({ favorite: false })}>Não</Chip></div>
       <div className="row" style={{ marginTop: 18 }}>
         <button className="btn btn-soft" onClick={() => onDone()}>Cancelar</button>
-        <button className="btn btn-ink grow" onClick={save} data-testid="food-save">Salvar alimento</button>
+        <button className="btn btn-ink grow" onClick={save} data-testid="food-save">Pronto</button>
       </div>
     </div>
   );

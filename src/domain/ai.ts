@@ -1,3 +1,4 @@
+import { regrasDeEscrita } from './escrita';
 // Ponte com o assistente (função privada no Supabase). O app manda só o contexto necessário.
 import { nightAdjust } from './skinAdapt';
 import { supabase, useSync } from '../sync/sync';
@@ -82,7 +83,8 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     if (who) {
       try { const { panoramaForAI } = await import('./panorama'); extra.panorama_do_app = await panoramaForAI(who); } catch (e) { console.error(e); }
     }
-    ctx = { ...extra, ...(ctx as object) };
+    const escrita = regrasDeEscrita(task);
+    ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };
   }
   // Nos testes, a IA simulada recebe o mesmo contexto que iria para o servidor.
   if (fake) return fake(task, ctx) as T;

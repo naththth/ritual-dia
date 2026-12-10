@@ -1,3 +1,5 @@
+import { UndoSlot } from '../../ui/ui';
+import { deleteRecord } from '../../domain/actions';
 import { toggleHabit } from '../../domain/actions';
 import { habitDay } from '../../domain/rules';
 import { FoodStack, FoodThumb } from '../food-ui';
@@ -169,7 +171,7 @@ export function MealTemplates() {
       ))}
       {(tmpls ?? []).length === 0 && <Empty text="Salve combinações que você repete, como o almoço de sempre." />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar refeição' : 'Nova refeição favorita'}
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome, ex.: Meu almoço de sempre" aria-label="Nome" />
@@ -223,7 +225,7 @@ export function Modalities() {
         </div>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Modalidade"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome" aria-label="Nome" />
@@ -272,7 +274,7 @@ export function WorkoutTemplates() {
       })}
       {(tmpls ?? []).length === 0 && <Empty text="Crie sessões como Musculação corpo todo 35 min ou Pedal Z2 60 min. Elas montam o plano de treino." />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Sessão de treino"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save} data-testid="wt-save">Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save} data-testid="wt-save">{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome, ex.: Treino de força" aria-label="Nome do treino" />
@@ -329,7 +331,7 @@ export function Habits() {
         </div>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Hábito"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.title ?? ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Nome do hábito" aria-label="Nome do hábito" />
@@ -389,7 +391,7 @@ export function Goals() {
         );
       })}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Meta"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.title ?? ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Nome da meta" aria-label="Nome da meta" />
@@ -423,12 +425,13 @@ export function Goals() {
             <div className="chips">{(['ativa', 'concluida', 'arquivada'] as const).map((s) => <Chip key={s} on={edit.status === s} onClick={() => setEdit({ ...edit, status: s })}>{{ ativa: 'Ativa', concluida: 'Concluída', arquivada: 'Arquivada' }[s]}</Chip>)}</div>
             <span className="label">Observação</span>
             <textarea value={edit.note ?? ''} onChange={(e) => setEdit({ ...edit, note: e.target.value })} aria-label="Observação" />
-            {edit.id && (entries ?? []).some((e) => e.goalId === edit.id) && (
+            {edit.id && (
               <>
                 <span className="label">Medidas</span>
+                <UndoSlot scope="measure" />
                 {(entries ?? []).filter((e) => e.goalId === edit.id).sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => (
                   <div key={e.id} className="row-item"><span className="grow num">{shortLabel(e.date)}: {e.value} {edit.unit}</span>
-                    <button className="icon-btn" aria-label="Excluir medida" onClick={() => remove(e.id)}><Trash2 size={18} /></button></div>
+                    <button className="icon-btn" aria-label="Excluir medida" onClick={() => void deleteRecord(e.id, 'Medida excluída', 'measure')}><Trash2 size={18} /></button></div>
                 ))}
               </>
             )}
@@ -460,7 +463,7 @@ export function Categories() {
         </button>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Categoria"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>Salvar</button></>}>
+        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome" aria-label="Nome da categoria" />
