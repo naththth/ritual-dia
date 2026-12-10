@@ -783,6 +783,8 @@ export interface TrainingWeek extends Base {
   sessions: ProposedSession[];
   mensagem: string;
   pedido?: string;
+  /** Todos os pedidos que esta versão já atende, em ordem: um pedido novo se soma aos anteriores, não apaga. */
+  pedidos?: string[];
   /** Esqueleto calculado pela regra, antes do pedido dela mudar dias e sessões; a progressão da semana seguinte lê este. */
   baseSkeleton?: WeekSkeleton;
   /** Pedido em andamento: gravado antes de chamar a treinadora, para não se perder se o app recarregar ou for para segundo plano. */

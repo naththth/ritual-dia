@@ -230,3 +230,45 @@ test('pedido que se perdeu no meio (app recarregou) é retomado e pode mudar dia
   // A progressão da semana seguinte lê o esqueleto da regra, não o ajustado.
   expect(tw.baseSkeleton.days['5'].length).toBeGreaterThan(0);
 });
+
+test('no meio da semana, pedido novo soma aos anteriores e os dias que passaram mostram o que foi feito', async ({ page }) => {
+  await seed(page, '2026-11-08T18:00:00-03:00');
+  await page.goto('./#/treino');
+  await expect(page.getByTestId('week-plan')).toContainText('Semana 2 de 19');
+  // Quarta 11/11, 21h: segunda e terça passaram sem treino, LPO feito hoje.
+  await page.evaluate(async () => {
+    const req = indexedDB.open('ritual');
+    const db: IDBDatabase = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = db.transaction('records', 'readwrite');
+    tx.objectStore('records').put({ id: 'workout:lpo-quarta', kind: 'workout', createdAt: 1, updatedAt: 1, deleted: 0, date: '2026-11-11', modalityId: 'mod:lpo', duration: 80, intensity: 'intensa' });
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.clock.setFixedTime(new Date('2026-11-11T21:00:00-03:00'));
+  await page.reload();
+  await page.goto('./#/treino');
+  const days = page.getByTestId('wp-day');
+  await expect(days.nth(0)).toContainText('Passou sem treino');
+  await expect(days.nth(2)).toContainText('80 min');
+  await expect(days.nth(3)).not.toContainText('Passou');
+
+  const ask = async (text: string) => {
+    await page.getByTestId('week-adjust').click();
+    await page.getByTestId('week-ask-input').fill(text);
+    await page.getByTestId('week-ask-send').click();
+    await expect(page.getByTestId('week-pedido')).toContainText(text);
+  };
+  await ask('redesenhe quinta a domingo com um pedal na quinta');
+  let ctx = await page.evaluate(() => (window as any).__weekCtx);
+  expect(ctx.pedidos_anteriores).toBeUndefined();
+  expect(ctx.primeiro_dia_livre.dia).toBe(4);
+  expect(ctx.dias_que_ja_passaram.map((d: any) => d.feito.length)).toEqual([0, 0, 1]);
+  await ask('quinta no máximo pedalar');
+  ctx = await page.evaluate(() => (window as any).__weekCtx);
+  expect(ctx.pedido_dela).toBe('quinta no máximo pedalar');
+  expect(ctx.pedidos_anteriores).toEqual(['redesenhe quinta a domingo com um pedal na quinta']);
+  expect(ctx.versao_atual_da_semana).toHaveLength(7);
+  await expect(page.getByTestId('week-pedido')).toContainText('todos valendo');
+  if (process.env.SHOTS) await page.getByTestId('week-plan').screenshot({ path: '/tmp/claude-0/shots/weekplan-meio-semana.png' });
+  const tw = (await records(page, 'tweek')).find((t) => t.id === 'tweek:2026-11-09');
+  expect(tw.pedidos).toHaveLength(2);
+});
