@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check as CheckIcon, X } from 'lucide-react';
-import { useApp } from '../state/store';
+import { useApp, type UndoScope } from '../state/store';
 
 /* ----- Folha inferior com integração ao botão voltar do Android ----- */
 let sheetDepth = 0;
@@ -76,6 +76,25 @@ export function Toasts() {
             <button onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</button>
           )}
           {t.sticky && <button aria-label="Fechar aviso" onClick={() => dismiss(t.id)} style={{ opacity: .7 }}>✕</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Linha de Desfazer no lugar de onde o item saiu: sem aviso por cima da tela. */
+export function UndoSlot({ scope }: { scope: UndoScope }) {
+  const undos = useApp((s) => s.undos);
+  const drop = useApp((s) => s.dropUndo);
+  const mine = undos.filter((u) => u.scope === scope);
+  if (!mine.length) return null;
+  // Se a linha nascer fora da vista (lista longa), a tela rola o mínimo para mostrá-la.
+  return (
+    <div key={mine[mine.length - 1].id} ref={(el) => el?.scrollIntoView({ block: 'nearest' })} className="undo-slot" role="status" data-testid={`undo-${scope}`}>
+      {mine.map((u) => (
+        <div key={u.id} className="undo-row">
+          <span className="grow">{u.text}</span>
+          <button type="button" onClick={async () => { drop(u.id); await u.run(); }}>Desfazer</button>
         </div>
       ))}
     </div>

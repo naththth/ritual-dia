@@ -109,7 +109,6 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
   const [more, setMore] = useState(false);
   const [newSub, setNewSub] = useState('');
   const [newTag, setNewTag] = useState('');
-  const [confirmEl, ask] = useConfirm();
   useEffect(() => {
     if (open) {
       setD(task ? { ...task } : { title: '', categoryId: PERSONAL_CAT, priority: 'media', status: 'pendente', tags: [], subtasks: [], history: [], plannedDate: null, ...defaults });
@@ -121,7 +120,7 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
   const save = async () => {
     if (!d.title?.trim()) { toast('Dê um nome à tarefa.', undefined, 'error'); return; }
     if (task) {
-      await withUndo(task.id, 'Tarefa salva', () => update<'task'>(task.id, { ...d, title: d.title!.trim() }));
+      await withUndo(task.id, 'Tarefa atualizada', () => update<'task'>(task.id, { ...d, title: d.title!.trim() }));
     } else {
       await create('task', { ...(d as Task), title: d.title!.trim(), history: [{ at: Date.now(), text: 'Criada' }] });
       toast('Tarefa criada');
@@ -130,16 +129,14 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
   };
   const del = async () => {
     if (!task) return;
-    const ok = await ask({ title: 'Excluir esta tarefa?', text: 'Ela some das listas e dos dias. Você pode desfazer logo em seguida.', ok: 'Excluir', danger: true });
-    if (!ok) return;
-    await deleteRecord(task.id, 'Tarefa excluída');
+    await deleteRecord(task.id, 'Tarefa excluída', 'task');
     onClose();
   };
   return (
     <Sheet open={open} onClose={onClose} title={task ? 'Tarefa' : 'Nova tarefa'} testId="task-sheet"
       footer={<>
         {task && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={del}><Trash2 size={18} /></button>}
-        <button className="btn btn-ink" onClick={save} data-testid="task-save">Salvar</button>
+        <button className="btn btn-ink" onClick={save} data-testid="task-save">{task ? 'Pronto' : 'Adicionar tarefa'}</button>
       </>}>
       <input value={d.title ?? ''} onChange={(e) => set({ title: e.target.value })} placeholder="O que é?" aria-label="Título" autoFocus={!task} />
       <span className="label">Lista</span>
@@ -229,7 +226,6 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
           )}
         </>
       )}
-      {confirmEl}
     </Sheet>
   );
 }

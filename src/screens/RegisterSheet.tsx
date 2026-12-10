@@ -29,7 +29,7 @@ function MealPick({ open, onClose, onPick }: { open: boolean; onClose: () => voi
             <button key={t.id} className="mp-row tap" onClick={() => onPick(t.id)} data-testid={`pick-${t.id}`}>
               <span className="mp-ic"><Utensils size={18} /></span>
               <span className="grow"><b>{t.label}</b>{time && <span className="small muted"> · {time}</span>}<span className="small" style={{ display: 'block', color: m ? 'var(--blue-ink)' : 'var(--ink-3)' }}>{m ? `${m.items.length} ${m.items.length === 1 ? 'item anotado' : 'itens anotados'}` : 'nada anotado'}</span></span>
-              <span className="mp-go">{m ? 'Editar' : 'Anotar'}</span>
+              <span className="mp-go">{m ? 'Editar' : 'Registrar'}</span>
             </button>
           );
         })}
@@ -48,14 +48,14 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
   const fileRef = useRef<HTMLInputElement>(null);
   const go = (path: string) => { onClose(); afterSheetClose(() => nav(path)); };
   // Os rituais ficam aqui para rever ou preencher fora de hora; no Hoje só aparece o que está aberto agora.
-  const items = [
+  const items: { icon: JSX.Element; label: string; color: string; on: () => void; testId?: string }[] = [
     { icon: <Sun size={22} />, label: 'Ritual da manhã', color: '#F3D7A6', on: () => go('/ritual/am'), testId: 'reg-ritual-am' },
     { icon: <MoonStar size={22} />, label: 'Ritual da noite', color: '#DCD0E8', on: () => go('/ritual/pm'), testId: 'reg-ritual-pm' },
-    { icon: <Sunrise size={22} />, label: 'Pele da manhã', color: 'var(--rose)', on: () => go('/pele?p=am') },
-    { icon: <Moon size={22} />, label: 'Pele da noite', color: 'var(--rose)', on: () => go('/pele?p=pm') },
+    { icon: <Sunrise size={22} />, label: 'Rotina da manhã', color: 'var(--rose)', on: () => go('/pele?p=am') },
+    { icon: <Moon size={22} />, label: 'Rotina da noite', color: 'var(--rose)', on: () => go('/pele?p=pm') },
     { icon: <Utensils size={22} />, label: 'Refeição', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('meal')); }, testId: 'reg-meal' },
     { icon: <Droplets size={22} />, label: 'Água', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('water')); }, testId: 'reg-water' },
-    { icon: <Upload size={22} />, label: 'Treino do arquivo .FIT', color: 'var(--blue)', on: () => fileRef.current?.click() },
+    { icon: <Upload size={22} />, label: 'Arquivo do relógio', color: 'var(--blue)', on: () => fileRef.current?.click() },
     { icon: <Dumbbell size={22} />, label: 'Treino sem arquivo', color: 'var(--blue)', on: () => go('/treino/registrar?novo=1') },
     { icon: <Coffee size={22} />, label: 'Café', color: 'var(--lilac)', on: () => { onClose(); afterSheetClose(() => setCoffee(true)); }, testId: 'reg-coffee' },
     { icon: <Pill size={22} />, label: 'Remédios e vitaminas', color: 'var(--lilac)', on: () => go('/mente/tomo') },
@@ -63,14 +63,26 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
     { icon: <ListPlus size={22} />, label: 'Nova tarefa', color: 'var(--wine-ink)', on: () => { onClose(); afterSheetClose(() => setSub('task')); } },
     { icon: <Ruler size={22} />, label: 'Medida de meta', color: 'var(--paper-2)', on: () => { onClose(); afterSheetClose(() => setSub('measure')); } }
   ];
+  // Manhã, meio do dia e noite pedem coisas diferentes.
+  const h = new Date().getHours();
+  const first = h < 11 ? ['Ritual da manhã', 'Rotina da manhã', 'Refeição', 'Remédios e vitaminas'] : h < 17 ? ['Refeição', 'Água', 'Café', 'Nova tarefa'] : ['Refeição', 'Arquivo do relógio', 'Rotina da noite', 'Ritual da noite'];
+  const top = first.map((l) => items.find((i) => i.label === l)!);
+  const rest = items.filter((i) => !first.includes(i.label));
   return (
     <>
       <Sheet open={open} onClose={onClose} title="Registrar" sub={`Em ${shortLabel(date)}`} testId="register-sheet">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        <div className="reg-top">
           {/* Ícone no topo e nome logo abaixo: nomes de uma e de duas linhas começam na mesma altura. */}
-          {items.map((it) => (
-            <button key={it.label} onClick={it.on} data-testid={(it as any).testId} className="tap" style={{ background: it.color, borderRadius: 18, padding: 14, minHeight: 84, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 12, textAlign: 'left', fontWeight: 700 }}>
+          {top.map((it) => (
+            <button key={it.label} onClick={it.on} data-testid={it.testId} className="tap reg-big" style={{ background: it.color }}>
               {it.icon}<span>{it.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="reg-rest">
+          {rest.map((it) => (
+            <button key={it.label} onClick={it.on} data-testid={it.testId} className="tap reg-small">
+              <span className="reg-ic" style={{ background: it.color }}>{it.icon}</span><span>{it.label}</span>
             </button>
           ))}
         </div>
@@ -126,7 +138,7 @@ function MeasureSheet({ open, onClose }: { open: boolean; onClose: () => void })
     onClose();
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Medida de meta" sub={shortLabel(date)} footer={active.length ? <button className="btn btn-ink" onClick={save}>Salvar medida</button> : <button className="btn btn-ink" onClick={() => { onClose(); afterSheetClose(() => nav('/habitos?nova=meta')); }} data-testid="measure-new-goal">Criar uma meta</button>}>
+    <Sheet open={open} onClose={onClose} title="Medida de meta" sub={shortLabel(date)} footer={active.length ? <button className="btn btn-ink" onClick={save}>Registrar medida</button> : <button className="btn btn-ink" onClick={() => { onClose(); afterSheetClose(() => nav('/habitos?nova=meta')); }} data-testid="measure-new-goal">Criar uma meta</button>}>
       {active.length === 0 ? <p className="muted">Medidas servem para metas com número (peso de um exercício, km, um valor guardado). Você ainda não tem nenhuma: crie a primeira em Hábitos e metas.</p> : (
         <>
           <div className="chips">{active.map((g) => <Chip key={g.id} on={goalId === g.id} onClick={() => setGoalId(g.id)}>{g.title}</Chip>)}</div>

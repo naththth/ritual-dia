@@ -2783,3 +2783,25 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 .brand .rmark { flex-shrink: 0; display: block; }
 .brand .wordmark { font-weight: 700; font-size: 22px; letter-spacing: -0.02em; text-transform: lowercase; padding-bottom: 2px; }
 .dr-brand .wordmark { font-size: 28px; }
+
+/* Desfazer no lugar: aparece onde o item estava e some sozinho. */
+.undo-slot { scroll-margin: 90px 0 110px; }
+.undo-slot { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.undo-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px 4px 16px; border: 1.5px dashed var(--ink-3); border-radius: 16px; background: var(--paper); font-size: 14px; color: var(--ink); }
+.undo-row .grow { flex: 1; min-width: 0; }
+.undo-row button { min-height: 40px; padding: 0 14px; border: 0; background: none; font: inherit; font-weight: 700; color: var(--wine); text-decoration: underline; cursor: pointer; }
+
+/* Botão da especialista com nome: reconhecer sem decorar o ícone. */
+.coach-btn { flex: 0 0 auto; width: auto; height: 44px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+.sync-note { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.ind-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+/* Registrar: quatro em destaque, o resto em lista compacta. */
+.reg-top { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.reg-big { border-radius: 18px; padding: 14px; min-height: 84px; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; text-align: left; font-weight: 700; }
+.reg-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 14px; }
+.reg-small { display: flex; align-items: center; gap: 10px; min-height: 48px; text-align: left; font-weight: 650; font-size: 13.5px; line-height: 1.2; }
+.reg-ic { flex: 0 0 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; }
+.reg-ic svg { width: 18px; height: 18px; }
+/* Abas de Indicadores numa linha só. */
+.ind-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 4px -16px 16px; padding: 0 16px; scrollbar-width: none; }
+.ind-tabs .chip { flex: 0 0 auto; padding: 0 12px; }

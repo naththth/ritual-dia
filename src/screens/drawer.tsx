@@ -1,7 +1,7 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ChartNoAxesColumn, Droplet, Dumbbell, ListChecks, Newspaper, Scale, Settings, Sparkles, Sun, Target, UserRound, Utensils, Wand2, X } from 'lucide-react';
+import { Activity, BookOpen, Brain, Briefcase, CalendarDays, Dumbbell, ListChecks, Newspaper, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
 import { useRecord } from '../db/hooks';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
 import { todayKey } from '../lib/dates';
@@ -16,7 +16,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { to: '/cuidados', label: 'Cuidados', icon: <Sparkles size={20} />, match: '/cuidados' },
     { to: '/mente', label: 'Mente', icon: <Brain size={20} />, match: '/mente' },
     { to: '/carreira', label: 'Carreira', icon: <Briefcase size={20} />, match: '/carreira' },
-    { to: '/pauta', label: 'Pauta', icon: <Newspaper size={20} />, match: '/pauta' }
+    { to: '/pauta', label: 'Pauta', icon: <Newspaper size={20} />, match: '/pauta' },
+    { to: '/leitura', label: 'Leitura', icon: <BookOpen size={20} />, match: '/leitura' }
   ] },
   { title: 'Organizar', items: [
     { to: '/listas', label: 'Tarefas', icon: <ListChecks size={20} /> },
@@ -24,15 +25,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { to: '/calendario', label: 'Calendário', icon: <CalendarDays size={20} /> }
   ] },
   { title: 'Você', items: [
-    { to: '/indicadores', label: 'Indicadores', icon: <Activity size={20} /> },
-    { to: '/semana', label: 'Sua semana', icon: <Wand2 size={20} /> },
-    { to: '/evolucao', label: 'Evolução', icon: <ChartNoAxesColumn size={20} /> },
-    { to: '/peso', label: 'Peso', icon: <Scale size={20} /> },
-    { to: '/ciclo', label: 'Ciclo', icon: <Droplet size={20} /> },
+    { to: '/indicadores', label: 'Indicadores', icon: <Activity size={20} />, match: '/indicadores' },
     { to: '/perfil', label: 'Perfil e objetivos', icon: <UserRound size={20} /> }
-  ] },
-  { title: 'Registros', items: [
-    { to: '/leitura', label: 'Leitura', icon: <BookOpen size={20} /> }
   ] }
 ];
 
@@ -50,7 +44,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
     return () => window.removeEventListener('keydown', k);
   }, [open, onClose]);
   if (!open) return null;
-  const on = (i: Item) => (i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);
+  const on = (i: Item) => (i.to === '/indicadores' ? ['/indicadores', '/semana', '/evolucao', '/peso', '/ciclo'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);
   let k = 0;
   return (
     <>

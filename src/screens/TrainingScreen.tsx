@@ -7,7 +7,7 @@ import { Check as CheckIcon, Plus, Trash2, Repeat, SkipForward } from 'lucide-re
 import { useApp, toast } from '../state/store';
 import { useAll, useByDate, useSettings } from '../db/hooks';
 import { PageHead, useBack } from './common';
-import { Chip, Seg, Stepper, ArtShoe, Empty } from '../ui/ui';
+import { Chip, Seg, Stepper, ArtShoe, Empty, UndoSlot } from '../ui/ui';
 import { saveWorkout, workoutFromTemplate, deleteRecord, skipTraining } from '../domain/actions';
 import { planFor, plannedTraining } from '../domain/rules';
 import { MUSCLE_GROUPS, REST_TYPES } from '../domain/defaults';
@@ -59,6 +59,7 @@ export function TrainingScreen() {
   return (
     <div className="screen no-nav" data-testid="training-screen">
       <PageHead title="Treino" />
+      <UndoSlot scope="workout" />
 
       {workouts && workouts.length > 0 && (
         <section className="block b-blue">
@@ -70,7 +71,7 @@ export function TrainingScreen() {
                 <div className="t">{modName(w.modalityId)}</div>
                 <div className="small">{[w.duration && `${w.duration} min`, w.intensity, ...shortLine(w), w.muscles?.join(', '), w.restType].filter(Boolean).join(', ')}</div>
               </button>
-              <button className="icon-btn" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído')}><Trash2 size={18} /></button>
+              <button className="icon-btn" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={18} /></button>
             </div>
           ))}
         </section>
@@ -118,7 +119,7 @@ export function TrainingScreen() {
             {last && <Chip onClick={() => setDraft({ modalityId: last.modalityId, duration: last.duration, intensity: last.intensity, distanceKm: last.distanceKm, muscles: last.muscles })}><Repeat size={15} />Repetir último ({modName(last.modalityId)})</Chip>}
           </div>
           {(tmpls ?? []).length === 0 && !last && <Empty art={<ArtShoe />} text="Cadastre treinos-modelo para registrar com um toque." />}
-          <button className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={() => setDraft({ duration: 45, intensity: 'moderada' })} data-testid="workout-new"><Plus size={18} />Novo registro</button>
+          <button className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={() => setDraft({ duration: 45, intensity: 'moderada' })} data-testid="workout-new"><Plus size={18} />Registrar outro treino</button>
           <div className="row wrap" style={{ marginTop: 6, gap: 16 }}>
             <a className="link" href="#/treino/plano">Plano de treino</a>
             <a className="link" href="#/treino/sessoes">Sessões de treino</a>
@@ -166,13 +167,13 @@ export function TrainingScreen() {
           )}
           <div className="row" style={{ marginTop: 22, gap: 10 }}>
             <button className="btn btn-soft" onClick={() => setDraft(null)}>Cancelar</button>
-            <button className="btn btn-ink grow" onClick={save} data-testid="workout-save">Salvar treino</button>
+            <button className="btn btn-ink grow" onClick={save} data-testid="workout-save">Registrar treino</button>
           </div>
           {!draft.id && draft.modalityId && mod?.extra !== 'rest' && (
             <button className="link" onClick={async () => {
               await create('wtemplate', { name: `${modName(draft.modalityId)} ${draft.duration ?? ''} min`.trim(), modalityId: draft.modalityId!, duration: draft.duration ?? 45, intensity: draft.intensity ?? 'moderada', muscles: draft.muscles, distanceKm: draft.distanceKm });
               toast('Modelo de treino salvo');
-            }}>Salvar também como modelo</button>
+            }}>Guardar também como modelo</button>
           )}
         </section>
       )}

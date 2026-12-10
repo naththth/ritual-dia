@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { TopBar } from './common';
+import { TopBar, IndTabs } from './common';
 import { Seg, Empty } from '../ui/ui';
 import { useAll, useByRange } from '../db/hooks';
 import { useApp } from '../state/store';
@@ -112,6 +112,7 @@ export function EvolutionScreen() {
   return (
     <div className="screen" data-testid="evolution-screen">
       <TopBar />
+      <IndTabs />
       <h1 className="page-title page-big">Evolução</h1>
       <Seg value={mode} onChange={(m) => setMode(m)} options={[{ id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
       <div className="row between" style={{ margin: '10px 0 6px' }}>
@@ -161,7 +162,7 @@ export function EvolutionScreen() {
       </section>
 
       <section className="block b-rose">
-        <div className="bh"><h2>Pele</h2></div>
+        <div className="bh"><h2>Cuidados</h2></div>
         <div className="row wrap" style={{ gap: '12px 24px', marginBottom: 12 }}>
           <Stat n={skinDays.size} label={`de ${elapsed} ${elapsed === 1 ? 'dia' : 'dias'} com registro`} />
         </div>

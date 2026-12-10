@@ -10,7 +10,7 @@ import { toast } from '../state/store';
 import { addDays, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import type { CycleDay, Flow, Profile } from '../db/types';
 import { cycleInfo, cycleStats, PHASE_LABEL, type Phase } from '../domain/cycle';
-import { PageHead } from './common';
+import { PageHead, IndTabs } from './common';
 
 export const FLOWS: { id: Flow; label: string }[] = [
   { id: 'spotting', label: 'Escape' },
@@ -271,6 +271,8 @@ export function CycleScreen() {
   return (
     <div className="screen" data-testid="cycle-screen">
       <PageHead title="Ciclo" withDate={false} />
+      <IndTabs />
+
       <section className="block b-paper cy-hero">
         {info ? (
           <>

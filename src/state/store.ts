@@ -1,3 +1,4 @@
+import { erroClaro } from '../lib/erros';
 import { create } from 'zustand';
 import { todayKey, type DateKey } from '../lib/dates';
 
@@ -15,6 +16,9 @@ export interface Toast {
  *  Confirmações do que ela acabou de fazer não aparecem: se fez, é porque queria; desfaz tirando a seleção. */
 type ToastOpts = { label?: string; sticky?: boolean; important?: boolean };
 
+export type UndoScope = 'workout' | 'meal' | 'skin' | 'task' | 'book' | 'caffeine' | 'change' | 'devitem' | 'measure';
+export interface Undo { id: number; scope: UndoScope; text: string; run: () => void | Promise<void> }
+
 interface AppState {
   date: DateKey;
   setDate: (d: DateKey) => void;
@@ -30,9 +34,16 @@ interface AppState {
   /** Folha "Registrar" (o + do topo) aberta. */
   reg: boolean;
   setReg: (v: boolean) => void;
+  /** Exclusões que ainda dá para desfazer, mostradas no lugar de onde o item saiu. */
+  undos: Undo[];
+  pushUndo: (scope: UndoScope, text: string, run: () => void | Promise<void>) => void;
+  dropUndo: (id: number) => void;
 }
 
 let seq = 1;
+
+/** Quanto tempo a linha de Desfazer fica na tela depois de uma exclusão. */
+const UNDO_MS = 8000;
 
 export const useApp = create<AppState>((set, get) => ({
   date: todayKey(),
@@ -41,9 +52,17 @@ export const useApp = create<AppState>((set, get) => ({
   setMenu: (menu) => set({ menu }),
   reg: false,
   setReg: (reg) => set({ reg }),
+  undos: [],
+  pushUndo: (scope, text, run) => {
+    const id = seq++;
+    set({ undos: [...get().undos, { id, scope, text, run }] });
+    setTimeout(() => get().dropUndo(id), UNDO_MS);
+  },
+  dropUndo: (id) => set({ undos: get().undos.filter((u) => u.id !== id) }),
   toasts: [],
   toast: (text, undo, tone = 'default', opts = {}) => {
     if (tone !== 'error' && !opts.sticky && !opts.important) return;
+    if (tone === 'error') text = erroClaro(text);
     const id = seq++;
     // O aviso de versão nova (fixo) nunca é empurrado para fora por outro aviso.
     const cur = get().toasts;

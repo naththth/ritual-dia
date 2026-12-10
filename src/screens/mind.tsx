@@ -1,3 +1,4 @@
+import { deleteRecord } from '../domain/actions';
 // Área Mente: check-ins de humor, o que ela toma, café, sono em etapas, painel de 30 dias, avisos e relatório para a consulta.
 // A tela abre direto, sem PIN; o Hoje mostra só o necessário (avisos, café, tomadas na linha do tempo).
 import { useAutoSave } from '../ui/autosave';
@@ -10,7 +11,7 @@ import { create, get, remove, update } from '../db/db';
 import { toast } from '../state/store';
 import { addDays, monthEnd, monthStart, MONTHS, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import { Arc } from '../ui/art';
-import { Chip, Sheet, Switch, TimeInput, NumberInput, useConfirm } from '../ui/ui';
+import { Chip, Sheet, Switch, TimeInput, NumberInput, useConfirm, UndoSlot } from '../ui/ui';
 import { PageHead } from './common';
 import { AreaPage } from './areas';
 import type { Intake, IntakeType, MoodCheckin, SleepPlan } from '../db/types';
@@ -112,13 +113,14 @@ export function CoffeeSheet({ open, onClose, date }: { open: boolean; onClose: (
           );
         })}
       </div>
+      <UndoSlot scope="caffeine" />
       {sorted.length > 0 && <>
         <span className="label">Já anotados</span>
         {sorted.map((c) => (
           <div key={c.id} className="row-item cf-row" data-testid={`coffee-row-${c.id}`}>
             <TimeInput value={c.time} onChange={(v) => void update<'caffeine'>(c.id, { time: v })} label={`Horário do ${c.label}`} style={{ width: 72, textAlign: 'center' }} />
             <span className="grow">{c.label} <span className="muted">· {c.mg} mg</span></span>
-            <button className="icon-btn" aria-label="Apagar" onClick={() => void remove(c.id)}><Trash2 size={16} /></button>
+            <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, `${c.label} apagado`, 'caffeine')}><Trash2 size={16} /></button>
           </div>
         ))}
       </>}
@@ -679,13 +681,14 @@ export function IntakeScreen() {
         })}
         <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} onClick={() => setEdit('new')} data-testid="intake-new"><Plus size={18} /> Acrescentar</button>
 
-        <div className="section"><h2 className="section-title">Mudanças do médico</h2><button className="link" onClick={() => setChg(true)}>Anotar</button></div>
+        <div className="section"><h2 className="section-title">Mudanças do médico</h2><button className="link" onClick={() => setChg(true)}>Registrar</button></div>
+        <UndoSlot scope="change" />
         <p className="small muted" style={{ marginTop: -6 }}>Cada mudança abre 14 dias de observação e aparece no relatório. A IA só lê; quem muda é o médico.</p>
         {(changes ?? []).sort((a, b) => b.date.localeCompare(a.date)).map((c) => (
           <div key={c.id} className="row-item">
             <span className="num small" style={{ width: 70 }}>{shortLabel(c.date)}</span>
             <span className="grow">{c.text}{c.itemId ? <span className="muted"> · {items?.find((i) => i.id === c.itemId)?.name}</span> : null}</span>
-            <button className="icon-btn" aria-label="Apagar" onClick={() => void remove(c.id)}><Trash2 size={16} /></button>
+            <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, 'Mudança apagada', 'change')}><Trash2 size={16} /></button>
           </div>
         ))}
       </>
@@ -712,7 +715,7 @@ function IntakeSheet({ item, onClose, count }: { item: Intake | 'new' | null; on
   };
   return (
     <Sheet open={!!item} onClose={onClose} title={item === 'new' ? 'Novo item' : 'Editar'} testId="intake-sheet"
-      footer={<button className="btn btn-ink grow" onClick={save} data-testid="intake-save">Salvar</button>}>
+      footer={<button className="btn btn-ink grow" onClick={save} data-testid="intake-save">{item === 'new' ? 'Adicionar' : 'Pronto'}</button>}>
       <span className="label" style={{ marginTop: 0 }}>Nome</span>
       <input value={f.name ?? ''} onChange={(e) => set({ name: e.target.value })} data-testid="intake-name" />
       <span className="label">Tipo</span>
@@ -770,7 +773,7 @@ function ChangeSheet({ open, onClose, items }: { open: boolean; onClose: () => v
     toast('Mudança anotada. Começa o modo observação.'); onClose();
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Mudança do médico" testId="change-sheet" footer={<button className="btn btn-ink grow" onClick={save}>Salvar</button>}>
+    <Sheet open={open} onClose={onClose} title="Mudança do médico" testId="change-sheet" footer={<button className="btn btn-ink grow" onClick={save}>Registrar mudança</button>}>
       <span className="label" style={{ marginTop: 0 }}>O que mudou</span>
       <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex.: dose da noite passou para 750 mg" />
       <span className="label">Item</span>
