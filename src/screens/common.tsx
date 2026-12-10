@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, House, Menu, Plus, Settings as Cog, Sparkles, Utensils } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, House, Menu, Plus, Sparkles, Utensils } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useSettings } from '../db/hooks';
 import { useApp } from '../state/store';
@@ -20,8 +20,12 @@ export function SyncDot() {
     pending: ['var(--honey-2)', 'Alterações a enviar'],
     error: ['var(--alert)', 'Erro ao sincronizar']
   };
-  const [c, label] = map[session ? state : 'local'];
-  return <span className="sync-dot" style={{ background: c }} title={label} aria-label={label} role="img" />;
+  const now = session ? state : 'local';
+  const [c, label] = map[now];
+  const dot = <span className="sync-dot" style={{ background: c }} title={label} aria-label={label} role="img" />;
+  // Com problema, o ponto sozinho não basta: diz o que houve.
+  if (now !== 'offline' && now !== 'error') return dot;
+  return <span className="sync-note">{dot}<span aria-hidden>{now === 'offline' ? 'Sem conexão' : 'Sem sincronizar'}</span></span>;
 }
 
 /** Abre o menu lateral (todas as áreas e telas). */
@@ -30,7 +34,7 @@ export function MenuButton() {
 }
 
 /** Barra de baixo: uma faixa única, presa no rodapé e sempre visível.
- *  Treino, Dieta, Hoje (no centro, sempre em destaque, para voltar rápido), Pele e o + que abre Registrar. */
+ *  Treino, Dieta, Hoje (no centro, sempre em destaque, para voltar rápido), Cuidados e o + que abre Registrar. */
 export function AddButton() {
   const loc = useLocation();
   const nav = useNavigate();
@@ -48,7 +52,7 @@ export function AddButton() {
       <button className={`bn-home ${area === 'hoje' ? 'on' : ''}`} aria-current={area === 'hoje' ? 'page' : undefined} aria-label="Hoje" onClick={() => nav('/')} data-testid="bn-hoje">
         <span className="bh-c"><House size={24} /></span><span>Hoje</span>
       </button>
-      {tab('pele', '/cuidados', 'Pele', <Sparkles size={22} />)}
+      {tab('pele', '/cuidados', 'Cuidados', <Sparkles size={22} />)}
       <button className="bn-tab bn-add" aria-label="Registrar" onClick={() => useApp.getState().setReg(true)} data-testid="fab">
         <span className="ba-c"><Plus size={20} strokeWidth={2.6} /></span><span>Registrar</span>
       </button>
@@ -57,13 +61,11 @@ export function AddButton() {
 }
 
 export function TopBar({ right }: { right?: ReactNode }) {
-  const nav = useNavigate();
   return (
     <div className="topbar">
       <span className="row" style={{ gap: 4 }}><MenuButton /><Wordmark /><SyncDot /></span>
       <span className="row" style={{ gap: 6 }}>
         {right}
-        <button className="icon-btn" aria-label="Ajustes" onClick={() => nav('/ajustes')}><Cog size={22} /></button>
       </span>
     </div>
   );
@@ -144,4 +146,16 @@ export function PageHead({ title, withDate = true, right, back }: { title: strin
 export function useBack() {
   const nav = useNavigate();
   return () => whenHistoryIdle(() => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav('/', { replace: true })));
+}
+
+/** Tudo o que é número mora em Indicadores: as telas de acompanhamento são abas da mesma área. */
+const IND_TABS = [['/indicadores', 'Geral'], ['/semana', 'Sua semana'], ['/evolucao', 'Evolução'], ['/peso', 'Peso'], ['/ciclo', 'Ciclo']] as const;
+export function IndTabs() {
+  const nav = useNavigate();
+  const { pathname } = useLocation();
+  return (
+    <nav className="ind-tabs" aria-label="Indicadores" data-testid="ind-tabs">
+      {IND_TABS.map(([to, label]) => <button key={to} className={`chip ${pathname === to ? 'on' : ''}`} aria-current={pathname === to ? 'page' : undefined} onClick={() => nav(to, { replace: true })} data-testid={`ind-tab-${to.slice(1)}`}>{label}</button>)}
+    </nav>
+  );
 }

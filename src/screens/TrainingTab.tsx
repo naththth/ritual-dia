@@ -1,3 +1,4 @@
+import { UndoSlot } from '../ui/ui';
 import { useEffect, useRef, useState } from 'react';
 import { metricCells, weekDistances, shortLine } from '../domain/workoutMetrics';
 import { useNavigate } from 'react-router-dom';
@@ -151,7 +152,7 @@ export function TrainingTab() {
       <div className="mini-stats" data-testid="training-week">
         <div className="ms t-teal"><span className="v num">{weekDone}{weekPlanned ? <small>/{weekPlanned}</small> : null}</span><span className="l">treinos</span></div>
         <div className="ms"><span className="v num">{Math.floor(weekMin / 60)}h{String(weekMin % 60).padStart(2, '0')}</span><span className="l">de treino</span></div>
-        {oneDist ? <div className="ms"><span className="v num">{oneDist.value}</span><span className="l">{oneDist.label}</span></div> : <div className="ms"><span className="v num">{weekTss ? Math.round(weekTss) : '–'}</span><span className="l">TSS</span></div>}
+        {oneDist ? <div className="ms"><span className="v num">{oneDist.value}</span><span className="l">{oneDist.label}</span></div> : <div className="ms"><span className="v num">{weekTss ? Math.round(weekTss) : '–'}</span><span className="l">carga (TSS)</span></div>}
         <div className="ms"><span className="v num">{weekKcal ? fmt(weekKcal) : '–'}</span><span className="l">kcal</span></div>
       </div>
       {weekDist.length > 1 && (
@@ -162,6 +163,7 @@ export function TrainingTab() {
 
       <TestResultCard />
       <WeekPlanCard />
+      <UndoSlot scope="workout" />
       <section className="block b-blue tday-block" style={{ marginTop: 12 }} data-testid="training-day">
         <div className="bh row between" style={{ alignItems: 'baseline', gap: 8 }}>
           <h2 style={{ fontSize: 20 }}>{date === todayKey() ? 'Hoje' : shortLabel(date)}</h2>
@@ -237,7 +239,7 @@ export function TrainingTab() {
       </section>
 
       <div className="row wrap" style={{ gap: 8 }}>
-        <button className="btn btn-ink grow" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="fit-import"><Upload size={18} />{busy ? 'Lendo…' : 'Importar .FIT'}</button>
+        <button className="btn btn-ink grow" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="fit-import"><Upload size={18} />{busy ? 'Lendo…' : 'Importar arquivo'}</button>
         <button className="btn btn-soft" onClick={() => nav('/treino/registrar')}><Plus size={18} />Registrar</button>
       </div>
       <input ref={fileRef} type="file" accept=".fit,.zip,application/octet-stream,application/zip" multiple hidden onChange={(e) => importFit(e.target.files)} data-testid="fit-input" />
@@ -299,18 +301,13 @@ export function TrainingTab() {
             </div>
             <div className="row between small" style={{ margin: '0 14px', color: '#DCEBE6' }}><span>cansada</span><span>descansada</span></div>
             <div className="h2-stats">
-              <div><b className="num">{Math.round(now.ctl)}</b>fitness</div>
+              <div><b className="num">{Math.round(now.ctl)}</b>condicionamento</div>
               <div><b className="num">{Math.round(now.atl)}</b>fadiga</div>
-              <div><b className="num">{weekTss ? Math.round(weekTss) : '–'}</b>TSS semana</div>
+              <div><b className="num">{weekTss ? Math.round(weekTss) : '–'}</b>carga da semana</div>
             </div>
           </section>
-          <Fold title="Carga e recuperação" icon={<Activity size={19} />} testId="recovery"
-            summary={[`forma ${formLabel(now.tsb)}`, `fitness ${Math.round(now.ctl)}`, sleep != null ? `sono ${Math.floor(sleep)}h${String(Math.round((sleep % 1) * 60)).padStart(2, '0')}` : '', hrv != null ? `VFC ${Math.round(hrv)}` : ''].filter(Boolean).join(' · ')}>
-            <div className="row wrap" style={{ gap: '12px 22px' }}>
-              <div><div className="big-num num">{Math.round(now.ctl)}</div><div className="small">fitness{weekAgo ? ` (${now.ctl >= weekAgo.ctl ? '+' : ''}${Math.round(now.ctl - weekAgo.ctl)} na semana)` : ''}</div></div>
-              <div><div className="big-num num">{Math.round(now.atl)}</div><div className="small">fadiga</div></div>
-              <div><div className="big-num num">{Math.round(now.tsb)}</div><div className="small">forma: {formLabel(now.tsb)}</div></div>
-            </div>
+          <Fold title="Sono e coração na semana" icon={<Activity size={19} />} testId="recovery"
+            summary={[sleep != null ? `sono ${Math.floor(sleep)}h${String(Math.round((sleep % 1) * 60)).padStart(2, '0')}` : '', hrv != null ? `VFC ${Math.round(hrv)}` : '', weekAgo ? `condicionamento ${now.ctl >= weekAgo.ctl ? '+' : ''}${Math.round(now.ctl - weekAgo.ctl)}` : ''].filter(Boolean).join(' - ') || 'Como a carga é calculada'}>
             {(sleep ?? hrv ?? rhr ?? steps) != null && (
               <div className="row wrap" style={{ gap: '12px 22px', marginTop: 12 }} data-testid="recovery-week">
                 {sleep != null && <div><div className="big-num num">{Math.floor(sleep)}h{String(Math.round((sleep % 1) * 60)).padStart(2, '0')}</div><div className="small">sono médio</div></div>}
@@ -319,7 +316,7 @@ export function TrainingTab() {
                 {steps != null && <div><div className="big-num num">{Math.round(steps).toLocaleString('pt-BR')}</div><div className="small">passos por dia</div></div>}
               </div>
             )}
-            <p className="tiny muted" style={{ marginBottom: 0 }}>Calculada pelo TSS dos arquivos .FIT{est ? '; treinos sem potência (musculação, aulas) entram por estimativa de duração e intensidade' : ''}. Fica mais precisa depois de algumas semanas de registros.</p>
+            <p className="tiny muted" style={{ marginBottom: 0 }}>VFC é a variação cardíaca. A carga (TSS) vem dos arquivos do relógio{est ? '; treinos sem potência (musculação, aulas) entram por estimativa de duração e intensidade' : ''}. Fica mais precisa depois de algumas semanas de registros.</p>
           </Fold>
           </>
         );
@@ -387,7 +384,7 @@ export function WorkoutCard({ w, name, ftp, strength, history = [], open, onTogg
         <SessionExercises w={w} history={history} />
         <div className="ss-pad ss-actions">
           <LogExercises w={w} program={strength.program} firstGroup={strength.firstGroup} hint={strength.hint} onSave={saveExercises} hideSummary />
-          <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído')}><Trash2 size={15} />Excluir treino</button>
+          <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</button>
         </div>
       </TItem>
     );
@@ -406,7 +403,7 @@ export function WorkoutCard({ w, name, ftp, strength, history = [], open, onTogg
       <FeelCard w={w} editor={<WorkoutFeedback w={w} forceOpen />} />
       <div className="ss-pad"><CoachRead w={w} /></div>
       <div className="titem-foot">
-        <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído')}><Trash2 size={15} />Excluir treino</button>
+        <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</button>
       </div>
     </TItem>
   );

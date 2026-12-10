@@ -9,7 +9,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp, toast } from '../state/store';
 import { useAll, useByDate, useSettings } from '../db/hooks';
 import { PageHead, useBack } from './common';
-import { Sheet, useConfirm, Empty, whenHistoryIdle } from '../ui/ui';
+import { Sheet, useConfirm, Empty, whenHistoryIdle, UndoSlot } from '../ui/ui';
 import { copyMealsFrom, deleteRecord, mealId } from '../domain/actions';
 import { byDateRange, create, upsert, remove } from '../db/db';
 import type { Food, MealItem, MealTemplate } from '../db/types';
@@ -124,7 +124,7 @@ export function FoodScreen() {
     }
     for (const it of add) putItem(it);
     setPlateFile(null);
-    toast(`${add.length} ${add.length === 1 ? 'item foi' : 'itens foram'} para o prato. Confira e salve.`);
+    toast(`${add.length} ${add.length === 1 ? 'item foi' : 'itens foram'} para o prato. Confira antes de seguir.`);
   };
   const showN = settings?.showNutrition !== false;
   const mealTot = foods ? totals(items, foods) : undefined;
@@ -201,11 +201,11 @@ export function FoodScreen() {
           );
         })}
         {items.length > 0 && (favName === null ? (
-          <button className="link" style={{ marginTop: 8 }} onClick={() => setFavName(`${typeLabel} de sempre`)}><Star size={15} style={{ marginRight: 6, verticalAlign: '-2px' }} />Salvar como refeição favorita</button>
+          <button className="link" style={{ marginTop: 8 }} onClick={() => setFavName(`${typeLabel} de sempre`)}><Star size={15} style={{ marginRight: 6, verticalAlign: '-2px' }} />Guardar como refeição favorita</button>
         ) : (
           <div className="row" style={{ marginTop: 8, gap: 8 }}>
             <input value={favName} onChange={(e) => setFavName(e.target.value)} aria-label="Nome da refeição favorita" />
-            <button className="btn btn-ink btn-sm" onClick={async () => { await create('mtemplate', { name: favName.trim() || typeLabel, mealType: type, items }); setFavName(null); toast('Refeição favorita salva'); }}>Salvar</button>
+            <button className="btn btn-ink btn-sm" onClick={async () => { await create('mtemplate', { name: favName.trim() || typeLabel, mealType: type, items }); setFavName(null); toast('Refeição favorita guardada'); }}>Adicionar favorita</button>
           </div>
         ))}
       </section>
@@ -277,9 +277,11 @@ export function FoodScreen() {
         </div>
       </section>
 
+      <UndoSlot scope="meal" />
+
       {/* Rodapé fixo */}
       <div className="save-bar">
-        {meal && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada'); setItems([]); }}><Trash2 size={18} /></button>}
+        {meal && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada', 'meal'); setItems([]); }}><Trash2 size={18} /></button>}
         <button className="btn btn-ink grow" onClick={back} data-testid="meal-save">Pronto{showN && mealTot && items.length && mealTot.n.kcal > 0 ? ` · ${fmt(mealTot.n.kcal)} kcal` : ''}</button>
       </div>
 

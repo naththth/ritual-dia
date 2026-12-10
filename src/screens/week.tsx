@@ -11,7 +11,7 @@ import { aiAvailable } from '../domain/ai';
 import { PERSONAL_CAT } from '../domain/gtasks';
 import { aiWeekCross, weekData, weekToRead, type Pattern } from '../domain/week';
 import { toast } from '../state/store';
-import { PageHead } from './common';
+import { PageHead, IndTabs } from './common';
 import { MindChart } from './mind';
 import { askSpecialist, AREA_TO_DOMAIN, WHO } from './askspec';
 
@@ -100,6 +100,7 @@ export function WeekScreen() {
   return (
     <div className="screen no-nav week-screen" data-testid="week-screen">
       <PageHead title="" withDate={false} />
+      <IndTabs />
       <h1 className="page-big" style={{ marginTop: 0 }}><span className="lt">Sua</span><br />semana</h1>
       <div className="wk-nav">
         <button className="icon-btn" aria-label="Semana anterior" onClick={() => setFrom(addDays(from, -7))}><ChevronLeft size={20} /></button>

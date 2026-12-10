@@ -1,7 +1,7 @@
 // Indicadores: o período dela contra as referências científicas, com a barra de cada dia para ver o padrão.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PageHead } from './common';
+import { PageHead, IndTabs } from './common';
 import { Seg } from '../ui/ui';
 import { useAll, useByRange, useSettings } from '../db/hooks';
 import { addDays, todayKey, WEEKDAY_LETTER, isoWeekday, dayNum } from '../lib/dates';
@@ -74,6 +74,7 @@ export function IndicatorsScreen() {
   return (
     <div className="screen no-nav" data-testid="indicators">
       <PageHead title="Indicadores" withDate={false} />
+      <IndTabs />
       {/* O de hoje: sono e corpo vindos do relógio (com a confirmação de noite curta) e a fase do ciclo. */}
       <h2 className="sec-h" style={{ marginTop: 4 }}>{day === to ? 'Hoje' : shortLabel(day)}</h2>
       <WellnessCard date={day} />
@@ -96,24 +97,24 @@ export function IndicatorsScreen() {
       <h2 className="sec-h">Treino</h2>
       <div className="ind-grid">
         <Tile tone="t-teal" v={String(t.sessions)} l="treinos" hint={`${hmin(t.minutes / 60)} no total`} />
-        <Tile v={fmt(t.tss)} l="TSS no período" hint={N === 7 ? 'carga da semana' : 'carga de 4 semanas'} />
-        <Tile v={t.fitness != null ? fmt(t.fitness) : '–'} l="fitness (CTL)" hint={t.fitnessDelta != null ? `${t.fitnessDelta >= 0 ? '+' : ''}${fmt(t.fitnessDelta)} no período` : undefined} ok={t.fitnessDelta != null ? t.fitnessDelta >= 0 : null} />
+        <Tile v={fmt(t.tss)} l="carga de treino (TSS)" hint={N === 7 ? 'carga da semana' : 'carga de 4 semanas'} />
+        <Tile v={t.fitness != null ? fmt(t.fitness) : '–'} l="condicionamento (CTL)" hint={t.fitnessDelta != null ? `${t.fitnessDelta >= 0 ? '+' : ''}${fmt(t.fitnessDelta)} no período` : undefined} ok={t.fitnessDelta != null ? t.fitnessDelta >= 0 : null} />
         <Tile v={t.form != null ? fmt(t.form) : '–'} l={`forma: ${t.form != null ? formLabel(t.form) : 'sem dados'}`} hint="ideal entre -25 e +5 em bloco de treino" ok={t.form != null ? t.form > -25 : null} />
       </div>
-      <span className="label">TSS por dia</span>
-      <DayBars days={r.days} pick={(d) => d.tss} color="var(--blue-ink)" label="TSS por dia" />
+      <span className="label">Carga de treino por dia</span>
+      <DayBars days={r.days} pick={(d) => d.tss} color="var(--blue-ink)" label="Carga de treino por dia" />
 
       <h2 className="sec-h">Recuperação</h2>
       <div className="ind-grid">
         <Tile tone="t-lilac" v={hmin(rc.sleepAvg)} l="sono médio" hint={`${rc.nights7}/${rc.nightsLogged} noites com 7 h ou mais`} ok={rc.sleepAvg != null ? rc.sleepAvg >= 7 : null} />
-        <Tile v={rc.hrvAvg != null ? `${fmt(rc.hrvAvg)} ms` : '–'} l="VFC média" hint={rc.hrvTrend != null ? `${rc.hrvTrend >= 0 ? 'subindo' : 'caindo'} ${fmt(Math.abs(rc.hrvTrend))} ms` : undefined} ok={rc.hrvTrend != null ? rc.hrvTrend >= -3 : null} />
+        <Tile v={rc.hrvAvg != null ? `${fmt(rc.hrvAvg)} ms` : '–'} l="variação cardíaca média (VFC)" hint={rc.hrvTrend != null ? `${rc.hrvTrend >= 0 ? 'subindo' : 'caindo'} ${fmt(Math.abs(rc.hrvTrend))} ms` : undefined} ok={rc.hrvTrend != null ? rc.hrvTrend >= -3 : null} />
         <Tile v={rc.rhrAvg != null ? fmt(rc.rhrAvg) : '–'} l="FC de repouso" hint="queda ao longo das semanas indica adaptação" />
         {r.weight ? <Tile v={`${r.weight.to.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`} l="peso" hint={`${r.weight.perWeek >= 0 ? '+' : ''}${r.weight.perWeek.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg/semana · ideal até 1% do peso`} ok={kg ? Math.abs(r.weight.perWeek) <= kg * 0.01 : null} /> : <Tile v="–" l="peso" hint="sem pesagens no período" />}
       </div>
       <span className="label">Sono por noite (linha: 7 h)</span>
       <DayBars days={r.days} pick={(d) => d.sleep} goal={7} color="var(--lilac-ink)" label="Sono por noite" />
 
-      <h2 className="sec-h">Pele</h2>
+      <h2 className="sec-h">Cuidados</h2>
       <div className="ind-grid">
         <Tile tone="t-rose" v={`${r.skin.am}/${N}`} l="manhãs registradas" hint="protetor todo dia é o que mais protege" ok={r.skin.am >= N * 0.8} />
         <Tile v={`${r.skin.pm}/${N}`} l="noites registradas" hint="constância pesa mais que o número de passos" ok={r.skin.pm >= N * 0.6} />

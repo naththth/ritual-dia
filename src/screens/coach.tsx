@@ -28,7 +28,7 @@ export function CoachButton() {
   return (
     <>
       <button className="coach-btn" aria-label="Falar com a treinadora" onClick={() => (aiAvailable() ? setOpen(true) : toast('Entre com Google e conecte-se para falar com a treinadora.', undefined, 'error'))} data-testid="coach-open">
-        <Sparkles size={20} />
+        <Sparkles size={17} /><span>Treinadora</span>
       </button>
       <CoachSheet open={open} onClose={() => setOpen(false)} />
     </>

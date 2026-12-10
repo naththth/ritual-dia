@@ -59,7 +59,7 @@ export function RemindersSection() {
       <div className="chips" style={{ marginTop: 6 }}>
         <Chip on={r.morning != null && r.morning !== ''} onClick={() => setR({ morning: r.morning ? '' : '06:45' })}>Abertura do dia</Chip>
         <Chip on={r.meals} onClick={() => toggle('meals')}>Refeições</Chip>
-        <Chip on={r.skin} onClick={() => toggle('skin')}>Pele</Chip>
+        <Chip on={r.skin} onClick={() => toggle('skin')}>Cuidados</Chip>
         <Chip on={r.classes} onClick={() => toggle('classes')}>Aulas (1 h antes)</Chip>
         <Chip on={r.water} onClick={() => toggle('water')}>Água</Chip>
         <Chip on={r.evening != null && r.evening !== ''} onClick={() => setR({ evening: r.evening ? '' : '21:45' })}>Fechar o dia</Chip>

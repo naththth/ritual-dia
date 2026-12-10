@@ -82,7 +82,7 @@ export function SpecialistButton({ domain }: { domain: ChatDomain }) {
   return (
     <>
       <button className="coach-btn" aria-label={c.aria} onClick={() => (aiAvailable() ? setOpen(true) : toast(`Entre com Google e conecte-se para falar com ${c.who}.`, undefined, 'error'))} data-testid={`spec-open-${domain}`}>
-        <Sparkles size={20} />
+        <Sparkles size={17} /><span>{{ skin: 'Dermato', food: 'Nutri', mind: 'Conversar', career: 'Mentora', training: 'Treinadora' }[domain]}</span>
       </button>
       <SpecSheet domain={domain} open={open} onClose={() => setOpen(false)} />
     </>

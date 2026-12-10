@@ -3,7 +3,7 @@ import { byDateRange, create, db, get, remove, restore, update, upsert, uid } fr
 import type { AnyRecord, Habit, Meal, MealItem, Plan, PlanDomain, SkinLog, SkinPeriod, Task, Workout, WorkoutTemplate, MealTemplate, StrengthExercise } from '../db/types';
 import { withPlanned } from './strength';
 import type { DateKey } from '../lib/dates';
-import { haptic, toast } from '../state/store';
+import { haptic, toast, useApp, type UndoScope } from '../state/store';
 import { completeTask, moveTask, reopenTask, planSaveTarget, trainingPlanFirstDay } from './rules';
 import { todayKey, shortLabel } from '../lib/dates';
 
@@ -64,11 +64,17 @@ export async function workoutFromTemplate(t: WorkoutTemplate, date: DateKey, fro
   await saveWorkout({ date, exercises: exercises?.length ? withPlanned(exercises) : undefined, modalityId: t.modalityId, duration: t.duration, intensity: t.intensity, muscles: t.muscles, distanceKm: t.distanceKm, templateId: t.id, fromPlan });
 }
 
-export async function deleteRecord(id: string, text: string) {
+/** Exclui e, com `scope`, deixa uma linha de Desfazer no lugar. Sem `scope` é para o que ela refaz com um toque. */
+export async function deleteRecord(id: string, text: string, scope?: UndoScope) {
   const before = await snapshot(id);
+  if (!before) return;
   await remove(id);
   haptic();
-  toast(text, () => restore(before, id));
+  if (scope) useApp.getState().pushUndo(scope, text, async () => {
+    // Se ela refez o registro nesse intervalo, o novo vale: não sobrescreve.
+    const atual = await db.records.get(id);
+    if (!atual || atual.deleted) await restore(before, id);
+  });
 }
 
 /** Desfaz uma mudança de dia: o treino volta para o dia de origem e sai do dia para onde tinha ido. */
@@ -90,7 +96,7 @@ export async function skipPlanned(date: DateKey, domain: PlanDomain, ref: string
  *  o do plano, ou trazido de outro dia, fica como não realizado. */
 export async function skipTraining(date: DateKey, t: WorkoutTemplate) {
   const extraId = `extra:${date}:training:${t.id}`;
-  if (t.oneOff && (await get(extraId))) { await deleteRecord(extraId, `${t.name} saiu do dia`); return; }
+  if (t.oneOff && (await get(extraId))) { await deleteRecord(extraId, `${t.name} saiu do dia`, 'workout'); return; }
   await skipPlanned(date, 'training', t.id, 'Treino marcado como não realizado');
 }
 

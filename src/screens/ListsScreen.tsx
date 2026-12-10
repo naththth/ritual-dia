@@ -4,7 +4,7 @@ import { Plus, Search, Droplet, Utensils, Dumbbell, Target, Repeat2, Tags, Calen
 import { useAll, useSettings } from '../db/hooks';
 import { useApp } from '../state/store';
 import { TopBar } from './common';
-import { Chip, Empty, ArtLeaf } from '../ui/ui';
+import { Chip, Empty, ArtLeaf, UndoSlot } from '../ui/ui';
 import { TaskRow, TaskSheet } from './tasks';
 import { GTasksStatus } from './career';
 import { matchesSearch } from '../domain/rules';
@@ -23,6 +23,7 @@ export function ListsScreen() {
         <button className="link" onClick={() => nav('/biblioteca/categorias')} data-testid="task-categories"><Tags size={15} style={{ marginRight: 6, verticalAlign: '-2px' }} />Categorias</button>
       </div>
       <GTasksStatus />
+      <UndoSlot scope="task" />
       <Tasks />
     </div>
   );

@@ -8,7 +8,7 @@ import { toast } from '../state/store';
 import { addDays, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import type { Profile, Wellness } from '../db/types';
 import { weighIns, weightStatus, type WeighIn } from '../domain/weight';
-import { PageHead } from './common';
+import { PageHead, IndTabs } from './common';
 
 const kg = (n: number, d = 1) => n.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const num = (v: string) => { const n = Number(v.replace(',', '.')); return v.trim() && n > 0 ? n : undefined; };
@@ -62,6 +62,7 @@ export function WeightScreen() {
   return (
     <div className="screen" data-testid="weight-screen">
       <PageHead title="Peso" withDate={false} />
+      <IndTabs />
       <section className="block b-olive wt-hero">
         {st.current ? (
           <>
@@ -142,7 +143,7 @@ function EntrySheet({ entry, onClose, profile, latest }: { entry: { date: DateKe
   const del = async () => { await saveWeight(entry!.date, undefined); toast('Pesagem apagada'); onClose(); };
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.kg ? 'Corrigir pesagem' : 'Registrar peso'} testId="weight-sheet"
-      footer={<>{entry?.kg && <button className="btn btn-soft" onClick={del}>Apagar</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-save">Salvar</button></>}>
+      footer={<>{entry?.kg && <button className="btn btn-soft" onClick={del}>Apagar</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-save">{entry?.kg ? 'Pronto' : 'Registrar peso'}</button></>}>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 1, minWidth: 150 }}><span className="label" style={{ marginTop: 0 }}>Dia</span>
           <input type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Dia da pesagem" /></label>
@@ -176,7 +177,7 @@ function GoalSheet({ open, onClose, profile, current }: { open: boolean; onClose
   const clear = async () => { await update<'settings'>('settings', { profile: { ...(profile ?? {}), weightGoal: undefined } } as any); toast('Objetivo removido'); onClose(); };
   return (
     <Sheet open={open} onClose={onClose} title="Objetivo de peso" testId="weight-goal-sheet"
-      footer={<>{g.targetKg && <button className="btn btn-soft" onClick={clear}>Remover</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-goal-save">Salvar</button></>}>
+      footer={<>{g.targetKg && <button className="btn btn-soft" onClick={clear}>Remover</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-goal-save">Pronto</button></>}>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 1, minWidth: 130 }}><span className="label" style={{ marginTop: 0 }}>Peso objetivo (kg)</span>
           <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Peso objetivo" data-testid="weight-target" /></label>

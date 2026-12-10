@@ -394,7 +394,7 @@ export function TestResultCard() {
         </p>
       )}
       <div className="wp-actions" style={{ marginTop: 12 }}>
-        <button className="btn btn-ink" disabled={!ok} onClick={save} data-testid="test-save"><Check size={18} />Salvar</button>
+        <button className="btn btn-ink" disabled={!ok} onClick={save} data-testid="test-save"><Check size={18} />Usar este número</button>
         <button className="btn btn-line" onClick={skip} data-testid="test-skip">Não fiz</button>
       </div>
     </section>

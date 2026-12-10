@@ -44,7 +44,7 @@ export function radar(i: RadarInput): RadarItem[] {
     out.push({ id: 'sleep', tone: 'recovery', prio: i.plannedIntense ? 75 : 55, title: `Noite curta: ${Math.floor(i.sleepH)}h${String(Math.round((i.sleepH % 1) * 60)).padStart(2, '0')}`, text: i.plannedIntense ? 'Com treino intenso hoje, mantenha o volume e baixe um pouco a intensidade se o esforço subir. Cafeína só até o começo da tarde.' : 'Priorize deitar mais cedo hoje. Cafeína só até o começo da tarde.', why: 'Restrição de sono reduz desempenho e aumenta a percepção de esforço (Fullagar et al., 2015).' });
   }
   if (i.hrv && i.hrvAvg && i.hrv < i.hrvAvg * 0.85) {
-    out.push({ id: 'hrv', tone: 'recovery', prio: 65, title: 'VFC abaixo da sua média', text: `${Math.round(i.hrv)} ms hoje contra ${Math.round(i.hrvAvg)} ms na média de 7 dias. Bom dia para intensidade moderada e recuperação.`, why: 'Treino guiado pela VFC (Plews et al., 2013; Kiviniemi et al., 2007).' });
+    out.push({ id: 'hrv', tone: 'recovery', prio: 65, title: 'Variação cardíaca (VFC) abaixo da sua média', text: `${Math.round(i.hrv)} ms hoje contra ${Math.round(i.hrvAvg)} ms na média de 7 dias. Bom dia para intensidade moderada e recuperação.`, why: 'Treino guiado pela VFC (Plews et al., 2013; Kiviniemi et al., 2007).' });
   }
   if (i.form != null && i.form <= -25) {
     out.push({ id: 'form', tone: 'training', prio: 62, title: 'Fadiga acumulada alta', text: `Forma em ${Math.round(i.form)}. Abaixo de -25 o risco de excesso sobe; um dia leve ou de descanso ajuda a absorver a carga.`, action: { label: 'Ver treino', to: '/treino' } });

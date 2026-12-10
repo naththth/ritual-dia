@@ -66,7 +66,7 @@ test('semana com pedal e corrida mostra a distância de cada esporte, sem somar'
   await expect(page.getByTestId('day-screen')).toBeVisible();
   await page.goto('./#/treino');
   const week = page.getByTestId('training-week');
-  await expect(week).toContainText('TSS');
+  await expect(week).toContainText('carga (TSS)');
   await expect(week).not.toContainText('30 km');
   const dist = page.getByTestId('training-week-dist');
   await expect(dist.locator('.ms').nth(0)).toHaveText(/^27\s*km pedalados$/);

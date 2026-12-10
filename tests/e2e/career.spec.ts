@@ -52,7 +52,7 @@ test('menu lateral leva a todas as áreas e a Carreira organiza trabalho, marca 
 
   // Primeira vez: nome da empresa vira a aba e a categoria.
   await page.getByPlaceholder('Nome da empresa').fill('Acme');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('button', { name: 'Usar este nome' }).click();
   await expect(page.getByTestId('area-nav-carreira')).toContainText('Acme');
 
   // Anota com lembrete.
@@ -221,7 +221,7 @@ test('Tarefas e Google Tasks são uma coisa só: o que vem do PC aparece na DBC 
   await seed(page);
   await page.goto('./#/carreira');
   await page.getByPlaceholder('Nome da empresa').fill('DBC');
-  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('button', { name: 'Usar este nome' }).click();
   // Uma lista só: as do Google entram como tarefas da DBC, cada uma no seu lugar.
   await expect(page.getByTestId('gtasks-status')).toContainText('No Google Tasks - atualizado às');
   await expect(page.getByTestId('area-carreira')).toContainText('Revisar a apresentação da diretoria');
