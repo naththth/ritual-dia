@@ -269,7 +269,7 @@ function PlanExerciseCard({ n, l, why, marks, skipped, onMark, onSkip }: {
           {l.meta && <span className="tp-why-wrap" data-testid="plan-meta">Meta {l.meta}</span>}
         </div>
         <ol className="tp-rows">
-          {Array.from({ length: e.sets }, (_, i) => <SetRow key={i} i={i} plan={plannedSet(e, i)} mark={marks[i]} onMark={(m) => onMark(i, m)} />)}
+          {Array.from({ length: e.sets }, (_, i) => <SetRow key={i} i={i} plan={plannedSet(e, i)} mark={marks[i]} allowKg={!!e.coach} onMark={(m) => onMark(i, m)} />)}
         </ol>
         {chip && <span className={`tp-why t-${chip.tone}`} title={why}>{chip.tone === 'up' ? <TrendingUp size={14} /> : chip.tone === 'down' ? <TrendingDown size={14} /> : <Minus size={14} />}Carga {chip.text.charAt(0).toLowerCase() + chip.text.slice(1)}</span>}
       </div>
@@ -280,7 +280,9 @@ function PlanExerciseCard({ n, l, why, marks, skipped, onMark, onSkip }: {
 
 /** Uma série: o plano à esquerda, o ✓ à direita e, embaixo, repetições e carga feitas.
  *  Os campos já mostram o plano em cinza; escrever um número marca a série como feita com esse valor. */
-function SetRow({ i, plan, mark, onMark }: { i: number; plan: SetMark; mark: SetMark | null; onMark: (m: SetMark | null) => void }) {
+function SetRow({ i, plan, mark, allowKg, onMark }: { i: number; plan: SetMark; mark: SetMark | null; allowKg?: boolean; onMark: (m: SetMark | null) => void }) {
+  // Exercício do treinador (powerlifting) sempre aceita carga, mesmo o acessório sem carga programada.
+  const withKg = allowKg || plan.kg != null || mark?.kg != null;
   const fmtKg = (v?: number) => (v == null ? '' : kgs(v));
   // Campo vazio = igual ao plano (o plano aparece em cinza; depois do ✓, em petróleo). Só o que for diferente fica escrito,
   // então para corrigir ela digita direto, sem apagar nada antes.
@@ -307,9 +309,9 @@ function SetRow({ i, plan, mark, onMark }: { i: number; plan: SetMark; mark: Set
         <div className="tp-row-fields">
           <label className="tp-f"><input inputMode="numeric" value={reps} placeholder={String(plan.reps)} aria-label={`Repetições feitas na ${i + 1}ª série`} data-testid="set-reps"
             onFocus={() => { focus.current = true; }} onBlur={() => { focus.current = false; }}
-            onChange={(ev) => { const v = ev.target.value.replace(/[^\d]/g, ''); setReps(v); commit(v, kg); }} /><span>{plan.kg != null || mark?.kg != null ? '×' : 'reps'}</span></label>
-          {plan.kg != null || mark?.kg != null ? (
-            <label className="tp-f"><input inputMode="decimal" value={kg} placeholder={fmtKg(plan.kg)} aria-label={`Carga usada na ${i + 1}ª série, em kg`} data-testid="set-kg"
+            onChange={(ev) => { const v = ev.target.value.replace(/[^\d]/g, ''); setReps(v); commit(v, kg); }} /><span>{withKg ? '×' : 'reps'}</span></label>
+          {withKg ? (
+            <label className="tp-f"><input inputMode="decimal" value={kg} placeholder={plan.kg != null ? fmtKg(plan.kg) : 'kg'} aria-label={`Carga usada na ${i + 1}ª série, em kg`} data-testid="set-kg"
               onFocus={() => { focus.current = true; }} onBlur={() => { focus.current = false; }}
               onChange={(ev) => { const v = ev.target.value.replace(/[^\d,.]/g, ''); setKg(v); commit(reps, v); }} /><span>kg</span></label>
           ) : null}
