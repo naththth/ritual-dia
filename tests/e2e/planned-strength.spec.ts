@@ -197,3 +197,39 @@ test('marca série a série, ajusta a carga, conclui e o treino feito compara co
   await expect(page.getByTestId('plan-ex')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// Powerlifting: todo exercício do treinador aceita carga em cada série, inclusive o acessório sem carga programada.
+test('exercício do treinador sem carga programada aceita kg em cada série', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 800 });
+  await page.clock.setFixedTime(new Date('2026-11-23T08:00:00-03:00'));
+  await page.goto('./');
+  await page.getByTestId('start-local').click();
+  await page.getByTestId('file-input').setInputFiles(path.resolve('tests/e2e/fixtures/sample.json'));
+  await page.getByTestId('do-import').click();
+  await page.evaluate(async () => {
+    const req = indexedDB.open('ritual');
+    const db: IDBDatabase = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = db.transaction('records', 'readwrite');
+    const st = tx.objectStore('records');
+    const base = { deleted: 0, dirty: 0, updatedAt: 5, createdAt: 5 };
+    st.put({ ...base, id: 'wtemplate:pl', kind: 'wtemplate', name: 'Powerlifting segunda', modalityId: 'mod:musculacao', duration: 50, intensity: 'moderada', exercises: [
+      { id: 'c1', group: 'Costas', name: 'Remada com apoio peitoral', sets: 3, reps: 10, coach: true }] });
+    st.put({ ...base, id: 'plan:training-t', kind: 'plan', domain: 'training', validFrom: '2026-11-01', training: { 1: ['wtemplate:pl'] } });
+    const g = st.get('settings');
+    await new Promise((r) => { g.onsuccess = r; });
+    st.put({ ...g.result, onboarded: true });
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.goto('./#/');
+  await page.reload();
+  await page.goto('./#/treino');
+  await openTrainingItems(page);
+  const rows = page.getByTestId('plan-ex').nth(0).getByTestId('set-row');
+  await expect(rows).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await expect(rows.nth(i).getByTestId('set-kg')).toHaveAttribute('placeholder', 'kg');
+  await rows.nth(1).getByTestId('set-kg').fill('32,5');
+  await rows.nth(1).getByTestId('set-kg').blur();
+  await page.reload();
+  await openTrainingItems(page);
+  await expect(page.getByTestId('plan-ex').nth(0).getByTestId('set-row').nth(1).getByTestId('set-kg')).toHaveValue('32,5');
+});
