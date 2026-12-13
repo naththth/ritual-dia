@@ -1,16 +1,19 @@
 // Periodização do treino: o esqueleto de cada semana sai daqui, em código auditável.
 // A IA só preenche as sessões dentro dos alvos; fase, progressão, semanas leves e travas são decididas aqui.
 import { addDays, isoWeekday, weekStart, type DateKey } from '../lib/dates';
-import type { FrameSlot, MacroCycle, SlotKey, WeekSession, WeekSkeleton, Workout } from '../db/types';
+import type { FrameSlot, MacroCycle, ProposedSession, SlotKey, WeekSession, WeekSkeleton, Workout } from '../db/types';
 
 export type Phase = WeekSkeleton['phase'];
-export const PHASE_LABEL: Record<Phase, string> = { base: 'Base', construcao: 'Construção', especifico: 'Específico', polimento: 'Polimento' };
+export const PHASE_LABEL: Record<Phase, string> = { base: 'Base', construcao: 'Construção', especifico: 'Específico', polimento: 'Polimento', constancia: 'Constância' };
 export const SLOT_LABEL: Record<SlotKey, string> = {
   run_main: 'Corrida principal', run_easy: 'Corrida leve', run_long: 'Corrida longa', bike: 'Pedal', bike_long: 'Pedal longo',
   strength: 'Musculação', lpo: 'LPO', yoga: 'Ioga', yoga_class: 'Aula de ioga'
 };
 export const SLOT_SPORT: Partial<Record<SlotKey, 'corrida' | 'ciclismo'>> = { run_main: 'corrida', run_easy: 'corrida', run_long: 'corrida', bike: 'ciclismo', bike_long: 'ciclismo' };
 const TAPER_WEEKS = 2;
+/** Ciclo de constância: sem polimento, sem fases e sem testes. */
+export const isConstancy = (m: MacroCycle) => m.focus === 'constancia';
+const taperWeeks = (m: MacroCycle) => (isConstancy(m) ? 0 : TAPER_WEEKS);
 
 const daysBetween = (a: DateKey, b: DateKey) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
 const r5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
@@ -18,6 +21,7 @@ const lerp = (a: number, b: number, f: number) => a + (b - a) * Math.max(0, Math
 
 /** Segunda da semana do último desafio: o ciclo termina nela. */
 export function macroWeeks(m: MacroCycle): number {
+  if (m.weeks && m.weeks > 0) return m.weeks;
   const last = m.events.map((e) => e.date).sort().slice(-1)[0] ?? addDays(m.start, 7 * 12);
   return Math.floor(daysBetween(m.start, weekStart(last)) / 7) + 1;
 }
@@ -30,6 +34,7 @@ export function weekStartOf(m: MacroCycle, index: number): DateKey {
 
 /** Fase de cada semana: as duas últimas são polimento; o resto, 40% base, 33% construção e o que sobra de específico. */
 export function phaseOf(m: MacroCycle, index: number): Phase {
+  if (isConstancy(m)) return 'constancia';
   const n = macroWeeks(m);
   if (index > n - TAPER_WEEKS) return 'polimento';
   const rest = n - TAPER_WEEKS;
@@ -50,7 +55,7 @@ export function isDeload(m: MacroCycle, index: number): boolean {
 export function levelsOf(m: MacroCycle): number {
   const n = macroWeeks(m);
   let k = 0;
-  for (let i = 1; i <= n - TAPER_WEEKS; i++) if (!isDeload(m, i)) k++;
+  for (let i = 1; i <= n - taperWeeks(m); i++) if (!isDeload(m, i)) k++;
   return Math.max(1, k);
 }
 
@@ -99,7 +104,18 @@ function yogaKept(m: MacroCycle, n: number): Set<string> {
 }
 
 /** Intenção de cada sessão por fase. Texto que a IA recebe como ordem e que ela vê na proposta. */
+const CONSTANCY_INTENT: Partial<Record<SlotKey, string>> = {
+  run_main: 'Corrida contínua em esforço 5 a 6/10 (Z2 alto): ainda dá para falar frases curtas. Sem tiros; caminhar quando a FC subir demais.',
+  run_easy: 'Trote leve, esforço 3 a 4/10.',
+  run_long: 'Corrida longa e leve, esforço 4/10, sem passar de Z2.',
+  bike: 'Pedal leve em Z1 a Z2, esforço 3 a 4/10, ritmo de conversa. Só se a semana estiver tranquila e o corpo pedir; senão, descanso.',
+  bike_long: 'Pedal longo em Z2, esforço 4/10.'
+};
 function intent(key: SlotKey, phase: Phase, deload: boolean, firstTest: boolean, yogaN = 3): string {
+  if (phase === 'constancia') {
+    const base = CONSTANCY_INTENT[key] ?? '';
+    return deload && SLOT_SPORT[key] ? 'Semana leve: tudo confortável, esforço até 4/10.' : base;
+  }
   if (key === 'run_main' && firstTest) return RUN_TEST;
   if (key === 'yoga') {
     if (deload) return 'Semana leve: respiração e soltura, sem forçar amplitude.';
@@ -110,7 +126,7 @@ function intent(key: SlotKey, phase: Phase, deload: boolean, firstTest: boolean,
   if (deload) {
     if (SLOT_SPORT[key]) return 'Semana leve: tudo confortável, sem qualidade.';
   }
-  const t: Partial<Record<SlotKey, Record<Phase, string>>> = {
+  const t: Partial<Record<SlotKey, Record<Exclude<Phase, 'constancia'>, string>>> = {
     run_main: {
       base: 'Contínua em ritmo de conversa (Z2); caminhar quando a FC subir demais.',
       construcao: 'Qualidade: fartlek ou tiros longos em Z4, com recuperação trotando.',
@@ -137,7 +153,7 @@ function intent(key: SlotKey, phase: Phase, deload: boolean, firstTest: boolean,
       polimento: 'Longo encurtado com blocos curtos em Z3.'
     }
   };
-  return t[key]?.[phase] ?? '';
+  return t[key]?.[phase as Exclude<Phase, 'constancia'>] ?? '';
 }
 
 /** Minutos da sessão no nível atual da progressão. */
@@ -179,6 +195,12 @@ export function skeletonFor(m: MacroCycle, index: number, level: number, fixedMi
   for (let d = 1; d <= 7; d++) {
     const date = addDays(start, d - 1);
     const evs = m.events.filter((e) => e.date === date);
+    // Competição de LPO: no dia só entra a prova (nada de cardio nem treino de força por cima dela).
+    const lpoEv = evs.find((e) => e.sport === 'lpo');
+    if (lpoEv) {
+      days[d] = [{ key: 'lpo', minutes: 120, intent: `Competição: ${lpoEv.label}.`, event: lpoEv, commitment: lpoEv.label.charAt(0).toUpperCase() + lpoEv.label.slice(1) }];
+      continue;
+    }
     days[d] = (m.frame[String(d)] ?? []).map((s, i) => ({ s, i })).filter(({ s, i }) => s.key !== 'yoga' || keepYoga.has(`${d}:${i}`)).map(({ s }): WeekSession => {
       const sport = SLOT_SPORT[s.key];
       const ev = sport ? evs.find((e) => e.sport === sport) : undefined;
@@ -187,12 +209,12 @@ export function skeletonFor(m: MacroCycle, index: number, level: number, fixedMi
       }
       const fixed = s.templateId ? fixedMinutes(s.templateId) : undefined;
       // Semana 2: a corrida principal vira o teste de limiar (até lá, as zonas saem do esforço percebido).
-      const firstTest = s.key === 'run_main' && index === 2;
+      const firstTest = s.key === 'run_main' && index === 2 && !isConstancy(m);
       // O teste pede 10 min de aquecimento + 30 de teste + 5 de volta à calma.
       if (firstTest) return { key: s.key, minutes: Math.min(s.minutes ?? 45, 45), intent: intent(s.key, phase, deload, true), test: 'run_lthr' };
       // Reteste de FTP no pedal de dia útil na primeira semana da Construção e do Específico (watts recalibrados para a fase).
       if (s.key === 'bike' && !deload && ftpTestWeek(m, index)) return { key: s.key, minutes: Math.min(s.minutes ?? 45, 45), intent: FTP_TEST, test: 'ftp' };
-      return { key: s.key, minutes: minutesFor(m, s, f, phase, deload, taperStep, fixed, yogaN), intent: intent(s.key, phase, deload, false, yogaN), templateId: s.templateId };
+      return { key: s.key, minutes: minutesFor(m, s, f, phase, deload, taperStep, fixed, yogaN), intent: intent(s.key, phase, deload, false, yogaN), templateId: s.templateId, ...(s.optional ? { optional: true } : {}) };
     });
     // Dia de desafio não tem musculação nem LPO: o corpo vai inteiro para a prova.
     if (evs.length) days[d] = days[d].filter((x) => x.key !== 'strength' && x.key !== 'lpo');
@@ -202,7 +224,8 @@ export function skeletonFor(m: MacroCycle, index: number, level: number, fixedMi
     }
     // Na semana do desafio, o dia antes de um desafio fica sem endurance pesado.
     const tomorrow = addDays(date, 1);
-    if (m.events.some((e) => e.date === tomorrow)) {
+    // (Competição de LPO fica de fora: o que se faz antes dela é decisão dos treinadores, não do app.)
+    if (m.events.some((e) => e.date === tomorrow && e.sport !== 'lpo')) {
       days[d] = days[d]
         .filter((x) => x.key !== 'strength' || !!x.event) // véspera de desafio sem musculação
         .map((x) => (SLOT_SPORT[x.key] && !x.event ? { ...x, minutes: Math.min(x.minutes, 25), intent: 'Ativação curta e leve na véspera do desafio.' } : x));
@@ -214,7 +237,7 @@ export function skeletonFor(m: MacroCycle, index: number, level: number, fixedMi
 /** Minutos planejados por esporte no esqueleto. */
 export function plannedBySport(sk: WeekSkeleton): { corrida: number; ciclismo: number } {
   const out = { corrida: 0, ciclismo: 0 };
-  for (const ss of Object.values(sk.days)) for (const s of ss) { const sp = SLOT_SPORT[s.key]; if (sp) out[sp] += s.minutes; }
+  for (const ss of Object.values(sk.days)) for (const s of ss) { const sp = SLOT_SPORT[s.key]; if (sp && !s.optional) out[sp] += s.minutes; }
   return out;
 }
 export function doneBySport(ws: Workout[]): { corrida: number; ciclismo: number } {
@@ -284,7 +307,8 @@ const PHASE_WHY: Record<Phase, string> = {
   base: 'Base: construir o motor aeróbico. Quase tudo leve, para o corpo aguentar mais volume nas próximas fases.',
   construcao: 'Construção: entra uma sessão de qualidade por esporte e os longos seguem crescendo.',
   especifico: 'Específico: treinar no ritmo dos desafios, com longos perto da distância.',
-  polimento: 'Polimento: o volume cai e a intensidade fica, para você chegar inteira aos desafios.'
+  polimento: 'Polimento: o volume cai e a intensidade fica, para você chegar inteira aos desafios.',
+  constancia: 'Constância: o desafio é aparecer. Força e LPO seguem os seus treinadores; o cardio entra no que sobra de energia, sem pressa.'
 };
 
 /** Como o app chegou nesta semana, em frases curtas: fase, degrau, longos (e quanto mudaram) e a próxima semana leve. */
@@ -308,4 +332,25 @@ export function explainWeek(m: MacroCycle, sk: WeekSkeleton, prev?: WeekSkeleton
   const nextDl = Array.from({ length: sk.total - sk.index }, (_, i) => sk.index + 1 + i).find((i) => isDeload(m, i));
   if (nextDl) out.push(`Próxima semana leve: ${weekStartOf(m, nextDl).slice(8, 10)}/${weekStartOf(m, nextDl).slice(5, 7)}.`);
   return out;
+}
+
+
+/**
+ * Constância da semana: quantas das sessões planejadas ela fez. A sessão conta se houve treino do mesmo tipo no dia dela
+ * (cardio conta como cardio: pedal no lugar da corrida vale). Sessão de bônus só soma, nunca vira falta.
+ * `due` são as sessões obrigatórias de dias que já passaram (ou de hoje, se já feitas): o que dá para cobrar até agora.
+ */
+export function weekConsistency(sessions: ProposedSession[], monday: DateKey, today: DateKey, workouts: Workout[]): { done: number; total: number; due: number; bonus: number } {
+  const live = workouts.filter((w) => !w.deleted);
+  const cardio = new Set(['mod:corrida', 'mod:ciclismo']);
+  let done = 0, total = 0, due = 0, bonus = 0;
+  for (const s of sessions) {
+    const date = addDays(monday, s.day - 1);
+    const hit = live.some((w) => w.date === date && (SLOT_SPORT[s.key] ? cardio.has(w.modalityId) : w.modalityId === s.modalityId));
+    if (s.optional) { if (hit) bonus++; continue; }
+    total++;
+    if (hit) done++;
+    if (date < today || hit) due++;
+  }
+  return { done, total, due, bonus };
 }
