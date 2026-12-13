@@ -161,6 +161,8 @@ export function suggestLoad(name: string, done: Workout[], before?: DateKey): { 
 
 /** Carga a mostrar antes do treino: a que ela fixou à mão, se for mais nova que o último registro; senão a sugerida. */
 export function plannedLoad(ex: StrengthExercise, done: Workout[], today: DateKey): { loadKg?: number; setLoads?: number[]; why?: string } {
+  // Prescrição do treinador (powerlifting, LPO): vale exatamente o programado; o app não sobe nem baixa carga pelo histórico.
+  if (ex.coach) return { loadKg: ex.loadKg, setLoads: ex.setLoads };
   const last = lastLog(ex.name, done, today);
   if (ex.loadKg != null && ex.loadAt && (!last || ex.loadAt > last.w.date)) return { loadKg: ex.loadKg, setLoads: ex.setLoads };
   const s = suggestLoad(ex.name, done, today);

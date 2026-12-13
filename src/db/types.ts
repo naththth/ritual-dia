@@ -323,6 +323,9 @@ export interface StrengthExercise {
   reps: number;
   /** Carga da série mais pesada (a de referência para progressão). Com carga por série, é o máximo de setLoads. */
   loadKg?: number;
+  /** Prescrito pelo treinador dela (powerlifting, LPO): o app mostra exatamente o programado, sem sugerir subida ou descida de carga
+   *  pelo histórico e sem oferecer outras variações do exercício. Só o treinador muda. */
+  coach?: boolean;
   /** Carga de cada série, na ordem (ela sobe de série para série). Sem isto, todas as séries usam loadKg. */
   setLoads?: number[];
   /** Séries regressivas: repetições de cada série, na ordem (ex.: 12, 10, 8). Sem isto, todas as séries usam reps.
@@ -738,8 +741,11 @@ export interface CycleDay extends Base {
 /* ---------- Periodização do treino ---------- */
 export type SlotKey = 'run_main' | 'run_easy' | 'run_long' | 'bike' | 'bike_long' | 'strength' | 'lpo' | 'yoga' | 'yoga_class';
 /** Um lugar fixo na semana-tipo. Sessões fixas (musculação, aula de LPO, aula de yoga) apontam para o modelo que já existe. */
-export interface FrameSlot { key: SlotKey; templateId?: string; minutes?: number }
-export interface MacroEvent { date: DateKey; sport: 'corrida' | 'ciclismo'; label: string; distanceKm: number }
+export interface FrameSlot { key: SlotKey; templateId?: string; minutes?: number;
+  /** Sessão de bônus: conta quando é feita, mas não conta como falta quando fica de fora (ex.: pedal leve de quarta). */
+  optional?: boolean }
+/** Desafio do ciclo. 'lpo' é competição de levantamento: no dia dela só entra a prova (distanceKm fica em 0). */
+export interface MacroEvent { date: DateKey; sport: 'corrida' | 'ciclismo' | 'lpo'; label: string; distanceKm: number }
 /** O ciclo inteiro até os desafios: data de início, desafios, semana-tipo e de onde partem e aonde chegam os longos. */
 export interface MacroCycle extends Base {
   kind: 'macro';
@@ -753,9 +759,16 @@ export interface MacroCycle extends Base {
   runLong: [number, number]; // minutos do longo de corrida: começo e pico
   bikeLong: [number, number]; // minutos do pedal longo: começo e pico
   active: boolean;
+  /** Ciclo de constância: o objetivo é cumprir a semana (força e LPO dos treinadores dela, mais cardio leve), não chegar a um desafio de endurance.
+   *  Sem fases de base, construção e polimento; o cardio sobe devagar e nenhum teste é marcado. */
+  focus?: 'constancia';
+  /** Duração em semanas quando o ciclo não termina num desafio (constância). */
+  weeks?: number;
 }
 export interface WeekSession {
   key: SlotKey; minutes: number; intent: string; templateId?: string; event?: MacroEvent; test?: 'run_lthr' | 'ftp';
+  /** Sessão de bônus: não conta como falta na constância da semana. */
+  optional?: boolean;
   /** Compromisso dela que entrou pelo pedido de ajuste (ex.: competição de LPO): vira sessão com este nome. */
   commitment?: string;
   /** Sessão que veio de outra modalidade pelo pedido dela (ex.: corrida que virou pedal). */
@@ -764,13 +777,15 @@ export interface WeekSession {
 /** Esqueleto calculado pelo app (não pela IA): fase, nível da progressão e alvo de cada sessão. */
 export interface WeekSkeleton {
   index: number; total: number; start: DateKey;
-  phase: 'base' | 'construcao' | 'especifico' | 'polimento';
+  phase: 'base' | 'construcao' | 'especifico' | 'polimento' | 'constancia';
   deload: boolean; level: number; levels: number;
   days: Record<string, WeekSession[]>;
 }
 export interface ProposedSession {
   day: number; key: SlotKey; templateId?: string;
   name: string; modalityId: string; duration: number; intensity: Intensity; time?: string; steps?: WorkoutStep[]; note?: string;
+  /** Sessão de bônus: não conta como falta na constância da semana. */
+  optional?: boolean;
 }
 /** Semana proposta pela treinadora a partir do esqueleto; só entra no plano depois do aprovo. */
 export interface TrainingWeek extends Base {

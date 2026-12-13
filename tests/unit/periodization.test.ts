@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MacroCycle, Workout } from '../../src/db/types';
-import { explainWeek, isDeload, levelsOf, macroWeeks, nextLevel, phaseOf, plannedBySport, skeletonFor, weekToPropose, doneBySport, yogaSessionsFor, yogaNextStepWeek } from '../../src/domain/periodization';
+import { explainWeek, isDeload, levelsOf, macroWeeks, nextLevel, phaseOf, plannedBySport, skeletonFor, weekToPropose, doneBySport, yogaSessionsFor, yogaNextStepWeek, countdown, weekConsistency } from '../../src/domain/periodization';
 import { hrvLow, sessionsFrom } from '../../src/domain/trainingWeek';
 
 // Ciclo fictício: 19 semanas, pedal 50 km no sábado e corrida 10 km no domingo da última semana.
@@ -231,5 +231,87 @@ describe('rampa do ioga', () => {
     expect(yogaNextStepWeek(macro3, 5)).toBeUndefined();
     expect(explainWeek(macro3, skeletonFor(macro3, 2, 0, fixed)).join(' ')).toMatch(/Ioga: 1 de 3 sessões por semana; a próxima entra na semana 3/);
     expect(explainWeek(macro3, skeletonFor(macro3, 5, 0, fixed)).join(' ')).not.toMatch(/Ioga:/);
+  });
+});
+
+
+// Ciclo de constância (fictício): força e LPO fixas, pedal leve opcional na quarta, corrida no domingo e uma competição de LPO num domingo.
+const consist: MacroCycle = {
+  id: 'macro:atual', kind: 'macro', createdAt: 1, updatedAt: 1, title: 'Constância', active: true, focus: 'constancia', weeks: 20,
+  start: '2030-01-07',
+  events: [{ date: '2030-02-10', sport: 'lpo', label: 'competição de LPO', distanceKm: 0 }],
+  frame: {
+    1: [{ key: 'strength', templateId: 'wtemplate:pl1' }],
+    2: [{ key: 'lpo', templateId: 'wtemplate:lpo' }],
+    3: [{ key: 'bike', minutes: 40, optional: true }],
+    4: [{ key: 'lpo', templateId: 'wtemplate:lpo' }],
+    6: [{ key: 'strength', templateId: 'wtemplate:pl6' }],
+    7: [{ key: 'run_main', minutes: 45 }]
+  },
+  runLong: [35, 85],
+  bikeLong: [45, 120]
+};
+describe('ciclo de constância', () => {
+  it('tem a duração marcada, uma fase só e nenhum polimento', () => {
+    expect(macroWeeks(consist)).toBe(20);
+    expect(Array.from({ length: 20 }, (_, i) => phaseOf(consist, i + 1)).every((p) => p === 'constancia')).toBe(true);
+  });
+  it('não marca teste de limiar na semana 2 e usa a intenção de constância na corrida', () => {
+    const sk = skeletonFor(consist, 2, 1);
+    const run = sk.days[7][0];
+    expect(run.test).toBeUndefined();
+    expect(run.intent).toMatch(/5 a 6\/10/);
+    expect(run.minutes).toBeLessThanOrEqual(45);
+  });
+  it('força e LPO ficam como estão; pedal de quarta é opcional e não entra na conta do endurance planejado', () => {
+    const sk = skeletonFor(consist, 1, 0);
+    expect(sk.days[1][0]).toMatchObject({ key: 'strength', templateId: 'wtemplate:pl1' });
+    expect(sk.days[6][0]).toMatchObject({ key: 'strength', templateId: 'wtemplate:pl6' });
+    expect(sk.days[3][0]).toMatchObject({ key: 'bike', optional: true });
+    expect(plannedBySport(sk).ciclismo).toBe(0);
+    expect(plannedBySport(sk).corrida).toBeGreaterThan(0);
+  });
+  it('pular o pedal de bônus não segura a progressão da corrida', () => {
+    const sk = skeletonFor(consist, 1, 0);
+    const r = nextLevel(consist, 2, { level: 0, skeleton: sk }, { corrida: plannedBySport(sk).corrida, ciclismo: 0 }, {});
+    expect(r.holds).toEqual([]);
+    expect(r.level).toBe(1);
+  });
+  it('competição de LPO: no dia só entra a prova, e a véspera não é mexida pelo app', () => {
+    // 2030-02-10 é domingo da semana 5 (começa em 2030-02-04)
+    const sk = skeletonFor(consist, 5, 3);
+    expect(sk.days[7]).toHaveLength(1);
+    expect(sk.days[7][0]).toMatchObject({ key: 'lpo', minutes: 120, commitment: 'Competição de LPO' });
+    // sábado de véspera continua com a força do treinador, no tamanho de sempre
+    expect(sk.days[6][0]).toMatchObject({ key: 'strength', templateId: 'wtemplate:pl6' });
+    const s = sessionsFrom(sk, {}, () => undefined);
+    expect(s.find((x) => x.day === 7)).toMatchObject({ name: 'Competição de LPO', modalityId: 'mod:lpo' });
+  });
+  it('contagem regressiva mostra a competição', () => {
+    expect(countdown(consist, '2030-01-27')).toEqual([{ label: 'competição de LPO', days: 14, date: '2030-02-10' }]);
+  });
+  it('a sessão opcional vai marcada na proposta', () => {
+    const s = sessionsFrom(skeletonFor(consist, 1, 0), {}, () => undefined);
+    expect(s.find((x) => x.day === 3)?.optional).toBe(true);
+    expect(s.find((x) => x.day === 1)?.optional).toBeUndefined();
+  });
+});
+
+describe('constância da semana', () => {
+  const w = (date: string, modalityId: string, extra: Partial<Workout> = {}) => ({ id: date + modalityId, kind: 'workout', createdAt: 1, updatedAt: 1, date, modalityId, ...extra } as unknown as Workout);
+  const sessions = sessionsFrom(skeletonFor(consist, 1, 0), {}, () => undefined);
+  it('conta o que foi feito, separa o bônus e não cobra o que ainda não chegou', () => {
+    // semana de 2030-01-07; hoje é quinta
+    const done = [w('2030-01-07', 'mod:musculacao'), w('2030-01-08', 'mod:lpo'), w('2030-01-09', 'mod:ciclismo')];
+    // quinta (hoje) ainda não foi cobrada: só segunda e terça, que foram feitas
+    expect(weekConsistency(sessions, '2030-01-07', '2030-01-10', done)).toEqual({ done: 2, total: 5, due: 2, bonus: 1 });
+  });
+  it('sessão de bônus nunca vira falta e treino apagado não conta', () => {
+    const done = [w('2030-01-07', 'mod:musculacao', { deleted: 1 })];
+    expect(weekConsistency(sessions, '2030-01-07', '2030-01-14', done)).toEqual({ done: 0, total: 5, due: 5, bonus: 0 });
+  });
+  it('cardio vale como cardio: corrida no lugar do pedal ou o contrário', () => {
+    const done = [w('2030-01-13', 'mod:ciclismo')];
+    expect(weekConsistency(sessions, '2030-01-07', '2030-01-13', done).done).toBe(1);
   });
 });

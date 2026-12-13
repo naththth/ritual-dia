@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { Check, RefreshCw, Sparkles, Undo2, ChevronDown, Flag } from 'lucide-react';
 import { useAll, useByRange, useRecord, useSettings } from '../db/hooks';
 import { update } from '../db/db';
-import type { MacroCycle, ProposedSession, TrainingWeek } from '../db/types';
+import type { MacroCycle, ProposedSession, TrainingWeek, Workout } from '../db/types';
 import { addDays, dayNum, isoWeekday, todayKey, weekStart, WEEKDAY_SHORT, type DateKey } from '../lib/dates';
-import { PHASE_LABEL, countdown, explainWeek, runZones, isDeload, macroWeeks, phaseOf, weekIndex, weekToPropose } from '../domain/periodization';
+import { PHASE_LABEL, countdown, explainWeek, runZones, isConstancy, isDeload, macroWeeks, phaseOf, weekConsistency, weekIndex, weekToPropose } from '../domain/periodization';
 import { MACRO_ID, approveWeek, firstOpenDay, isProposing, proposeWeek, tweekId, undoWeek } from '../domain/trainingWeek';
 import { aiAvailable } from '../domain/ai';
 import { toast } from '../state/store';
@@ -39,6 +39,17 @@ function Countdown({ m, from }: { m: MacroCycle; from: DateKey }) {
   );
 }
 
+/** Constância da semana (ciclo de constância): sessões feitas sobre as planejadas, com o bônus à parte. */
+function Consistency({ tw, today, week }: { tw: TrainingWeek; today: DateKey; week: Workout[] }) {
+  const c = weekConsistency(tw.sessions, tw.date, today, week);
+  return (
+    <p className="wp-const small" data-testid="week-consistency" style={{ margin: '0 0 10px' }}>
+      <b className="num">{c.done}</b> de <b className="num">{c.total}</b> sessões da semana{c.bonus > 0 ? <> · <b className="num">+{c.bonus}</b> de bônus</> : null}
+      {c.done >= c.due && c.due > 0 && c.due < c.total ? <span className="muted"> · em dia até aqui</span> : null}
+    </p>
+  );
+}
+
 /** Mapa do ciclo: cada fase com as semanas e as datas, as semanas leves e os objetivos com a data. */
 function CycleMap({ m, current }: { m: MacroCycle; current: number }) {
   const n = macroWeeks(m);
@@ -49,7 +60,7 @@ function CycleMap({ m, current }: { m: MacroCycle; current: number }) {
     if (g && g.phase === ph) g.to = i; else groups.push({ phase: ph, from: i, to: i });
   }
   const wk = (i: number) => addDays(m.start, (i - 1) * 7);
-  const DESC: Record<string, string> = { base: 'Volume leve e técnica: construir o motor sem pressa.', construcao: 'O volume sobe aos poucos; entram os estímulos mais fortes.', especifico: 'Treinos parecidos com a prova, no ritmo do objetivo.', polimento: 'Menos volume, mesma intensidade: chegar descansada.' };
+  const DESC: Record<string, string> = { base: 'Volume leve e técnica: construir o motor sem pressa.', construcao: 'O volume sobe aos poucos; entram os estímulos mais fortes.', especifico: 'Treinos parecidos com a prova, no ritmo do objetivo.', polimento: 'Menos volume, mesma intensidade: chegar descansada.', constancia: 'Força e LPO como seus treinadores mandam; o cardio entra leve, sem pressa. O que conta é aparecer.' };
   return (
     <div className="cmap" data-testid="cycle-map">
       {groups.map((g) => {
@@ -79,7 +90,7 @@ function SessionRow({ s }: { s: ProposedSession }) {
   return (
     <div className={`wp-s ${open ? 'open' : ''}`}>
       <button className="wp-s-head" onClick={() => detail && setOpen(!open)} aria-expanded={detail ? open : undefined} disabled={!detail} data-testid="wp-session">
-        <span className="wp-sn">{s.name}</span>
+        <span className="wp-sn">{s.name}{s.optional ? <span className="wp-opt"> · opcional</span> : null}</span>
         <span className="wp-sm num">{s.duration} min</span>
         {detail ? <ChevronDown size={16} className="wp-chev" aria-hidden /> : <span className="wp-chev" />}
       </button>
@@ -289,7 +300,7 @@ export function WeekPlanCard() {
             <button className="btn btn-line" onClick={() => setAsking(true)} data-testid="week-adjust">Pedir ajuste</button>
           </div>
         )}
-        <p className="tiny muted" style={{ margin: '10px 0 0' }}>Depois do aprovo, pedais vão para o MyWhoosh e corridas para o relógio, com alvo de FC; ioga fica no app.</p>
+        <p className="tiny muted" style={{ margin: '10px 0 0' }}>Depois do aprovo, pedais vão para o MyWhoosh e corridas para o relógio, com alvo de FC{pending.sessions.some((x) => x.key === 'yoga' || x.key === 'yoga_class') ? '; ioga fica no app' : ''}.</p>
       </section>
     );
   }
@@ -313,6 +324,7 @@ export function WeekPlanCard() {
       </button>
       <CycleBar m={active} current={idx} />
       <Countdown m={active} from={today} />
+      {isConstancy(active) && approved && approved.date === ws && <Consistency tw={approved} today={today} week={weekDone ?? []} />}
       {more && (
         <div style={{ marginTop: 10 }}>
           <CycleMap m={active} current={idx} />

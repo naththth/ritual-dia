@@ -22,7 +22,8 @@ export function ExerciseEditor({ value, onChange, why = {}, compare = false, fir
   return (
     <div className="ex-list" data-testid="exercise-editor">
       {value.map((e, i) => {
-        const opts = variationOptions(e, value.filter((x) => x.id !== e.id).map((x) => x.name));
+        // Exercício prescrito pelo treinador (powerlifting): o movimento não troca por variação do app.
+        const opts = e.coach ? [e.name] : variationOptions(e, value.filter((x) => x.id !== e.id).map((x) => x.name));
         return (
           <div key={e.id} className="ex-row" data-testid="exercise-row">
             <div className="row between" style={{ gap: 8, alignItems: 'center' }}>
@@ -32,7 +33,7 @@ export function ExerciseEditor({ value, onChange, why = {}, compare = false, fir
             <select value={e.name} aria-label={`Exercício ${i + 1}`} data-testid="exercise-select"
               onChange={(ev) => (ev.target.value === OTHER_OPTION ? patch(e.id, { round: (e.round ?? 0) + 1 }) : patch(e.id, { name: ev.target.value, loadKg: ev.target.value === e.name ? e.loadKg : undefined, setLoads: ev.target.value === e.name ? e.setLoads : undefined, loadAt: undefined }))}>
               {opts.map((n) => <option key={n} value={n}>{n}</option>)}
-              <option value={OTHER_OPTION}>Trazer outras opções…</option>
+              {!e.coach && <option value={OTHER_OPTION}>Trazer outras opções…</option>}
             </select>
             {(() => {
               const regressive = !!e.setReps?.length;

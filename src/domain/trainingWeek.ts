@@ -7,7 +7,7 @@ import { trainingLoad } from './load';
 import { metricsForAI } from './workoutMetrics';
 import { wellnessForAI } from './wellness';
 import {
-  PHASE_LABEL, SLOT_LABEL, SLOT_SPORT, countdown, runZones, doneBySport, macroWeeks, nextLevel, plannedBySport, skeletonFor, weekIndex, yogaSessionsFor
+  PHASE_LABEL, SLOT_LABEL, SLOT_SPORT, countdown, runZones, doneBySport, isConstancy, macroWeeks, nextLevel, plannedBySport, skeletonFor, weekIndex, yogaSessionsFor
 } from './periodization';
 import { trainingPlanFirstDay } from './rules';
 
@@ -97,6 +97,9 @@ export async function weekContext(m: MacroCycle, monday: DateKey, skeleton: Week
       numero: skeleton.index, de: skeleton.total, inicio: monday, fim: addDays(monday, 6), fase: PHASE_LABEL[skeleton.phase],
       semana_leve: skeleton.deload, degrau_da_progressao: skeleton.level + 1, degraus: skeleton.levels
     },
+    ...(isConstancy(m) ? {
+      foco_do_ciclo: 'Constância. Ela é powerlifter e levantadora de LPO: powerlifting (segunda e sábado) e LPO (terça e quinta) são prescritos pelos treinadores dela (Power e LPO) e vêm como sessão fixa; não mexa neles nem sugira exercícios, séries ou cargas. Seu trabalho é o cardio (corrida no domingo, pedal leve opcional na quarta) e a recuperação em volta da força. O objetivo é manter a semana inteira, não evoluir em endurance. Sem ioga e sem testes.'
+    } : {}),
     travas_da_progressao: holds,
     desafios: countdown(m, today).map((c) => ({ desafio: c.label, data: c.date, faltam_dias: c.days })),
     esqueleto: [1, 2, 3, 4, 5, 6, 7].map((d) => ({
@@ -158,7 +161,7 @@ export function sessionsFrom(skeleton: WeekSkeleton, r: any, tmplName: (id: stri
         continue;
       }
       if (s.templateId && !s.event) {
-        out.push({ day: d, key: s.key, templateId: s.templateId, name: tmplName(s.templateId) ?? SLOT_LABEL[s.key], modalityId: MOD[s.key], duration: s.minutes, intensity: 'moderada' });
+        out.push({ day: d, key: s.key, templateId: s.templateId, name: tmplName(s.templateId) ?? SLOT_LABEL[s.key], modalityId: MOD[s.key], duration: s.minutes, intensity: 'moderada', ...(s.optional ? { optional: true } : {}) });
         continue;
       }
       const a = list.find((x) => !used.has(x) && Number(x?.dia) === d && String(x?.chave) === s.key)
@@ -192,7 +195,8 @@ export function sessionsFrom(skeleton: WeekSkeleton, r: any, tmplName: (id: stri
         day: d, key: s.key, name: s.event && !/desafio/i.test(name) ? `Desafio · ${name}` : name, modalityId: MOD[s.key], duration: minutes,
         intensity: INT.includes(a?.intensidade) ? a.intensidade : s.event ? 'intensa' : 'leve',
         steps: steps?.length ? steps : undefined,
-        note: [(crossed ? '' : String(a?.roteiro ?? '').trim()) || s.intent].filter(Boolean).join('\n')
+        note: [(crossed ? '' : String(a?.roteiro ?? '').trim()) || s.intent].filter(Boolean).join('\n'),
+        ...(s.optional ? { optional: true } : {})
       });
     }
   }
