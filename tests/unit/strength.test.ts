@@ -154,3 +154,20 @@ describe('LPO', () => {
     expect(parseNoteLine('1. Puxada de arremesso 5x3')?.group).toBe('LPO');
   });
 });
+
+
+describe('prescrição do treinador', () => {
+  it('carga do treinador vale exatamente o programado, sem subir nem descer pelo histórico', () => {
+    const planned = { name: 'Supino competitivo', sets: 3, reps: 5, loadKg: 25 };
+    const prescribed = ex({ name: 'Supino competitivo', group: 'Peito', sets: 3, reps: 5, loadKg: 25, coach: true });
+    // o último treino cumpriu tudo com esforço leve: pela regra do app, subiria 5%
+    const done = [wo('2026-12-01', [ex({ name: 'Supino competitivo', group: 'Peito', sets: 3, reps: 5, loadKg: 25, planned })])];
+    expect(suggestLoad('Supino competitivo', done)?.loadKg).toBe(26.5);
+    expect(plannedLoad(prescribed, done, '2026-12-14')).toEqual({ loadKg: 25, setLoads: undefined });
+    expect(programFor({ exercises: [prescribed] }, done, '2026-12-14').why).toEqual({});
+  });
+  it('sem a marca do treinador, a sugestão do app segue valendo', () => {
+    const planned = { name: 'Agachamento livre', sets: 3, reps: 10, loadKg: 40 };
+    expect(plannedLoad(ex(), [wo('2026-10-10', [ex({ planned })])], '2026-10-17').loadKg).toBe(42);
+  });
+});
