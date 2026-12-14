@@ -10,8 +10,9 @@
   --ink: #2A1A10;
   --ink-2: #6A5444;
   --ink-3: #9C8673;
-  --line: #DDCFB2;
-  --line-2: #C9B691;
+  /* Bordas translúcidas (tom do texto com transparência): se misturam com o papel, o card e os blocos coloridos, sem brigar com o fundo como um hexa sólido */
+  --line: rgba(106, 84, 68, .20);
+  --line-2: rgba(106, 84, 68, .34);
 
   /* destaque principal: terracota */
   --wine: #AB4A24;
@@ -2810,3 +2811,35 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 /* Abas de Indicadores numa linha só. */
 .ind-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 4px -16px 16px; padding: 0 16px; scrollbar-width: none; }
 .ind-tabs .chip { flex: 0 0 auto; padding: 0 12px; }
+
+
+/* ---------- Refinos de design (dez/2026) ---------- */
+
+/* Gradientes interpolados em OKLCH: a cor segue viva do começo ao fim, sem cinza no meio.
+   A linha anterior fica como reserva para navegadores sem suporte. */
+.rh-am { background: linear-gradient(in oklch, #E9A23B 0%, #D9764A 55%, #C0582C 100%); }
+.rh-pm { background: linear-gradient(in oklch, #2B2456 0%, #5A1E37 70%, #7A2E4F 100%); }
+.ritual.r-am { background: linear-gradient(in oklch 180deg, #F6DDB0 0%, #F1E8D8 45%); }
+.ritual.r-pm { background: linear-gradient(in oklch 180deg, #CFC1DF 0%, #EFE6D3 50%); }
+.wk-team { background: linear-gradient(in oklch 160deg, var(--lilac) 0%, #E8DDEE 100%); color: var(--lilac-ink); }
+
+/* Raios concêntricos: raio de dentro = raio de fora - folga (padding + borda). Sem isso o canto interno fica torto */
+.pick .pthumb { border-radius: max(4px, calc(var(--r-m) - 10px - 1.5px)); }
+.picks .pick .pick-cover { border-radius: max(4px, calc(18px - 14px - 1.5px)); }
+
+/* Foto de produto com fundo branco: multiply faz o branco sumir e a embalagem assenta no card */
+.pthumb:not(.pthumb-empty) { mix-blend-mode: multiply; background: transparent; }
+
+/* Carrosséis com fade nas bordas, em vez de cortar seco. O fade cabe dentro do respiro lateral, então o primeiro e o último item ficam inteiros */
+.chips.scroll, .ind-tabs, .seg-tabs:not(.small-tabs) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade, 16px), #000 calc(100% - var(--fade, 16px)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade, 16px), #000 calc(100% - var(--fade, 16px)), transparent 100%);
+}
+.seg-tabs:not(.small-tabs):not(.area-nav) { --fade: 12px; }
+
+/* Ícone de traço fino ao lado de texto em negrito destoa: a espessura acompanha o peso da fonte */
+.mic-btn svg, .pick-kicker svg, .pick-go svg { stroke-width: 2.25; }
+
+/* Troca de ícone com desfoque: o ícone novo entra saindo do blur, em vez de aparecer seco */
+@keyframes ic-in { from { opacity: 0; filter: blur(4px); transform: scale(.7); } to { opacity: 1; filter: blur(0); transform: none; } }
+.check.on svg, .rt-check.on svg, .rt-tile.on .rt-tile-ic svg, .tl2-ok svg, .pt-ok, .pt-readdot svg { animation: ic-in .22s ease-out both; }
