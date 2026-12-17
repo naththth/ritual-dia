@@ -48,6 +48,10 @@ describe('alimentação, água e café no intervals.icu', () => {
     expect(mod.nutriWellness('2026-12-10', recs)).toEqual({});
     expect(Object.keys(mod.nutriWellness('2026-12-15', recs)).sort()).toEqual(['carbohydrates', 'fatTotal', 'kcalConsumed', 'protein']);
   });
+  it('refeição sem nenhum item calculável não manda zero', () => {
+    const soSemDados = [semDados, { id: 'meal:9', kind: 'meal', date: '2026-12-11', mealType: 'Lanche', items: [{ foodId: 'food:x', portion: 'M' }] }];
+    expect(mod.nutriWellness('2026-12-11', soSemDados)).toEqual({});
+  });
   it('só reenvia o que mudou', () => {
     const want = { kcalConsumed: 1850, protein: 120, hydrationVolume: 2.25 };
     expect(mod.nutriDiff(want, { kcalConsumed: 1850, protein: 110 })).toEqual({ protein: 120, hydrationVolume: 2.25 });
