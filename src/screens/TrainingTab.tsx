@@ -1,4 +1,5 @@
 import { UndoSlot } from '../ui/ui';
+import { workoutMealType } from '../domain/workoutMeal';
 import { useEffect, useRef, useState } from 'react';
 import { metricCells, weekDistances, shortLine } from '../domain/workoutMetrics';
 import { useNavigate } from 'react-router-dom';
@@ -422,13 +423,7 @@ function WorkoutFeedback({ w, forceOpen }: { w: Workout; forceOpen?: boolean }) 
   const saveText = async (t: string) => { await update<'workout'>(w.id, { feeling: t.trim() || undefined }); };
   // Grava sozinho um instante depois que ela para de digitar (e ao sair do campo), sem botão de salvar.
   useEffect(() => { if (saved) return; const id = setTimeout(() => saveText(text), 700); return () => clearTimeout(id); }, [text]);
-  const [fuel, setFuel] = useState(w.fuel ?? '');
-  const [carbs, setCarbs] = useState(w.carbsIn != null ? String(w.carbsIn) : '');
-  const saveFuel = () => update<'workout'>(w.id, { fuel: fuel.trim() || undefined, carbsIn: carbs ? Math.min(600, Number(carbs)) : undefined });
-  useEffect(() => {
-    if (fuel.trim() === (w.fuel ?? '') && carbs === (w.carbsIn != null ? String(w.carbsIn) : '')) return;
-    const id = setTimeout(saveFuel, 700); return () => clearTimeout(id);
-  }, [fuel, carbs]);
+  const nav = useNavigate();
   if (!forceOpen && !open && !w.rpe && !w.feeling && !w.fuel && w.carbsIn == null) return <button className="link" style={{ marginTop: 8 }} onClick={() => setOpen(true)} data-testid="feedback-open">Como foi? Registrar esforço e sensação</button>;
   return (
     <div className="feedback" data-testid="feedback">
@@ -441,12 +436,10 @@ function WorkoutFeedback({ w, forceOpen }: { w: Workout; forceOpen?: boolean }) 
         {saved ? (text.trim() ? <span className="small saved-ok" data-testid="feedback-saved"><CheckIcon size={15} strokeWidth={3} /> Salvo</span> : null)
           : <span className="small muted" data-testid="feedback-saving">Gravando…</span>}
       </div>
-      <div className="wfuel">
-        <label className="wfuel-what"><span className="small">Comeu durante o treino?</span>
-          <input value={fuel} onChange={(e) => setFuel(e.target.value)} onBlur={saveFuel} placeholder="Ex.: banana" aria-label="O que comeu no treino" data-testid="fuel-what" /></label>
-        <label className="wfuel-g"><span className="small">Carbo (g)</span>
-          <input inputMode="numeric" value={carbs} onChange={(e) => setCarbs(e.target.value.replace(/\D/g, '').slice(0, 3))} onBlur={saveFuel} placeholder="0" aria-label="Carboidrato em gramas" data-testid="fuel-carbs" /></label>
-      </div>
+      <button type="button" className="ss-fuel-add" onClick={() => nav(`/alimentacao/refeicao?m=${encodeURIComponent(workoutMealType(w.modalityId))}&d=${w.date}`)} data-testid="fuel-add">
+        <b>{w.fuel ? 'Comi no treino' : 'Comeu durante o treino?'}</b>
+        <span>{w.fuel ? `${w.fuel}${w.carbsIn != null ? ` · ${w.carbsIn} g de carboidrato` : ''}` : 'Escolher alimentos'}</span>
+      </button>
     </div>
   );
 }

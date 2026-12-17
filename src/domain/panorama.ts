@@ -1,5 +1,6 @@
 // Panorama do app: o que todas as especialistas enxergam, além dos dados da própria área.
 // Elas trabalham como um time no mesmo app: nenhuma deve dizer que "não tem acesso" a outra área.
+import { mealLabel } from './workoutMeal';
 import { all, byDateRange, get, getMeta } from '../db/db';
 import { activeTraining, planFor, plannedTraining, plannedFood } from './rules';
 import { totals } from './nutrition';
@@ -66,7 +67,7 @@ export async function todayDetail(today: DateKey) {
   return {
     dias: days,
     treinos_feitos_hoje: workouts.map((w) => ({ modalidade: mod(w.modalityId), minutos: w.duration, horario: w.startTime ? hm(new Date(w.startTime).getTime()) : undefined, esforco: w.rpe, como_foi: w.feeling })),
-    comeu_hoje: eaten.map((m) => ({ refeicao: settings?.mealTypes?.find((x) => x.id === m.mealType)?.label ?? m.mealType, registrada_as: hm(m.createdAt), itens: m.items.map((i) => `${fname(i.foodId)} ${i.portion}`), kcal: Math.round(totals(m.items, foods).n.kcal), proteina_g: Math.round(totals(m.items, foods).n.p) })),
+    comeu_hoje: eaten.map((m) => ({ refeicao: mealLabel(m.mealType, settings?.mealTypes), registrada_as: hm(m.createdAt), itens: m.items.map((i) => `${fname(i.foodId)} ${i.portion}`), kcal: Math.round(totals(m.items, foods).n.kcal), proteina_g: Math.round(totals(m.items, foods).n.p) })),
     total_hoje: { kcal: Math.round(tot.kcal), proteina_g: Math.round(tot.p) },
     meta_do_dia: settings?.targets ? { kcal: settings.targets.kcal, proteina_g: settings.targets.p } : undefined,
     agua_hoje_ml: water.reduce((a, w) => a + (w.ml ?? 0), 0) || undefined

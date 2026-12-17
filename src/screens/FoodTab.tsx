@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { WORKOUT_MEAL_LABEL, isWorkoutMeal } from '../domain/workoutMeal';
 import { useEffect, useState } from 'react';
 import { Plus, ChevronRight, ChevronDown, Undo2, Repeat2, Droplets, Pencil } from 'lucide-react';
 import { AreaNav } from './areas';
@@ -141,6 +142,17 @@ export function FoodTab() {
       </section>
 
       <h2 className="sec-h">Refeições</h2>
+      {meals.filter((m) => isWorkoutMeal(m.mealType) && m.items.length).map((m) => (
+        <section key={m.id} className="meal-card logged" data-testid="meal-sec-treino">
+          <div className="mc-head">
+            <button className="mc-toggle" onClick={() => nav(`/alimentacao/refeicao?m=${encodeURIComponent(m.mealType)}`)}>
+              <span className="mc-txt"><span className="mc-title"><b>{WORKOUT_MEAL_LABEL}</b></span><span className="mc-sub">{m.items.map((i) => shortFoodName(fname(i.foodId))).join(', ')}</span></span>
+              <Pencil size={16} className="mc-chev" aria-hidden />
+            </button>
+          </div>
+          {showN && <div className="meal-macros"><b className="num mc-kcal">{fmt(totals(m.items, foods).n.kcal)} kcal</b><MacroLine n={totals(m.items, foods).n} className="tiny" /></div>}
+        </section>
+      ))}
       {settings.mealTypes.map((mt) => {
         const meal = meals.find((m) => m.mealType === mt.id && m.items.length);
         const tpl = planned[mt.id] ? tmpls.find((t) => t.id === planned[mt.id]) : undefined;
