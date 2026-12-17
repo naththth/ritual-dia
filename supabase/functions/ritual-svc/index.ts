@@ -362,6 +362,26 @@ function moodToIcu(date: string, moods: any[]): Record<string, number> {
   if (md != null && md < 0) out.mood = md <= -2 ? 4 : 3;
   return out;
 }
+/** Fase do ciclo estimada para um dia, pela mesma conta do app (src/domain/cycle.ts): folicular, ovulando ou lútea.
+   Menstruação não entra aqui: só vai o que ela marcou. Sem estimativa com anticoncepcional hormonal ou ciclo atrasado. */
+function cycleEstimate(date: string, bleed: string[], cfg: any): string | undefined {
+  if (cfg?.hormonalContraception) return undefined;
+  const diff = (a: string, b: string) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86400000);
+  const days = [...new Set(bleed)].sort();
+  const starts: string[] = [];
+  for (const d of days) if (!starts.length || diff(d, starts[starts.length - 1]) >= 10 && !days.some((x) => x < d && diff(d, x) < 10)) starts.push(d);
+  const start = [...starts].reverse().find((x) => x <= date);
+  if (!start) return undefined;
+  const avg = (a: number[]) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : undefined);
+  const len = avg(starts.slice(1).map((x, i) => diff(x, starts[i])).filter((n) => n >= 18 && n <= 45).slice(-6)) ?? cfg?.typicalLength ?? 28;
+  const set = new Set(days);
+  const runs = starts.map((x) => { let n = 0; while (set.has(new Date(Date.parse(`${x}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10))) n++; return n; }).filter((n) => n > 0).slice(-6);
+  const period = avg(runs) ?? cfg?.typicalPeriod ?? 5;
+  const day = diff(date, start) + 1;
+  const ovu = len - 14;
+  if (day <= period || day > len + 3) return undefined;
+  return day < ovu - 1 ? 'FOLLICULAR' : day <= ovu + 1 ? 'OVULATING' : 'LUTEAL';
+}
 /** Campos extras do wellness que vêm do relógio pelo intervals.icu. */
 function wellnessExtras(w: any): Record<string, any> {
   const n = (v: any) => (typeof v === 'number' && !Number.isNaN(v) ? v : undefined);
@@ -541,9 +561,16 @@ async function syncIntervals(userId: string, days = 14) {
     if (before.error) throw new Error(before.error.message);
     let lastKg: number | undefined = Number(before.data?.[0]?.data?.weight) || undefined;
     // Menstruação marcada no app (o que veio do próprio intervals.icu não volta).
-    const cr = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'cycle').eq('deleted', false).gte('data->>date', oldest);
+    // O histórico inteiro entra porque a fase estimada depende dos ciclos anteriores.
+    const cr = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'cycle').eq('deleted', false).order('data->>date', { ascending: false }).limit(400);
     if (cr.error) throw new Error(cr.error.message);
-    const period = new Set((cr.data ?? []).map((r: any) => r.data).filter((c: any) => c?.flow && c.source !== 'intervals').map((c: any) => c.date));
+    const cycleDays = (cr.data ?? []).map((r: any) => r.data).filter((c: any) => c?.flow);
+    const period = new Set(cycleDays.filter((c: any) => c.source !== 'intervals').map((c: any) => c.date));
+    const flowDays = new Set(cycleDays.map((c: any) => c.date));
+    const bleed: string[] = cycleDays.filter((c: any) => c.flow !== 'spotting').map((c: any) => c.date);
+    const st = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'settings').eq('deleted', false).limit(1);
+    if (st.error) throw new Error(st.error.message);
+    const cycleCfg = st.data?.[0]?.data?.profile?.cycle;
     const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
     for (let d = oldest; d <= today; d = addDays(d, 1)) {
       try {
@@ -562,6 +589,9 @@ async function syncIntervals(userId: string, days = 14) {
         if (Number(my?.abdomen) > 0) want.abdomen = my.abdomen;
         const diff: Record<string, number | string> = nutriDiff(want, have);
         if (period.has(d) && have.menstrualPhase !== 'PERIOD') diff.menstrualPhase = 'PERIOD';
+        // A fase estimada só preenche campo vazio: o que já está lá (marcado por ela ou pelo relógio) fica.
+        const phase = !flowDays.has(d) && !have.menstrualPhase ? cycleEstimate(d, bleed, cycleCfg) : undefined;
+        if (phase) diff.menstrualPhase = phase;
         if (!Object.keys(diff).length) continue;
         // A marca é gravada antes do envio: sem ela, o peso repetido voltaria na sincronização como se fosse pesagem.
         if (w.carried && diff.weight != null) {
