@@ -44,6 +44,14 @@ test('musculação no horário do LPO vira LPO e o comentário tem botão de sal
   await expect(page.getByTestId('feedback-saved')).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/lpo.png', fullPage: true });
 
+  // O que comeu no treino e o carboidrato ficam gravados no treino
+  await page.getByTestId('fuel-what').fill('banana');
+  await page.getByTestId('fuel-carbs').fill('27g');
+  await expect(page.getByTestId('fuel-carbs')).toHaveValue('27');
+  await page.getByTestId('feel-done').click();
+  await expect(page.getByTestId('feel-card')).toContainText('No treino: banana, 27 g de carboidrato');
+  await page.getByTestId('feel-edit').click();
+
   // LPO tem barra e carga: o lançamento já abre com o que ela escreveu no comentário
   const card = page.getByTestId('workout-card');
   await page.getByLabel('Como foi o treino').fill('Top demais, fiz arremesso com 41kgs e puxada com 51kgs ao final');

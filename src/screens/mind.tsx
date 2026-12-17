@@ -1,6 +1,7 @@
 import { deleteRecord } from '../domain/actions';
 // Área Mente: check-ins de humor, o que ela toma, café, sono em etapas, painel de 30 dias, avisos e relatório para a consulta.
 // A tela abre direto, sem PIN; o Hoje mostra só o necessário (avisos, café, tomadas na linha do tempo).
+import { BodyCheck } from './BodyCheck';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -345,7 +346,7 @@ export function CheckinScreen() {
   useEffect(() => { void get<'mood'>(`mood:${date}:${period}`).then((m) => { setSt(m ?? { tags: [] }); setLoaded(true); }); }, [date, period]);
   const set = (p: Partial<MoodCheckin>) => setSt((x) => ({ ...x, ...p }));
   // Sem botão de salvar: cada toque grava; a linha de texto grava quando ela para de digitar.
-  const flush = useAutoSave(st, (x) => saveCheckin(date, period, { mood: x.mood, energy: x.energy, irritability: x.irritability, anxiety: x.anxiety, racing: x.racing, wake: x.wake, tags: x.tags ?? [], note: x.note?.trim() || undefined }), { ready: loaded, scope: `${date}:${period}`, delay: 500 });
+  const flush = useAutoSave(st, (x) => saveCheckin(date, period, { mood: x.mood, energy: x.energy, irritability: x.irritability, anxiety: x.anxiety, racing: x.racing, wake: x.wake, sleepQuality: x.sleepQuality, soreness: x.soreness, fatigue: x.fatigue, stress: x.stress, motivation: x.motivation, injury: x.injury, tags: x.tags ?? [], note: x.note?.trim() || undefined }), { ready: loaded, scope: `${date}:${period}`, delay: 500 });
   const save = async () => { await flush(); nav(-1); };
   const w = wellness?.[0];
   if (!loaded) return null;
@@ -372,6 +373,7 @@ export function CheckinScreen() {
           </div>
           <div className="ck-ends"><span>muito para baixo</span><span>seu normal</span><span>muito acelerada</span></div>
         </section>
+        {period === 'am' && <BodyCheck value={st} onChange={set} />}
         {period === 'pm' && (
           <section className="ck-scales">
             <span className="label" style={{ marginTop: 0 }}>Corpo e cabeça hoje</span>

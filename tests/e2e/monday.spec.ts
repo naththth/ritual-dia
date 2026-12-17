@@ -554,6 +554,14 @@ test('peso: objetivo, ritmo e previsão calculados das pesagens', async ({ page 
     await page.getByTestId('weight-save').click();
     await expect(page.getByTestId('weight-sheet')).toBeHidden();
   };
+  await page.getByTestId('weight-add').click();
+  await page.getByTestId('weight-input').fill('92,0');
+  await page.getByTestId('weight-sheet').getByLabel('Dia da pesagem').fill('2026-09-14');
+  await page.getByTestId('weight-fat').fill('31,5');
+  await page.getByTestId('weight-abdomen').fill('94');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/shots/peso.png' });
+  await page.getByTestId('weight-save').click();
+  await expect(page.getByTestId('weight-sheet')).toBeHidden();
   await add('2026-09-21', '91,0');
   await add('2026-10-01', '90,2');
   await add('2026-10-10', '89,6');

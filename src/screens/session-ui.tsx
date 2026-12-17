@@ -53,13 +53,13 @@ const rpeTone = (i: number) => (i <= 3 ? 'r1' : i <= 6 ? 'r2' : i <= 8 ? 'r3' : 
 
 /** "Como foi": com registro, mostra o esforço e as palavras dela; sem registro, abre o formulário. */
 export function FeelCard({ w, editor }: { w: Workout; editor: ReactNode }) {
-  const [edit, setEdit] = useState(!(w.rpe || w.feeling));
+  const [edit, setEdit] = useState(!(w.rpe || w.feeling || w.fuel || w.carbsIn != null));
   if (edit) {
     return (
       <section className="ss-feel editing" data-testid="feel-card">
         <span className="ss-k">Como foi?</span>
         {editor}
-        {(w.rpe || w.feeling) ? <button className="ss-done" onClick={() => setEdit(false)} data-testid="feel-done">Pronto</button> : null}
+        {(w.rpe || w.feeling || w.fuel || w.carbsIn != null) ? <button className="ss-done" onClick={() => setEdit(false)} data-testid="feel-done">Pronto</button> : null}
       </section>
     );
   }
@@ -71,6 +71,7 @@ export function FeelCard({ w, editor }: { w: Workout; editor: ReactNode }) {
       </div>
       {w.rpe ? <div className="ss-rpe" role="img" aria-label={`Esforço ${w.rpe} de 10`}>{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < w.rpe! ? rpeTone(i + 1) : ''} />)}</div> : null}
       {w.feeling ? <p className="ss-quote">“{w.feeling.trim()}”</p> : null}
+      {w.fuel || w.carbsIn != null ? <p className="ss-fuel">No treino: {[w.fuel, w.carbsIn != null ? `${w.carbsIn} g de carboidrato` : ''].filter(Boolean).join(', ')}</p> : null}
       <button className="ss-edit" onClick={() => setEdit(true)} data-testid="feel-edit"><Pencil size={14} />Editar</button>
     </section>
   );

@@ -64,7 +64,7 @@ async function reconcileOnce(days: number, today: DateKey): Promise<number> {
       await db.transaction('rw', db.records, async () => {
         await update<'workout'>(manual.id, {
           metrics: w.metrics, startTime: w.startTime, duration: w.duration ?? manual.duration, fileName: w.fileName,
-          rpe: manual.rpe ?? w.rpe, feeling, templateId: cls.id ?? manual.templateId, classChecked: true, reclassifiedFrom: from, reclassifiedBy: w.reclassifiedBy ?? by
+          rpe: manual.rpe ?? w.rpe, feeling, fuel: manual.fuel ?? w.fuel, carbsIn: manual.carbsIn ?? w.carbsIn, templateId: cls.id ?? manual.templateId, classChecked: true, reclassifiedFrom: from, reclassifiedBy: w.reclassifiedBy ?? by
         } as Partial<Workout>);
         await remove(w.id);
       });

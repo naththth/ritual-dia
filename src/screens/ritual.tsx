@@ -1,5 +1,6 @@
 // Rituais guiados. Manhã (antes do trabalho): como acordou, o básico, uma pergunta e o foco, a marca e a leitura do dia.
 // Noite: como foi, o dia em resumo, uma pergunta e o amanhã. Não repete as áreas: lê o que elas registraram e pergunta o que elas não perguntam.
+import { BodyCheck } from './BodyCheck';
 import { useEffect, useState } from 'react';
 import { PautaRitualLine } from './pauta';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -168,7 +169,7 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
   }, [date, p]);
   const save = async () => {
     if (p === 'am' && bed && wake) await saveSleepTimes(date, bed, wake);
-    await saveCheckin(date, p, { mood: st.mood, energy: st.energy, irritability: st.irritability, anxiety: st.anxiety, racing: st.racing, wake: st.wake, tags: st.tags ?? [], note: d.mood?.note });
+    await saveCheckin(date, p, { mood: st.mood, energy: st.energy, irritability: st.irritability, anxiety: st.anxiety, racing: st.racing, wake: st.wake, sleepQuality: st.sleepQuality, soreness: st.soreness, fatigue: st.fatigue, stress: st.stress, motivation: st.motivation, injury: st.injury, tags: st.tags ?? [], note: d.mood?.note });
     onDone();
   };
   const carry = p === 'am' ? (d.prev?.ai?.para_amanha || d.prev?.a) : undefined;
@@ -193,8 +194,9 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
       <div className="mood-scale rt-mood">{[-3, -2, -1, 0, 1, 2, 3].map((n) => <button key={n} className={`ms-btn ${st.mood === n ? 'on' : ''}`} onClick={() => { haptic(8); set({ mood: st.mood === n ? undefined : n }); }} data-testid={`rt-mood-${n}`}>{signed(n)}</button>)}</div>
       <p className="rt-hint">{st.mood != null ? MOOD_LABEL[String(st.mood)] : '0 é o seu normal'}</p>
       <div className="rt-sliders">
-        {(p === 'am' ? SLIDERS.filter((s) => s.key === 'energy' || s.key === 'anxiety') : SLIDERS).map((s) => <Dots key={s.key} label={s.label} value={(st as any)[s.key]} onChange={(n) => set({ [s.key]: n } as any)} />)}
+        {(p === 'am' ? SLIDERS.filter((s) => s.key === 'anxiety') : SLIDERS).map((s) => <Dots key={s.key} label={s.label} value={(st as any)[s.key]} onChange={(n) => set({ [s.key]: n } as any)} />)}
       </div>
+      {p === 'am' && <BodyCheck value={st} onChange={set} />}
       {p === 'pm' && <>
         <span className="rt-label">O que marcou o dia</span>
         <div className="chips rt-chips">{CONTEXT_TAGS.map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
