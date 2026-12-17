@@ -309,19 +309,23 @@ function nutriWellness(date: string, recs: any[]): Record<string, number> {
   const out: Record<string, number> = {};
   const meals = recs.filter((r) => r.kind === 'meal' && r.date === date);
   if (meals.length) {
-    let kcal = 0, p = 0, c = 0, f = 0;
+    let kcal = 0, p = 0, c = 0, f = 0, contados = 0;
     for (const m of meals) for (const it of m.items ?? []) {
       const food: any = foods.get(it.foodId);
       if (!food?.n) continue;
       const g = nwGrams(food, String(it.portion ?? ''), it.grams);
       if (g == null) continue;
       const k = g / 100;
+      contados++;
       kcal += food.n.kcal * k; p += food.n.p * k; c += food.n.c * k; f += food.n.f * k;
     }
-    out.kcalConsumed = Math.round(kcal);
-    out.carbohydrates = Math.round(c * 10) / 10;
-    out.protein = Math.round(p * 10) / 10;
-    out.fatTotal = Math.round(f * 10) / 10;
+    // Sem nenhum item calculável não vai zero: um zero apagaria o que o intervals.icu já tem.
+    if (contados) {
+      out.kcalConsumed = Math.round(kcal);
+      out.carbohydrates = Math.round(c * 10) / 10;
+      out.protein = Math.round(p * 10) / 10;
+      out.fatTotal = Math.round(f * 10) / 10;
+    }
   }
   const water = recs.filter((r) => r.kind === 'water' && r.date === date);
   if (water.length) out.hydrationVolume = Math.round(water.reduce((a, w) => a + (Number(w.ml) || 0), 0) / 10) / 100; // litros
@@ -336,6 +340,18 @@ function nutriDiff(want: Record<string, number>, have: any): Record<string, numb
   return out;
 }
 /* nutriWellness:fim */
+
+/** Registros de alimentação, água e café a partir de uma data, com os alimentos usados neles.
+    Filtrar por data e por alimento evita o corte de 1.000 linhas por consulta, que deixaria a soma incompleta. */
+async function nutriRecords(userId: string, oldest: string) {
+  const base = () => admin.from('records').select('id, kind, data').eq('user_id', userId).eq('deleted', false);
+  const dia = await base().in('kind', ['meal', 'water', 'caffeine']).gte('data->>date', oldest);
+  if (dia.error) throw new Error(dia.error.message);
+  const ids = [...new Set((dia.data ?? []).flatMap((r: any) => (r.data?.items ?? []).map((i: any) => i.foodId)).filter(Boolean))];
+  const foods = ids.length ? await base().eq('kind', 'food').in('id', ids) : { data: [], error: null };
+  if (foods.error) throw new Error(foods.error.message);
+  return [...(dia.data ?? []), ...(foods.data ?? [])].map((r: any) => ({ id: r.id, kind: r.kind, ...r.data }));
+}
 
 async function syncIntervals(userId: string, days = 14) {
   const { data: sec } = await admin.from('user_secrets').select('secret, meta').eq('user_id', userId).eq('provider', 'intervals').maybeSingle();
@@ -405,20 +421,21 @@ async function syncIntervals(userId: string, days = 14) {
   let nutriPushed = 0;
   let nutriError: string | undefined;
   try {
-    const nrecs = await userRecords(userId, ['food', 'meal', 'water', 'caffeine']);
+    const nrecs = await nutriRecords(userId, oldest);
     const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
     for (let d = oldest; d <= today; d = addDays(d, 1)) {
-      const want = nutriWellness(d, nrecs);
-      const have: any = haveBy.get(d);
-      const diff = nutriDiff(want, have);
-      if (!Object.keys(diff).length) continue;
-      const { [NW_CAFFEINE_FIELD]: caf, ...base } = diff;
-      if (Object.keys(base).length) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(base) });
-      // Campo personalizado: se ainda não foi criado no intervals.icu, só a cafeína fica de fora.
-      if (caf != null) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify({ [NW_CAFFEINE_FIELD]: caf }) }).catch((e) => { nutriError = String(e); });
-      nutriPushed++;
+      // Um dia com erro não impede o envio dos seguintes.
+      try {
+        const diff = nutriDiff(nutriWellness(d, nrecs), haveBy.get(d));
+        if (!Object.keys(diff).length) continue;
+        const { [NW_CAFFEINE_FIELD]: caf, ...base } = diff;
+        if (Object.keys(base).length) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(base) });
+        // Campo personalizado: se ainda não foi criado no intervals.icu, só a cafeína fica de fora.
+        if (caf != null) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify({ [NW_CAFFEINE_FIELD]: caf }) }).catch((e) => { nutriError = String(e); console.error('nutrição (cafeína)', d, nutriError); });
+        nutriPushed++;
+      } catch (e) { nutriError = String(e); console.error('nutrição', d, nutriError); }
     }
-  } catch (e) { nutriError = String(e); }
+  } catch (e) { nutriError = String(e); console.error('nutrição', nutriError); }
   const { data: manual } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'wellness').gte('data->>date', oldest);
   const prev = new Map((manual ?? []).map((r: any) => [r.id, r.data]));
   const rows: any[] = [];
