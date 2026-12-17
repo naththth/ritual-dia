@@ -349,12 +349,15 @@ function moodToIcu(date: string, moods: any[]): Record<string, number> {
   const m = moods.find((x) => x.date === date && x.period === 'am') ?? moods.find((x) => x.date === date && x.period === 'pm');
   if (!m) return {};
   const out: Record<string, number> = {};
+  // Corpo: ela responde nas próprias escalas do intervals.icu, então vai como está.
+  for (const k of ['sleepQuality', 'soreness', 'fatigue', 'stress', 'motivation', 'injury']) if (m[k] >= 1 && m[k] <= 4) out[k] = m[k];
+  // Check-ins sem a pergunta de fadiga (os antigos e o da noite) usam a energia ou como acordou.
   const e = typeof m.energy === 'number' ? m.energy : undefined; // 0 (sem energia) a 4
-  if (e != null) out.fatigue = e >= 4 ? 1 : e >= 3 ? 2 : e >= 2 ? 3 : 4;
-  else if (m.wake === 'descansada') out.fatigue = 1;
-  else if (m.wake === 'cansada') out.fatigue = 3;
-  const a = typeof m.anxiety === 'number' ? m.anxiety : undefined; // 0 (calma) a 4
-  if (a != null) out.stress = a <= 0 ? 1 : a <= 1 ? 2 : a <= 2 ? 3 : 4;
+  if (out.fatigue == null) {
+    if (e != null) out.fatigue = e >= 4 ? 1 : e >= 3 ? 2 : e >= 2 ? 3 : 4;
+    else if (m.wake === 'descansada') out.fatigue = 1;
+    else if (m.wake === 'cansada') out.fatigue = 3;
+  }
   const md = typeof m.mood === 'number' ? m.mood : undefined; // -3 (depressão) a +3 (euforia)
   if (md != null && md < 0) out.mood = md <= -2 ? 4 : 3;
   return out;
@@ -397,10 +400,25 @@ function bestPower(curve: any): Record<string, number> {
   }
   return out;
 }
+/** Peso de cada dia: o da pesagem ou, sem ela, o último registrado. 'carried' marca o repetido, que não é pesagem.
+    'sent' são os pesos repetidos que já foram enviados para o dia. */
+function dayWeight(my: any, have: any, last: number | undefined, sent: number[] = []): { kg?: number; carried?: boolean } {
+  const real = Number(my?.weight);
+  const theirs = typeof have?.weight === 'number' ? have.weight : undefined;
+  if (real > 20 && real < 400) return my.weightManual || theirs == null ? { kg: Math.round(real * 10) / 10 } : {};
+  // O que já está lá só é trocado se foi um peso repetido por aqui.
+  if (last != null && (theirs == null || sent.includes(theirs))) return { kg: last, carried: true };
+  return {};
+}
 /** Comentário do treino como mensagem na atividade: o que ela escreveu, com a marca do Ritual. */
 function activityComment(w: any): string | undefined {
   const parts = [w.feeling, w.note].map((x: any) => String(x ?? '').trim()).filter(Boolean);
   return parts.length ? `Ritual: ${parts.join(' - ')}` : undefined;
+}
+/** O que ela comeu no treino vai numa mensagem própria: pode ser anotado depois do comentário. */
+function fuelComment(w: any): string | undefined {
+  const t = String(w.fuel ?? '').trim();
+  return t ? `Ritual, no treino: ${t}${Number(w.carbsIn) > 0 ? ` (${Math.round(w.carbsIn)} g de carboidrato)` : ''}` : undefined;
 }
 /** Atividade do intervals.icu de um treino: pelo id ou, numa aula que recebeu os dados do relógio, pelo horário (5 min). */
 function activityFor(id: string, data: any, activities: any[]): any {
@@ -510,25 +528,47 @@ async function syncIntervals(userId: string, days = 14) {
   // 2b) Check-in (fadiga, estresse e humor baixo) e peso digitado no Ritual também vão ao wellness, para o treinador ver pelo Aura.
   let wellPushed = 0;
   let wellError: string | undefined;
+  // Pesos repetidos já enviados, por dia. Ficam na chave (o app não escreve aqui), e nunca entram como pesagem.
+  const carried: Record<string, number[]> = { ...(sec.meta?.carried ?? {}) };
   try {
     const mr = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'mood').eq('deleted', false).gte('data->>date', oldest);
     if (mr.error) throw new Error(mr.error.message);
     const moods = (mr.data ?? []).map((r: any) => r.data);
     const { data: myWell } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'wellness').eq('deleted', false).gte('data->>date', oldest);
     const mineBy = new Map((myWell ?? []).map((r: any) => [r.data?.date, r.data]));
+    // Último peso antes do período, para os primeiros dias sem pesagem.
+    const before = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'wellness').eq('deleted', false).lt('data->>date', oldest).gt('data->weight', 0).order('data->>date', { ascending: false }).limit(1);
+    if (before.error) throw new Error(before.error.message);
+    let lastKg: number | undefined = Number(before.data?.[0]?.data?.weight) || undefined;
+    // Menstruação marcada no app (o que veio do próprio intervals.icu não volta).
+    const cr = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'cycle').eq('deleted', false).gte('data->>date', oldest);
+    if (cr.error) throw new Error(cr.error.message);
+    const period = new Set((cr.data ?? []).map((r: any) => r.data).filter((c: any) => c?.flow && c.source !== 'intervals').map((c: any) => c.date));
     const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
     for (let d = oldest; d <= today; d = addDays(d, 1)) {
       try {
         const have: any = haveBy.get(d) ?? {};
         const want: Record<string, number> = moodToIcu(d, moods);
-        // Peso: o que ela digitou no Ritual vale; o resto só vai quando o intervals.icu não tem o do dia.
         const my: any = mineBy.get(d);
-        const kg = Number(my?.weight);
-        if (kg > 20 && kg < 400 && (my?.weightManual || typeof have.weight !== 'number')) want.weight = Math.round(kg * 10) / 10;
-        // O check-in vale sobre valores de 1 a 4; só preserva o que está fora da escala (o estresse do relógio chega de 0 a 100).
-        for (const k of ['fatigue', 'stress', 'mood']) if (want[k] != null && typeof have[k] === 'number' && (have[k] < 1 || have[k] > 4)) delete want[k];
-        const diff = nutriDiff(want, have);
+        const w = dayWeight(my, have, lastKg, carried[d]);
+        if (w.kg != null) want.weight = w.kg;
+        // A referência para os dias seguintes é sempre uma pesagem de verdade.
+        // (pesagem apagada no app também não serve de referência)
+        const real = Number(my?.weight) || (!my?.weightManual && typeof have.weight === 'number' && !carried[d]?.includes(have.weight) ? have.weight : 0);
+        if (real > 20 && real < 400) lastKg = Math.round(real * 10) / 10;
+        // Só o que ela digitou: sono corrigido à mão, gordura corporal e abdômen.
+        if (Number(my?.sleepManualH) > 0) want.sleepSecs = Math.round(my.sleepManualH * 3600);
+        if (my?.bodyFatManual && Number(my.bodyFat) > 0) want.bodyFat = my.bodyFat;
+        if (Number(my?.abdomen) > 0) want.abdomen = my.abdomen;
+        const diff: Record<string, number | string> = nutriDiff(want, have);
+        if (period.has(d) && have.menstrualPhase !== 'PERIOD') diff.menstrualPhase = 'PERIOD';
         if (!Object.keys(diff).length) continue;
+        // A marca é gravada antes do envio: sem ela, o peso repetido voltaria na sincronização como se fosse pesagem.
+        if (w.carried && diff.weight != null) {
+          carried[d] = [...new Set([...(carried[d] ?? []), w.kg!])].slice(-5);
+          const mark = await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), carried } }).eq('user_id', userId).eq('provider', 'intervals');
+          if (mark.error) throw new Error(mark.error.message);
+        }
         await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(diff) });
         wellPushed++;
       } catch (e) { wellError = String(e); console.error('check-in', d, wellError); }
@@ -552,7 +592,9 @@ async function syncIntervals(userId: string, days = 14) {
     for (const k of Object.keys(fresh)) if (fresh[k] == null) delete fresh[k];
     if (!Object.keys(fresh).length) continue;
     const old = prev.get(`wellness:${date}`) ?? {};
-    if (old.weightManual) delete fresh.weight;
+    if (old.weightManual || carried[date]?.includes(fresh.weight)) delete fresh.weight;
+    if (old.sleepManualH) delete fresh.sleepH;
+    if (old.bodyFatManual) delete fresh.bodyFat;
     rows.push({ id: `wellness:${date}`, user_id: userId, kind: 'wellness', deleted: false, client_updated_at: nowIso, data: { ...old, ...fresh, date, source: 'intervals', createdAt: old.createdAt ?? ts, updatedAt: ts } });
   }
   // Menstruação registrada no Garmin/intervals vira dia de ciclo, sem sobrescrever (nem recriar) o que ela marcou ou apagou no app.
@@ -603,7 +645,7 @@ async function syncIntervals(userId: string, days = 14) {
     const prev: any = existingById.get(`workout:icu:${a.id}`) ?? {};
     // 'exercises' são as séries e cargas que ela lança na musculação: o relógio não sabe, então nunca vêm daqui.
     // 'locked' traz os campos que ela corrigiu (à mão ou conversando com a treinadora): esses também ficam.
-    const keepKeys = ['rpe', 'feeling', 'muscles', 'exercises', 'note', 'combo', 'restType', 'classChecked', 'reclassifiedFrom', 'reclassifiedBy', 'locked', 'createdAt', ...(Array.isArray(prev.locked) ? prev.locked : [])];
+    const keepKeys = ['rpe', 'feeling', 'fuel', 'carbsIn', 'muscles', 'exercises', 'note', 'combo', 'restType', 'classChecked', 'reclassifiedFrom', 'reclassifiedBy', 'locked', 'createdAt', ...(Array.isArray(prev.locked) ? prev.locked : [])];
     const keep = Object.fromEntries(keepKeys.filter((k) => prev[k] !== undefined).map((k) => [k, prev[k]]));
     if (prev.classChecked || prev.modalityId && prev.modalityId !== (SPORT[a.type] ?? 'mod:musculacao')) { modalityId = prev.modalityId; }
     rows.push({ id: `workout:icu:${a.id}`, user_id: userId, kind: 'workout', deleted: false, client_updated_at: nowIso, data: {
@@ -628,7 +670,7 @@ async function syncIntervals(userId: string, days = 14) {
     if (error) throw new Error(error.message);
   }
   // 3) Esforço percebido e comentário de cada treino vão para a atividade no intervals.icu (o Aura e o treinador veem lá).
-  let rpePushed = 0, commentsPushed = 0;
+  let rpePushed = 0, commentsPushed = 0, carbsPushed = 0;
   let actError: string | undefined;
   try {
     const { data: mine } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'workout').eq('deleted', false).gte('data->>date', oldest);
@@ -639,11 +681,13 @@ async function syncIntervals(userId: string, days = 14) {
       try {
         const rpe = Number(r.data?.rpe);
         if (rpe >= 1 && rpe <= 10 && a.icu_rpe !== rpe) { await call(`/activity/${aid}`, { method: 'PUT', body: JSON.stringify({ icu_rpe: rpe }) }); rpePushed++; }
-        const txt = activityComment(r.data ?? {});
-        if (txt) {
-          // Uma mensagem por atividade: texto editado depois não vira mensagem repetida.
+        const carbs = Math.round(Number(r.data?.carbsIn));
+        if (carbs > 0 && a.carbs_ingested !== carbs) { await call(`/activity/${aid}`, { method: 'PUT', body: JSON.stringify({ carbs_ingested: carbs }) }); carbsPushed++; }
+        // Uma mensagem de cada tipo por atividade: texto editado depois não vira mensagem repetida.
+        const texts = [['Ritual:', activityComment(r.data ?? {})], ['Ritual, no treino:', fuelComment(r.data ?? {})]].filter((x) => x[1]) as [string, string][];
+        if (texts.length) {
           const msgs: any[] = (await call(`/activity/${aid}/messages`)) ?? [];
-          if (!msgs.some((m: any) => String(m.content ?? '').trim().startsWith('Ritual:'))) { await call(`/activity/${aid}/messages`, { method: 'POST', body: JSON.stringify({ content: txt }) }); commentsPushed++; }
+          for (const [mark, content] of texts) if (!msgs.some((m: any) => String(m.content ?? '').trim().startsWith(mark))) { await call(`/activity/${aid}/messages`, { method: 'POST', body: JSON.stringify({ content }) }); commentsPushed++; }
         }
       } catch (e) { actError = String(e); console.error('atividade', aid, actError); }
     }
@@ -668,8 +712,8 @@ async function syncIntervals(userId: string, days = 14) {
     if (up.error) throw new Error(up.error.message);
   } catch (e) { statsError = String(e); console.error('resumo', statsError); }
 
-  await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), lastSync: nowIso } }).eq('user_id', userId).eq('provider', 'intervals');
-  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError, wellPushed, wellError, rpePushed, commentsPushed, actError, statsError };
+  await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), carried, lastSync: nowIso } }).eq('user_id', userId).eq('provider', 'intervals');
+  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError, wellPushed, wellError, rpePushed, carbsPushed, commentsPushed, actError, statsError };
 }
 
 async function userFrom(req: Request) {

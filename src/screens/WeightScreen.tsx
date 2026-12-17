@@ -14,9 +14,9 @@ const kg = (n: number, d = 1) => n.toLocaleString('pt-BR', { minimumFractionDigi
 const num = (v: string) => { const n = Number(v.replace(',', '.')); return v.trim() && n > 0 ? n : undefined; };
 const RANGES = [{ id: 90, label: '3 meses' }, { id: 180, label: '6 meses' }, { id: 365, label: '1 ano' }, { id: 0, label: 'Tudo' }];
 
-async function saveWeight(date: DateKey, value: number | undefined, profile?: Profile, latest?: DateKey) {
+async function saveWeight(date: DateKey, value: number | undefined, profile?: Profile, latest?: DateKey, extra: { bodyFat?: number; abdomen?: number } = {}) {
   const cur = (await get<'wellness'>(`wellness:${date}`)) as Partial<Wellness> | undefined;
-  await upsert('wellness', `wellness:${date}`, { ...(cur && !cur.deleted ? cur : {}), date, weight: value, weightManual: true, deleted: 0 } as any);
+  await upsert('wellness', `wellness:${date}`, { ...(cur && !cur.deleted ? cur : {}), date, weight: value, weightManual: true, ...(extra.bodyFat ? { bodyFat: extra.bodyFat, bodyFatManual: true } : {}), ...(extra.abdomen ? { abdomen: extra.abdomen } : {}), deleted: 0 } as any);
   // A pesagem mais recente alimenta o perfil, que é o peso que a IA usa nas contas.
   if (value && (!latest || date >= latest)) await update<'settings'>('settings', { profile: { ...(profile ?? {}), weightKg: value } } as any);
 }
@@ -133,11 +133,24 @@ export function WeightScreen() {
 function EntrySheet({ entry, onClose, profile, latest }: { entry: { date: DateKey; kg?: number } | null; onClose: () => void; profile?: Profile; latest?: DateKey }) {
   const [date, setDate] = useState(todayKey());
   const [v, setV] = useState('');
+  const [fat, setFat] = useState('');
+  const [waist, setWaist] = useState('');
   useEffect(() => { if (entry) { setDate(entry.date); setV(entry.kg ? String(entry.kg).replace('.', ',') : ''); } }, [entry]);
+  // Medidas que ela já digitou nesse dia voltam preenchidas.
+  useEffect(() => {
+    if (!entry) return;
+    setFat(''); setWaist('');
+    void get<'wellness'>(`wellness:${date}`).then((w) => {
+      if (w?.bodyFatManual && w.bodyFat) setFat(String(w.bodyFat).replace('.', ','));
+      if (w?.abdomen) setWaist(String(w.abdomen).replace('.', ','));
+    });
+  }, [entry, date]);
   const save = async () => {
     const n = num(v);
     if (!n || n < 20 || n > 400) { toast('Informe o peso em kg.', undefined, 'error'); return; }
-    await saveWeight(date, n, profile, latest);
+    const bf = num(fat), ab = num(waist);
+    if ((bf && (bf < 3 || bf > 70)) || (ab && (ab < 40 || ab > 200))) { toast('Confira a gordura (%) e o abdômen (cm).', undefined, 'error'); return; }
+    await saveWeight(date, n, profile, latest, { bodyFat: bf, abdomen: ab });
     toast('Peso registrado'); onClose();
   };
   const del = async () => { await saveWeight(entry!.date, undefined); toast('Pesagem apagada'); onClose(); };
@@ -149,6 +162,12 @@ function EntrySheet({ entry, onClose, profile, latest }: { entry: { date: DateKe
           <input type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Dia da pesagem" /></label>
         <label style={{ display: 'block', flex: 1, minWidth: 120 }}><span className="label" style={{ marginTop: 0 }}>Peso (kg)</span>
           <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} placeholder="Ex.: 88,6" aria-label="Peso em kg" data-testid="weight-input" /></label>
+      </div>
+      <div className="row wrap" style={{ gap: 12 }}>
+        <label style={{ display: 'block', flex: 1, minWidth: 130 }}><span className="label">Gordura corporal (%)</span>
+          <input inputMode="decimal" value={fat} onChange={(e) => setFat(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="Opcional" aria-label="Gordura corporal em %" data-testid="weight-fat" /></label>
+        <label style={{ display: 'block', flex: 1, minWidth: 130 }}><span className="label">Abdômen (cm)</span>
+          <input inputMode="decimal" value={waist} onChange={(e) => setWaist(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="Opcional" aria-label="Abdômen em cm" data-testid="weight-abdomen" /></label>
       </div>
       <p className="field-hint">Pese-se de manhã, depois do banheiro e antes de comer, sempre na mesma balança: a comparação fica justa.</p>
     </Sheet>

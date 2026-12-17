@@ -13,6 +13,17 @@ export const SLIDERS = [
   { key: 'anxiety', label: 'Ansiedade' },
   { key: 'racing', label: 'Pensamento acelerado' }
 ] as const;
+/** Perguntas de corpo do check-in da manhã, com os mesmos nomes e opções do intervals.icu (posição na lista = 1 a 4). */
+export const BODY_SCALES = [
+  { key: 'sleepQuality', label: 'Qualidade do sono', options: ['Ótimo', 'Bom', 'Média', 'Ruim'] },
+  { key: 'soreness', label: 'Sensação dolorida', options: ['Baixo', 'Média', 'Alto', 'Extremo'] },
+  { key: 'fatigue', label: 'Fadiga', options: ['Baixo', 'Média', 'Alto', 'Extremo'] },
+  { key: 'stress', label: 'Estresse', options: ['Baixo', 'Média', 'Alto', 'Extremo'] },
+  { key: 'motivation', label: 'Motivação', options: ['Extremo', 'Alto', 'Média', 'Baixo'] }
+] as const;
+export const INJURY_OPTIONS = ['Nenhum', 'Pequena lesão', 'Ruim', 'Lesionado'] as const;
+/** Fadiga (1 a 4) preenche a energia (0 a 4), que o resto do app continua usando. */
+export const energyFromFatigue = (f?: number) => (f == null ? undefined : [4, 3, 2, 1][f - 1]);
 export const CONTEXT_TAGS = ['Dia pesado', 'Conflito', 'Viagem', 'Prova', 'Menstruação', 'Álcool', 'Gasto impulsivo', 'Pouca vontade de treinar', 'Dormi mal', 'Dia bom'];
 export const WAKE_OPTIONS = [
   { id: 'descansada', label: 'Descansada' },

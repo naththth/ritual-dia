@@ -7,10 +7,10 @@ import { describe, expect, it } from 'vitest';
 const src = readFileSync('supabase/functions/ritual-svc/index.ts', 'utf8');
 const body = src.slice(src.indexOf('/* icuMap:início'), src.indexOf('/* icuMap:fim */'));
 const js = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor };`)() as Record<string, (...a: any[]) => any>;
+const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor, dayWeight, fuelComment };`)() as Record<string, (...a: any[]) => any>;
 
 describe('Ritual e intervals.icu', () => {
-  it('check-in vira fadiga, estresse e humor baixo (1 = melhor, 4 = pior)', () => {
+  it('check-in vira fadiga e humor baixo; ansiedade não vira estresse (1 = melhor, 4 = pior)', () => {
     const moods = [
       { date: '2026-12-16', period: 'pm', energy: 0, anxiety: 4, mood: -2 },
       { date: '2026-12-16', period: 'am', energy: 4, anxiety: 0, mood: 3 },
@@ -18,11 +18,27 @@ describe('Ritual e intervals.icu', () => {
       { date: '2026-12-12', period: 'am', mood: -3 },
       { date: '2026-12-14', period: 'am', wake: 'cansada', tags: [] }
     ];
-    expect(mod.moodToIcu('2026-12-16', moods)).toEqual({ fatigue: 1, stress: 1 });
-    expect(mod.moodToIcu('2026-12-15', moods)).toEqual({ fatigue: 3, stress: 3, mood: 3 });
+    expect(mod.moodToIcu('2026-12-16', moods)).toEqual({ fatigue: 1 });
+    expect(mod.moodToIcu('2026-12-15', moods)).toEqual({ fatigue: 3, mood: 3 });
     expect(mod.moodToIcu('2026-12-12', moods)).toEqual({ mood: 4 });
     expect(mod.moodToIcu('2026-12-14', moods)).toEqual({ fatigue: 3 });
     expect(mod.moodToIcu('2026-12-13', moods)).toEqual({});
+  });
+  it('respostas de corpo vão como estão, e a fadiga respondida vale sobre a energia', () => {
+    const m = [{ date: '2026-12-17', period: 'am', sleepQuality: 2, soreness: 3, fatigue: 2, stress: 1, motivation: 4, injury: 1, energy: 0 }];
+    expect(mod.moodToIcu('2026-12-17', m)).toEqual({ sleepQuality: 2, soreness: 3, fatigue: 2, stress: 1, motivation: 4, injury: 1 });
+  });
+  it('dia sem pesagem repete o último peso, sem passar por cima de pesagem', () => {
+    expect(mod.dayWeight(undefined, {}, 86)).toEqual({ kg: 86, carried: true });
+    expect(mod.dayWeight(undefined, { weight: 87 }, 86, [87])).toEqual({ kg: 86, carried: true });
+    expect(mod.dayWeight(undefined, { weight: 85.4 }, 86)).toEqual({});
+    expect(mod.dayWeight({ weight: 85, weightManual: true }, { weight: 86 }, 86)).toEqual({ kg: 85 });
+    expect(mod.dayWeight({ weight: 85 }, { weight: 86 }, 86)).toEqual({});
+    expect(mod.dayWeight(undefined, {}, undefined)).toEqual({});
+  });
+  it('comida do treino vira mensagem própria, com o carboidrato', () => {
+    expect(mod.fuelComment({ fuel: ' banana ', carbsIn: 27 })).toBe('Ritual, no treino: banana (27 g de carboidrato)');
+    expect(mod.fuelComment({ carbsIn: 30 })).toBeUndefined();
   });
   it('wellness traz só os campos que vieram', () => {
     expect(mod.wellnessExtras({ spO2: 96, avgSleepingHR: 51.5, vo2max: null, menstrualPhasePredicted: 'LUTEAL', rampRate: 3.2 }))

@@ -2843,3 +2843,18 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 /* Troca de ícone com desfoque: o ícone novo entra saindo do blur, em vez de aparecer seco */
 @keyframes ic-in { from { opacity: 0; filter: blur(4px); transform: scale(.7); } to { opacity: 1; filter: blur(0); transform: none; } }
 .check.on svg, .rt-check.on svg, .rt-tile.on .rt-tile-ic svg, .tl2-ok svg, .pt-ok, .pt-readdot svg { animation: ic-in .22s ease-out both; }
+
+/* Corpo no check-in da manhã (escalas do intervals.icu) */
+.bk { background: var(--card); color: var(--ink); border-radius: 26px; padding: 16px; margin: 14px 0; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.bk-row b { font-size: 15px; }
+.bk-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
+.bk-seg button { min-height: 40px; padding: 4px 2px; border-radius: 12px; border: 0; background: var(--paper-2); color: var(--ink-3); font-weight: 700; font-size: 12.5px; line-height: 1.2; }
+.bk-seg button.on { background: var(--blue-ink); color: var(--paper); }
+.bk-injury { align-self: flex-start; }
+
+/* O que comeu durante o treino */
+.wfuel { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 8px; margin-top: 12px; }
+.wfuel label { display: flex; flex-direction: column; gap: 4px; justify-content: flex-end; }
+.wfuel input { width: 100%; min-width: 0; }
+.ss-feel.editing .wfuel .small { color: var(--blue); }
+.ss-fuel { margin: 8px 0 0; font-size: 14px; color: var(--card); overflow-wrap: break-word; }
