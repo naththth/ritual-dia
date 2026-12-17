@@ -277,6 +277,66 @@ function runWorkoutText(steps: { label: string; minutes: number; target?: string
 }
 /* runWorkout:fim */
 
+/* nutriWellness:início — alimentação, água e café do dia no wellness do intervals.icu (o Aura lê de lá).
+   Bloco puro, testado em tests/unit/nutriWellness.test.ts (o teste lê este trecho). Mesma conta de porções do app (src/domain/nutrition.ts). */
+const NW_ALIAS: Record<string, string> = { un: 'un', unidade: 'un', unidades: 'un', fatia: 'fatia', fatias: 'fatia', colher: 'colher', colheres: 'colher', copo: 'copo', copos: 'copo', porcao: 'porcao', porcoes: 'porcao' };
+/** Código do campo personalizado de cafeína (mg) criado no wellness do intervals.icu. */
+const NW_CAFFEINE_FIELD = 'Caffeine';
+const nwNorm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function nwPortion(label: string): { q: number; unit: string } | null {
+  const m = nwNorm(label).match(/^(\d+(?:[.,]\d+)?)\s*([a-z]+)/);
+  if (!m) return null;
+  const raw = m[2].replace(/\.$/, '');
+  return { q: Number(m[1].replace(',', '.')), unit: raw === 'g' ? 'g' : NW_ALIAS[raw] ?? raw };
+}
+function nwGrams(food: any, portion: string, explicit?: number): number | undefined {
+  if (explicit && explicit > 0) return explicit;
+  if (!food) return undefined;
+  const exact = (food.measures ?? []).find((m: any) => nwNorm(m.label) === nwNorm(portion));
+  if (exact) return exact.grams;
+  const p = nwPortion(portion);
+  if (!p) return undefined;
+  if (p.unit === 'g') return p.q;
+  for (const m of food.measures ?? []) {
+    const mp = nwPortion(m.label);
+    if (mp && mp.unit === p.unit && mp.q > 0) return (m.grams / mp.q) * p.q;
+  }
+  return undefined;
+}
+/** Totais do dia nos campos do wellness do intervals.icu. Só entra o que ela registrou: sem refeição, sem calorias. */
+function nutriWellness(date: string, recs: any[]): Record<string, number> {
+  const foods = new Map(recs.filter((r) => r.kind === 'food').map((r) => [r.id, r]));
+  const out: Record<string, number> = {};
+  const meals = recs.filter((r) => r.kind === 'meal' && r.date === date);
+  if (meals.length) {
+    let kcal = 0, p = 0, c = 0, f = 0;
+    for (const m of meals) for (const it of m.items ?? []) {
+      const food: any = foods.get(it.foodId);
+      if (!food?.n) continue;
+      const g = nwGrams(food, String(it.portion ?? ''), it.grams);
+      if (g == null) continue;
+      const k = g / 100;
+      kcal += food.n.kcal * k; p += food.n.p * k; c += food.n.c * k; f += food.n.f * k;
+    }
+    out.kcalConsumed = Math.round(kcal);
+    out.carbohydrates = Math.round(c * 10) / 10;
+    out.protein = Math.round(p * 10) / 10;
+    out.fatTotal = Math.round(f * 10) / 10;
+  }
+  const water = recs.filter((r) => r.kind === 'water' && r.date === date);
+  if (water.length) out.hydrationVolume = Math.round(water.reduce((a, w) => a + (Number(w.ml) || 0), 0) / 10) / 100; // litros
+  const caf = recs.filter((r) => r.kind === 'caffeine' && r.date === date);
+  if (caf.length) out[NW_CAFFEINE_FIELD] = Math.round(caf.reduce((a, x) => a + (Number(x.mg) || 0), 0));
+  return out;
+}
+/** Só os campos que mudaram em relação ao que o intervals.icu já tem. */
+function nutriDiff(want: Record<string, number>, have: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(want)) { const h = have?.[k]; if (typeof h !== 'number' || Math.abs(h - v) > 0.001) out[k] = v; }
+  return out;
+}
+/* nutriWellness:fim */
+
 async function syncIntervals(userId: string, days = 14) {
   const { data: sec } = await admin.from('user_secrets').select('secret, meta').eq('user_id', userId).eq('provider', 'intervals').maybeSingle();
   if (!sec) return { error: 'Chave do intervals.icu não cadastrada.' };
@@ -340,6 +400,25 @@ async function syncIntervals(userId: string, days = 14) {
 
   // 2) Traz sono, VFC, FC de repouso e passos; preserva o que foi digitado à mão quando o intervals não tem o dado.
   const [wellness, activities] = await Promise.all([call(`wellness?oldest=${oldest}&newest=${today}`), call(`activities?oldest=${oldest}&newest=${today}`)]);
+  // 2a) Leva alimentação, água e café registrados no Ritual ao wellness do intervals.icu (de onde o Aura lê).
+  // Uma falha aqui nunca derruba a sincronização: o resto segue e o erro volta no resultado.
+  let nutriPushed = 0;
+  let nutriError: string | undefined;
+  try {
+    const nrecs = await userRecords(userId, ['food', 'meal', 'water', 'caffeine']);
+    const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
+    for (let d = oldest; d <= today; d = addDays(d, 1)) {
+      const want = nutriWellness(d, nrecs);
+      const have: any = haveBy.get(d);
+      const diff = nutriDiff(want, have);
+      if (!Object.keys(diff).length) continue;
+      const { [NW_CAFFEINE_FIELD]: caf, ...base } = diff;
+      if (Object.keys(base).length) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(base) });
+      // Campo personalizado: se ainda não foi criado no intervals.icu, só a cafeína fica de fora.
+      if (caf != null) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify({ [NW_CAFFEINE_FIELD]: caf }) }).catch((e) => { nutriError = String(e); });
+      nutriPushed++;
+    }
+  } catch (e) { nutriError = String(e); }
   const { data: manual } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'wellness').gte('data->>date', oldest);
   const prev = new Map((manual ?? []).map((r: any) => [r.id, r.data]));
   const rows: any[] = [];
@@ -431,7 +510,7 @@ async function syncIntervals(userId: string, days = 14) {
     if (error) throw new Error(error.message);
   }
   await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), lastSync: nowIso } }).eq('user_id', userId).eq('provider', 'intervals');
-  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced };
+  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError };
 }
 
 async function userFrom(req: Request) {
