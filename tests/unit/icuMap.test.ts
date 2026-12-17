@@ -1,0 +1,50 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { describe, expect, it } from 'vitest';
+
+// Conversões entre o Ritual e o intervals.icu moram na função ritual-svc (arquivo único no servidor).
+// O teste lê o trecho marcado, transpila e testa exatamente o código que vai ao servidor.
+const src = readFileSync('supabase/functions/ritual-svc/index.ts', 'utf8');
+const body = src.slice(src.indexOf('/* icuMap:início'), src.indexOf('/* icuMap:fim */'));
+const js = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor };`)() as Record<string, (...a: any[]) => any>;
+
+describe('Ritual e intervals.icu', () => {
+  it('check-in vira fadiga, estresse e humor baixo (1 = melhor, 4 = pior)', () => {
+    const moods = [
+      { date: '2026-12-16', period: 'pm', energy: 0, anxiety: 4, mood: -2 },
+      { date: '2026-12-16', period: 'am', energy: 4, anxiety: 0, mood: 3 },
+      { date: '2026-12-15', period: 'pm', energy: 2, anxiety: 2, mood: -1 },
+      { date: '2026-12-12', period: 'am', mood: -3 },
+      { date: '2026-12-14', period: 'am', wake: 'cansada', tags: [] }
+    ];
+    expect(mod.moodToIcu('2026-12-16', moods)).toEqual({ fatigue: 1, stress: 1 });
+    expect(mod.moodToIcu('2026-12-15', moods)).toEqual({ fatigue: 3, stress: 3, mood: 3 });
+    expect(mod.moodToIcu('2026-12-12', moods)).toEqual({ mood: 4 });
+    expect(mod.moodToIcu('2026-12-14', moods)).toEqual({ fatigue: 3 });
+    expect(mod.moodToIcu('2026-12-13', moods)).toEqual({});
+  });
+  it('wellness traz só os campos que vieram', () => {
+    expect(mod.wellnessExtras({ spO2: 96, avgSleepingHR: 51.5, vo2max: null, menstrualPhasePredicted: 'LUTEAL', rampRate: 3.2 }))
+      .toEqual({ spO2: 96, sleepingHR: 51.5, cyclePhasePredicted: 'LUTEAL', rampRate: 3.2 });
+  });
+  it('treino: zonas em minutos, desacoplamento, eficiência e FTP estimado', () => {
+    const x = mod.activityExtras({ icu_zone_times: [{ id: 'Z1', secs: 600 }, { id: 'Z2', secs: 1830 }, { id: 'SS', secs: 300 }], icu_hr_zone_times: [120, 1500, 0], decoupling: 3.456, icu_efficiency_factor: 1.2345, icu_rolling_ftp: 201.4, carbs_used: 85 });
+    expect(x).toEqual({ zones: { Z1: 10, Z2: 31 }, hrZones: { Z1: 2, Z2: 25, Z3: 0 }, decoupling: 3.5, ef: 1.23, eftp: 201, carbsUsed: 85 });
+    expect(mod.activityExtras({})).toEqual({});
+  });
+  it('aula que recebeu os dados do relógio acha a atividade pelo horário', () => {
+    const acts = [{ id: 'i1', start_date: '2026-12-15T22:00:00Z' }];
+    expect(mod.activityFor('workout:icu:i1', {}, acts)).toBe(acts[0]);
+    expect(mod.activityFor('workout:abc', { startTime: '2026-12-15T22:02:00Z' }, acts)).toBe(acts[0]);
+    expect(mod.activityFor('workout:abc', { startTime: '2026-12-15T20:00:00Z' }, acts)).toBeUndefined();
+    expect(mod.activityFor('workout:abc', {}, acts)).toBeUndefined();
+  });
+  it('melhores potências pelos tempos-chave', () => {
+    expect(mod.bestPower({ secs: [1, 5, 60, 300, 1200], values: [600, 550.4, 320, 240, 205.6] })).toEqual({ '5s': 550, '1min': 320, '5min': 240, '20min': 206 });
+  });
+  it('comentário do treino leva a marca do Ritual e junta sensação e nota', () => {
+    expect(mod.activityComment({ feeling: 'Pernas pesadas', note: ' agachamento travou ' })).toBe('Ritual: Pernas pesadas - agachamento travou');
+    expect(mod.activityComment({ feeling: '  ' })).toBeUndefined();
+  });
+});
