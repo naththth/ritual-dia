@@ -16,7 +16,7 @@ const RANGES = [{ id: 90, label: '3 meses' }, { id: 180, label: '6 meses' }, { i
 
 async function saveWeight(date: DateKey, value: number | undefined, profile?: Profile, latest?: DateKey) {
   const cur = (await get<'wellness'>(`wellness:${date}`)) as Partial<Wellness> | undefined;
-  await upsert('wellness', `wellness:${date}`, { ...(cur && !cur.deleted ? cur : {}), date, weight: value, deleted: 0 } as any);
+  await upsert('wellness', `wellness:${date}`, { ...(cur && !cur.deleted ? cur : {}), date, weight: value, weightManual: true, deleted: 0 } as any);
   // A pesagem mais recente alimenta o perfil, que é o peso que a IA usa nas contas.
   if (value && (!latest || date >= latest)) await update<'settings'>('settings', { profile: { ...(profile ?? {}), weightKg: value } } as any);
 }

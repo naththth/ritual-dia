@@ -17,7 +17,7 @@ export type Kind =
   | 'modality' | 'wtemplate' | 'workout'
   | 'plan' | 'skip' | 'extra' | 'brief' | 'devreq'
   | 'wellness' | 'journal' | 'note' | 'book' | 'readlog' | 'review' | 'healthdoc' | 'cycle'
-  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog';
+  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats';
 
 export type Priority = 'alta' | 'media' | 'baixa';
 export const PRIORITIES: Priority[] = ['alta', 'media', 'baixa'];
@@ -385,6 +385,8 @@ export interface WorkoutMetrics {
   /** Tempo em movimento, em segundos (para pace exato). */
   movingSec?: number;
   zones?: Record<string, number>; ftpUsed?: number;
+  /** Calculados pelo intervals.icu: minutos por zona de FC, desacoplamento aeróbico (%), fator de eficiência, FTP estimado (W), carboidrato gasto (g) e esforço (strain). */
+  hrZones?: Record<string, number>; decoupling?: number; ef?: number; eftp?: number; carbsUsed?: number; strain?: number;
   laps?: { minutes: number; avgPower?: number; avgHr?: number }[];
 }
 export interface Workout extends Base {
@@ -509,6 +511,19 @@ export interface Wellness extends Base {
   sleepManualH?: number;
   /** Deitar e acordar confirmados por ela no ritual da manhã (o relógio só manda a duração). */
   timesConfirmed?: boolean;
+  /** Peso digitado no Ritual: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
+  weightManual?: boolean;
+  /** Do relógio, pelo intervals.icu. Escalas subjetivas (dor, motivação, lesão, qualidade do sono) de 1 = melhor a 4 = pior. */
+  spO2?: number; sleepingHR?: number; respiration?: number; vo2max?: number; bodyFat?: number; systolic?: number; diastolic?: number; glucose?: number;
+  sleepQuality?: number; rampRate?: number; soreness?: number; motivation?: number; injury?: number;
+  cyclePhase?: string; cyclePhasePredicted?: string;
+}
+/** Resumo do intervals.icu: FTP estimado, melhores potências de 90 dias e provas, notas e ausências do calendário. */
+export interface IcuStats extends Base {
+  kind: 'icustats';
+  eftp?: number;
+  bestPower90d?: Record<string, number>;
+  calendar?: { date: DateKey; end?: DateKey; category: string; name?: string; description?: string }[];
 }
 export interface Journal extends Base {
   kind: 'journal'; date: DateKey;
@@ -666,7 +681,7 @@ export type AnyRecord =
   | Settings | Category | Task | SuggestionLog | Habit | HabitLog | Goal | GoalEntry
   | Product | SkinLog | Photo | Food | MealTemplate | Meal | Water
   | Modality | WorkoutTemplate | Workout | Plan | Skip | DayBrief
-  | Wellness | Journal | Note | Book | ReadLog | Review | MacroCycle | TrainingWeek;
+  | Wellness | Journal | Note | Book | ReadLog | Review | MacroCycle | TrainingWeek | IcuStats;
 
 export type KindMap = {
   settings: Settings; category: Category; task: Task; suggestion: SuggestionLog;
@@ -676,7 +691,7 @@ export type KindMap = {
   modality: Modality; wtemplate: WorkoutTemplate; workout: Workout;
   plan: Plan; skip: Skip; extra: PlanExtra; brief: DayBrief; devreq: DevRequest;
   wellness: Wellness; journal: Journal; note: Note; book: Book; readlog: ReadLog; review: Review; healthdoc: HealthDoc; cycle: CycleDay;
-  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress;
+  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress; icustats: IcuStats;
 };
 
 /** Perfil e objetivos. Tudo opcional: a IA usa o que houver e diz o que falta. */
