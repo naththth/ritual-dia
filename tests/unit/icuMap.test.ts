@@ -1,15 +1,32 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { cycleInfo, cycleStats } from '../../src/domain/cycle';
+import { addDays } from '../../src/lib/dates';
 
 // Conversões entre o Ritual e o intervals.icu moram na função ritual-svc (arquivo único no servidor).
 // O teste lê o trecho marcado, transpila e testa exatamente o código que vai ao servidor.
 const src = readFileSync('supabase/functions/ritual-svc/index.ts', 'utf8');
 const body = src.slice(src.indexOf('/* icuMap:início'), src.indexOf('/* icuMap:fim */'));
 const js = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor, dayWeight, fuelComment };`)() as Record<string, (...a: any[]) => any>;
+const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor, dayWeight, fuelComment, cycleEstimate };`)() as Record<string, (...a: any[]) => any>;
 
 describe('Ritual e intervals.icu', () => {
+  it('fase do ciclo estimada é a mesma conta do app, sem inventar menstruação', () => {
+    const run = (first: string) => [0, 1, 2, 3, 4].map((n) => addDays(first, n));
+    const bleed = [...run('2026-01-05'), ...run('2026-02-02'), ...run('2026-03-02')];
+    const days = bleed.map((date) => ({ id: `cycle:${date}`, date, flow: 'medio', symptoms: [] }));
+    const stats = cycleStats(days as any);
+    const icu: Record<string, string> = { folicular: 'FOLLICULAR', ovulatoria: 'OVULATING', lutea: 'LUTEAL' };
+    for (let n = 0; n < 31; n++) {
+      const d = addDays('2026-03-02', n);
+      const info = cycleInfo(d, stats)!;
+      expect(mod.cycleEstimate(d, bleed)).toBe(info.late ? undefined : icu[info.phase!]);
+    }
+    expect(mod.cycleEstimate('2026-03-15', bleed)).toBe('OVULATING');
+    expect(mod.cycleEstimate('2026-03-15', bleed, { hormonalContraception: true })).toBeUndefined();
+    expect(mod.cycleEstimate('2026-03-15', [])).toBeUndefined();
+  });
   it('check-in vira fadiga e humor baixo; ansiedade não vira estresse (1 = melhor, 4 = pior)', () => {
     const moods = [
       { date: '2026-12-16', period: 'pm', energy: 0, anxiety: 4, mood: -2 },
