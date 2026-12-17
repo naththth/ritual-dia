@@ -417,6 +417,8 @@ export interface Workout extends Base {
   note?: string;
   rpe?: number; // esforço percebido 1 a 10
   feeling?: string; // como foi, nas palavras dela
+  /** O que ela comeu durante o treino e os gramas de carboidrato (o "CHO In" do intervals.icu). */
+  fuel?: string; carbsIn?: number;
   /** Leitura da IA depois do treino: desempenho, recuperação e o que comer. basis guarda o que ela tinha lançado quando foi gerada. */
   aiFeedback?: { titulo?: string; desempenho?: string; recuperacao?: string; alimentacao?: string; proximo?: string; nota?: number; at: number; basis: string };
 }
@@ -513,6 +515,8 @@ export interface Wellness extends Base {
   timesConfirmed?: boolean;
   /** Peso digitado no Ritual: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
   weightManual?: boolean;
+  /** Gordura corporal digitada no Ritual (vale sobre a do relógio) e medida do abdômen. */
+  bodyFatManual?: boolean; abdomen?: number;
   /** Do relógio, pelo intervals.icu. Escalas subjetivas (dor, motivação, lesão, qualidade do sono) de 1 = melhor a 4 = pior. */
   spO2?: number; sleepingHR?: number; respiration?: number; vo2max?: number; bodyFat?: number; systolic?: number; diastolic?: number; glucose?: number;
   sleepQuality?: number; rampRate?: number; soreness?: number; motivation?: number; injury?: number;
@@ -598,6 +602,8 @@ export interface MoodCheckin extends Base {
   mood?: number; // -3 (depressão) a +3 (euforia)
   energy?: number; irritability?: number; anxiety?: number; racing?: number; // 0 a 4
   wake?: WakeFeeling;
+  /** Corpo, nas mesmas escalas do intervals.icu (1 a 4). Fadiga também preenche 'energy'. */
+  sleepQuality?: number; soreness?: number; fatigue?: number; stress?: number; motivation?: number; injury?: number;
   tags: string[];
   note?: string; // fica no app; não vai para a IA
 }

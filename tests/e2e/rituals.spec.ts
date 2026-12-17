@@ -56,6 +56,11 @@ test('ritual da manhã passo a passo e o conselho troca o treino forte', async (
   await page.getByLabel('Deitei às').blur();
   await page.getByTestId('rt-wake-cansada').click();
   await page.getByTestId('rt-mood--1').click();
+  // Corpo: mesmas opções do intervals.icu; a fadiga substitui a energia.
+  await page.getByTestId('body-fatigue-4').click();
+  await page.getByTestId('body-soreness-2').click();
+  await page.getByTestId('body-injury').click();
+  await page.getByTestId('body-injury-2').click();
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/shots/ritual-checkin.png' });
   await page.getByTestId('rt-checkin-save').click();
   await expect(page.getByTestId('ritual-am')).toContainText('Antes de sair');
