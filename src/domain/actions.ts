@@ -125,6 +125,7 @@ export async function copyMealsFrom(from: DateKey, to: DateKey): Promise<number>
   const src = (await db.records.where('[kind+date]').equals(['meal', from]).toArray()).filter((r) => !r.deleted) as Meal[];
   let n = 0;
   for (const m of src) {
+    if (m.mealType.startsWith('treino~')) continue; // o que ela comeu num treino não se repete sozinho
     const id = mealId(to, m.mealType);
     if (await get(id)) continue;
     await upsert('meal', id, { date: to, mealType: m.mealType, items: m.items, templateId: m.templateId });
