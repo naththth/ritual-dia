@@ -110,6 +110,8 @@ export function TrainingTab() {
         .filter((r: any) => !r.deleted) as Workout[];
       const r = await askAI<any>('training_review', {
         ftp: settings?.ftp ?? null,
+        // Do intervals.icu: FTP estimado pelos pedais, melhores potências de 90 dias e provas e notas do calendário.
+        intervals: await (async () => { const s: any = await db.records.get('icustats'); return s && !s.deleted ? { ftp_estimado: s.eftp, melhores_potencias_90_dias_w: s.bestPower90d, calendario: s.calendar } : null; })(),
         observacoes_dela: settings?.aiContext ?? '',
         plano_atual: days.map((d) => ({ dia: ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'][isoWeekday(d)], treinos: plannedOf(d).map((t) => ({ nome: t.name, minutos: t.duration, intensidade: t.intensity, blocos: t.steps, horario: t.time })) })),
         carga_atual: (() => { const l = trainingLoad(history ?? [], addDays(todayKey(), -120), todayKey()).slice(-1)[0]; return l ? { fitness_ctl: Math.round(l.ctl), fadiga_atl: Math.round(l.atl), forma_tsb: Math.round(l.tsb) } : null; })(),

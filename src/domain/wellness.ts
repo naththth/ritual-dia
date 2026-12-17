@@ -32,6 +32,11 @@ export function wellnessForAI(w: Wellness) {
     noite_sem_registro_confiavel: (w.sleepFlag === 'incompleto' || isSuspicious(w)) && !s ? true : undefined,
     dormiu_pouco_confirmado: w.sleepFlag === 'confirmado' || undefined,
     sono_pontos: s && !s.estimated ? w.sleepScore : undefined,
-    vfc: effectiveHrv(w), fc_repouso: w.restingHR, body_battery: w.bodyBattery, passos: w.steps
+    vfc: effectiveHrv(w), fc_repouso: w.restingHR, body_battery: w.bodyBattery, passos: w.steps,
+    spo2: w.spO2, fc_dormindo: w.sleepingHR, respiracao: w.respiration, vo2max: w.vo2max, gordura_corporal: w.bodyFat,
+    pressao: w.systolic && w.diastolic ? `${w.systolic}/${w.diastolic}` : undefined, glicemia: w.glucose,
+    // Escalas do intervals.icu: 1 = melhor, 4 = pior.
+    qualidade_do_sono_1_melhor_4_pior: w.sleepQuality, dor_muscular_1_a_4: w.soreness, motivacao_1_melhor_4_pior: w.motivation, lesao_1_a_4: w.injury,
+    ritmo_de_aumento_da_carga: w.rampRate, fase_do_ciclo_prevista: w.cyclePhasePredicted
   };
 }

@@ -341,6 +341,77 @@ function nutriDiff(want: Record<string, number>, have: any): Record<string, numb
 }
 /* nutriWellness:fim */
 
+/* icuMap:início — conversões entre o Ritual e o intervals.icu. Bloco puro, testado em tests/unit/icuMap.test.ts (o teste lê este trecho).
+   Escalas subjetivas do intervals.icu: 1 a 4, sempre 1 = melhor e 4 = pior (fadiga, estresse, humor, motivação, dor). */
+/** Check-in da manhã (ou, sem ele, o da noite do mesmo dia) vira fadiga, estresse e humor no wellness.
+   Humor só do lado de baixo: a escala dela vai de depressão a euforia, e euforia não é "ótimo" na escala do intervals. */
+function moodToIcu(date: string, moods: any[]): Record<string, number> {
+  const m = moods.find((x) => x.date === date && x.period === 'am') ?? moods.find((x) => x.date === date && x.period === 'pm');
+  if (!m) return {};
+  const out: Record<string, number> = {};
+  const e = typeof m.energy === 'number' ? m.energy : undefined; // 0 (sem energia) a 4
+  if (e != null) out.fatigue = e >= 4 ? 1 : e >= 3 ? 2 : e >= 2 ? 3 : 4;
+  else if (m.wake === 'descansada') out.fatigue = 1;
+  else if (m.wake === 'cansada') out.fatigue = 3;
+  const a = typeof m.anxiety === 'number' ? m.anxiety : undefined; // 0 (calma) a 4
+  if (a != null) out.stress = a <= 0 ? 1 : a <= 1 ? 2 : a <= 2 ? 3 : 4;
+  const md = typeof m.mood === 'number' ? m.mood : undefined; // -3 (depressão) a +3 (euforia)
+  if (md != null && md < 0) out.mood = md <= -2 ? 4 : 3;
+  return out;
+}
+/** Campos extras do wellness que vêm do relógio pelo intervals.icu. */
+function wellnessExtras(w: any): Record<string, any> {
+  const n = (v: any) => (typeof v === 'number' && !Number.isNaN(v) ? v : undefined);
+  const out: Record<string, any> = {
+    spO2: n(w.spO2), sleepingHR: n(w.avgSleepingHR), respiration: n(w.respiration), vo2max: n(w.vo2max), bodyFat: n(w.bodyFat),
+    systolic: n(w.systolic), diastolic: n(w.diastolic), glucose: n(w.bloodGlucose), sleepQuality: n(w.sleepQuality), rampRate: n(w.rampRate),
+    soreness: n(w.soreness), motivation: n(w.motivation), injury: n(w.injury),
+    cyclePhase: typeof w.menstrualPhase === 'string' ? w.menstrualPhase : undefined,
+    cyclePhasePredicted: typeof w.menstrualPhasePredicted === 'string' ? w.menstrualPhasePredicted : undefined
+  };
+  for (const k of Object.keys(out)) if (out[k] == null) delete out[k];
+  return out;
+}
+/** Métricas extras do treino calculadas pelo intervals.icu: zonas (minutos), desacoplamento, eficiência, FTP estimado, carboidrato gasto. */
+function activityExtras(a: any): Record<string, any> {
+  const n = (v: any) => (typeof v === 'number' && !Number.isNaN(v) ? v : undefined);
+  const out: Record<string, any> = {};
+  if (Array.isArray(a.icu_zone_times) && a.icu_zone_times.length) {
+    out.zones = Object.fromEntries(a.icu_zone_times.filter((z: any) => z?.id && /^Z\d$/.test(z.id)).map((z: any) => [z.id, Math.round((Number(z.secs) || 0) / 60)]));
+  }
+  if (Array.isArray(a.icu_hr_zone_times) && a.icu_hr_zone_times.length) out.hrZones = Object.fromEntries(a.icu_hr_zone_times.map((s: any, i: number) => [`Z${i + 1}`, Math.round((Number(s) || 0) / 60)]));
+  const dec = n(a.decoupling); if (dec != null) out.decoupling = Math.round(dec * 10) / 10;
+  const ef = n(a.icu_efficiency_factor); if (ef != null) out.ef = Math.round(ef * 100) / 100;
+  const eftp = n(a.icu_rolling_ftp); if (eftp) out.eftp = Math.round(eftp);
+  const carbs = n(a.carbs_used); if (carbs) out.carbsUsed = Math.round(carbs);
+  const strain = n(a.strain_score); if (strain != null) out.strain = Math.round(strain);
+  return out;
+}
+/** Melhores potências (5 s, 1, 5, 20 e 60 min) de uma curva do intervals.icu. */
+function bestPower(curve: any): Record<string, number> {
+  const out: Record<string, number> = {};
+  const secs: number[] = curve?.secs ?? [], vals: number[] = curve?.values ?? [];
+  for (const [label, t] of [['5s', 5], ['1min', 60], ['5min', 300], ['20min', 1200], ['60min', 3600]] as const) {
+    const i = secs.indexOf(t);
+    if (i >= 0 && vals[i]) out[label] = Math.round(vals[i]);
+  }
+  return out;
+}
+/** Comentário do treino como mensagem na atividade: o que ela escreveu, com a marca do Ritual. */
+function activityComment(w: any): string | undefined {
+  const parts = [w.feeling, w.note].map((x: any) => String(x ?? '').trim()).filter(Boolean);
+  return parts.length ? `Ritual: ${parts.join(' - ')}` : undefined;
+}
+/** Atividade do intervals.icu de um treino: pelo id ou, numa aula que recebeu os dados do relógio, pelo horário (5 min). */
+function activityFor(id: string, data: any, activities: any[]): any {
+  const byId = activities.find((a) => `workout:icu:${a.id}` === id);
+  if (byId) return byId;
+  const t = Date.parse(data?.startTime ?? '');
+  if (Number.isNaN(t)) return undefined;
+  return activities.find((a) => a.source !== 'STRAVA' && Math.abs(Date.parse(a.start_date ?? a.start_date_local ?? '') - t) < 5 * 60_000);
+}
+/* icuMap:fim */
+
 /** Registros de alimentação, água e café a partir de uma data, com os alimentos usados neles.
     Filtrar por data e por alimento evita o corte de 1.000 linhas por consulta, que deixaria a soma incompleta. */
 async function nutriRecords(userId: string, oldest: string) {
@@ -361,7 +432,7 @@ async function syncIntervals(userId: string, days = 14) {
   const today = nowParts().date;
   const oldest = addDays(today, -days);
   const call = async (path: string, init: RequestInit = {}) => {
-    const r = await fetch(`https://intervals.icu/api/v1/athlete/${athlete}/${path}`, { ...init, headers: { authorization: auth, accept: 'application/json', 'content-type': 'application/json', ...(init.headers ?? {}) } });
+    const r = await fetch(path.startsWith('/') ? `https://intervals.icu/api/v1${path}` : `https://intervals.icu/api/v1/athlete/${athlete}/${path}`, { ...init, headers: { authorization: auth, accept: 'application/json', 'content-type': 'application/json', ...(init.headers ?? {}) } });
     if (r.status === 401 || r.status === 403) throw new Error('O intervals.icu recusou a chave. Confira a chave e o ID de atleta.');
     if (!r.ok) throw new Error(`intervals.icu respondeu ${r.status}: ${(await r.text()).slice(0, 160)}`);
     const txt = await r.text();
@@ -436,6 +507,33 @@ async function syncIntervals(userId: string, days = 14) {
       } catch (e) { nutriError = String(e); console.error('nutrição', d, nutriError); }
     }
   } catch (e) { nutriError = String(e); console.error('nutrição', nutriError); }
+  // 2b) Check-in (fadiga, estresse e humor baixo) e peso digitado no Ritual também vão ao wellness, para o treinador ver pelo Aura.
+  let wellPushed = 0;
+  let wellError: string | undefined;
+  try {
+    const mr = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'mood').eq('deleted', false).gte('data->>date', oldest);
+    if (mr.error) throw new Error(mr.error.message);
+    const moods = (mr.data ?? []).map((r: any) => r.data);
+    const { data: myWell } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'wellness').eq('deleted', false).gte('data->>date', oldest);
+    const mineBy = new Map((myWell ?? []).map((r: any) => [r.data?.date, r.data]));
+    const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
+    for (let d = oldest; d <= today; d = addDays(d, 1)) {
+      try {
+        const have: any = haveBy.get(d) ?? {};
+        const want: Record<string, number> = moodToIcu(d, moods);
+        // Peso: o que ela digitou no Ritual vale; o resto só vai quando o intervals.icu não tem o do dia.
+        const my: any = mineBy.get(d);
+        const kg = Number(my?.weight);
+        if (kg > 20 && kg < 400 && (my?.weightManual || typeof have.weight !== 'number')) want.weight = Math.round(kg * 10) / 10;
+        // O check-in vale sobre valores de 1 a 4; só preserva o que está fora da escala (o estresse do relógio chega de 0 a 100).
+        for (const k of ['fatigue', 'stress', 'mood']) if (want[k] != null && typeof have[k] === 'number' && (have[k] < 1 || have[k] > 4)) delete want[k];
+        const diff = nutriDiff(want, have);
+        if (!Object.keys(diff).length) continue;
+        await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(diff) });
+        wellPushed++;
+      } catch (e) { wellError = String(e); console.error('check-in', d, wellError); }
+    }
+  } catch (e) { wellError = String(e); console.error('check-in', wellError); }
   const { data: manual } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'wellness').gte('data->>date', oldest);
   const prev = new Map((manual ?? []).map((r: any) => [r.id, r.data]));
   const rows: any[] = [];
@@ -448,11 +546,13 @@ async function syncIntervals(userId: string, days = 14) {
     const fresh: any = {
       steps: num(w.steps), sleepH: sleepSecs ? Math.round((sleepSecs / 3600) * 100) / 100 : num(w.sleepHours),
       sleepScore: num(w.sleepScore), restingHR: num(w.restingHR, w.resting_hr), hrv: num(w.hrv, w.hrvSDNN), weight: num(w.weight),
-      ctl: num(w.ctl), atl: num(w.atl), readiness: num(w.readiness), stress: num(w.stress)
+      ctl: num(w.ctl), atl: num(w.atl), readiness: num(w.readiness), stress: num(w.stress) != null && num(w.stress)! > 4 ? num(w.stress) : undefined,
+      ...wellnessExtras(w)
     };
     for (const k of Object.keys(fresh)) if (fresh[k] == null) delete fresh[k];
     if (!Object.keys(fresh).length) continue;
     const old = prev.get(`wellness:${date}`) ?? {};
+    if (old.weightManual) delete fresh.weight;
     rows.push({ id: `wellness:${date}`, user_id: userId, kind: 'wellness', deleted: false, client_updated_at: nowIso, data: { ...old, ...fresh, date, source: 'intervals', createdAt: old.createdAt ?? ts, updatedAt: ts } });
   }
   // Menstruação registrada no Garmin/intervals vira dia de ciclo, sem sobrescrever (nem recriar) o que ela marcou ou apagou no app.
@@ -516,7 +616,8 @@ async function syncIntervals(userId: string, days = 14) {
         kcal: num(a.calories), avgHr: num(a.average_heartrate), maxHr: num(a.max_heartrate),
         avgPower: num(a.icu_average_watts, a.average_watts), np, if: np && ftp ? Math.round((np / ftp) * 100) / 100 : undefined,
         tss: num(a.icu_training_load), avgCadence: round1(num(a.average_cadence)), ascentM: round1(num(a.total_elevation_gain)), ftpUsed: ftp,
-        avgSpeed: round1(num(a.average_speed) != null ? num(a.average_speed)! * 3.6 : undefined), movingSec: Math.round(moving) || undefined
+        avgSpeed: round1(num(a.average_speed) != null ? num(a.average_speed)! * 3.6 : undefined), movingSec: Math.round(moving) || undefined,
+        ...activityExtras(a)
       },
       ...keep
     } });
@@ -526,8 +627,49 @@ async function syncIntervals(userId: string, days = 14) {
     const { error } = await admin.from('records').upsert(rows.slice(i, i + 200), { onConflict: 'user_id,id' });
     if (error) throw new Error(error.message);
   }
+  // 3) Esforço percebido e comentário de cada treino vão para a atividade no intervals.icu (o Aura e o treinador veem lá).
+  let rpePushed = 0, commentsPushed = 0;
+  let actError: string | undefined;
+  try {
+    const { data: mine } = await admin.from('records').select('id, data').eq('user_id', userId).eq('kind', 'workout').eq('deleted', false).gte('data->>date', oldest);
+    for (const r of mine ?? []) {
+      const a: any = activityFor(r.id, r.data, activities ?? []);
+      if (!a) continue;
+      const aid = String(a.id);
+      try {
+        const rpe = Number(r.data?.rpe);
+        if (rpe >= 1 && rpe <= 10 && a.icu_rpe !== rpe) { await call(`/activity/${aid}`, { method: 'PUT', body: JSON.stringify({ icu_rpe: rpe }) }); rpePushed++; }
+        const txt = activityComment(r.data ?? {});
+        if (txt) {
+          // Uma mensagem por atividade: texto editado depois não vira mensagem repetida.
+          const msgs: any[] = (await call(`/activity/${aid}/messages`)) ?? [];
+          if (!msgs.some((m: any) => String(m.content ?? '').trim().startsWith('Ritual:'))) { await call(`/activity/${aid}/messages`, { method: 'POST', body: JSON.stringify({ content: txt }) }); commentsPushed++; }
+        }
+      } catch (e) { actError = String(e); console.error('atividade', aid, actError); }
+    }
+  } catch (e) { actError = String(e); console.error('atividade', actError); }
+
+  // 4) Do intervals.icu para o Ritual: FTP estimado, melhores potências dos últimos 90 dias e provas e notas do calendário.
+  let statsError: string | undefined;
+  try {
+    const stats: any = { updatedAt: ts };
+    const eftps = (activities ?? []).map((a: any) => ({ d: String(a.start_date_local ?? ''), v: num(a.icu_rolling_ftp) })).filter((x: any) => x.v).sort((x: any, y: any) => (x.d < y.d ? 1 : -1));
+    if (eftps.length) stats.eftp = Math.round(eftps[0].v);
+    const pc: any = await call('power-curves.json?type=Ride&curves=90d').catch(() => null);
+    const curve = pc?.list?.[0];
+    const best = curve ? bestPower(curve) : {};
+    if (Object.keys(best).length) stats.bestPower90d = best;
+    // Se a busca do calendário falhar, o que já estava guardado fica como está.
+    const evs: any[] | null = await call(`events?oldest=${today}&newest=${addDays(today, 180)}&category=RACE_A,RACE_B,RACE_C,NOTE,TARGET,HOLIDAY,SICK,INJURED`).catch((e) => { statsError = String(e); return null; });
+    if (evs) stats.calendar = evs.filter((e: any) => !String(e.external_id ?? '').startsWith('ritual:')).map((e: any) => ({ date: String(e.start_date_local ?? '').slice(0, 10), end: e.end_date_local ? String(e.end_date_local).slice(0, 10) : undefined, category: e.category, name: e.name, description: e.description ? String(e.description).slice(0, 500) : undefined }));
+    const old = await admin.from('records').select('data').eq('user_id', userId).eq('id', 'icustats').maybeSingle();
+    if (old.error) throw new Error(old.error.message);
+    const up = await admin.from('records').upsert([{ id: 'icustats', user_id: userId, kind: 'icustats', deleted: false, client_updated_at: nowIso, data: { ...(old.data?.data ?? {}), ...stats, createdAt: old.data?.data?.createdAt ?? ts } }], { onConflict: 'user_id,id' });
+    if (up.error) throw new Error(up.error.message);
+  } catch (e) { statsError = String(e); console.error('resumo', statsError); }
+
   await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), lastSync: nowIso } }).eq('user_id', userId).eq('provider', 'intervals');
-  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError };
+  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError, wellPushed, wellError, rpePushed, commentsPushed, actError, statsError };
 }
 
 async function userFrom(req: Request) {
