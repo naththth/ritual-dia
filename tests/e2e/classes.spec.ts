@@ -44,12 +44,22 @@ test('musculação no horário do LPO vira LPO e o comentário tem botão de sal
   await expect(page.getByTestId('feedback-saved')).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/lpo.png', fullPage: true });
 
-  // O que comeu no treino e o carboidrato ficam gravados no treino
-  await page.getByTestId('fuel-what').fill('banana');
-  await page.getByTestId('fuel-carbs').fill('27g');
-  await expect(page.getByTestId('fuel-carbs')).toHaveValue('27');
-  await page.getByTestId('feel-done').click();
-  await expect(page.getByTestId('feel-card')).toContainText('No treino: banana, 27 g de carboidrato');
+  // Comeu no treino: abre a refeição "No treino" daquele dia
+  await page.getByTestId('fuel-add').click();
+  await expect(page.getByTestId('food-screen')).toContainText('No treino');
+  await page.getByLabel('Buscar alimento').fill('pão francês');
+  await page.getByTestId('taco-option').filter({ hasText: 'Pão, trigo, francês' }).first().click();
+  await page.getByTestId('qty-save').click();
+  await expect(page.getByTestId('meal-selected')).toContainText('1 unidade');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/no-treino-refeicao.png' });
+  // Entra na Dieta do dia
+  await page.goto('./#/alimentacao');
+  await expect(page.getByTestId('meal-sec-treino')).toContainText('kcal');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/no-treino-dieta.png', fullPage: true });
+  await page.goto('./#/treino');
+  await openTrainingItems(page);
+  await expect(page.getByTestId('feel-card')).toContainText('g de carboidrato');
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/no-treino.png', fullPage: true });
   await page.getByTestId('feel-edit').click();
 
   // LPO tem barra e carga: o lançamento já abre com o que ela escreveu no comentário

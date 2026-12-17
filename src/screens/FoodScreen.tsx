@@ -1,4 +1,5 @@
 // Montar uma refeição: o que está no prato em cima, o que adicionar embaixo, salvar sempre à mão no rodapé.
+import { WORKOUT_MEAL_LABEL, isWorkoutMeal, linkWorkoutFuel, mealLabel } from '../domain/workoutMeal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePhotoPicker } from '../ui/PhotoPicker';
 import { useSearchParams } from 'react-router-dom';
@@ -29,9 +30,11 @@ function defaultMeal() {
 type Tab = 'rec' | 'fav' | 'plano' | 'todos';
 
 export function FoodScreen() {
-  const date = useApp((s) => s.date);
+  const appDate = useApp((s) => s.date);
   const back = useBack();
   const [params] = useSearchParams();
+  // Vindo de um treino de outro dia, a refeição é daquele dia.
+  const date = params.get('d') ?? appDate;
   const settings = useSettings();
   const [type, setType] = useState(params.get('m') || defaultMeal());
   const meals = useByDate('meal', date);
@@ -72,6 +75,7 @@ export function FoodScreen() {
     const id = mealId(date, type);
     if (items.length) void upsert('meal', id, { date, mealType: type, items });
     else if (meal) void remove(id);
+    if (isWorkoutMeal(type)) void linkWorkoutFuel(date, type, items, foods ?? []);
   }, [items, itemsFor]);
 
   const plannedTplId = plannedFood(planFor(plans ?? [], 'food', date), date, dayExtras)[type];
@@ -128,7 +132,7 @@ export function FoodScreen() {
   };
   const showN = settings?.showNutrition !== false;
   const mealTot = foods ? totals(items, foods) : undefined;
-  const typeLabel = settings?.mealTypes.find((m) => m.id === type)?.label ?? type;
+  const typeLabel = mealLabel(type, settings?.mealTypes);
   const kcalOf = (f: Food, it: MealItem) => itemNutr(f, it)?.kcal;
 
   const copyPrev = async () => {
@@ -153,7 +157,7 @@ export function FoodScreen() {
 
       {/* Qual refeição: abas sublinhadas, não botões */}
       <div className="seg-tabs" role="tablist" aria-label="Refeição">
-        {settings?.mealTypes.map((m) => {
+        {[...(settings?.mealTypes ?? []), ...(isWorkoutMeal(type) ? [{ id: type, label: WORKOUT_MEAL_LABEL }] : [])].map((m) => {
           const has = meals?.some((x) => x.mealType === m.id && x.items.length);
           return (
             <button key={m.id} role="tab" aria-selected={type === m.id} className={type === m.id ? 'on' : ''} onClick={() => setType(m.id)}>
@@ -176,7 +180,7 @@ export function FoodScreen() {
         </div>
       </div>
 
-      {fuel && showN && <PlateCoach fuel={fuel} mealType={type} label={typeLabel} date={date} plate={items} onAdd={(it) => { putItem(it); toast(`${foods?.find((f) => f.id === it.foodId)?.name ?? 'Item'} no prato. Toque para ajustar.`); }}
+      {fuel && showN && !isWorkoutMeal(type) && <PlateCoach fuel={fuel} mealType={type} label={typeLabel} date={date} plate={items} onAdd={(it) => { putItem(it); toast(`${foods?.find((f) => f.id === it.foodId)?.name ?? 'Item'} no prato. Toque para ajustar.`); }}
         onUse={(its) => setItems((xs) => [...xs.filter((x) => !its.some((i) => i.foodId === x.foodId)), ...its])} />}
 
       {/* No prato */}

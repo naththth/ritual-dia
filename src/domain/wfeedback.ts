@@ -1,4 +1,5 @@
 // Leitura de cada treino pela IA: como foi a sessão contra a intenção e contra as anteriores, recuperação e o que comer depois.
+import { mealLabel } from './workoutMeal';
 import { all, byDateRange, get, update } from '../db/db';
 import { metricsForAI, shortLine } from './workoutMetrics';
 import { addDays, isoWeekday, type DateKey } from '../lib/dates';
@@ -45,7 +46,7 @@ export async function aiWorkoutFeedback(w: Workout): Promise<void> {
       carga: load ? { fitness: Math.round(load.ctl), fadiga: Math.round(load.atl), forma: Math.round(load.tsb) } : null,
       sono_e_recuperacao: wellness.map(wellnessForAI),
       alimentacao_do_dia: {
-        refeicoes: meals.filter((m) => m.items.length).map((m) => ({ refeicao: m.mealType, horario: times[m.mealType], itens: m.items.map((i) => `${foods.find((f) => f.id === i.foodId)?.name ?? '?'} ${i.portion}`), macros: totals(m.items, foods).n })),
+        refeicoes: meals.filter((m) => m.items.length).map((m) => ({ refeicao: mealLabel(m.mealType), horario: times[m.mealType], itens: m.items.map((i) => `${foods.find((f) => f.id === i.foodId)?.name ?? '?'} ${i.portion}`), macros: totals(m.items, foods).n })),
         total: eaten, meta: goal ?? null,
         falta: goal ? { kcal: Math.max(0, (goal.kcal ?? 0) - eaten.kcal), p: Math.max(0, (goal.p ?? 0) - eaten.p), c: Math.max(0, (goal.c ?? 0) - eaten.c), f: Math.max(0, (goal.f ?? 0) - eaten.f) } : null
       },
