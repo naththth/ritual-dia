@@ -307,7 +307,7 @@ const PHASE_WHY: Record<Phase, string> = {
   base: 'Base: construir o motor aeróbico. Quase tudo leve, para o corpo aguentar mais volume nas próximas fases.',
   construcao: 'Construção: entra uma sessão de qualidade por esporte e os longos seguem crescendo.',
   especifico: 'Específico: treinar no ritmo dos desafios, com longos perto da distância.',
-  polimento: 'Polimento: o volume cai e a intensidade fica, para você chegar inteira aos desafios.',
+  polimento: 'Polimento: o volume cai e a intensidade fica, para você chegar com energia aos desafios.',
   constancia: 'Constância: o desafio é aparecer. A força segue o seu plano; o cardio entra no que sobra de energia, sem pressa.'
 };
 

@@ -95,7 +95,7 @@ export type AreaAcomp = 'treino' | 'dieta' | 'pele';
 export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; at?: number }
 export type PaletaId = 'terra' | 'mar' | 'mata' | 'ameixa' | 'grafite' | 'argila';
 export type TasksApp = 'google' | 'todoist' | 'ritual';
-export interface Conexao { on: boolean; at?: number; last?: number; nome?: string }
+export interface Conexao { on: boolean; at?: number; nome?: string }
 /** Compromissos do dia vindos de uma agenda externa (Google, Outlook, Apple, TrainingPeaks), só leitura. id = agenda:AAAA-MM-DD. */
 export interface AgendaEvento { id: string; titulo: string; inicio?: string; fim?: string; diaTodo?: boolean; local?: string; origem?: string }
 export interface AgendaDia extends Base { kind: 'agenda'; date: DateKey; eventos: AgendaEvento[] }
@@ -179,10 +179,12 @@ export interface Task extends Base {
   remindAt?: string; // HH:MM no dia planejado: vira notificação
   /** Vínculo com o Google Tasks, onde a tarefa vive (listas Pessoal e DBC). Prioridade e lembrete ficam só aqui. */
   g?: GLink;
+  /** Vínculo com o Todoist, em campo próprio: o do Google fica intacto para quem voltar, e versões antigas do app não o
+   *  confundem com um vínculo do Google. 'conta' evita ler outra conta do Todoist como se as tarefas tivessem sumido. */
+  td?: GLink & { conta: string };
 }
 
 export interface GLink {
-  a?: 'todoist'; // app de tarefas do vínculo; ausente = Google Tasks
   id: string; // id da tarefa no Google
   list: string; // id da lista no Google
   v: string; // versão do Google na última conciliação ('' = recém-enviada, confirma na próxima leitura)

@@ -116,7 +116,8 @@ function Shell() {
   // Agenda e Hevy: ao abrir e ao voltar ao app.
   const ligadas = `${!!settings?.conexoes?.agenda?.on}${!!settings?.conexoes?.hevy?.on}`;
   useEffect(() => {
-    if (!ligadas.includes('true')) return;
+    // Só depois da primeira sincronização: antes dela, os registros da nuvem ainda não chegaram.
+    if (!ligadas.includes('true') || (session && !lastSync)) return;
     const run = () => { if (document.visibilityState === 'visible') void import('./sync/conexoes').then((m) => m.atualizarConexoes()); };
     run();
     document.addEventListener('visibilitychange', run);

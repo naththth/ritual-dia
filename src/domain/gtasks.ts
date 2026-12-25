@@ -28,7 +28,7 @@ export type Op =
 export interface OpResult { task?: RTask; ok?: boolean; error?: string; gone?: boolean }
 export type SyncResponse = { status: 'ok'; lists: { dbc: string; pessoal: string }; tasks: RTask[];
   /** O app só devolve as concluídas recentes (Todoist): concluída que falta não é tarefa apagada. */
-  parcial?: boolean } | { status: 'not_connected' | 'not_configured' };
+  parcial?: boolean; conta?: string } | { status: 'not_connected' | 'not_configured' };
 export interface Api { sync(): Promise<SyncResponse>; batch(ops: Op[]): Promise<OpResult[]> }
 
 export const PERSONAL_CAT = 'cat:pessoal';
@@ -41,7 +41,12 @@ export const gtasksTesting = () => !!fake();
 /** App de tarefas da conta. Sem escolha, o Google Tasks, como sempre foi. */
 export const NOME_APP: Record<TasksApp, string> = { google: 'Google Tasks', todoist: 'Todoist', ritual: 'Ritual' };
 let app: TasksApp = 'google';
-const appDe = (g: GLink): TasksApp => g.a ?? 'google';
+let conta = '';
+/** Vínculo da tarefa com o app em uso. De outra conta do Todoist não vale. */
+const elo = (t: Pick<Task, 'g' | 'td'>): GLink | undefined => (app === 'todoist' ? (t.td && (!conta || t.td.conta === conta) ? t.td : undefined) : t.g);
+const comElo = (g: GLink): Partial<Task> => (app === 'todoist' ? { td: { ...g, conta } } : { g });
+/** Subtarefa que nasceu lá leva o id de lá com este prefixo. */
+const pre = () => (app === 'todoist' ? 'td:' : 'g:');
 
 async function call(body: Record<string, unknown>) {
   const f = fake();
@@ -98,12 +103,12 @@ export function toRemote(t: Task): RemoteTaskFields {
 }
 
 const byPosition = (a: RTask, b: RTask) => (a.position ?? '').localeCompare(b.position ?? '');
-const subGid = (t: Task, s: Subtask) => t.g?.subs?.[s.id] ?? (s.id.startsWith('g:') ? s.id.slice(2) : undefined);
+const subGid = (t: Task, s: Subtask) => elo(t)?.subs?.[s.id] ?? (s.id.startsWith(pre()) ? s.id.slice(pre().length) : undefined);
 
 /** Campos da tarefa daqui a partir do Google. Prioridade, lembrete e o resto não são tocados. */
 export function fromRemote(r: RTask, kids: RTask[], lists: { dbc: string }, workCat: string, local?: Task): Partial<Task> {
   const done = r.status === 'completed';
-  const back = new Map(Object.entries(local?.g?.subs ?? {}).map(([sid, gid]) => [gid, sid]));
+  const back = new Map(Object.entries((local && elo(local))?.subs ?? {}).map(([sid, gid]) => [gid, sid]));
   return {
     title: r.title.trim() || 'Sem título',
     description: r.notes?.trim() || undefined,
@@ -111,15 +116,17 @@ export function fromRemote(r: RTask, kids: RTask[], lists: { dbc: string }, work
     status: done ? (local?.status === 'arquivada' ? 'arquivada' : 'concluida') : 'pendente',
     completedDate: done ? (r.completed ? toKey(new Date(r.completed)) : local?.completedDate ?? todayKey()) : null,
     categoryId: r.list === lists.dbc ? workCat : local && local.categoryId !== workCat ? local.categoryId : PERSONAL_CAT,
-    subtasks: kids.filter((k) => !k.deleted).sort(byPosition).map((k) => ({ id: back.get(k.id) ?? `g:${k.id}`, title: k.title.trim(), done: k.status === 'completed' }))
+    subtasks: kids.filter((k) => !k.deleted).sort(byPosition).map((k) => ({ id: back.get(k.id) ?? `${pre()}${k.id}`, title: k.title.trim(), done: k.status === 'completed' }))
   };
 }
 
 /** A tarefa tem algo para subir ao Google? */
 export function needsPush(t: Task, workCat: string) {
-  if (t.deleted) return !!t.g && !t.g.gone && appDe(t.g) === app;
-  if (!t.g || appDe(t.g) !== app) return t.status !== 'arquivada' && (!t.g || t.status === 'pendente');
-  return shapeOf(t, workCat) !== t.g.h;
+  const g = elo(t);
+  if (t.deleted) return !!g && !g.gone;
+  // No Todoist, e na volta dele, o histórico concluído não é recriado.
+  if (!g) return t.status !== 'arquivada' && ((app !== 'todoist' && !t.td) || t.status === 'pendente');
+  return shapeOf(t, workCat) !== g.h;
 }
 
 /* ---------- Escrita local sem perder o que mudou no meio ---------- */
@@ -146,7 +153,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
   // Só no Ritual: nada sai daqui.
   if (app === 'ritual') { useGTasks.setState({ state: 'local', error: undefined }); return 0; }
   const nome = NOME_APP[app];
-  const marca: Pick<GLink, 'a'> = app === 'todoist' ? { a: 'todoist' } : {};
+  const daLa = (id: string) => id.startsWith(pre());
   const base = await get<'careerbase'>('careerbase');
   const workCat = base?.workCategoryId ?? WORK_CAT;
   const locals0 = (await db.records.where('kind').equals('task').toArray()) as Task[];
@@ -158,6 +165,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
     const res = await api.sync();
     if (res.status !== 'ok') { useGTasks.setState({ state: res.status }); return 0; }
     lastPull = now();
+    conta = res.conta ?? '';
     const { lists } = res;
     const listOf = (t: Task) => (t.categoryId === workCat ? lists.dbc : lists.pessoal);
     const kidsOf = new Map<string, RTask[]>();
@@ -167,7 +175,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
     const locals = (await db.records.where('kind').equals('task').toArray()) as Task[];
     const linked = new Set<string>();
     // Quem trocou de app: a tarefa daqui reencontra a de lá pelo título, em vez de virar uma segunda.
-    const locais = new Set(locals.filter((t) => t.g && appDe(t.g) === app).map((t) => t.g!.id));
+    const locais = new Set(locals.map((t) => elo(t)?.id).filter((x): x is string => !!x));
     const soltas = [...tops.values()].filter((r) => !r.deleted && r.status !== 'completed' && !locais.has(r.id));
     const adotar = (t: Task) => {
       const i = soltas.findIndex((r) => r.title.trim().toLowerCase() === t.title.trim().toLowerCase() && r.list === listOf(t));
@@ -185,55 +193,60 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
         if (!top) return;
         const map: Record<string, string> = {};
         [...subs].reverse().forEach((s, i) => { const k = rs[i + 1]?.task; if (k) map[s.id] = k.id; });
-        await writeTask(t.id, { g: { ...marca, id: top.id, list, v: '', h: shapeOf(t, workCat), subs: map } });
+        await writeTask(t.id, comElo({ id: top.id, list, v: '', h: shapeOf(t, workCat), subs: map }));
         changes++;
       } });
     };
 
     for (const t of locals) {
-      const outroApp = !!t.g && appDe(t.g) !== app;
-      if (!t.g || outroApp) {
-        // Vínculo de outro app: só o que está pendente atravessa; o histórico concluído fica onde está.
-        if (t.deleted || t.status === 'arquivada' || ((outroApp || res.parcial) && t.status !== 'pendente')) continue;
-        const igual = outroApp || app === 'todoist' ? adotar(t) : undefined;
+      const g0 = elo(t);
+      if (!g0) {
+        if (t.deleted || t.status === 'arquivada' || ((res.parcial || t.td) && t.status !== 'pendente')) continue;
+        const igual = app === 'todoist' || t.td ? adotar(t) : undefined;
         if (igual) {
           linked.add(igual.id);
+          // Junta as subtarefas pelo título e traz as que só existem lá: reencontrar não pode apagar nada.
+          const subs: Record<string, string> = {}, lista = [...(t.subtasks ?? [])];
+          for (const k of (kidsOf.get(igual.id) ?? []).filter((x) => !x.deleted)) {
+            const s = lista.find((x) => !subs[x.id] && x.title.trim().toLowerCase() === k.title.trim().toLowerCase());
+            if (s) subs[s.id] = k.id; else lista.push({ id: `${pre()}${k.id}`, title: k.title.trim(), done: k.status === 'completed' });
+          }
           // Retrato vazio: na próxima rodada a versão daqui, que é a mais completa, sobe para a tarefa reencontrada.
-          await writeTask(t.id, { g: { ...marca, id: igual.id, list: igual.list, v: '', h: '', subs: {} } });
+          await writeTask(t.id, { subtasks: lista, ...comElo({ id: igual.id, list: igual.list, v: '', h: '', subs }) });
           changes++;
         } else createGroup(t);
         continue;
       }
-      linked.add(t.g.id);
-      const r = tops.get(t.g.id);
+      linked.add(g0.id);
+      const r = tops.get(g0.id);
       const kids = r ? kidsOf.get(r.id) ?? [] : [];
-      const localDirty = shapeOf(t, workCat) !== t.g.h;
+      const localDirty = shapeOf(t, workCat) !== g0.h;
       if (t.deleted) {
-        if (t.g.gone) continue;
-        if (!r || r.deleted) { await writeTask(t.id, { g: { ...t.g, gone: true } }, { deleted: true }); continue; }
-        const g = t.g;
-        groups.push({ ops: [{ op: 'delete', list: r.list, id: r.id }], done: async (rs) => { if (rs[0]?.ok) { await writeTask(t.id, { g: { ...g, gone: true } }, { deleted: true }); changes++; } } });
+        if (g0.gone) continue;
+        if (!r || r.deleted) { await writeTask(t.id, comElo({ ...g0, gone: true }), { deleted: true }); continue; }
+        const g = g0;
+        groups.push({ ops: [{ op: 'delete', list: r.list, id: r.id }], done: async (rs) => { if (rs[0]?.ok) { await writeTask(t.id, comElo({ ...g, gone: true }), { deleted: true }); changes++; } } });
         continue;
       }
       if (!r && res.parcial && t.status !== 'pendente') continue; // concluída antiga: o app não lista mais
       if (!r || r.deleted) {
         // Sumiu do Google: se ela mexeu aqui depois (ou desfez uma exclusão), volta para lá; senão, sai daqui também.
         const back = r ? t.updatedAt > Date.parse(r.updated) : localDirty;
-        if (back) { createGroup({ ...t, g: undefined }); continue; }
-        await writeTask(t.id, { g: { ...t.g, gone: true } }, { deleted: true });
+        if (back) { createGroup(t); continue; }
+        await writeTask(t.id, comElo({ ...g0, gone: true }), { deleted: true });
         changes++;
         continue;
       }
       const v = versionOf(r, kids);
-      const remoteChanged = v !== t.g.v;
+      const remoteChanged = v !== g0.v;
       if (remoteChanged && (!localDirty || Date.parse(r.updated) > t.updatedAt)) {
         const patch = fromRemote(r, kids, lists, workCat, t);
         const after = { ...t, ...patch } as Task;
         const subs: Record<string, string> = {};
-        for (const s of after.subtasks) { const gid = subGid(t, s) ?? (s.id.startsWith('g:') ? s.id.slice(2) : undefined); if (gid && !s.id.startsWith('g:')) subs[s.id] = gid; }
-        const g: GLink = { ...marca, id: r.id, list: r.list, v, h: shapeOf(after, workCat), subs };
-        if (shapeOf(t, workCat) === g.h) await writeTask(t.id, { g });
-        else { await writeTask(t.id, { ...patch, g }); changes++; }
+        for (const s of after.subtasks) { const gid = subGid(t, s) ?? undefined; if (gid && !daLa(s.id)) subs[s.id] = gid; }
+        const g: GLink = { id: r.id, list: r.list, v, h: shapeOf(after, workCat), subs };
+        if (shapeOf(t, workCat) === g.h) await writeTask(t.id, comElo(g));
+        else { await writeTask(t.id, { ...patch, ...comElo(g) }); changes++; }
         continue;
       }
       if (!localDirty) continue;
@@ -245,7 +258,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
       const kidById = new Map(kids.filter((k) => !k.deleted).map((k) => [k.id, k]));
       const keep = new Set<string>();
       const newSubs: Subtask[] = [];
-      const map: Record<string, string> = { ...(t.g.subs ?? {}) };
+      const map: Record<string, string> = { ...(g0.subs ?? {}) };
       for (const s of t.subtasks ?? []) {
         const gid = subGid(t, s);
         const k = gid ? kidById.get(gid) : undefined;
@@ -258,17 +271,16 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
       const firstNew = ops.length;
       [...newSubs].reverse().forEach((s) => ops.push({ op: 'create', list: target, parent: r.id, task: { title: s.title.trim(), status: s.done ? 'completed' : 'needsAction' } }));
       const snapshot = shapeOf(t, workCat);
-      const g0 = t.g;
       groups.push({ ops, done: async (rs) => {
         const moved = r.list !== target ? rs[0]?.task : undefined;
         [...newSubs].reverse().forEach((s, i) => { const k = rs[firstNew + i]?.task; if (k) map[s.id] = k.id; });
         for (const sid of Object.keys(map)) if (!(t.subtasks ?? []).some((s) => s.id === sid)) delete map[sid];
         if (rs.some((x) => x.error)) {
           // Parte não subiu: guarda o que já foi criado e tenta o resto na próxima rodada.
-          await writeTask(t.id, { g: { ...g0, subs: map, list: moved?.list ?? g0.list } });
+          await writeTask(t.id, comElo({ ...g0, subs: map, list: moved?.list ?? g0.list }));
           return;
         }
-        await writeTask(t.id, { g: { ...marca, id: moved?.id ?? r.id, list: target, v: '', h: snapshot, subs: map } });
+        await writeTask(t.id, comElo({ id: moved?.id ?? r.id, list: target, v: '', h: snapshot, subs: map }));
         changes++;
       } });
     }
@@ -282,7 +294,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
       const fields = fromRemote(r, kids, lists, workCat);
       const rec = { title: '', priority: 'media', tags: [], history: [{ at: now(), text: `Criada no ${nome}` }], ...fields } as Task;
       const t = { ...rec, id, kind: 'task', createdAt: now(), updatedAt: now(), deleted: 0, dirty: 1 } as Task;
-      t.g = { ...marca, id: r.id, list: r.list, v: versionOf(r, kids), h: shapeOf(t, workCat) };
+      Object.assign(t, comElo({ id: r.id, list: r.list, v: versionOf(r, kids), h: shapeOf(t, workCat) }));
       await db.records.put(t as AnyRecord);
       changes++;
     }
@@ -326,7 +338,7 @@ export async function trocarAppDeTarefas(novo: TasksApp) {
 }
 
 /** Para os testes: começa do zero. */
-export function resetGoogleTasksSync() { running = false; lastPull = 0; useGTasks.setState({ state: 'idle', last: undefined, error: undefined }); }
+export function resetGoogleTasksSync() { running = false; lastPull = 0; app = 'google'; conta = ''; useGTasks.setState({ state: 'idle', last: undefined, error: undefined }); }
 
 /** Pede uma rodada já (abrir a tela, botão Atualizar). Só roda logada ou nos testes. */
 export function refreshGoogleTasks(force = true) {

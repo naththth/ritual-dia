@@ -1,6 +1,6 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { db, getMeta, onLocalWrite, putClean, setMeta } from '../db/db';
-import type { AnyRecord, Photo } from '../db/types';
+import type { AnyRecord, Photo, Settings } from '../db/types';
 import { create as createStore } from 'zustand';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -67,6 +67,8 @@ export async function syncNow(): Promise<void> {
     if (deOutraConta(dono, userId)) throw new Error('Este aparelho guarda os dados de outra conta. Em Ajustes, toque em "Apagar dados deste aparelho" e entre de novo.');
     if (!dono) await setMeta('conta', userId);
 
+    if (!(await getMeta<string>(`pull:${userId}`))) await puxar(userId, true);
+
     // 1) envia o que mudou localmente
     const dirty = await db.records.where('dirty').equals(1).toArray();
     for (let i = 0; i < dirty.length; i += 200) {
@@ -85,27 +87,7 @@ export async function syncNow(): Promise<void> {
     await uploadPhotos(userId);
 
     // 3) recebe o que mudou no servidor
-    // Cursor composto (horário + id): linhas gravadas no mesmo instante não ficam para trás entre páginas.
-    const saved = (await getMeta<string>(`pull:${userId}`)) ?? '1970-01-01T00:00:00Z';
-    let [cursor, lastId] = saved.includes('|') ? saved.split('|') : [saved, ''];
-    for (;;) {
-      let q = supabase.from('records').select('*');
-      q = lastId ? q.or(`server_updated_at.gt."${cursor}",and(server_updated_at.eq."${cursor}",id.gt."${lastId}")`) : q.gt('server_updated_at', cursor);
-      const { data, error } = await q.order('server_updated_at', { ascending: true }).order('id', { ascending: true }).limit(500);
-      if (error) throw error;
-      if (!data?.length) break;
-      const incoming: AnyRecord[] = [];
-      for (const row of data) {
-        const remote = fromRow(row);
-        const local = await db.records.get(remote.id);
-        if (!local || !local.dirty || local.updatedAt <= remote.updatedAt) incoming.push(remote);
-      }
-      if (incoming.length) await putClean(incoming);
-      cursor = data[data.length - 1].server_updated_at;
-      lastId = data[data.length - 1].id;
-      if (data.length < 500) break;
-    }
-    await setMeta(`pull:${userId}`, lastId ? `${cursor}|${lastId}` : cursor);
+    await puxar(userId);
     // Musculação do relógio no horário de uma aula vira a aula (o Garmin não tem LPO).
     try { const { reconcileClasses } = await import('../domain/classes'); if (await reconcileClasses()) again = true; } catch (e) { console.error(e); }
     // Tarefas: concilia com o Google Tasks (lê a cada minuto; sobe na hora o que mudou aqui).
@@ -119,6 +101,33 @@ export async function syncNow(): Promise<void> {
     running = false;
     if (again) { again = false; scheduleSync(300); }
   }
+}
+
+/** Recebe o que mudou no servidor desde a última leitura. Na primeira de um aparelho, os ajustes da conta valem sobre os
+ *  que acabaram de ser criados aqui: quem começou sem entrar não pode apagar módulos e perfil da própria conta. */
+async function puxar(userId: string, primeira = false) {
+  if (!supabase) return;
+  // Cursor composto (horário + id): linhas gravadas no mesmo instante não ficam para trás entre páginas.
+  const saved = (await getMeta<string>(`pull:${userId}`)) ?? '1970-01-01T00:00:00Z';
+  let [cursor, lastId] = saved.includes('|') ? saved.split('|') : [saved, ''];
+  for (;;) {
+    let q = supabase.from('records').select('*');
+    q = lastId ? q.or(`server_updated_at.gt."${cursor}",and(server_updated_at.eq."${cursor}",id.gt."${lastId}")`) : q.gt('server_updated_at', cursor);
+    const { data, error } = await q.order('server_updated_at', { ascending: true }).order('id', { ascending: true }).limit(500);
+    if (error) throw error;
+    if (!data?.length) break;
+    const incoming: AnyRecord[] = [];
+    for (const row of data) {
+      const remote = fromRow(row);
+      const local = await db.records.get(remote.id);
+      if (!local || !local.dirty || (primeira && remote.id === 'settings' && !remote.deleted && (remote as Settings).onboarded) || local.updatedAt <= remote.updatedAt) incoming.push(remote);
+    }
+    if (incoming.length) await putClean(incoming);
+    cursor = data[data.length - 1].server_updated_at;
+    lastId = data[data.length - 1].id;
+    if (data.length < 500) break;
+  }
+  await setMeta(`pull:${userId}`, lastId ? `${cursor}|${lastId}` : cursor);
 }
 
 async function uploadPhotos(userId: string) {
