@@ -239,36 +239,29 @@ function pickProvider(): { name: string; call: Call } | null {
 // Só a usuária logada (ou o teste interno com o segredo do agendador) usa a IA; a chave pública do app não basta.
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
-/** App de uma pessoa só: a dona é a primeira conta criada no projeto. */
-let donaId = '';
-async function ehDona(id: string) {
-  if (!donaId) {
-    const todas: { id: string; created_at: string }[] = [];
-    for (let page = 1; ; page++) {
-      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 200 });
-      if (error) throw new Error('Não consegui conferir a conta. Tente de novo.');
-      todas.push(...data.users);
-      if (data.users.length < 200) break;
-    }
-    donaId = todas.sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id ?? '';
-  }
-  return !!id && id === donaId;
+/** Quem pode usar: a dona da instalação ou quem foi convidado (supabase/sql/pessoas.sql). */
+async function liberada(id: string) {
+  if (!id) return false;
+  const { data, error } = await admin().rpc('pode_usar', { p_user: id });
+  if (error) console.error(error);
+  return data === true;
 }
 
 /** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
-async function sobre() {
+async function sobre(id: string) {
+  if (!id) return '';
   try {
-    await ehDona('');
-    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const { data } = await admin().from('records').select('data').eq('user_id', id).eq('id', 'settings').eq('deleted', false).maybeSingle();
     const s = (data?.data as any)?.about ?? {};
     const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
     return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
   } catch (e) { console.error(e); return ''; }
 }
 
-/** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
-async function dentroDoTeto() {
-  const { data, error } = await admin().rpc('ai_allow', { p_fn: 'ai', p_limit: 300 });
+/** Teto diário por pessoa, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
+async function dentroDoTeto(id: string) {
+  if (!id) return true;
+  const { data, error } = await admin().rpc('ai_allow_user', { p_user: id, p_fn: 'ai', p_limit: 300 });
   return !!error || data !== false;
 }
 
@@ -278,7 +271,7 @@ async function allowed(req: Request): Promise<string | null> {
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
-    if (payload.role === 'authenticated' && payload.sub && await ehDona(String(payload.sub))) return String(payload.sub);
+    if (payload.role === 'authenticated' && payload.sub && await liberada(String(payload.sub))) return String(payload.sub);
   } catch { /* */ }
   const probe = req.headers.get('x-cron-secret');
   if (!probe) return null;
@@ -306,7 +299,7 @@ Deno.serve(async (req: Request) => {
   try {
     const user = await allowed(req);
     if (!user) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
-    if (!(await dentroDoTeto())) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
+    if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
     const provider = pickProvider();
     if (!provider) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
     const { task, context, images, files } = await req.json();
@@ -318,7 +311,7 @@ Deno.serve(async (req: Request) => {
     const imgs: Img[] = Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(i?.mime)).slice(0, 4) : [];
     imgs.push(...(await storageFiles(user, files)));
     if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
-    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre()].filter(Boolean).join('\n\n');
+    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
     let text: string;
     // Raciocínio clínico da dermatologista (conversa e montagem da rotina) pede pensamento médio; o resto fica rápido.

@@ -746,6 +746,21 @@ async function syncIntervals(userId: string, days = 14) {
   return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError, wellPushed, wellError, rpePushed, carbsPushed, commentsPushed, actError, statsError };
 }
 
+/** Remove todos os arquivos da pessoa num armazenamento (as pastas são listadas uma a uma). */
+async function apagarPasta(bucket: string, prefixo: string) {
+  for (;;) {
+    const { data, error } = await admin.storage.from(bucket).list(prefixo, { limit: 100 });
+    if (error) throw new Error('Não consegui apagar os arquivos. Tente de novo.');
+    if (!data?.length) return;
+    const arquivos = data.filter((i: any) => i.id).map((i: any) => `${prefixo}/${i.name}`);
+    for (const pasta of data.filter((i: any) => !i.id)) await apagarPasta(bucket, `${prefixo}/${pasta.name}`);
+    if (arquivos.length) {
+      const r = await admin.storage.from(bucket).remove(arquivos);
+      if (r.error) throw new Error('Não consegui apagar os arquivos. Tente de novo.');
+    } else return;
+  }
+}
+
 async function userFrom(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return null;
@@ -768,6 +783,19 @@ Deno.serve(async (req: Request) => {
       const src = await Deno.readFile(new URL(import.meta.url));
       const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', src))).map((b) => b.toString(16).padStart(2, '0')).join('');
       return json({ sha256: h, bytes: src.length });
+    }
+
+    // Apaga a conta e tudo dela. Pede a palavra de confirmação e só vale para a própria sessão.
+    if (action === 'apagar_conta') {
+      const user = await userFrom(req);
+      if (!user) return json({ error: 'Entre com Google.' }, 401);
+      if (body.confirmo !== 'APAGAR') return json({ error: 'Confirmação ausente.' }, 400);
+      for (const bucket of ['skin-photos', 'health-docs']) await apagarPasta(bucket, user.id);
+      const sobras = await admin.rpc('apagar_sobras', { p_user: user.id });
+      if (sobras.error) throw new Error('Não consegui apagar. Tente de novo.');
+      const fim = await admin.auth.admin.deleteUser(user.id);
+      if (fim.error) throw new Error('Não consegui apagar a conta. Tente de novo.');
+      return json({ ok: true });
     }
 
     if (action === 'cron') {
