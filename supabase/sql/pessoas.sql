@@ -40,3 +40,9 @@ end $$;
 
 revoke all on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int), public.apagar_sobras(uuid) from public, anon, authenticated;
 grant execute on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int), public.apagar_sobras(uuid) to service_role;
+
+create or replace function public.e_a_primeira_conta(p_user uuid) returns boolean language sql security definer set search_path = '' as $$
+  select p_user = (select id from auth.users order by created_at limit 1)
+$$;
+revoke all on function public.e_a_primeira_conta(uuid) from public, anon, authenticated;
+grant execute on function public.e_a_primeira_conta(uuid) to service_role;
