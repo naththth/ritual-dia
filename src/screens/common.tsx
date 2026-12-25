@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { cloneElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Dumbbell, House, Menu, Plus, Sparkles, Utensils } from 'lucide-react';
+import { ArrowLeft, BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Droplet, Dumbbell, House, ListChecks, Menu, Newspaper, Plus, Sparkles, Target, Utensils } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { useSettings } from '../db/hooks';
+import { useModulos, useSettings } from '../db/hooks';
+import { barraDe, moduloDaRota, moduloInfo } from '../domain/modulos';
+import type { ModuleId } from '../db/types';
 import { useApp } from '../state/store';
 import { addDays, isoWeekday, longDate, shortLabel, todayKey, weekDays, WEEKDAY_LETTER, WEEKDAY_LONG, dayNum, type DateKey } from '../lib/dates';
 import { factDots, useFacts } from '../domain/facts';
@@ -33,26 +35,36 @@ export function MenuButton() {
   return <button className="icon-btn menu-btn" aria-label="Abrir menu" onClick={() => useApp.getState().setMenu(true)} data-testid="nav-menu"><Menu size={24} /></button>;
 }
 
-/** Barra de baixo: uma faixa única, presa no rodapé e sempre visível.
- *  Treino, Dieta, Hoje (no centro, sempre em destaque, para voltar rápido), Cuidados e o + que abre Registrar. */
+const ICONE: Record<ModuleId, JSX.Element> = {
+  treino: <Dumbbell size={22} />, dieta: <Utensils size={22} />, pele: <Sparkles size={22} />, mente: <Brain size={22} />, habitos: <Target size={22} />,
+  tarefas: <ListChecks size={22} />, pauta: <Newspaper size={22} />, carreira: <Briefcase size={22} />, leitura: <BookOpen size={22} />, ciclo: <Droplet size={22} />
+};
+export const iconeModulo = (id: ModuleId, size = 22) => cloneElement(ICONE[id], { size });
+
+/** Barra de baixo: uma faixa única, presa no rodapé e sempre visível. Até três atalhos (os módulos que a pessoa usa),
+ *  Hoje no centro, sempre em destaque, e o + que abre Registrar. */
 export function AddButton() {
   const loc = useLocation();
   const nav = useNavigate();
+  const barra = barraDe(useSettings());
   const p = loc.pathname;
-  const area = p === '/' ? 'hoje' : p.startsWith('/treino') ? 'treino' : p.startsWith('/alimentacao') ? 'dieta' : p.startsWith('/cuidados') || p.startsWith('/pele') ? 'pele' : '';
-  const tab = (k: string, to: string, label: string, icon: JSX.Element) => (
-    <button key={k} className={`bn-tab ${area === k ? 'on' : ''}`} aria-current={area === k ? 'page' : undefined} onClick={() => nav(to)} data-testid={`bn-${k}`}>
+  const area = p === '/' ? 'hoje' : moduloDaRota(p) ?? '';
+  const tab = (k: string, label: string, icon: JSX.Element, on: () => void) => (
+    <button key={k} className={`bn-tab ${area === k ? 'on' : ''}`} aria-current={area === k ? 'page' : undefined} onClick={on} data-testid={`bn-${k}`}>
       {icon}<span>{label}</span>
     </button>
   );
+  const abas = barra.map((id) => tab(id, moduloInfo(id).curto, ICONE[id], () => nav(moduloInfo(id).rota)));
+  // Com três atalhos: dois, Hoje, um, +. Com menos, o Menu completa a conta para Hoje continuar no meio.
+  if (abas.length !== 1 && abas.length !== 3) abas.push(tab('menu', 'Menu', <Menu size={22} />, () => useApp.getState().setMenu(true)));
+  const meio = Math.ceil(abas.length / 2);
   return (
-    <nav className="bottombar" aria-label="Navegação principal">
-      {tab('treino', '/treino', 'Treino', <Dumbbell size={22} />)}
-      {tab('dieta', '/alimentacao', 'Dieta', <Utensils size={22} />)}
+    <nav className="bottombar" aria-label="Navegação principal" style={{ gridTemplateColumns: `repeat(${abas.length + 2}, minmax(0, 1fr))` }}>
+      {abas.slice(0, meio)}
       <button className={`bn-home ${area === 'hoje' ? 'on' : ''}`} aria-current={area === 'hoje' ? 'page' : undefined} aria-label="Hoje" onClick={() => nav('/')} data-testid="bn-hoje">
         <span className="bh-c"><House size={24} /></span><span>Hoje</span>
       </button>
-      {tab('pele', '/cuidados', 'Cuidados', <Sparkles size={22} />)}
+      {abas.slice(meio)}
       <button className="bn-tab bn-add" aria-label="Registrar" onClick={() => useApp.getState().setReg(true)} data-testid="fab">
         <span className="ba-c"><Plus size={20} strokeWidth={2.6} /></span><span>Registrar</span>
       </button>
@@ -107,6 +119,7 @@ export function DateHeader() {
   const facts = useFacts(days[0], days[6]);
   const isToday = date === today;
   const who = settings?.callMe?.trim();
+  const on = useModulos();
   return (
     <div className="dayhead dayhead2">
       <h1 data-testid="day-title">
@@ -117,7 +130,7 @@ export function DateHeader() {
       <div className="dh-sub">
         <span>{WEEKDAY_LONG[isoWeekday(date)][0].toUpperCase() + WEEKDAY_LONG[isoWeekday(date)].slice(1)}, {longDate(date).replace(/ de \d{4}$/, '')}</span>
       </div>
-      <DayStrip mark={(d, sel) => factDots(facts?.[d]).slice(0, 3).map((c, i) => <i key={i} style={{ background: sel ? 'var(--paper)' : c }} />)} />
+      <DayStrip mark={(d, sel) => factDots(facts?.[d], on).slice(0, 3).map((c, i) => <i key={i} style={{ background: sel ? 'var(--paper)' : c }} />)} />
     </div>
   );
 }
@@ -153,9 +166,10 @@ const IND_TABS = [['/indicadores', 'Geral'], ['/semana', 'Sua semana'], ['/evolu
 export function IndTabs() {
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const on = useModulos();
   return (
     <nav className="ind-tabs" aria-label="Indicadores" data-testid="ind-tabs">
-      {IND_TABS.map(([to, label]) => <button key={to} className={`chip ${pathname === to ? 'on' : ''}`} aria-current={pathname === to ? 'page' : undefined} onClick={() => nav(to, { replace: true })} data-testid={`ind-tab-${to.slice(1)}`}>{label}</button>)}
+      {IND_TABS.filter(([to]) => to !== '/ciclo' || on.has('ciclo')).map(([to, label]) => <button key={to} className={`chip ${pathname === to ? 'on' : ''}`} aria-current={pathname === to ? 'page' : undefined} onClick={() => nav(to, { replace: true })} data-testid={`ind-tab-${to.slice(1)}`}>{label}</button>)}
     </nav>
   );
 }

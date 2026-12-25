@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Brain, Dumbbell, Utensils } from 'lucide-react';
-import { useSettings } from '../db/hooks';
+import { useModulos, useSettings } from '../db/hooks';
 import { todayKey, type DateKey } from '../lib/dates';
 import { loadMind, dismissAlert } from '../domain/mindload';
 import { buildCouncil, type CouncilItem, type Who } from '../domain/council';
@@ -19,11 +19,13 @@ const WHO: Record<Who, { label: string; icon: JSX.Element; cls: string }> = {
 /** O que as especialistas combinaram hoje, sem o que ela já dispensou. Só existe para o dia de hoje. */
 export function useCouncil(date: DateKey) {
   const settings = useSettings();
+  const on = useModulos();
   const items = useLiveQuery(async () => { const m = await loadMind(todayKey(), 42); return buildCouncil(m.days, m.alerts); }, []);
   if (!items || !settings) return undefined;
   if (date !== todayKey()) return [] as CouncilItem[];
   const dismissed = settings.mind?.dismissed ?? {};
-  return items.filter((x) => !dismissed[x.id]);
+  const area = { treinadora: 'treino', nutricionista: 'dieta', mente: 'mente' } as const;
+  return items.filter((x) => !dismissed[x.id] && on.has(area[x.who]));
 }
 
 export function CouncilItemView({ x, k }: { x: CouncilItem; k: number }) {

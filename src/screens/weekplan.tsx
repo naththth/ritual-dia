@@ -60,7 +60,7 @@ function CycleMap({ m, current }: { m: MacroCycle; current: number }) {
     if (g && g.phase === ph) g.to = i; else groups.push({ phase: ph, from: i, to: i });
   }
   const wk = (i: number) => addDays(m.start, (i - 1) * 7);
-  const DESC: Record<string, string> = { base: 'Volume leve e técnica: construir o motor sem pressa.', construcao: 'O volume sobe aos poucos; entram os estímulos mais fortes.', especifico: 'Treinos parecidos com a prova, no ritmo do objetivo.', polimento: 'Menos volume, mesma intensidade: chegar descansada.', constancia: 'Força e LPO como seus treinadores mandam; o cardio entra leve, sem pressa. O que conta é aparecer.' };
+  const DESC: Record<string, string> = { base: 'Volume leve e técnica: construir o motor sem pressa.', construcao: 'O volume sobe aos poucos; entram os estímulos mais fortes.', especifico: 'Treinos parecidos com a prova, no ritmo do objetivo.', polimento: 'Menos volume, mesma intensidade: chegar com descanso.', constancia: 'Força como o seu plano manda; o cardio entra leve, sem pressa. O que conta é aparecer.' };
   return (
     <div className="cmap" data-testid="cycle-map">
       {groups.map((g) => {

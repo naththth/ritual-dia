@@ -77,19 +77,6 @@ export async function testPush() {
 }
 
 /* ---------- intervals.icu (ponte com MyWhoosh e Garmin) ---------- */
-export async function saveIntervalsKey(apiKey: string, athleteId: string) {
-  if (!supabase || !useSync.getState().session) throw new Error('Entre com Google primeiro.');
-  const { error } = await supabase.from('user_secrets').upsert({
-    user_id: useSync.getState().session!.user.id, provider: 'intervals', secret: apiKey.trim(), meta: { athleteId: athleteId.trim() || '0' }, updated_at: new Date().toISOString()
-  }, { onConflict: 'user_id,provider' });
-  if (error) throw new Error(error.message);
-}
-
-export async function removeIntervalsKey() {
-  if (!supabase || !useSync.getState().session) return;
-  await supabase.from('user_secrets').delete().eq('provider', 'intervals');
-}
-
 /** Envia os treinos planejados dos próximos 7 dias e traz atividades, sono, VFC e passos. */
 export async function syncIntervalsNow(days = 30) {
   const r = await svc<{ wellness: number; activities: number; pushed: number }>('intervals_sync', { days });

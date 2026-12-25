@@ -179,7 +179,7 @@ async function saveGoogleTasksToken(session: Session) {
   const { error } = await supabase.rpc('save_user_secret', { p_provider: 'google_tasks', p_secret: rt, p_meta: { scope: 'tasks' } });
   try { localStorage.removeItem(GTASKS_FLAG); } catch { /* */ }
   useSync.setState({ gtasksSaved: !error });
-  if (!error) setTimeout(() => void import('../domain/gtasks').then((m) => m.syncGoogleTasks({ force: true })), 0);
+  if (!error) setTimeout(() => void import('../domain/gtasks').then((m) => m.trocarAppDeTarefas('google')), 0);
 }
 
 export async function signOut() {

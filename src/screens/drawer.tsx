@@ -1,8 +1,9 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Brain, Briefcase, CalendarDays, Dumbbell, ListChecks, Newspaper, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
-import { useRecord } from '../db/hooks';
+import { Activity, BookOpen, Brain, Briefcase, CalendarDays, Dumbbell, ListChecks, Link2, Newspaper, Palette, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
+import { useModulos, useRecord } from '../db/hooks';
+import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
 import { todayKey } from '../lib/dates';
 import { Wordmark } from '../ui/Brand';
@@ -26,7 +27,9 @@ const GROUPS: { title: string; items: Item[] }[] = [
   ] },
   { title: 'Você', items: [
     { to: '/indicadores', label: 'Indicadores', icon: <Activity size={20} />, match: '/indicadores' },
-    { to: '/perfil', label: 'Perfil e objetivos', icon: <UserRound size={20} /> }
+    { to: '/perfil', label: 'Perfil e objetivos', icon: <UserRound size={20} /> },
+    { to: '/personalizar', label: 'Personalizar', icon: <Palette size={20} /> },
+    { to: '/integracoes', label: 'Integrações', icon: <Link2 size={20} /> }
   ] }
 ];
 
@@ -34,6 +37,8 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
   const nav = useNavigate();
   const loc = useLocation();
   const base = useRecord<'careerbase'>('careerbase');
+  const modulos = useModulos();
+  const visivel = (i: Item) => { const m = moduloDaRota(i.to); return !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
   useEffect(() => { onClose(); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -57,7 +62,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
         {GROUPS.map((g) => (
           <div key={g.title} className="dr-group">
             <span className="dr-k">{g.title}</span>
-            {g.items.map((i) => (
+            {g.items.filter(visivel).map((i) => (
               <button key={i.to} className={`dr-item ${on(i) ? 'on' : ''}`} style={{ animationDelay: `${(k++) * 18}ms` }} onClick={() => nav(i.to)} data-testid={`dr-${i.to.replace('/', '') || 'hoje'}`}>
                 {i.icon}<span>{i.label}</span>{i.to === '/carreira' && base?.workName && <span className="dr-sub">{base.workName}</span>}{i.to === '/pauta' && novas > 0 && <span className="dr-sub">{novas === 1 ? '1 nova' : `${novas} novas`}</span>}
               </button>

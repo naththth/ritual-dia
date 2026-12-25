@@ -10,7 +10,7 @@ import { create, remove, update, upsert } from '../db/db';
 import { addDays, shortLabel, todayKey, weekStart, type DateKey } from '../lib/dates';
 import { CAREER_ID, DEV_TYPE, isWork, OPP_STAGE, OPP_TYPE, WORK_FALLBACK, loadPicks, pickId } from '../domain/career';
 import { aiAvailable } from '../domain/ai';
-import { gtasksTesting, PERSONAL_CAT, refreshGoogleTasks, useGTasks } from '../domain/gtasks';
+import { gtasksTesting, NOME_APP, PERSONAL_CAT, refreshGoogleTasks, useGTasks } from '../domain/gtasks';
 import { connectGoogleTasks, useSync } from '../sync/sync';
 import { AreaPage } from './areas';
 import { TaskRow, TaskSheet } from './tasks';
@@ -69,6 +69,8 @@ export function GTasksStatus() {
   const saved = useSync((s) => s.gtasksSaved);
   const { state, last, error } = useGTasks();
   const [busy, setBusy] = useState(false);
+  const app = useSettings()?.tasksApp ?? 'google';
+  const nome = NOME_APP[app];
   const testing = gtasksTesting();
   const trabalho = useRecord<'careerbase'>(CAREER_ID)?.workName ?? WORK_FALLBACK;
   // Abrir a tela traz o que ela anotou no PC.
@@ -76,10 +78,13 @@ export function GTasksStatus() {
   useEffect(() => { if (saved === true) toast('Google Tasks conectado'); else if (saved === false) toast('Não consegui guardar a conexão com o Google Tasks. Tente de novo.', undefined, 'error'); }, [saved]);
   if (!session && !testing) return null;
   const connect = async () => { setBusy(true); try { await connectGoogleTasks(); } catch (e) { toast((e as Error).message, undefined, 'error'); setBusy(false); } };
+  if (app === 'ritual') return null;
+  if (state === 'not_connected' && app === 'todoist') return <p className="small muted gt-line" data-testid="gtasks-status">O Todoist foi desconectado. Conecte de novo em <a className="lk" href="#/integracoes">Integrações</a>.</p>;
   if (state === 'not_connected') return (
     <section className="block b-paper gt" data-testid="gtasks-connect-card">
       <p className="small muted" style={{ marginTop: 0 }}>Suas tarefas passam a viver no Google Tasks, nas listas Pessoal e {trabalho}, e dá para ver e anotar também pelo Gmail no PC. Você entra de novo com o Google uma vez para autorizar.</p>
       <button className="pill-act pa-ghost" disabled={busy} onClick={() => void connect()} data-testid="gtasks-connect">{busy ? 'Abrindo o Google…' : 'Conectar Google Tasks'}</button>
+      <a className="link small" href="#/integracoes" style={{ marginLeft: 12 }}>Uso outro app</a>
     </section>
   );
   if (state === 'not_configured') return <p className="small muted gt-line" data-testid="gtasks-status">A conexão com o Google Tasks está quase pronta: falta concluir a configuração no servidor.</p>;
@@ -87,7 +92,7 @@ export function GTasksStatus() {
   return (
     <div className="gt-line" data-testid="gtasks-status">
       <span className={`small ${state === 'error' ? 'gt-err' : 'muted'}`}>
-        {state === 'syncing' ? 'Sincronizando com o Google Tasks…' : state === 'error' ? error : last ? `No Google Tasks - atualizado às ${hhmm}` : 'No Google Tasks'}
+        {state === 'syncing' ? `Sincronizando com o ${nome}…` : state === 'error' ? error : last ? `No ${nome} - atualizado às ${hhmm}` : `No ${nome}`}
       </span>
       <button className="link small" disabled={state === 'syncing'} onClick={() => refreshGoogleTasks()} data-testid="gtasks-reload">Atualizar</button>
     </div>
@@ -158,7 +163,7 @@ function WorkSetup() {
     <div className="block b-paper">
       <b>Onde você trabalha hoje?</b>
       <p className="small muted">Vira o nome da aba e a categoria das tarefas de trabalho.</p>
-      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><button className="btn btn-ink btn-sm" onClick={() => void go()}>Usar este nome</button></div>
+      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><button className="btn btn-ink btn-sm" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => void go()}>Usar este nome</button></div>
     </div>
   );
 }

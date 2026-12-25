@@ -5,10 +5,10 @@
 // - prioridade, lembrete com horário, etiquetas e o resto ficam só no Ritual (o Google não tem esses campos).
 // Quem mudou por último ganha quando os dois lados mudaram a mesma tarefa.
 import { create as createStore } from 'zustand';
-import { db, get, notifyWrite } from '../db/db';
+import { db, get, notifyWrite, update } from '../db/db';
 import { supabase, useSync } from '../sync/sync';
 import { toKey, todayKey, type DateKey } from '../lib/dates';
-import type { AnyRecord, GLink, Subtask, Task } from '../db/types';
+import type { AnyRecord, GLink, Subtask, Task, TasksApp } from '../db/types';
 
 export interface GTask { id: string; list: string; listName?: string; title: string; notes?: string; due?: string }
 export type GTasksResult = { status: 'ok'; tasks: GTask[] } | { status: 'not_connected' | 'not_configured' };
@@ -26,7 +26,9 @@ export type Op =
   | { op: 'move'; list: string; id: string; dest: string }
   | { op: 'delete'; list: string; id: string };
 export interface OpResult { task?: RTask; ok?: boolean; error?: string; gone?: boolean }
-export type SyncResponse = { status: 'ok'; lists: { dbc: string; pessoal: string }; tasks: RTask[] } | { status: 'not_connected' | 'not_configured' };
+export type SyncResponse = { status: 'ok'; lists: { dbc: string; pessoal: string }; tasks: RTask[];
+  /** O app só devolve as concluídas recentes (Todoist): concluída que falta não é tarefa apagada. */
+  parcial?: boolean } | { status: 'not_connected' | 'not_configured' };
 export interface Api { sync(): Promise<SyncResponse>; batch(ops: Op[]): Promise<OpResult[]> }
 
 export const PERSONAL_CAT = 'cat:pessoal';
@@ -36,12 +38,19 @@ export const WORK_CAT = 'cat:trabalho';
 const fake = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_GTASKS : undefined) as undefined | ((action: string, body: any) => any);
 export const gtasksTesting = () => !!fake();
 
+/** App de tarefas da conta. Sem escolha, o Google Tasks, como sempre foi. */
+export const NOME_APP: Record<TasksApp, string> = { google: 'Google Tasks', todoist: 'Todoist', ritual: 'Ritual' };
+let app: TasksApp = 'google';
+const appDe = (g: GLink): TasksApp => g.a ?? 'google';
+
 async function call(body: Record<string, unknown>) {
   const f = fake();
   if (f) return f(String(body.action), body);
   if (!supabase) throw new Error('Sincronização não configurada.');
-  const { data, error } = await supabase.functions.invoke('ritual-gtasks', { body });
-  if (error) throw new Error('Não consegui falar com o Google Tasks agora.');
+  const { data, error } = app === 'todoist'
+    ? await supabase.functions.invoke('ritual-conexoes', { body: { ...body, action: `todoist_${body.action}` } })
+    : await supabase.functions.invoke('ritual-gtasks', { body });
+  if (error) throw new Error(`Não consegui falar com o ${NOME_APP[app]} agora.`);
   if (data?.error) throw new Error(String(data.error));
   return data;
 }
@@ -57,7 +66,7 @@ export async function updateGTask(list: string, id: string, patch: { due?: strin
 }
 
 /* ---------- Estado para a tela ---------- */
-export type GState = 'idle' | 'syncing' | 'ok' | 'not_connected' | 'not_configured' | 'error';
+export type GState = 'local' | 'idle' | 'syncing' | 'ok' | 'not_connected' | 'not_configured' | 'error';
 export const useGTasks = createStore<{ state: GState; last?: number; error?: string }>(() => ({ state: 'idle' }));
 
 /* ---------- Conversão ---------- */
@@ -108,8 +117,8 @@ export function fromRemote(r: RTask, kids: RTask[], lists: { dbc: string }, work
 
 /** A tarefa tem algo para subir ao Google? */
 export function needsPush(t: Task, workCat: string) {
-  if (t.deleted) return !!t.g && !t.g.gone;
-  if (!t.g) return t.status !== 'arquivada';
+  if (t.deleted) return !!t.g && !t.g.gone && appDe(t.g) === app;
+  if (!t.g || appDe(t.g) !== app) return t.status !== 'arquivada' && (!t.g || t.status === 'pendente');
   return shapeOf(t, workCat) !== t.g.h;
 }
 
@@ -133,6 +142,11 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
   const api = opts.api ?? defaultApi;
   const now = opts.now ?? Date.now;
   if (running) return 0;
+  app = (await get<'settings'>('settings'))?.tasksApp ?? 'google';
+  // Só no Ritual: nada sai daqui.
+  if (app === 'ritual') { useGTasks.setState({ state: 'local', error: undefined }); return 0; }
+  const nome = NOME_APP[app];
+  const marca: Pick<GLink, 'a'> = app === 'todoist' ? { a: 'todoist' } : {};
   const base = await get<'careerbase'>('careerbase');
   const workCat = base?.workCategoryId ?? WORK_CAT;
   const locals0 = (await db.records.where('kind').equals('task').toArray()) as Task[];
@@ -152,6 +166,13 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
     // Relê: a tela pode ter mudado algo enquanto o Google respondia.
     const locals = (await db.records.where('kind').equals('task').toArray()) as Task[];
     const linked = new Set<string>();
+    // Quem trocou de app: a tarefa daqui reencontra a de lá pelo título, em vez de virar uma segunda.
+    const locais = new Set(locals.filter((t) => t.g && appDe(t.g) === app).map((t) => t.g!.id));
+    const soltas = [...tops.values()].filter((r) => !r.deleted && r.status !== 'completed' && !locais.has(r.id));
+    const adotar = (t: Task) => {
+      const i = soltas.findIndex((r) => r.title.trim().toLowerCase() === t.title.trim().toLowerCase() && r.list === listOf(t));
+      return i < 0 ? undefined : soltas.splice(i, 1)[0];
+    };
     const groups: { ops: Op[]; done: (rs: OpResult[]) => Promise<void> }[] = [];
 
     const createGroup = (t: Task) => {
@@ -164,14 +185,23 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
         if (!top) return;
         const map: Record<string, string> = {};
         [...subs].reverse().forEach((s, i) => { const k = rs[i + 1]?.task; if (k) map[s.id] = k.id; });
-        await writeTask(t.id, { g: { id: top.id, list, v: '', h: shapeOf(t, workCat), subs: map } });
+        await writeTask(t.id, { g: { ...marca, id: top.id, list, v: '', h: shapeOf(t, workCat), subs: map } });
         changes++;
       } });
     };
 
     for (const t of locals) {
-      if (!t.g) {
-        if (!t.deleted && t.status !== 'arquivada') createGroup(t);
+      const outroApp = !!t.g && appDe(t.g) !== app;
+      if (!t.g || outroApp) {
+        // Vínculo de outro app: só o que está pendente atravessa; o histórico concluído fica onde está.
+        if (t.deleted || t.status === 'arquivada' || ((outroApp || res.parcial) && t.status !== 'pendente')) continue;
+        const igual = outroApp || app === 'todoist' ? adotar(t) : undefined;
+        if (igual) {
+          linked.add(igual.id);
+          // Retrato vazio: na próxima rodada a versão daqui, que é a mais completa, sobe para a tarefa reencontrada.
+          await writeTask(t.id, { g: { ...marca, id: igual.id, list: igual.list, v: '', h: '', subs: {} } });
+          changes++;
+        } else createGroup(t);
         continue;
       }
       linked.add(t.g.id);
@@ -185,6 +215,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
         groups.push({ ops: [{ op: 'delete', list: r.list, id: r.id }], done: async (rs) => { if (rs[0]?.ok) { await writeTask(t.id, { g: { ...g, gone: true } }, { deleted: true }); changes++; } } });
         continue;
       }
+      if (!r && res.parcial && t.status !== 'pendente') continue; // concluída antiga: o app não lista mais
       if (!r || r.deleted) {
         // Sumiu do Google: se ela mexeu aqui depois (ou desfez uma exclusão), volta para lá; senão, sai daqui também.
         const back = r ? t.updatedAt > Date.parse(r.updated) : localDirty;
@@ -200,7 +231,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
         const after = { ...t, ...patch } as Task;
         const subs: Record<string, string> = {};
         for (const s of after.subtasks) { const gid = subGid(t, s) ?? (s.id.startsWith('g:') ? s.id.slice(2) : undefined); if (gid && !s.id.startsWith('g:')) subs[s.id] = gid; }
-        const g: GLink = { id: r.id, list: r.list, v, h: shapeOf(after, workCat), subs };
+        const g: GLink = { ...marca, id: r.id, list: r.list, v, h: shapeOf(after, workCat), subs };
         if (shapeOf(t, workCat) === g.h) await writeTask(t.id, { g });
         else { await writeTask(t.id, { ...patch, g }); changes++; }
         continue;
@@ -237,21 +268,21 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
           await writeTask(t.id, { g: { ...g0, subs: map, list: moved?.list ?? g0.list } });
           return;
         }
-        await writeTask(t.id, { g: { id: moved?.id ?? r.id, list: target, v: '', h: snapshot, subs: map } });
+        await writeTask(t.id, { g: { ...marca, id: moved?.id ?? r.id, list: target, v: '', h: snapshot, subs: map } });
         changes++;
       } });
     }
 
     // Novas no Google (anotadas no PC, no Gmail ou no app do Tasks): entram aqui.
     for (const r of tops.values()) {
-      if (r.deleted || linked.has(r.id)) continue;
-      const id = `task:g:${r.id}`;
+      if (r.deleted || linked.has(r.id) || (res.parcial && r.status === 'completed')) continue;
+      const id = `task:${app === 'todoist' ? 'td' : 'g'}:${r.id}`;
       if (await db.records.get(id)) continue;
       const kids = kidsOf.get(r.id) ?? [];
       const fields = fromRemote(r, kids, lists, workCat);
-      const rec = { title: '', priority: 'media', tags: [], history: [{ at: now(), text: 'Criada no Google Tasks' }], ...fields } as Task;
+      const rec = { title: '', priority: 'media', tags: [], history: [{ at: now(), text: `Criada no ${nome}` }], ...fields } as Task;
       const t = { ...rec, id, kind: 'task', createdAt: now(), updatedAt: now(), deleted: 0, dirty: 1 } as Task;
-      t.g = { id: r.id, list: r.list, v: versionOf(r, kids), h: shapeOf(t, workCat) };
+      t.g = { ...marca, id: r.id, list: r.list, v: versionOf(r, kids), h: shapeOf(t, workCat) };
       await db.records.put(t as AnyRecord);
       changes++;
     }
@@ -277,14 +308,21 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
       }
     }
     if (changes) notifyWrite();
-    useGTasks.setState({ state: errors ? 'error' : 'ok', last: now(), error: errors ? 'Algumas tarefas não subiram para o Google agora. Tento de novo sozinha.' : undefined });
+    useGTasks.setState({ state: errors ? 'error' : 'ok', last: now(), error: errors ? `Algumas tarefas não subiram para o ${nome} agora. O app tenta de novo.` : undefined });
     return changes;
   } catch (e) {
-    useGTasks.setState({ state: 'error', error: (e as Error).message || 'Não consegui falar com o Google Tasks agora.' });
+    useGTasks.setState({ state: 'error', error: (e as Error).message || `Não consegui falar com o ${nome} agora.` });
     return changes;
   } finally {
     running = false;
   }
+}
+
+/** Troca o app de tarefas. Nada é apagado no anterior; as pendentes passam a viver também no novo. */
+export async function trocarAppDeTarefas(novo: TasksApp) {
+  if (((await get<'settings'>('settings'))?.tasksApp ?? 'google') !== novo) await update<'settings'>('settings', { tasksApp: novo });
+  lastPull = 0;
+  await syncGoogleTasks({ force: true });
 }
 
 /** Para os testes: começa do zero. */

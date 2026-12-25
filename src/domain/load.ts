@@ -32,7 +32,7 @@ export function trainingLoad(workouts: Workout[], from: DateKey, to: DateKey): L
 export function formLabel(tsb: number) {
   if (tsb < -30) return 'carga muito alta';
   if (tsb < -10) return 'construindo';
-  if (tsb <= 5) return 'equilibrada';
-  if (tsb <= 25) return 'descansada';
+  if (tsb <= 5) return 'em equilíbrio';
+  if (tsb <= 25) return 'com descanso';
   return 'destreinando';
 }

@@ -161,7 +161,7 @@ export function ProfileScreen() {
   const body = p.body ?? {};
   const sec = params.get('s');
   const line = (...xs: (string | number | false | undefined | null)[]) => xs.filter((x) => x !== undefined && x !== null && x !== false && x !== '').join(' · ') || 'Ainda sem respostas';
-  const ACT: Record<string, string> = { sedentario: 'sentada a maior parte', leve: 'atividade leve', moderado: 'atividade moderada', alto: 'atividade alta', muito_alto: 'atividade muito alta' };
+  const ACT: Record<string, string> = { sedentario: 'pouco movimento', leve: 'atividade leve', moderado: 'atividade moderada', alto: 'atividade alta', muito_alto: 'atividade muito alta' };
   const sumBody = line(p.heightCm && `${p.heightCm} cm`, p.weightKg && `${String(p.weightKg).replace('.', ',')} kg`, p.birthYear && `${new Date().getFullYear() - p.birthYear} anos`, p.activity && ACT[p.activity]);
   const sumGoal = line(GOALS.find((g) => g[0] === p.goal)?.[1], p.event);
   const sumDiet = line(diet.restrictions.length ? diet.restrictions.join(', ') : undefined, diet.mealsPerDay && `${diet.mealsPerDay} refeições`, diet.followsNutritionist && 'com nutricionista');
@@ -200,7 +200,7 @@ export function ProfileScreen() {
         <Opts label="Sexo biológico" value={p.sex} onChange={(v) => set({ sex: v })} options={[['F', 'Feminino'], ['M', 'Masculino']]} cols={2} />
         <span className="label">Atividade fora dos treinos</span>
         <Opts label="Atividade fora dos treinos" value={p.activity} onChange={(v) => set({ activity: v })} cols={1}
-          options={[['sedentario', 'Sentada a maior parte', 'escritório, home office'], ['leve', 'Leve', 'algumas caminhadas no dia'], ['moderado', 'Moderada', 'muito em pé ou andando'], ['alto', 'Alta', 'trabalho físico'], ['muito_alto', 'Muito alta', 'trabalho físico pesado']]} />
+          options={[['sedentario', 'Pouco movimento', 'escritório, home office'], ['leve', 'Leve', 'algumas caminhadas no dia'], ['moderado', 'Moderada', 'muito em pé ou andando'], ['alto', 'Alta', 'trabalho físico'], ['muito_alto', 'Muito alta', 'trabalho físico pesado']]} />
       </Fold>
 
       <Fold id="objetivo" icon={<Target size={19} />} title="Objetivo" tone="paper" bodyClass="pf" summary={sumGoal} defaultOpen={sec === 'objetivo'}>

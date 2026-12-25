@@ -7,8 +7,10 @@ import { update, uid } from '../db/db';
 import type { Reminders } from '../db/types';
 import { Chip, TimeInput, Fold, Switch } from '../ui/ui';
 import { toast } from '../state/store';
-import { disablePush, enablePush, pushStatus, testPush, saveIntervalsKey, syncIntervalsNow, removeIntervalsKey, saveDevRoutine, removeDevRoutine, testDevRoutine } from '../sync/services';
+import { disablePush, enablePush, pushStatus, testPush, syncIntervalsNow, saveDevRoutine, removeDevRoutine, testDevRoutine } from '../sync/services';
 import { useSync } from '../sync/sync';
+import { conectar, desconectar } from '../sync/conexoes';
+import { useModulos } from '../db/hooks';
 import { WEEKDAY_SHORT } from '../lib/dates';
 import { DEFAULT_MEAL_TIMES, DEFAULT_SKIN_TIMES } from './today';
 
@@ -19,6 +21,7 @@ export function RemindersSection() {
   const session = useSync((s) => s.session);
   const [status, setStatus] = useState<string>('…');
   const [busy, setBusy] = useState(false);
+  const on = useModulos();
   const [label, setLabel] = useState('');
   const [time, setTime] = useState('09:00');
   const [days, setDays] = useState<number[]>([]);
@@ -34,7 +37,7 @@ export function RemindersSection() {
     <>
     <SleepSection r={r} setR={setR} />
     <Fold title="Lembretes e horários" icon={<Bell size={19} />} testId="reminders"
-      summary={[status === 'on' ? 'Notificações ligadas' : 'Notificações desligadas', `café ${meals.cafe ?? '–'}`, `pele ${skin.am} e ${skin.pm}`, r.custom.length ? `${r.custom.length} lembretes seus` : ''].filter(Boolean).join(' · ')}>
+      summary={[status === 'on' ? 'Notificações ligadas' : 'Notificações desligadas', on.has('dieta') ? `café ${meals.cafe ?? '–'}` : '', on.has('pele') ? `pele ${skin.am} e ${skin.pm}` : '', r.custom.length ? `${r.custom.length} lembretes seus` : ''].filter(Boolean).join(' · ')}>
       {!session ? <p className="small">Entre com Google para receber notificações no celular.</p> : (
         <div className="row wrap" style={{ gap: 8, margin: '8px 0' }}>
           {status === 'on' ? (
@@ -57,20 +60,20 @@ export function RemindersSection() {
         </div>
       )}
       <div className="chips" style={{ marginTop: 6 }}>
-        <Chip on={r.morning != null && r.morning !== ''} onClick={() => setR({ morning: r.morning ? '' : '06:45' })}>Abertura do dia</Chip>
-        <Chip on={r.meals} onClick={() => toggle('meals')}>Refeições</Chip>
-        <Chip on={r.skin} onClick={() => toggle('skin')}>Cuidados</Chip>
-        <Chip on={r.classes} onClick={() => toggle('classes')}>Aulas (1 h antes)</Chip>
-        <Chip on={r.water} onClick={() => toggle('water')}>Água</Chip>
-        <Chip on={r.evening != null && r.evening !== ''} onClick={() => setR({ evening: r.evening ? '' : '21:45' })}>Fechar o dia</Chip>
+        {on.has('mente') && <Chip on={r.morning != null && r.morning !== ''} onClick={() => setR({ morning: r.morning ? '' : '06:45' })}>Abertura do dia</Chip>}
+        {on.has('dieta') && <Chip on={r.meals} onClick={() => toggle('meals')}>Refeições</Chip>}
+        {on.has('pele') && <Chip on={r.skin} onClick={() => toggle('skin')}>Cuidados</Chip>}
+        {on.has('treino') && <Chip on={r.classes} onClick={() => toggle('classes')}>Aulas (1 h antes)</Chip>}
+        {on.has('dieta') && <Chip on={r.water} onClick={() => toggle('water')}>Água</Chip>}
+        {on.has('mente') && <Chip on={r.evening != null && r.evening !== ''} onClick={() => setR({ evening: r.evening ? '' : '21:45' })}>Fechar o dia</Chip>}
       </div>
       <span className="label">Horários</span>
       <div className="time-grid">
-        {r.morning ? <TimeField label="Abertura do dia" value={r.morning} onChange={(v) => setR({ morning: v })} /> : null}
-        {(settings.mealTypes ?? []).map((m) => <TimeField key={m.id} label={m.label} value={meals[m.id] ?? ''} onChange={(v) => update<'settings'>('settings', { mealTimes: { ...meals, [m.id]: v } })} />)}
-        <TimeField label="Rotina da manhã" value={skin.am} onChange={(v) => update<'settings'>('settings', { skinTimes: { ...skin, am: v } })} />
-        <TimeField label="Rotina da noite" value={skin.pm} onChange={(v) => update<'settings'>('settings', { skinTimes: { ...skin, pm: v } })} />
-        {r.evening ? <TimeField label="Fechar o dia" value={r.evening} onChange={(v) => setR({ evening: v })} /> : null}
+        {on.has('mente') && r.morning ? <TimeField label="Abertura do dia" value={r.morning} onChange={(v) => setR({ morning: v })} /> : null}
+        {on.has('dieta') && (settings.mealTypes ?? []).map((m) => <TimeField key={m.id} label={m.label} value={meals[m.id] ?? ''} onChange={(v) => update<'settings'>('settings', { mealTimes: { ...meals, [m.id]: v } })} />)}
+        {on.has('pele') && <><TimeField label="Rotina da manhã" value={skin.am} onChange={(v) => update<'settings'>('settings', { skinTimes: { ...skin, am: v } })} />
+        <TimeField label="Rotina da noite" value={skin.pm} onChange={(v) => update<'settings'>('settings', { skinTimes: { ...skin, pm: v } })} /></>}
+        {on.has('mente') && r.evening ? <TimeField label="Fechar o dia" value={r.evening} onChange={(v) => setR({ evening: v })} /> : null}
       </div>
       <p className="field-hint">Esses horários também organizam a linha do tempo do dia. Lembrete de refeição ou pele não chega se você já registrou.</p>
 
@@ -170,20 +173,20 @@ export function IntervalsSection() {
     } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
   };
   return (
-    <Fold title="MyWhoosh e Garmin" icon={<Link2 size={19} />} testId="intervals" summary={conn?.connected ? `Conectado pelo intervals.icu${conn.lastSync ? ` · ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}` : 'Não conectado'}>
+    <Fold title="Relógio e apps de treino" icon={<Link2 size={19} />} testId="intervals" summary={conn?.connected ? `Conectado pelo intervals.icu${conn.lastSync ? ` · ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`  : 'Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh'}>
       {!session ? <p className="small">Entre com Google para conectar.</p> : conn?.connected ? (
         <>
           <p className="small" style={{ marginTop: 4 }}>Conectado pelo intervals.icu. A cada hora o Ritual envia os treinos planejados dos próximos 7 dias: os pedais aparecem no MyWhoosh e as corridas vão ao relógio, com alvo de FC em cada bloco. E recebe os treinos feitos, sono, VFC, FC de repouso e passos.{conn.lastSync ? ` Última atualização: ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
           <div className="row wrap" style={{ gap: 8 }}>
             <button className="btn btn-ink btn-sm" onClick={run} disabled={busy} data-testid="intervals-sync"><RefreshCw size={15} />{busy ? 'Atualizando…' : 'Atualizar agora'}</button>
-            <button className="btn btn-soft btn-sm" onClick={async () => { await removeIntervalsKey(); await update<'settings'>('settings', { intervals: { connected: false } }); toast('Desconectado'); }}>Desconectar</button>
+            <button className="btn btn-soft btn-sm" onClick={async () => { try { await desconectar('intervals'); await update<'settings'>('settings', { intervals: { connected: false } }); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</button>
           </div>
         </>
       ) : (
         <>
-          <p className="small" style={{ marginTop: 4 }}>O MyWhoosh não abre conexão direta para outros apps. A ponte é o intervals.icu (gratuito): ele leva os treinos do Ritual para o calendário do MyWhoosh e traz de volta o que você pedalou, junto com sono e passos do Garmin.</p>
+          <p className="small" style={{ marginTop: 4 }}>A ponte é o intervals.icu, gratuito. Ele conversa com Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh, Oura e outros: traz treinos, sono, variação cardíaca e passos, e leva os treinos do Ritual para o relógio e o rolo.</p>
           <ol className="small" style={{ paddingLeft: 18, margin: '6px 0 10px' }}>
-            <li>Crie a conta em intervals.icu. Em Settings, conecte o <b>MyWhoosh</b> e o <b>Garmin Connect</b> (não precisa do Strava).</li>
+            <li>Crie a conta em intervals.icu. Em Settings, conecte direto o seu relógio e os apps em que treina. Evite passar pelo Strava: ele bloqueia os dados.</li>
             <li>No fim da página Settings, em Developer Settings, gere a <b>API Key</b> e copie o <b>Athlete ID</b> (começa com "i").</li>
             <li>Cole aqui. A chave fica guardada só no servidor.</li>
           </ol>
@@ -191,7 +194,7 @@ export function IntervalsSection() {
           <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="API Key" aria-label="API Key do intervals.icu" style={{ marginTop: 8 }} autoComplete="off" />
           <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || key.trim().length < 10} onClick={async () => {
             setBusy(true);
-            try { await saveIntervalsKey(key, athlete); setKey(''); await run(); }
+            try { await conectar('intervals', key, { atleta: athlete }); setKey(''); await run(); }
             catch (e: any) { toast(e.message, undefined, 'error'); setBusy(false); }
           }}>Conectar</button>
         </>

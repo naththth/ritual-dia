@@ -4,7 +4,7 @@
 /** Tarefas em que o texto é editorial ou de acolhimento: só frase curta e clareza. */
 const LEVE = new Set(['mind_coach', 'mind_care', 'ritual_am', 'ritual_pm']);
 /** Leituras de documento e foto: devolvem dados, não conversa. */
-const SEM_TEXTO = new Set(['label_read', 'doc_read', 'product_read', 'plate_read']);
+const SEM_TEXTO = new Set(['label_read', 'doc_read', 'product_read', 'plate_read', 'captura', 'plano_ler']);
 
 const COMPLETA = [
   'Estas regras valem para todo texto que ela vai ler e prevalecem sobre o tamanho pedido em frases.',

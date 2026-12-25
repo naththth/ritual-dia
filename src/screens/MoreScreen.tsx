@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, Activity, CalendarDays, ChartNoAxesColumn, ListChecks, Settings, ChevronRight, BookOpen, UserRound, Droplet, Scale, Target, Linkedin, Brain, Leaf } from 'lucide-react';
 import { TopBar } from './common';
-import { useAll } from '../db/hooks';
+import { useAll, useModulos } from '../db/hooks';
+import { moduloDaRota } from '../domain/modulos';
 import { tasksForDay } from '../domain/rules';
 import { useApp } from '../state/store';
 
@@ -30,6 +31,8 @@ const WeekBars = () => (
 
 export function MoreScreen() {
   const nav = useNavigate();
+  const modulos = useModulos();
+  const visivel = (to: string) => { const m = moduloDaRota(to); return !m || modulos.has(m); };
   const date = useApp((s) => s.date);
   const tasks = useAll('task');
   const today = tasksForDay(tasks ?? [], date).length;
@@ -60,7 +63,7 @@ export function MoreScreen() {
     <div className="screen" data-testid="more-screen">
       <TopBar />
       <h1 className="page-big">Tudo <span className="lt">num</span><br /><span className="lt">lugar</span> só</h1>
-      {groups.map((g) => (
+      {groups.map((g) => ({ ...g, items: g.items.filter((t) => visivel(t.to)) })).filter((g) => g.items.length).map((g) => (
         <section key={g.title} className="more-group">
           <h2 className="mt2-k">{g.title}</h2>
           <div className="mt2-grid" style={g.cols ? { gridTemplateColumns: `repeat(${g.cols}, minmax(0, 1fr))` } : undefined}>

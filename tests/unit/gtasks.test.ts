@@ -180,4 +180,50 @@ describe('Google Tasks: conciliação', () => {
     await syncGoogleTasks({ force: true, api });
     expect((await all('task'))[0].g).toBeUndefined();
   });
+
+  it('trocar para o Todoist leva as pendentes, reencontra a que já existe lá e não mexe no histórico', async () => {
+    const g = fakeGoogle(), td = fakeGoogle();
+    const parcial: Api = { batch: td.api.batch, sync: async () => ({ ...(await td.api.sync() as any), parcial: true }) };
+    await create('settings', { id: 'settings' } as any);
+    const a = await create('task', baseTask({ title: 'Pagar conta', plannedDate: '2026-11-20' }));
+    const b = await create('task', baseTask({ title: 'Ligar para a oficina' }));
+    const c = await create('task', baseTask({ title: 'Já feita', status: 'concluida', completedDate: '2026-11-10' }));
+    const x = await create('task', baseTask({ title: 'Apagada depois' }));
+    await syncGoogleTasks({ force: true, api: g.api });
+    expect(top(g)).toHaveLength(4);
+    // Lá já havia a mesma tarefa (sem data) e uma concluída antiga, que não deve entrar.
+    td.put({ list: 'LPES', title: 'pagar conta' });
+    td.put({ list: 'LPES', title: 'Velha', status: 'completed' });
+    await update<'settings'>('settings', { tasksApp: 'todoist' });
+    await remove(x.id);
+    for (let i = 0; i < 3; i++) await syncGoogleTasks({ force: true, api: parcial });
+    expect(top(td).map((t) => t.title).sort()).toEqual(['Ligar para a oficina', 'Pagar conta', 'Velha']);
+    expect(top(td).find((t) => t.title === 'Pagar conta')!.due).toBe('2026-11-20');
+    expect((await all('task')).map((t) => t.title).sort()).toEqual(['Já feita', 'Ligar para a oficina', 'Pagar conta']);
+    expect((await get<'task'>(c.id))!.g!.a).toBeUndefined();
+    expect(top(g)).toHaveLength(4); // nada foi apagado no app anterior
+
+    // Concluir aqui conclui lá; quando a concluída sai da lista parcial, continua guardada aqui.
+    await update<'task'>(b.id, { status: 'concluida', completedDate: '2026-11-16' });
+    await syncGoogleTasks({ force: true, api: parcial });
+    const la = top(td).find((t) => t.title === 'Ligar para a oficina')!;
+    expect(la.status).toBe('completed');
+    td.tasks.delete(la.id);
+    await syncGoogleTasks({ force: true, api: parcial });
+    expect((await get<'task'>(b.id))?.status).toBe('concluida');
+
+    // De volta ao Google: reencontra as de lá, sem duplicar.
+    await update<'settings'>('settings', { tasksApp: undefined });
+    for (let i = 0; i < 3; i++) await syncGoogleTasks({ force: true, api: g.api });
+    expect(top(g).filter((t) => t.title === 'Pagar conta')).toHaveLength(1);
+    expect((await get<'task'>(a.id))!.title).toBe('Pagar conta');
+  });
+
+  it('só no Ritual: nada sai do app', async () => {
+    const g = fakeGoogle();
+    await create('settings', { id: 'settings', tasksApp: 'ritual' } as any);
+    await create('task', baseTask({ title: 'Só minha' }));
+    expect(await syncGoogleTasks({ force: true, api: g.api })).toBe(0);
+    expect(g.calls).toHaveLength(0);
+  });
 });

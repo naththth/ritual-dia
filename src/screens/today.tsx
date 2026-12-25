@@ -1,8 +1,9 @@
 // O dia como linha do tempo: "Agora" no topo e o resto em ordem de horário.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check as CheckIcon, Dumbbell, Flame, Moon, NotebookPen, Pill, Sunrise, Sun, Utensils } from 'lucide-react';
-import { useAll, useByDate, useRecord, useSettings } from '../db/hooks';
+import { CalendarClock, Check as CheckIcon, Dumbbell, Flame, Moon, NotebookPen, Pill, Sunrise, Sun, Utensils } from 'lucide-react';
+import { useAll, useByDate, useModulos, useRecord, useSettings } from '../db/hooks';
+import type { ModuleId } from '../db/types';
 import { planFor, plannedFood, plannedSkin, plannedTraining, trainingDay } from '../domain/rules';
 import { nightAdjust } from '../domain/skinAdapt';
 import { mealFromTemplate, saveSkin, workoutFromTemplate, addWater } from '../domain/actions';
@@ -21,7 +22,8 @@ import { ArrowUpRight } from 'lucide-react';
 export const DEFAULT_MEAL_TIMES: Record<string, string> = { cafe: '07:30', almoco: '12:30', lanche: '16:00', jantar: '20:00', ceia: '22:00' };
 export const DEFAULT_SKIN_TIMES = { am: '07:00', pm: '21:30' };
 
-type Mod = 'skin' | 'food' | 'training' | 'journal' | 'sleep' | 'mind';
+type Mod = 'skin' | 'food' | 'training' | 'journal' | 'sleep' | 'mind' | 'agenda';
+const MODULO: Record<Mod, ModuleId | undefined> = { skin: 'pele', food: 'dieta', training: 'treino', journal: 'mente', mind: 'mente', sleep: undefined, agenda: undefined };
 export interface TLItem {
   key: string;
   time?: string;
@@ -45,7 +47,8 @@ const MOD_STYLE: Record<Mod, { bg: string; ink: string; pill: string }> = {
   training: { bg: 'var(--blue)', ink: 'var(--blue-ink)', pill: 'pa-blue' },
   journal: { bg: 'var(--wine)', ink: 'var(--wine-ink)', pill: 'pa-wine' },
   sleep: { bg: 'var(--paper-2)', ink: 'var(--ink)', pill: 'pa-ghost' },
-  mind: { bg: 'var(--lilac)', ink: 'var(--lilac-ink)', pill: 'pa-lilac' }
+  mind: { bg: 'var(--lilac)', ink: 'var(--lilac-ink)', pill: 'pa-lilac' },
+  agenda: { bg: 'var(--olive)', ink: 'var(--olive-ink)', pill: 'pa-ghost' }
 };
 
 function useNowMinutes() {
@@ -56,6 +59,8 @@ function useNowMinutes() {
 const toMin = (t?: string) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : undefined);
 
 export function useTimeline(date: DateKey): TLItem[] | undefined {
+  const on = useModulos();
+  const agenda = useByDate('agenda', date);
   const settings = useSettings();
   const plans = useAll('plan');
   const products = useAll('product');
@@ -177,9 +182,20 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
     items.push({ key: 'bed', time: bed, mod: 'sleep', icon: <Moon size={18} />, title: 'Deitar', detail: sp.bedGoal ? `Meta em etapas${sp.bedFinal && sp.bedFinal !== sp.bedGoal ? `, até chegar às ${sp.bedFinal}` : ''}. Acordar às ${wakeFor(sp, addDays(date, 1))}` : `Luz apagada para dormir ${hoursLabel(sp.hours)} e acordar às ${wakeFor(sp, addDays(date, 1))}`, done: false, open: '/ajustes' });
   }
 
+  // Compromissos da agenda conectada: só leitura, sem marcar como feito.
+  for (const e of (agenda ?? []).flatMap((d) => d.eventos)) {
+    items.push({ key: `ag-${e.id}`, time: e.inicio, mod: 'agenda', icon: <CalendarClock size={18} />, title: e.titulo, detail: [e.diaTodo ? 'Dia todo' : e.fim ? `até ${e.fim}` : '', e.local, e.origem].filter(Boolean).join(', ') || undefined, done: false, marker: true, open: '/integracoes' });
+  }
+
   // Dentro do mesmo horário, o marco de acordar vem antes; o de deitar, depois.
   const order = (i: TLItem) => (toMin(i.time) ?? 24 * 60 + 1) + (i.key === 'wake' ? -0.5 : i.key === 'bed' ? 0.5 : 0);
-  return items.sort((a, b) => order(a) - order(b));
+  const leve = date === todayKey() && settings.diaLeve === date;
+  return items.filter((i) => {
+    const m = MODULO[i.mod];
+    if (m && !on.has(m)) return false;
+    // Dia leve: comida e pele só aparecem se já registradas, sem cobrar.
+    return !(leve && !i.done && (i.mod === 'food' || i.mod === 'skin' || i.key === 'checkin-am' || i.key === 'journal'));
+  }).sort((a, b) => order(a) - order(b));
 }
 
 const sportOf = (t: string): 'run' | 'bike' | 'swim' | 'strength' => (/nata|swim|piscina/i.test(t) ? 'swim' : /pedal|bike|ciclis|z2 bike/i.test(t) ? 'bike' : /corr|run|trote/i.test(t) ? 'run' : 'strength');
@@ -200,7 +216,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
   const items = useTimeline(date);
   const nav = useNavigate();
   const now = useNowMinutes();
-  if (!items) return null;
+  if (!items || !items.length) return null;
   const isToday = date === todayKey();
   const pending = items.filter((i) => !i.done && !i.skipped && !i.marker);
   const next = isToday && !hideNow
@@ -293,6 +309,7 @@ export function TodayStats({ date }: { date: DateKey }) {
   const nav = useNavigate();
   const settings = useSettings();
   const [waterOpen, setWaterOpen] = useState(false);
+  const on = useModulos();
   const meals = useByDate('meal', date);
   const water = useByDate('water', date);
   const workouts = useByDate('workout', date);
@@ -300,14 +317,15 @@ export function TodayStats({ date }: { date: DateKey }) {
   const plans = useAll('plan');
   const tmpls = useAll('mtemplate');
   const extras = useByDate('extra', date);
-  if (!meals || !water || !workouts || !foods) return null;
+  if (!meals || !water || !workouts || !foods || (!on.has('dieta') && !on.has('treino'))) return null;
   const eaten = totals(meals.flatMap((m) => m.items), foods).n;
   const plannedItems = Object.values(plannedFood(planFor(plans ?? [], 'food', date), date, extras)).flatMap((id) => tmpls?.find((t) => t.id === id)?.items ?? []);
   const goal = settings?.targets?.kcal ?? (plannedItems.length ? totals(plannedItems, foods).n.kcal : undefined);
   const ml = water.reduce((a, w) => a + w.ml, 0);
   const burned = workouts.reduce((a, w) => a + (w.metrics?.kcal ?? 0), 0);
   const trainMin = workouts.reduce((a, w) => a + (w.duration ?? 0), 0);
-  const showN = settings?.showNutrition !== false;
+  const comida = on.has('dieta'), treino = on.has('treino');
+  const showN = comida && settings?.showNutrition !== false;
   const goalMl = settings?.waterGoalMl ?? 2500;
   const preset = settings?.waterPresets?.[0] ?? 300;
   const n = eaten;
@@ -317,7 +335,7 @@ export function TodayStats({ date }: { date: DateKey }) {
   const k = sum > 0 && goal ? Math.min(C, (n.kcal / goal) * C) / sum : sum > 0 ? C / sum : 0;
   let off = 0;
   return (
-    <div className="bento" data-testid="today-stats">
+    <div className={`bento ${comida && treino ? '' : comida ? 'so-dieta' : 'so-treino'}`} data-testid="today-stats">
       {showN && (
         <button className="bt bt-food" onClick={() => nav('/alimentacao')}>
           <span className="bt-head"><span className="row" style={{ gap: 8 }}><span className="bt-ic" style={{ background: 'var(--honey)', color: 'var(--honey-ink)' }}><Flame size={16} /></span>Dieta</span></span>
@@ -333,7 +351,7 @@ export function TodayStats({ date }: { date: DateKey }) {
           <span className="bt-macros"><span><b style={{ color: MACRO_COLORS.p }}>{fmt(n.p)} g</b>proteína</span><span><b style={{ color: '#86630F' }}>{fmt(n.c)} g</b>carbo</span><span><b style={{ color: '#4A64A3' }}>{fmt(n.f)} g</b>gordura</span></span>
         </button>
       )}
-      <div className="bt bt-water">
+      {comida && <div className="bt bt-water">
         <div className="bw-l">
           <button className="tap water-open" onClick={() => setWaterOpen(true)} aria-label={`Água: ${ml} mL. Abrir registros de água`} data-testid="water-open" style={{ textAlign: 'left' }}>
             <span style={{ display: 'block', fontSize: 14, fontWeight: 600 }}>Água</span>
@@ -343,13 +361,13 @@ export function TodayStats({ date }: { date: DateKey }) {
           <button className="water-plus" onClick={() => addWater(date, preset)} aria-label={`Somar ${preset} mL de água`} data-testid="water">+{preset}</button>
         </div>
         <span className="bw-glass"><WaterGlass level={ml / goalMl} /></span>
-      </div>
+      </div>}
       <WaterSheet open={waterOpen} date={date} onClose={() => setWaterOpen(false)} />
-      <button className="bt bt-train" onClick={() => nav('/treino')}>
+      {treino && <button className="bt bt-train" onClick={() => nav('/treino')}>
         <span className="bt-head"><span>Treino</span>{workouts.length > 0 && <span className="bt-chip">{workouts.length} {workouts.length === 1 ? 'feito' : 'feitos'}</span>}</span>
         <span className="bt-v num">{trainMin ? (trainMin >= 60 ? `${Math.floor(trainMin / 60)}h${String(trainMin % 60).padStart(2, '0')}` : `${trainMin} min`) : '–'}</span>
         <span className="bt-l" style={{ whiteSpace: 'normal' }}>{burned ? `${fmt(burned)} kcal no treino` : workouts.length ? 'treino feito' : 'nada registrado ainda'}</span>
-      </button>
+      </button>}
     </div>
   );
 }

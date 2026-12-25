@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplets, Dumbbell, Moon, MoonStar, Ruler, Sun, Sunrise, Utensils, ListPlus, Upload, Coffee, Pill, Smile } from 'lucide-react';
+import { Droplets, Dumbbell, Moon, MoonStar, Ruler, Sun, Sunrise, Utensils, ListPlus, Upload, Coffee, Pill, Smile, Feather, Repeat2 } from 'lucide-react';
 import { CoffeeSheet } from './mind';
 import { WaterSheet } from './WaterSheet';
 import { importFitFiles } from '../domain/fitImport';
 import { useApp, toast } from '../state/store';
-import { useAll, useByRange, useSettings } from '../db/hooks';
+import { useAll, useByRange, useModulos, useSettings } from '../db/hooks';
+import type { ModuleId } from '../db/types';
+import { CapturaBox } from './captura-ui';
+import { update } from '../db/db';
+import { todayKey } from '../lib/dates';
 import { Sheet, Chip, afterSheetClose } from '../ui/ui';
 import { toggleHabit } from '../domain/actions';
 import { habitDay } from '../domain/rules';
@@ -43,34 +47,41 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
   const date = useApp((s) => s.date);
   const settings = useSettings();
   const [sub, setSub] = useState<null | 'habit' | 'task' | 'measure'>(null);
+  const on = useModulos();
   const [coffee, setCoffee] = useState(false);
   const [pick, setPick] = useState<null | 'meal' | 'water'>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const go = (path: string) => { onClose(); afterSheetClose(() => nav(path)); };
   // Os rituais ficam aqui para rever ou preencher fora de hora; no Hoje só aparece o que está aberto agora.
-  const items: { icon: JSX.Element; label: string; color: string; on: () => void; testId?: string }[] = [
-    { icon: <Sun size={22} />, label: 'Ritual da manhã', color: '#F3D7A6', on: () => go('/ritual/am'), testId: 'reg-ritual-am' },
-    { icon: <MoonStar size={22} />, label: 'Ritual da noite', color: '#DCD0E8', on: () => go('/ritual/pm'), testId: 'reg-ritual-pm' },
-    { icon: <Sunrise size={22} />, label: 'Rotina da manhã', color: 'var(--rose)', on: () => go('/pele?p=am') },
-    { icon: <Moon size={22} />, label: 'Rotina da noite', color: 'var(--rose)', on: () => go('/pele?p=pm') },
-    { icon: <Utensils size={22} />, label: 'Refeição', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('meal')); }, testId: 'reg-meal' },
-    { icon: <Droplets size={22} />, label: 'Água', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('water')); }, testId: 'reg-water' },
-    { icon: <Upload size={22} />, label: 'Arquivo do relógio', color: 'var(--blue)', on: () => fileRef.current?.click() },
-    { icon: <Dumbbell size={22} />, label: 'Treino sem arquivo', color: 'var(--blue)', on: () => go('/treino/registrar?novo=1') },
-    { icon: <Coffee size={22} />, label: 'Café', color: 'var(--lilac)', on: () => { onClose(); afterSheetClose(() => setCoffee(true)); }, testId: 'reg-coffee' },
-    { icon: <Pill size={22} />, label: 'Remédios e vitaminas', color: 'var(--lilac)', on: () => go('/mente/tomo') },
-    { icon: <Smile size={22} />, label: 'Como estou', color: 'var(--lilac)', on: () => go(`/mente/checkin?p=${new Date().getHours() < 12 ? 'am' : 'pm'}&d=${date}`) },
-    { icon: <ListPlus size={22} />, label: 'Nova tarefa', color: 'var(--wine-ink)', on: () => { onClose(); afterSheetClose(() => setSub('task')); } },
-    { icon: <Ruler size={22} />, label: 'Medida de meta', color: 'var(--paper-2)', on: () => { onClose(); afterSheetClose(() => setSub('measure')); } }
+  const todos: { mod?: ModuleId; icon: JSX.Element; label: string; color: string; on: () => void; testId?: string }[] = [
+    { mod: 'mente', icon: <Sun size={22} />, label: 'Ritual da manhã', color: '#F3D7A6', on: () => go('/ritual/am'), testId: 'reg-ritual-am' },
+    { mod: 'mente', icon: <MoonStar size={22} />, label: 'Ritual da noite', color: '#DCD0E8', on: () => go('/ritual/pm'), testId: 'reg-ritual-pm' },
+    { mod: 'pele', icon: <Sunrise size={22} />, label: 'Rotina da manhã', color: 'var(--rose)', on: () => go('/pele?p=am') },
+    { mod: 'pele', icon: <Moon size={22} />, label: 'Rotina da noite', color: 'var(--rose)', on: () => go('/pele?p=pm') },
+    { mod: 'dieta', icon: <Utensils size={22} />, label: 'Refeição', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('meal')); }, testId: 'reg-meal' },
+    { mod: 'dieta', icon: <Droplets size={22} />, label: 'Água', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('water')); }, testId: 'reg-water' },
+    { mod: 'treino', icon: <Upload size={22} />, label: 'Arquivo do relógio', color: 'var(--blue)', on: () => fileRef.current?.click() },
+    { mod: 'treino', icon: <Dumbbell size={22} />, label: 'Treino sem arquivo', color: 'var(--blue)', on: () => go('/treino/registrar?novo=1') },
+    { mod: 'mente', icon: <Coffee size={22} />, label: 'Café', color: 'var(--lilac)', on: () => { onClose(); afterSheetClose(() => setCoffee(true)); }, testId: 'reg-coffee' },
+    { mod: 'mente', icon: <Pill size={22} />, label: 'Remédios e vitaminas', color: 'var(--lilac)', on: () => go('/mente/tomo') },
+    { mod: 'mente', icon: <Smile size={22} />, label: 'Como estou', color: 'var(--lilac)', on: () => go(`/mente/checkin?p=${new Date().getHours() < 12 ? 'am' : 'pm'}&d=${date}`) },
+    { mod: 'tarefas', icon: <ListPlus size={22} />, label: 'Nova tarefa', color: 'var(--wine-ink)', on: () => { onClose(); afterSheetClose(() => setSub('task')); } },
+    { mod: 'habitos', icon: <Ruler size={22} />, label: 'Medida de meta', color: 'var(--paper-2)', on: () => { onClose(); afterSheetClose(() => setSub('measure')); } },
+    { mod: 'habitos', icon: <Repeat2 size={22} />, label: 'Hábitos', color: 'var(--olive)', on: () => { onClose(); afterSheetClose(() => setSub('habit')); }, testId: 'reg-habit' },
+    { icon: <Feather size={22} />, label: settings?.diaLeve === todayKey() ? 'Voltar ao dia normal' : 'Dia leve', color: 'var(--olive)', on: () => { void update<'settings'>('settings', { diaLeve: settings?.diaLeve === todayKey() ? undefined : todayKey() }); useApp.getState().setDate(todayKey()); go('/'); }, testId: 'reg-leve' }
   ];
+  const items = todos.filter((i) => !i.mod || on.has(i.mod));
   // Manhã, meio do dia e noite pedem coisas diferentes.
   const h = new Date().getHours();
   const first = h < 11 ? ['Ritual da manhã', 'Rotina da manhã', 'Refeição', 'Remédios e vitaminas'] : h < 17 ? ['Refeição', 'Água', 'Café', 'Nova tarefa'] : ['Refeição', 'Arquivo do relógio', 'Rotina da noite', 'Ritual da noite'];
-  const top = first.map((l) => items.find((i) => i.label === l)!);
-  const rest = items.filter((i) => !first.includes(i.label));
+  // Os quatro de destaque vêm do que a pessoa usa; faltando algum da hora, entra o próximo da lista.
+  const daHora = first.map((l) => items.find((i) => i.label === l)).filter((i): i is (typeof items)[number] => !!i);
+  const top = [...daHora, ...items.filter((i) => !daHora.includes(i) && i.label !== 'Dia leve' && i.label !== 'Voltar ao dia normal')].slice(0, 4);
+  const rest = items.filter((i) => !top.includes(i));
   return (
     <>
       <Sheet open={open} onClose={onClose} title="Registrar" sub={`Em ${shortLabel(date)}`} testId="register-sheet">
+        <CapturaBox onDone={onClose} />
         <div className="reg-top">
           {/* Ícone no topo e nome logo abaixo: nomes de uma e de duas linhas começam na mesma altura. */}
           {top.map((it) => (

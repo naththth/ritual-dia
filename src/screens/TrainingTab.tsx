@@ -302,7 +302,7 @@ export function TrainingTab() {
               <Arc f={f} from="#6FA39A" to="#EDC15A" label={`Forma ${Math.round(now.tsb)}: ${formLabel(now.tsb)}`} />
               <div className="arc-mid"><div className="h2-v num" style={{ fontSize: 46 }}>{now.tsb > 0 ? '+' : ''}{Math.round(now.tsb)}</div><div style={{ fontSize: 14, marginTop: 4 }}>forma {formLabel(now.tsb)}</div></div>
             </div>
-            <div className="row between small" style={{ margin: '0 14px', color: '#DCEBE6' }}><span>cansada</span><span>descansada</span></div>
+            <div className="row between small" style={{ margin: '0 14px', color: '#DCEBE6' }}><span>fadiga</span><span>descanso</span></div>
             <div className="h2-stats">
               <div><b className="num">{Math.round(now.ctl)}</b>condicionamento</div>
               <div><b className="num">{Math.round(now.atl)}</b>fadiga</div>
