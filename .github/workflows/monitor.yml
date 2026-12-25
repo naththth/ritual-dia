@@ -1,0 +1,15 @@
+# Confere de 6 em 6 horas se o app e o servidor respondem. Quando falha, o GitHub avisa por e-mail quem editou o agendamento.
+name: Monitor
+on:
+  schedule: [{ cron: '23 */6 * * *' }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: App publicado
+        run: curl -fsS --retry 3 --retry-delay 20 -o /dev/null https://naththth.github.io/ritual-dia/
+      - name: Funções do servidor
+        run: curl -fsS --retry 3 --retry-delay 20 -o /dev/null -X OPTIONS https://bgpnnlumyiqxgkqjicbn.supabase.co/functions/v1/ritual-svc
