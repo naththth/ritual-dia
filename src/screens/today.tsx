@@ -184,11 +184,12 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
 
   // Compromissos da agenda conectada: só leitura, sem marcar como feito.
   for (const e of (agenda ?? []).flatMap((d) => d.eventos)) {
-    items.push({ key: `ag-${e.id}`, time: e.inicio, mod: 'agenda', icon: <CalendarClock size={18} />, title: e.titulo, detail: [e.diaTodo ? 'Dia todo' : e.fim ? `até ${e.fim}` : '', e.local, e.origem].filter(Boolean).join(', ') || undefined, done: false, marker: true, open: '/integracoes' });
+    items.push({ key: `ag-${e.id}`, time: e.inicio, mod: 'agenda', icon: <CalendarClock size={18} />, title: e.titulo, detail: [e.diaTodo ? '' : e.fim ? `até ${e.fim}` : '', e.local, e.origem].filter(Boolean).join(', ') || undefined, done: false, marker: true, open: '/integracoes' });
   }
 
   // Dentro do mesmo horário, o marco de acordar vem antes; o de deitar, depois.
-  const order = (i: TLItem) => (toMin(i.time) ?? 24 * 60 + 1) + (i.key === 'wake' ? -0.5 : i.key === 'bed' ? 0.5 : 0);
+  // Compromisso de dia todo abre a lista: ele muda como se lê o resto.
+  const order = (i: TLItem) => i.mod === 'agenda' && !i.time ? -1 : (toMin(i.time) ?? 24 * 60 + 1) + (i.key === 'wake' ? -0.5 : i.key === 'bed' ? 0.5 : 0);
   const leve = date === todayKey() && settings.diaLeve === date;
   return items.filter((i) => {
     const m = MODULO[i.mod];
@@ -265,7 +266,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
               <div key={i.key} style={{ display: 'contents' }}>
                 {showNow && <div className="tl-now" aria-label={`Agora, ${nowLabel}`}><b className="num">{nowLabel}</b><i /><em /></div>}
                 <div className={`tl2 ${i.done ? 'done' : ''} ${i.skipped ? 'skipped' : ''}`} data-testid={`tl-${i.key}`}>
-                  <span className="tl2-time num">{i.time ?? <span className="tl2-notime">Sem<br />hora</span>}</span>
+                  <span className="tl2-time num">{i.time ?? <span className="tl2-notime">{i.mod === 'agenda' ? <>Dia<br />todo</> : <>Sem<br />hora</>}</span>}</span>
                   {isNext ? (
                     <div className="tl-next" style={nextStyle(i)}>
                       {i.mod === 'training' && <SportScene sport={sportOf(i.title)} />}
