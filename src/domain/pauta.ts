@@ -7,7 +7,6 @@ import { WORK_CAT } from './gtasks';
 
 export const LENTES_PADRAO: PautaLente[] = [
   { id: 'ia', nome: 'IA e tecnologia B2B', nivel: 'sempre', capa: 'carreira' },
-  { id: 'bancos', nome: 'Bancos e setor financeiro', nivel: 'sempre', capa: 'mercado' },
   { id: 'marketing', nome: 'Marketing e inteligência competitiva', nivel: 'sempre', capa: 'carreira' },
   { id: 'economia', nome: 'Economia e meu dinheiro', nivel: 'sempre', capa: 'dinheiro' },
   { id: 'saude', nome: 'Saúde, sono e performance', nivel: 'asvezes', capa: 'saude' },
@@ -16,7 +15,7 @@ export const LENTES_PADRAO: PautaLente[] = [
 
 export const PREFS_PADRAO: Omit<NewsPrefs, 'id' | 'kind' | 'createdAt' | 'updatedAt'> = {
   hora: '06:30', resumo: 'padrao', avisarRitual: true, lentes: LENTES_PADRAO,
-  preferir: ['Valor Econômico', 'Folha de S.Paulo', 'MIT Technology Review', 'Febraban'],
+  preferir: ['Valor Econômico', 'Folha de S.Paulo', 'MIT Technology Review'],
   evitar: ['Fofoca e celebridades', 'Clickbait'], contexto: '', sinais: []
 };
 

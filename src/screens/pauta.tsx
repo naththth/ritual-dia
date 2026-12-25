@@ -266,6 +266,7 @@ function Saved({ pautas, lentes }: { pautas: Pauta[]; lentes: PautaLente[] }) {
 
 /* ---------------- Notícia aberta ---------------- */
 export function PautaNewsScreen() {
+  const trabalho = useRecord<'careerbase'>('careerbase')?.workName ?? 'Trabalho';
   const { date = '', id = '' } = useParams();
   const nav = useNavigate();
   const back = useBack();
@@ -341,7 +342,7 @@ export function PautaNewsScreen() {
             <span className="pt-todo-ic"><ListPlus size={21} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span><b>Pra levar adiante:</b> {item.acao}</span>
-              <button className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast('Virou tarefa na DBC.'); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : 'Virar tarefa · DBC'}</button>
+              <button className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast(`Virou tarefa em ${trabalho}.`); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : `Virar tarefa · ${trabalho}`}</button>
             </span>
           </div>
         )}

@@ -12,16 +12,18 @@ import { radar, type RadarItem, type RadarTone } from '../domain/radar';
 import { useFuel } from './fuel-ui';
 import { DEFAULT_SKIN_TIMES } from './today';
 
-// Sem localização no perfil, usa Curitiba. Open-Meteo é aberto, sem chave e aceita pedidos do navegador.
+// A cidade vem do Perfil; sem ela, usa Curitiba. Open-Meteo é aberto, sem chave e aceita pedidos do navegador.
 const LAT = -25.43, LON = -49.29;
 export function useWeather(date: DateKey) {
   const [w, setW] = useState<{ uvMax?: number; tMax?: number; humidity?: number } | undefined>();
+  const place = useSettings()?.place;
+  const lat = place?.lat ?? LAT, lon = place?.lon ?? LON;
   useEffect(() => {
     if (date < addDays(todayKey(), -1) || date > addDays(todayKey(), 6)) { setW(undefined); return; }
-    const key = `weather:${date}`;
+    const key = `weather:${date}:${lat},${lon}`;
     try { const c = JSON.parse(localStorage.getItem(key) ?? 'null'); if (c && Date.now() - c.at < 3 * 3600_000) { setW(c.w); return; } } catch { /* */ }
     if (!navigator.onLine) return;
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=uv_index_max,temperature_2m_max,relative_humidity_2m_min&timezone=America%2FSao_Paulo&start_date=${date}&end_date=${date}`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=uv_index_max,temperature_2m_max,relative_humidity_2m_min&timezone=auto&start_date=${date}&end_date=${date}`;
     fetch(url).then((r) => r.json()).then((j) => {
       const d = j?.daily;
       if (!d) return;
@@ -29,7 +31,7 @@ export function useWeather(date: DateKey) {
       setW(v);
       try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), w: v })); } catch { /* */ }
     }).catch(() => undefined);
-  }, [date]);
+  }, [date, lat, lon]);
   return w;
 }
 

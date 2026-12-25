@@ -45,6 +45,8 @@ export interface Settings extends Base {
   aiContext?: string; // observações livres para a IA (rotina, restrições)
   /** O que a pessoa conta sobre si. 'geral' vai a todas as especialistas; 'mente', só à área Mente. Lido pelas funções no servidor. */
   about?: { geral?: string; mente?: string };
+  /** Cidade para clima e índice UV. */
+  place?: { name: string; lat: number; lon: number };
   /** Preferências dela por plano; a IA segue, com ressalva só para combinações claramente danosas. */
   aiPrefs?: { skin?: string; training?: string; food?: string; mind?: string; career?: string };
   callMe?: string; // como ela quer ser chamada na saudação do Hoje

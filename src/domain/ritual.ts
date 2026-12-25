@@ -22,7 +22,7 @@ const AM_Q = [
   'Que conversa ou decisão você está adiando?',
   'O que pode tirar você do eixo hoje, e como você responde se acontecer?',
   'Se o dia tivesse uma palavra, qual seria?',
-  'O que você vai fazer hoje que a Nathalie de daqui a um ano agradece?'
+  'O que você vai fazer hoje que você de daqui a um ano agradece?'
 ];
 const AM_Q_TIRED = ['Com a noite curta, o que você vai proteger hoje?', 'O que dá para tirar da agenda hoje sem custo?'];
 const AM_Q_HIGH = ['Hoje a energia está alta: onde ela rende sem atropelar o sono?'];
