@@ -152,3 +152,16 @@ test('integrações: agenda no Hoje, Hevy sem duplicar, erro claro e histórico 
   await expect(page.getByTestId('timeline').getByText('Musculação')).toHaveCount(1);
   await shot(page, 'hoje-agenda');
 });
+
+test('pessoa nova: Hoje abre do topo e sem clima de uma cidade que ela não disse', async ({ page }) => {
+  const clima: string[] = [];
+  await page.route('**/api.open-meteo.com/**', (r) => { clima.push(r.request().url()); return r.abort(); });
+  await comecar(page, ['treino', 'pele']);
+  await page.getByTestId('wz-seguir').click();
+  await page.evaluate(() => window.scrollTo(0, 9999));
+  await page.getByTestId('wz-seguir').click();
+  await expect(page.getByTestId('day-title')).toContainText('Alex');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.waitForTimeout(800);
+  expect(clima).toEqual([]);
+});

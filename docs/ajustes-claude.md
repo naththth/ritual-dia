@@ -37,3 +37,6 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 5. Valide contra os dados reais dela (SQL em `public.records`) quando fizer sentido, não só contra dados de teste.
 
 6. Conte a ela, em português e sem jargão: o que mudou e onde ela vê, o que não deu para testar e o que depende dela no celular (em geral, atualizar o app quando aparecer o aviso de versão nova).
+
+## Protótipo do primeiro acesso (`demo/`)
+O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar como uma pessoa nova entra, sem conta e sem dados reais. `npm run demo` gera `dist-demo/`; `npm run demo:e2e` gera e testa. As funções de IA (`ritual-ai`, `ritual-mind`, `ritual-plan`) rodam como estão, com o Claude da própria página no lugar da chave. Fica numa página privada do claude.ai ("Ritual: primeiro acesso"); depois de mudar a entrada do app, gere de novo e atualize a mesma página. Não vai para o `gh-pages`.
