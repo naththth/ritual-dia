@@ -12,8 +12,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
-        with: { version: latest }
       - env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           FUNCOES: ${{ inputs.funcoes }}
@@ -24,5 +22,5 @@ jobs:
               ritual-ai|ritual-mind|ritual-plan|ritual-food|ritual-gtasks) extra= ;;
               *) echo "função desconhecida: $f"; exit 1 ;;
             esac
-            supabase functions deploy "$f" --project-ref bgpnnlumyiqxgkqjicbn --use-api $extra
+            npx --yes supabase@2 functions deploy "$f" --project-ref bgpnnlumyiqxgkqjicbn --use-api $extra
           done
