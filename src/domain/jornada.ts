@@ -1,0 +1,77 @@
+// Entrada de uma pessoa nova: o que perguntar antes do Hoje, de acordo com as áreas que ela escolheu.
+// Só o essencial para cada área já abrir funcionando; o detalhe continua no Perfil e nos ajustes de cada uma.
+import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, PautaCapa, PautaLente, Profile, Settings } from '../db/types';
+
+export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
+
+export interface Respostas {
+  nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
+  mods: ModuleId[]; ac: Partial<Record<AreaAcomp, Acompanhamento['modo']>>; perfil: Profile;
+  cicloInicio?: string; cicloDias?: number;
+  acordar?: string; horas: number;
+  habitos: string[]; trabalho: string; livros?: number;
+  temas: string[]; temaLivre: string; contexto: string; hora: string;
+  pal: PaletaId;
+}
+export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra' };
+
+/** Telas desta pessoa, na ordem. Integrações só com conta, porque a chave fica no servidor. */
+export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {
+  const on = new Set(mods);
+  const p: PassoId[] = ['voce', 'modulos'];
+  if (on.has('treino') || on.has('dieta')) p.push('corpo');
+  if (on.has('treino')) p.push('treino');
+  if (on.has('dieta')) p.push('dieta');
+  if (on.has('pele')) p.push('pele');
+  if (on.has('ciclo')) p.push('ciclo');
+  if (on.has('mente') || on.has('treino')) p.push('sono');
+  if (on.has('habitos')) p.push('habitos');
+  if (on.has('carreira') || on.has('leitura')) p.push('trabalho');
+  if (on.has('pauta')) p.push('pauta');
+  p.push('cores');
+  if (comConta) p.push('conexoes');
+  p.push('pronto');
+  return p;
+}
+
+/** Temas de notícia para escolher com um toque. Viram as lentes da Pauta. */
+export const TEMAS: { id: string; nome: string; capa: PautaCapa }[] = [
+  { id: 'ia', nome: 'Tecnologia e IA', capa: 'carreira' },
+  { id: 'negocios', nome: 'Negócios e mercado', capa: 'mercado' },
+  { id: 'marketing', nome: 'Marketing e vendas', capa: 'carreira' },
+  { id: 'economia', nome: 'Economia e dinheiro', capa: 'dinheiro' },
+  { id: 'mundo', nome: 'Brasil e mundo', capa: 'mundo' },
+  { id: 'saude', nome: 'Saúde e bem-estar', capa: 'saude' },
+  { id: 'esporte', nome: 'Esporte e treino', capa: 'saude' },
+  { id: 'ciencia', nome: 'Ciência', capa: 'vida' },
+  { id: 'cultura', nome: 'Cultura e livros', capa: 'vida' },
+  { id: 'beleza', nome: 'Moda e beleza', capa: 'vida' }
+];
+export function lentesDe(temas: string[], livre: string): PautaLente[] {
+  const escolhidos = TEMAS.filter((t) => temas.includes(t.id)).map((t): PautaLente => ({ id: t.id, nome: t.nome, nivel: 'sempre', capa: t.capa }));
+  const outros = livre.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 5).map((nome, i): PautaLente => ({ id: `meu${i + 1}`, nome, nivel: 'sempre', capa: 'vida' }));
+  return [...escolhidos, ...outros];
+}
+
+/** Junta o que ela respondeu ao perfil, sem apagar o que já existia nem gravar campo vazio. */
+export function juntarPerfil(antes: Profile | undefined, r: Respostas): Profile {
+  const on = new Set(r.mods), n = r.perfil, a = antes ?? {};
+  const limpo = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
+  const out: Profile = { ...a };
+  if (on.has('treino') || on.has('dieta')) { const { diet, training, skin, cycle, ...corpo } = n; void diet; void training; void skin; void cycle; Object.assign(out, limpo(corpo)); }
+  if (on.has('treino') && n.training) out.training = { ...a.training, ...limpo(n.training) };
+  if (on.has('dieta') && n.diet) out.diet = { restrictions: [], ...a.diet, ...limpo(n.diet) };
+  if (on.has('pele') && n.skin) out.skin = { concerns: [], ...a.skin, ...limpo(n.skin) };
+  if (on.has('ciclo')) out.cycle = { ...a.cycle, ...limpo(n.cycle), tracks: true };
+  return out;
+}
+
+/** O que falta para as metas e os planos: o mínimo que a IA pede. */
+export const corpoCompleto = (p?: Profile) => !!(p?.heightCm && p.weightKg && p.birthYear && p.sex && p.goal);
+
+/** Cidade pelo nome (busca aberta do Open-Meteo, sem chave), para clima e índice UV. */
+export async function buscarCidade(nome: string): Promise<(NonNullable<Settings['place']> & { estado?: string }) | null> {
+  const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(nome)}`)).json();
+  const c = j?.results?.[0];
+  return c ? { name: c.name, lat: c.latitude, lon: c.longitude, estado: c.admin1 } : null;
+}

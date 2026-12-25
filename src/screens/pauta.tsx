@@ -8,7 +8,7 @@ import type { NewsPrefs, Pauta, PautaItem, PautaLente } from '../db/types';
 import { todayKey, isoWeekday, WEEKDAY_SHORT, MONTHS_SHORT, dayNum, monthIdx, longDate, WEEKDAY_LONG, type DateKey } from '../lib/dates';
 import {
   AREA, CAPA_COR, NIVEL_CURTO, NIVEL_PCT, NIVEL_TXT, PREFS_PADRAO, follow, isRead, itemToTask, itensOf, latestFio, lenteOf, markRead,
-  pautaId, prefsOf, readCount, requestPauta, savePrefs, savedItems, toggleSaved, totalMinutes, vote
+  pautaId, prefsOf, readCount, requestPauta, savePrefs, savedItems, toggleSaved, totalMinutes, usePedidoPauta, vote
 } from '../domain/pauta';
 import { Capa, NewsImage } from '../ui/capa';
 import { PageHead, TopBar, useBack } from './common';
@@ -32,8 +32,12 @@ function LensTag({ id, lentes, n }: { id: string; lentes: PautaLente[]; n?: numb
 
 /** Montando, deu erro ou ainda não saiu: o mesmo bloco no Hoje e na Pauta. */
 function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; compact?: boolean }) {
+  const nav = useNavigate();
   const logged = !!useSync((s) => s.session);
-  const [busy, setBusy] = useState(false);
+  const prefs = useRecord<'newsprefs'>('newsprefs');
+  const pedido = usePedidoPauta((s) => s.em);
+  const [enviando, setBusy] = useState(false);
+  const busy = enviando || (!!pedido && date === todayKey() && (!p || p.updatedAt < pedido));
   useEffect(() => { if (p?.status === 'gerando' && logged) void follow(); }, [p?.status, logged]);
   const ask = async (force: boolean) => {
     setBusy(true);
@@ -44,7 +48,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
     return (
       <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-gerando">
         <span className="pt-spin" aria-hidden><RefreshCw size={18} /></span>
-        <span className="grow"><b>Montando a Pauta de hoje</b><br /><span className="small muted">Lendo os jornais da manhã. Leva uns 2 minutos.</span></span>
+        <span className="grow"><b>Montando a Pauta de hoje</b><br /><span className="small muted">Lendo os jornais da manhã. Leva uns 2 minutos; pode usar o resto do app.</span></span>
       </div>
     );
   }
@@ -56,6 +60,12 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
       </div>
     );
   }
+  if (today && prefs === null) return (
+    <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-sem-temas">
+      <span className="grow"><b>Escolha os temas da sua Pauta</b><br /><span className="small muted">Com eles, as 5 notícias do dia já saem do seu jeito.</span></span>
+      <button className="btn btn-ink btn-sm" onClick={() => nav('/pauta/ajustes')} data-testid="pauta-temas">Escolher</button>
+    </div>
+  );
   if (!today) return compact ? null : <p className="small muted" style={{ margin: '8px 0' }}>Não houve Pauta neste dia.</p>;
   return (
     <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-vazia">
@@ -70,13 +80,14 @@ export function PautaToday({ date }: { date: DateKey }) {
   const nav = useNavigate();
   const p = useRecord<'pauta'>(pautaId(date));
   const prefsRec = useRecord<'newsprefs'>('newsprefs');
+  const pedido = usePedidoPauta((s) => s.em);
   const [open, setOpen] = useState(false);
   if (p === undefined || prefsRec === undefined) return null;
   const prefs = prefsOf(prefsRec);
   const today = date === todayKey();
   if (!p || p.status !== 'pronta') {
     // Antes do horário, ou num dia passado sem edição, o Hoje fica como estava.
-    if (!today || (!p && nowMin() < hourMin(prefs.hora))) return null;
+    if (!today || (!p && !pedido && prefsRec && nowMin() < hourMin(prefs.hora))) return null;
     return <section className="pt-card" aria-label="Pauta do dia"><PautaStatus p={p} date={date} compact /></section>;
   }
   const itens = itensOf(p);

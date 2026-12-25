@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
 import { PageHead, useBack } from './common';
-import { Fold, NumberInput } from '../ui/ui';
+import { Fold } from '../ui/ui';
+import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
+import { buscarCidade } from '../domain/jornada';
 import { useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import { toast } from '../state/store';
@@ -17,65 +19,12 @@ import { useRef } from 'react';
 import { FileUp, Trash2, ExternalLink, Plus } from 'lucide-react';
 import { shortLabel } from '../lib/dates';
 
-const GOALS: [NonNullable<Profile['goal']>, string, string][] = [
-  ['perder_gordura', 'Perder gordura', 'déficit calórico, proteína alta'],
-  ['recomposicao', 'Recomposição', 'perder gordura e ganhar músculo'],
-  ['ganhar_massa', 'Ganhar massa', 'superávit leve'],
-  ['performance', 'Performance', 'render melhor nos treinos e provas'],
-  ['manter', 'Manter', 'equilíbrio e constância']
-];
-const RESTR = ['Sem lactose', 'Sem glúten', 'Vegetariana', 'Pouco açúcar', 'Sem carne vermelha', 'Sem frutos do mar'];
-const CONCERNS = ['Acne', 'Cravos', 'Textura', 'Manchas', 'Oleosidade', 'Sensibilidade', 'Rosácea', 'Linhas finas', 'Desidratação'];
-const SKIN = ['Oleosa', 'Mista', 'Normal', 'Seca'];
 const HAIR_TYPE = ['Liso', 'Ondulado', 'Cacheado', 'Crespo'];
 const SCALP = ['Oleoso', 'Normal', 'Seco', 'Sensível'];
 const HAIR_CONCERNS = ['Queda', 'Frizz', 'Quebra', 'Pontas duplas', 'Pontas secas', 'Oleosidade', 'Caspa', 'Coceira', 'Falta de volume', 'Falta de brilho', 'Embaraça fácil', 'Cachos sem definição'];
 const HAIR_CHEM = ['Coloração', 'Luzes ou mechas', 'Descoloração', 'Progressiva ou alisamento', 'Nenhuma'];
 const BODY_CONCERNS = ['Ressecamento', 'Coceira', 'Foliculite', 'Pelos encravados', 'Bolinhas nos braços', 'Acne no corpo', 'Manchas', 'Estrias', 'Celulite', 'Flacidez', 'Sensibilidade', 'Atrito no treino'];
 const BODY_AREAS = ['Costas', 'Colo', 'Braços', 'Pernas', 'Glúteos', 'Virilha e axilas', 'Pés', 'Mãos'];
-const DAYS = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
-
-/** Escolha única em grade de botões do mesmo tamanho (alinha melhor que chips soltos). */
-function Opts<T extends string | number>({ value, options, onChange, cols, label }: { value?: T; options: [T, string, string?][]; onChange: (v: T) => void; cols?: number; label: string }) {
-  return (
-    <div className="pf-opts" role="radiogroup" aria-label={label} style={cols ? { gridTemplateColumns: `repeat(${cols}, 1fr)` } : undefined}>
-      {options.map(([k, l, d]) => (
-        <button key={String(k)} role="radio" aria-checked={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>
-          <b>{l}</b>{d && <small>{d}</small>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Várias escolhas na mesma grade. */
-function MultiOpts({ values, options, onToggle, cols, label }: { values: string[]; options: [string, string][]; onToggle: (v: string) => void; cols?: number; label: string }) {
-  return (
-    <div className="pf-opts" role="group" aria-label={label} style={cols ? { gridTemplateColumns: `repeat(${cols}, 1fr)` } : undefined}>
-      {options.map(([k, l]) => <button key={k} aria-pressed={values.includes(k)} className={values.includes(k) ? 'on' : ''} onClick={() => onToggle(k)}><b>{l}</b></button>)}
-    </div>
-  );
-}
-
-/** Campo numérico com a unidade dentro. */
-function NumField({ label, unit, value, onChange, decimal }: { label: string; unit: string; value?: number; onChange: (v?: number) => void; decimal?: boolean }) {
-  return (
-    <label className="pf-num">
-      <span>{label}</span>
-      <span className="pf-num-box">
-        <NumberInput value={value} onChange={onChange} label={label} int={!decimal} optional min={0} />
-        <i>{unit}</i>
-      </span>
-    </label>
-  );
-}
-
-/** Texto que cresce com o conteúdo, para frases longas não sumirem para o lado. */
-function AutoText({ value, onChange, placeholder, label }: { value?: string; onChange: (v: string) => void; placeholder: string; label: string }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight + 2}px`; } }, [value]);
-  return <textarea ref={ref} rows={1} className="pf-text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} />;
-}
 
 /** Cidade do clima e do índice UV (busca aberta do Open-Meteo, sem chave). */
 function CityField() {
@@ -87,12 +36,11 @@ function CityField() {
     if (q === atual) return;
     if (!q) { await update<'settings'>('settings', { place: undefined }); return; }
     try {
-      const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(q)}`)).json();
-      const c = r?.results?.[0];
+      const c = await buscarCidade(q);
       if (!c) { toast('Não encontrei essa cidade. Confira o nome.', undefined, 'error'); return; }
-      await update<'settings'>('settings', { place: { name: c.name, lat: c.latitude, lon: c.longitude } });
+      await update<'settings'>('settings', { place: { name: c.name, lat: c.lat, lon: c.lon } });
       setNome(null);
-      toast(`Cidade: ${c.name}${c.admin1 ? `, ${c.admin1}` : ''}`);
+      toast(`Cidade: ${c.name}${c.estado ? `, ${c.estado}` : ''}`);
     } catch { toast('Sem conexão para buscar a cidade.', undefined, 'error'); }
   };
   return (
@@ -165,7 +113,7 @@ export function ProfileScreen() {
   const sumBody = line(p.heightCm && `${p.heightCm} cm`, p.weightKg && `${String(p.weightKg).replace('.', ',')} kg`, p.birthYear && `${new Date().getFullYear() - p.birthYear} anos`, p.activity && ACT[p.activity]);
   const sumGoal = line(GOALS.find((g) => g[0] === p.goal)?.[1], p.event);
   const sumDiet = line(diet.restrictions.length ? diet.restrictions.join(', ') : undefined, diet.mealsPerDay && `${diet.mealsPerDay} refeições`, diet.followsNutritionist && 'com nutricionista');
-  const sumTrain = line(tr.daysAvailable?.length ? tr.daysAvailable.map((d) => DAYS[d]).join(', ') : undefined, tr.minutesPerSession && `${tr.minutesPerSession} min`);
+  const sumTrain = line(tr.daysAvailable?.length ? tr.daysAvailable.map((d) => DIAS[d]).join(', ') : undefined, tr.minutesPerSession && `${tr.minutesPerSession} min`);
   const sumSkin = line(skin.type && `pele ${skin.type.toLowerCase()}`, skin.concerns.length ? skin.concerns.slice(0, 3).join(', ').toLowerCase() : undefined);
   const sumHair = line(hair.type, hair.scalp && `couro ${hair.scalp.toLowerCase()}`, hair.concerns?.length ? `${hair.concerns.length} queixas` : undefined);
   const sumBodySkin = line(body.skinType && `pele ${body.skinType}`, body.concerns?.length ? body.concerns.slice(0, 3).join(', ').toLowerCase() : undefined);
@@ -200,7 +148,7 @@ export function ProfileScreen() {
         <Opts label="Sexo biológico" value={p.sex} onChange={(v) => set({ sex: v })} options={[['F', 'Feminino'], ['M', 'Masculino']]} cols={2} />
         <span className="label">Atividade fora dos treinos</span>
         <Opts label="Atividade fora dos treinos" value={p.activity} onChange={(v) => set({ activity: v })} cols={1}
-          options={[['sedentario', 'Pouco movimento', 'escritório, home office'], ['leve', 'Leve', 'algumas caminhadas no dia'], ['moderado', 'Moderada', 'muito em pé ou andando'], ['alto', 'Alta', 'trabalho físico'], ['muito_alto', 'Muito alta', 'trabalho físico pesado']]} />
+          options={ATIVIDADE} />
       </Fold>
 
       <Fold id="objetivo" icon={<Target size={19} />} title="Objetivo" tone="paper" bodyClass="pf" summary={sumGoal} defaultOpen={sec === 'objetivo'}>
@@ -231,7 +179,7 @@ export function ProfileScreen() {
 
       <Fold id="treino" icon={<Dumbbell size={19} />} title="Treino" tone="blue" bodyClass="pf" summary={sumTrain} defaultOpen={sec === 'treino'}>
         <span className="label">Dias disponíveis</span>
-        <MultiOpts label="Dias disponíveis" values={(tr.daysAvailable ?? []).map(String)} onToggle={(d) => set({ training: { ...tr, daysAvailable: toggleIn((tr.daysAvailable ?? []).map(String), d).map(Number).sort() } })} cols={7} options={[1, 2, 3, 4, 5, 6, 7].map((d) => [String(d), DAYS[d]])} />
+        <MultiOpts label="Dias disponíveis" values={(tr.daysAvailable ?? []).map(String)} onToggle={(d) => set({ training: { ...tr, daysAvailable: toggleIn((tr.daysAvailable ?? []).map(String), d).map(Number).sort() } })} cols={7} options={[1, 2, 3, 4, 5, 6, 7].map((d) => [String(d), DIAS[d]])} />
         <span className="label">Tempo por sessão</span>
         <Opts label="Tempo por sessão" value={tr.minutesPerSession} onChange={(m) => set({ training: { ...tr, minutesPerSession: m } })} cols={4} options={[30, 45, 60, 90].map((m) => [m, `${m} min`] as [number, string])} />
         <span className="label">Musculação</span>

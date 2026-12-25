@@ -34,6 +34,9 @@ export async function somarRastro(t: Tracker, date: DateKey, n: number) {
 }
 export const criarRastreador = (d: Omit<Tracker, 'id' | 'kind' | 'createdAt' | 'updatedAt' | 'order'>, order: number) => create('tracker', { ...d, order });
 
+/** Sugestão da entrada: id fixo por nome, para uma nova tentativa não duplicar. */
+export const criarIdeia = (d: (typeof IDEIAS)[number], order: number) => upsert('tracker', `tracker:ideia:${d.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '-')}`, { ...d, order });
+
 /** O dia cumpriu o que a pessoa definiu? undefined quando não há meta. */
 export function naMeta(t: Tracker, valor: number | undefined): boolean | undefined {
   if (t.tipo === 'sim') return valor === 1;

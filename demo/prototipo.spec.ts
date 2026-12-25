@@ -15,19 +15,18 @@ async function preparar(page: Page, ia = true) {
 }
 const foto = async (page: Page, n: string) => { if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
 
-async function passos(page: Page, mods: string[]) {
+async function passos(page: Page, mods: string[], no: Record<string, () => Promise<void>> = {}) {
+  const w = page.getByTestId('wizard');
   await page.getByTestId('wz-nome').fill('Alex');
-  await foto(page, '2-voce');
-  await page.getByTestId('wz-seguir').click();
-  for (const m of mods) await page.getByTestId(`md-${m}`).click();
-  await foto(page, '3-modulos');
-  await page.getByTestId('wz-seguir').click();
-  if (mods.some((m) => ['treino', 'dieta', 'pele'].includes(m))) {
-    await foto(page, '4-planos');
+  for (let i = 1; i < 16; i++) {
+    const passo = (await w.getAttribute('data-passo'))!;
+    if (passo === 'modulos') for (const m of mods) await page.getByTestId(`md-${m}`).click();
+    await no[passo]?.();
+    await foto(page, `p${String(i).padStart(2, '0')}-${passo}`);
     await page.getByTestId('wz-seguir').click();
+    if (passo === 'pronto') break;
+    await expect(w).not.toHaveAttribute('data-passo', passo);
   }
-  await foto(page, '5-cores');
-  await page.getByTestId('wz-seguir').click();
   await expect(page.getByTestId('day-title')).toContainText('Alex');
 }
 
@@ -39,8 +38,16 @@ test('primeiro acesso com conta, do login ao Hoje, e recomeçar do zero', async 
   await foto(page, '1b-login');
   await page.getByTestId('login-sim').click();
   await expect(page.getByTestId('wizard')).toBeVisible();
-  await passos(page, ['treino', 'dieta', 'pauta', 'tarefas']);
+  await passos(page, ['treino', 'dieta', 'pauta', 'tarefas', 'ciclo'], {
+    pauta: async () => { await page.getByRole('button', { name: 'Ciência' }).click(); },
+    conexoes: async () => { await page.getByTestId('ig-google').getByRole('button').first().click(); await page.getByTestId('ig-google-conectar').click(); await page.getByTestId('login-sim').click(); await expect(page.getByTestId('ig-google')).toContainText('Desconectar'); }
+  });
   await foto(page, '6-hoje');
+  // A Pauta já vem com o tema escolhido, sem ela pedir.
+  await page.getByTestId('bn-pauta').or(page.getByTestId('nav-menu')).first().click();
+  if (await page.getByTestId('dr-pauta').isVisible()) await page.getByTestId('dr-pauta').click();
+  await expect(page.getByText('Exemplo de notícia sobre Ciência').first()).toBeVisible({ timeout: 25000 });
+  await foto(page, '8-pauta');
   // Continua logada e montada ao reabrir.
   await page.reload();
   await expect(page.getByTestId('day-title')).toContainText('Alex');

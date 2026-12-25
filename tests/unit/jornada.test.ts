@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { RESPOSTAS_INICIAIS, corpoCompleto, juntarPerfil, lentesDe, passosDe } from '../../src/domain/jornada';
+import { nuvemVence } from '../../src/sync/sync';
+
+describe('entrada de uma pessoa nova', () => {
+  it('pergunta só o que as áreas escolhidas precisam', () => {
+    expect(passosDe(['tarefas'], false)).toEqual(['voce', 'modulos', 'cores', 'pronto']);
+    expect(passosDe(['dieta', 'pauta'], true)).toEqual(['voce', 'modulos', 'corpo', 'dieta', 'pauta', 'cores', 'conexoes', 'pronto']);
+    expect(passosDe(['ciclo'], false)).toContain('ciclo');
+    expect(passosDe(['pele'], false)).not.toContain('corpo');
+  });
+  it('temas viram lentes, com os escritos à mão', () => {
+    expect(lentesDe(['ciencia'], 'vinhos, , agro').map((l) => l.nome)).toEqual(['Ciência', 'vinhos', 'agro']);
+    expect(lentesDe([], '  ')).toEqual([]);
+  });
+  it('não apaga perfil que já existia nem grava área que ela desmarcou', () => {
+    const p = juntarPerfil({ heightCm: 170, skin: { concerns: ['Acne'] } }, { ...RESPOSTAS_INICIAIS, mods: ['treino'], perfil: { weightKg: 60, heightCm: undefined, training: { minutesPerSession: 45 }, skin: { type: 'Seca', concerns: [] } } });
+    expect(p).toEqual({ heightCm: 170, weightKg: 60, skin: { concerns: ['Acne'] }, training: { minutesPerSession: 45 } });
+    expect(corpoCompleto(p)).toBe(false);
+  });
+  it('entrar numa conta que já existe não passa por cima dela', () => {
+    const aqui = { dirty: 1, updatedAt: 200 } as const, la = { deleted: 0, updatedAt: 100 } as const;
+    for (const kind of ['settings', 'newsprefs', 'careerbase', 'category', 'cycle'] as const) {
+      expect(nuvemVence(aqui as any, { ...la, kind } as any, true)).toBe(true);
+      expect(nuvemVence(aqui as any, { ...la, kind } as any, false)).toBe(false);
+    }
+    expect(nuvemVence(aqui as any, { ...la, kind: 'meal' } as any, true)).toBe(false); // registro do dia: vale o mais novo
+  });
+});

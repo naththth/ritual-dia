@@ -105,7 +105,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
   if (!settings) return null;
   if (!sp) {
     return (
-      <Fold title="Sono" icon={<Moon size={19} />} testId="sleep" summary="Ainda sem horário de acordar">
+      <Fold id="sono" title="Sono" icon={<Moon size={19} />} testId="sleep" summary="Ainda sem horário de acordar">
         <p className="small" style={{ marginTop: 0 }}>Diga a que horas quer acordar e quantas horas quer dormir. O Ritual calcula a hora de deitar, avisa antes e organiza o resto do dia em volta.</p>
         <button className="btn btn-ink btn-sm" onClick={() => setR({ sleep: DEFAULT_SLEEP })} data-testid="sleep-start">Definir meu horário de sono</button>
       </Fold>
@@ -123,7 +123,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
     toast(`Pronto: pele ${t.skinAm}, café ${t.cafe}, fechar o dia ${t.evening}, pele da noite ${t.skinPm}, deitar ${bed}`);
   };
   return (
-    <Fold title="Sono" icon={<Moon size={19} />} testId="sleep" defaultOpen={openSleep} summary={`Acordar ${sp.wake} · deitar ${bed} · ${hoursLabel(sp.hours)}`}>
+    <Fold id="sono" title="Sono" icon={<Moon size={19} />} testId="sleep" defaultOpen={openSleep} summary={`Acordar ${sp.wake} · deitar ${bed} · ${hoursLabel(sp.hours)}`}>
       <div className="time-grid">
         <TimeField label="Acordar" value={sp.wake} onChange={(v) => setS({ wake: v })} />
         {sp.weekendWake ? <TimeField label="Acordar no fim de semana" value={sp.weekendWake} onChange={(v) => setS({ weekendWake: v })} /> : null}

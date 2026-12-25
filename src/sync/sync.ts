@@ -103,10 +103,30 @@ export async function syncNow(): Promise<void> {
   }
 }
 
+/** O que a entrada de uma pessoa nova grava. Numa conta que já existe, esses registros já têm dono: os da nuvem. */
+const DA_ENTRADA = new Set(['settings', 'newsprefs', 'careerbase', 'category', 'cycle']);
+export function nuvemVence(local: Pick<AnyRecord, 'dirty' | 'updatedAt'> | undefined, remote: Pick<AnyRecord, 'kind' | 'deleted' | 'updatedAt'>, contaPronta: boolean) {
+  return !local || !local.dirty || (contaPronta && !remote.deleted && DA_ENTRADA.has(remote.kind)) || local.updatedAt <= remote.updatedAt;
+}
+/** Rastreadores sugeridos na entrada e ainda sem uso: a conta que já existe tem os dela. */
+async function tirarRastreadoresDaEntrada() {
+  const usados = new Set((await db.records.where('kind').equals('tlog').toArray()).map((x: any) => x.trackerId));
+  const sobra = (await db.records.where('kind').equals('tracker').toArray()).filter((t) => t.dirty && t.id.startsWith('tracker:ideia:') && !usados.has(t.id));
+  await db.records.bulkDelete(sobra.map((t) => t.id));
+}
+
 /** Recebe o que mudou no servidor desde a última leitura. Na primeira de um aparelho, os ajustes da conta valem sobre os
  *  que acabaram de ser criados aqui: quem começou sem entrar não pode apagar módulos e perfil da própria conta. */
 async function puxar(userId: string, primeira = false) {
   if (!supabase) return;
+  // Conta que já tem um Ritual: na primeira leitura, vale o que está na nuvem sobre o que a entrada acabou de gravar aqui.
+  let contaPronta = false;
+  if (primeira) {
+    const { data, error } = await supabase.from('records').select('data').eq('id', 'settings').eq('deleted', false).maybeSingle();
+    if (error) throw error;
+    contaPronta = !!(data?.data as Settings | undefined)?.onboarded;
+    if (contaPronta) await tirarRastreadoresDaEntrada();
+  }
   // Cursor composto (horário + id): linhas gravadas no mesmo instante não ficam para trás entre páginas.
   const saved = (await getMeta<string>(`pull:${userId}`)) ?? '1970-01-01T00:00:00Z';
   let [cursor, lastId] = saved.includes('|') ? saved.split('|') : [saved, ''];
@@ -120,7 +140,7 @@ async function puxar(userId: string, primeira = false) {
     for (const row of data) {
       const remote = fromRow(row);
       const local = await db.records.get(remote.id);
-      if (!local || !local.dirty || (primeira && remote.id === 'settings' && !remote.deleted && (remote as Settings).onboarded) || local.updatedAt <= remote.updatedAt) incoming.push(remote);
+      if (nuvemVence(local, remote, contaPronta)) incoming.push(remote);
     }
     if (incoming.length) await putClean(incoming);
     cursor = data[data.length - 1].server_updated_at;

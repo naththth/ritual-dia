@@ -1,21 +1,22 @@
 // Pauta: newsletter diária com 5 notícias, montada no servidor (função ritual-news) às 06h30 ou no horário escolhido.
 // Aqui ficam as lentes padrão, a leitura do registro e o que ela faz no app (ler, salvar, votar, virar tarefa, ajustes).
+import { create as createStore } from 'zustand';
 import { create, get, upsert } from '../db/db';
 import type { NewsPrefs, Pauta, PautaArea, PautaCapa, PautaItem, PautaLente } from '../db/types';
 import { addDays, todayKey, type DateKey } from '../lib/dates';
 import { WORK_CAT } from './gtasks';
 
 export const LENTES_PADRAO: PautaLente[] = [
-  { id: 'ia', nome: 'IA e tecnologia B2B', nivel: 'sempre', capa: 'carreira' },
-  { id: 'marketing', nome: 'Marketing e inteligência competitiva', nivel: 'sempre', capa: 'carreira' },
-  { id: 'economia', nome: 'Economia e meu dinheiro', nivel: 'sempre', capa: 'dinheiro' },
-  { id: 'saude', nome: 'Saúde, sono e performance', nivel: 'asvezes', capa: 'saude' },
-  { id: 'mundo', nome: 'Brasil e mundo, só o essencial', nivel: 'asvezes', capa: 'mundo' }
+  { id: 'ia', nome: 'Tecnologia e IA', nivel: 'sempre', capa: 'carreira' },
+  { id: 'negocios', nome: 'Negócios e mercado', nivel: 'sempre', capa: 'mercado' },
+  { id: 'economia', nome: 'Economia e dinheiro', nivel: 'sempre', capa: 'dinheiro' },
+  { id: 'saude', nome: 'Saúde e bem-estar', nivel: 'asvezes', capa: 'saude' },
+  { id: 'mundo', nome: 'Brasil e mundo', nivel: 'asvezes', capa: 'mundo' }
 ];
 
 export const PREFS_PADRAO: Omit<NewsPrefs, 'id' | 'kind' | 'createdAt' | 'updatedAt'> = {
   hora: '06:30', resumo: 'padrao', avisarRitual: true, lentes: LENTES_PADRAO,
-  preferir: ['Valor Econômico', 'Folha de S.Paulo', 'MIT Technology Review'],
+  preferir: [],
   evitar: ['Fofoca e celebridades', 'Clickbait'], contexto: '', sinais: []
 };
 
@@ -24,7 +25,7 @@ export function prefsOf(rec?: NewsPrefs | null) {
 }
 
 /** Rótulo curto da lente, para o selo da notícia. */
-const CURTO: Record<string, string> = { ia: 'IA e tech', bancos: 'Bancos', marketing: 'Marketing', economia: 'Dinheiro', saude: 'Saúde', mundo: 'Mundo' };
+const CURTO: Record<string, string> = { ia: 'IA e tech', bancos: 'Bancos', marketing: 'Marketing', negocios: 'Negócios', economia: 'Dinheiro', saude: 'Saúde', mundo: 'Mundo', esporte: 'Esporte', cultura: 'Cultura', beleza: 'Beleza' };
 export function lenteOf(id: string, lentes: PautaLente[]) {
   const l = lentes.find((x) => x.id === id) ?? LENTES_PADRAO.find((x) => x.id === id);
   return { id, nome: l?.nome ?? 'Geral', curto: CURTO[id] ?? l?.nome ?? 'Geral', capa: (l?.capa ?? 'vida') as PautaCapa };
@@ -121,20 +122,26 @@ export function latestFio(pautas: Pauta[], today: DateKey = todayKey()) {
   return [...pautas].filter((p) => p.fio && p.date <= today && p.date > addDays(today, -7)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
 }
 
+/** Hora do último pedido ainda sem resposta: a tela mostra "Montando" na hora, sem esperar o servidor avisar. */
+export const usePedidoPauta = createStore<{ em?: number }>(() => ({}));
+
 /** Pede ao servidor para montar a Pauta de hoje (force refaz com os ajustes novos) e acompanha até chegar. */
 export async function requestPauta(force = false): Promise<string> {
   const { supabase, useSync, syncNow } = await import('../sync/sync');
   if (!supabase || !useSync.getState().session) throw new Error('Entre com Google para receber a Pauta.');
-  await syncNow();
-  const { data, error } = await supabase.functions.invoke('ritual-news', { body: { action: 'gerar', force } });
-  if (error) {
-    let msg = error.message;
-    try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* */ }
-    throw new Error(msg);
-  }
-  if (data?.error) throw new Error(data.error);
-  void follow();
-  return String(data?.status ?? 'gerando');
+  usePedidoPauta.setState({ em: Date.now() });
+  try {
+    await syncNow();
+    const { data, error } = await supabase.functions.invoke('ritual-news', { body: { action: 'gerar', force } });
+    if (error) {
+      let msg = error.message;
+      try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* */ }
+      throw new Error(msg);
+    }
+    if (data?.error) throw new Error(data.error);
+    void follow();
+    return String(data?.status ?? 'gerando');
+  } catch (e) { usePedidoPauta.setState({ em: undefined }); throw e; }
 }
 
 let following = false;
@@ -150,5 +157,5 @@ export async function follow() {
       const p = await get<'pauta'>(pautaId(todayKey()));
       if (p && p.status !== 'gerando') break;
     }
-  } finally { following = false; }
+  } finally { following = false; usePedidoPauta.setState({ em: undefined }); }
 }

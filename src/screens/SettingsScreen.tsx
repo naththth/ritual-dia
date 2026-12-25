@@ -2,7 +2,7 @@ import { apagarConta } from '../sync/services';
 import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, ChevronRight } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
@@ -30,6 +30,10 @@ export function SettingsScreen() {
   const [newMeal, setNewMeal] = useState('');
   const [newOwner, setNewOwner] = useState('');
   const installed = window.matchMedia?.('(display-mode: standalone)').matches;
+  // Vindo de Suas informações (?s=sono): rola até a seção.
+  const [params] = useSearchParams();
+  const pronto = !!settings;
+  useEffect(() => { const sec = params.get('s'); if (pronto && sec) setTimeout(() => document.getElementById(sec)?.scrollIntoView({ block: 'start' }), 80); }, [pronto]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
     getMeta<number>('lastBackup').then(setLastBackup);

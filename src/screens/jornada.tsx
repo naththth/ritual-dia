@@ -1,0 +1,250 @@
+// Entrada de uma pessoa nova: uma tela curta por área escolhida, antes do Hoje. O que ela responde já vai para o lugar
+// certo (perfil, ciclo, sono, Pauta, rastreadores), então cada área abre funcionando. Tudo dá para pular e mudar depois.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { get, getMeta, setMeta, update } from '../db/db';
+import { useSettings } from '../db/hooks';
+import type { Profile, Settings } from '../db/types';
+import { ACOMP, TODOS, comAcomp } from '../domain/modulos';
+import { RESPOSTAS_INICIAIS, TEMAS, buscarCidade, juntarPerfil, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
+import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
+import { aplicarPaleta } from '../domain/paletas';
+import { IDEIAS, criarIdeia } from '../domain/rastreadores';
+import { DEFAULT_SLEEP, bedFor, hoursLabel } from '../domain/sleep';
+import { addDays, todayKey } from '../lib/dates';
+import { useSync } from '../sync/sync';
+import { toast } from '../state/store';
+import { Wordmark } from '../ui/Brand';
+import { TimeInput } from '../ui/ui';
+import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
+import { ModulosGrid, OpcoesAcomp, Paletas, Tratamento } from './personalizar';
+import { definirTrabalho } from './career';
+import { setCycleDay } from './cycle';
+import { Conexoes } from './integracoes';
+import { ListaInformacoes } from './informacoes';
+import { DEFAULT_REMINDERS } from './settings-extra';
+
+const TITULO: Record<PassoId, string> = {
+  voce: 'Você', modulos: 'O que acompanhar', corpo: 'Corpo e objetivo', treino: 'Seu treino', dieta: 'Sua dieta', pele: 'Sua pele', ciclo: 'Seu ciclo', sono: 'Seu sono',
+  habitos: 'O que rastrear', trabalho: 'Trabalho e leitura', pauta: 'Suas notícias', cores: 'As cores', conexoes: 'Seus aplicativos', pronto: 'Onde fica cada coisa'
+};
+/** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
+const META = 'jornada';
+interface Rascunho { r: Respostas; passo: PassoId; salvo?: boolean }
+
+/** Grava tudo de uma vez, cada resposta no lugar em que o app já procura por ela. */
+async function salvar(r: Respostas, base: Settings) {
+  const on = new Set(r.mods);
+  let s: Settings = { ...((await get<'settings'>('settings')) ?? base) };
+  s = { ...s, profile: { ...juntarPerfil(s.profile, r), updatedAt: Date.now() } };
+  for (const a of ['treino', 'dieta', 'pele'] as const) if (on.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
+  const sono = r.acordar && (on.has('mente') || on.has('treino'))
+    ? { reminders: { ...DEFAULT_REMINDERS, ...(s.reminders ?? {}), sleep: { ...DEFAULT_SLEEP, alarm: false, ...(s.reminders?.sleep ?? {}), wake: r.acordar, hours: r.horas } } } : {};
+  await update<'settings'>('settings', {
+    callMe: r.nome.trim() || s.callMe, tratamento: r.trat, modules: TODOS.filter((m) => on.has(m)), bar: undefined, acomp: s.acomp, profile: s.profile, palette: r.pal,
+    ...(r.place ? { place: r.place } : {}), ...(on.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, setup: { at: Date.now() }
+  });
+  if (on.has('ciclo') && r.cicloInicio) { // sem os dias de fluxo, só o início: nada que ela não tenha dito
+    for (let i = 0; i < Math.min(12, Math.max(1, r.cicloDias ?? 1)); i++) { const d = addDays(r.cicloInicio, i); if (d <= todayKey()) await setCycleDay(d, { flow: 'medio' }); }
+  }
+  if (on.has('habitos')) { let ordem = 1; for (const i of IDEIAS.filter((x) => r.habitos.includes(x.nome))) await criarIdeia(i, ordem++); }
+  if (on.has('carreira')) await definirTrabalho(r.trabalho);
+  const lentes = on.has('pauta') ? lentesDe(r.temas, r.temaLivre) : [];
+  if (lentes.length) {
+    await savePrefs({ ...PREFS_PADRAO, hora: r.hora, lentes, contexto: r.contexto.trim() });
+    // A primeira edição já começa a ser montada enquanto ela termina.
+    if (useSync.getState().session) void requestPauta().catch(() => undefined);
+  }
+}
+
+export function Jornada({ onImportar }: { onImportar: () => void }) {
+  const nav = useNavigate();
+  const settings = useSettings();
+  const session = useSync((x) => x.session);
+  const [d, setD] = useState<Rascunho | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
+  useEffect(() => { if (d) void setMeta(META, d); }, [d]);
+  useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
+  if (!d || !settings) return null;
+  const { r } = d;
+  const set = (x: Partial<Respostas>) => setD((o) => o && { ...o, r: { ...o.r, ...x } });
+  const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
+  const passos = passosDe(r.mods, !!session);
+  // Voltando da autorização do Google, a conta demora um instante: quem já guardou nunca recomeça do zero.
+  const achado = passos.indexOf(d.passo);
+  const pos = achado >= 0 ? achado : d.salvo ? passos.length - 1 : 0;
+  const passo = passos[pos];
+  const ir = (n: number) => setD((o) => o && { ...o, passo: passos[n] });
+  const abrir = async () => {
+    await update<'settings'>('settings', { onboarded: true });
+    await setMeta(META, null);
+    nav('/', { replace: true });
+    window.scrollTo(0, 0);
+  };
+  const seguir = async () => {
+    if (passo === 'pronto') { await abrir(); return; }
+    if (passo === 'cores' && !d.salvo) {
+      setOcupado(true);
+      try { await salvar(r, settings); setD({ ...d, salvo: true, passo: passos[pos + 1] }); }
+      catch (e: any) { toast(`Não consegui guardar as respostas: ${e?.message ?? 'erro'}. Tente de novo.`, undefined, 'error'); }
+      finally { setOcupado(false); }
+      return;
+    }
+    ir(pos + 1);
+  };
+  const pode = passo !== 'modulos' || r.mods.length > 0;
+  // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.
+  const volta = pos > 0 && !d.salvo;
+  return (
+    <div className="screen no-nav wz" data-testid="wizard" data-passo={passo}>
+      <div className="row between"><Wordmark size={24} /><span className="small muted">{pos + 1} de {passos.length}</span></div>
+      <div className="pp-bar" aria-hidden>{passos.map((x, k) => <i key={x} className={k <= pos ? 'on' : ''} />)}</div>
+      <h1 className="page-big" style={{ margin: '18px 0 8px' }}>{TITULO[passo]}</h1>
+      <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} />
+      <div className="wz-foot">
+        {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
+        <button className="btn btn-ink grow" disabled={!pode || ocupado} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
+      </div>
+      {passo === 'voce' && <p className="tiny muted" style={{ marginTop: 14 }}>O Ritual é para maiores de 18 anos e não substitui acompanhamento de saúde.</p>}
+    </div>
+  );
+}
+
+const Rot = ({ children, extra }: { children: ReactNode; extra?: string }) => <span className="label">{children}{extra && <span className="muted small"> ({extra})</span>}</span>;
+const Lead = ({ children }: { children: ReactNode }) => <p className="small muted wz-lead">{children}</p>;
+const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
+
+function Tela({ passo, r, set, setP, onImportar }: { passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
+  const p = r.perfil;
+  const tr = p.training ?? {}, diet = p.diet ?? { restrictions: [] }, skin = p.skin ?? { concerns: [] }, cyc = p.cycle ?? {};
+  const quem = (a: 'treino' | 'dieta' | 'pele') => <>
+    <Rot>Quem define o plano</Rot>
+    <OpcoesAcomp area={a} value={r.ac[a] ?? 'ia'} onChange={(m) => set({ ac: { ...r.ac, [a]: m } })} />
+    {r.ac[a] === 'pro' && <p className="field-hint">No Hoje, o app te leva para colar, fotografar ou enviar em PDF o plano de {ACOMP[a].titulo.toLowerCase()} que você já tem.</p>}
+  </>;
+  switch (passo) {
+    case 'voce': return <>
+      <label className="label" htmlFor="wz-nome">Como quer que o app te chame</label>
+      <input id="wz-nome" value={r.nome} onChange={(e) => set({ nome: e.target.value })} placeholder="Seu nome ou apelido" autoComplete="given-name" data-testid="wz-nome" />
+      <Rot>Como a IA fala com você</Rot>
+      <Tratamento value={r.trat} onChange={(trat) => set({ trat })} />
+      <Cidade place={r.place} onChange={(place) => set({ place })} />
+      <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
+    </>;
+    case 'modulos': return <>
+      <Lead>Escolha só o que vai usar. Cada área tem uma tela curta de perguntas, para já abrir funcionando.</Lead>
+      <ModulosGrid on={new Set(r.mods)} onToggle={(id) => set({ mods: r.mods.includes(id) ? r.mods.filter((x) => x !== id) : [...r.mods, id] })} />
+    </>;
+    case 'corpo': return <>
+      <Lead>Base das metas de calorias e dos planos. O que não souber, deixe em branco.</Lead>
+      <div className="pf-grid" style={{ marginTop: 14 }}>
+        <NumField label="Altura" unit="cm" value={p.heightCm} onChange={(v) => setP({ heightCm: v })} />
+        <NumField label="Peso" unit="kg" value={p.weightKg} onChange={(v) => setP({ weightKg: v })} decimal />
+        <NumField label="Ano de nascimento" unit="" value={p.birthYear} onChange={(v) => setP({ birthYear: v })} />
+      </div>
+      <Rot extra="para o cálculo de gasto">Sexo biológico</Rot>
+      <Opts label="Sexo biológico" value={p.sex} onChange={(v) => setP({ sex: v })} options={[['F', 'Feminino'], ['M', 'Masculino']]} cols={2} />
+      <Rot>Objetivo</Rot>
+      <Opts label="Objetivo" value={p.goal} onChange={(v) => setP({ goal: v })} cols={1} options={GOALS} />
+      <Rot>Atividade fora dos treinos</Rot>
+      <Opts label="Atividade fora dos treinos" value={p.activity} onChange={(v) => setP({ activity: v })} cols={1} options={ATIVIDADE} />
+    </>;
+    case 'treino': return <>
+      {quem('treino')}
+      <Rot>Dias em que pode treinar</Rot>
+      <MultiOpts label="Dias disponíveis" values={(tr.daysAvailable ?? []).map(String)} onToggle={(v) => setP({ training: { ...tr, daysAvailable: alterna((tr.daysAvailable ?? []).map(String), v).map(Number).sort() } })} cols={7} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [String(n), DIAS[n]])} />
+      <Rot>Tempo por treino</Rot>
+      <Opts label="Tempo por sessão" value={tr.minutesPerSession} onChange={(m) => setP({ training: { ...tr, minutesPerSession: m } })} cols={4} options={[30, 45, 60, 90].map((m) => [m, `${m} min`] as [number, string])} />
+      <Rot>O que pratica e onde</Rot>
+      <AutoText label="Equipamento" value={tr.equipment} onChange={(v) => setP({ training: { ...tr, equipment: v } })} placeholder="Ex.: musculação na academia e corrida na rua" />
+      <Rot extra="opcional">Dores ou limitações</Rot>
+      <AutoText label="Limitações" value={tr.limitations} onChange={(v) => setP({ training: { ...tr, limitations: v } })} placeholder="O que o plano deve respeitar" />
+    </>;
+    case 'dieta': return <>
+      {quem('dieta')}
+      <Rot>Restrições</Rot>
+      <MultiOpts label="Restrições" values={diet.restrictions} onToggle={(v) => setP({ diet: { ...diet, restrictions: alterna(diet.restrictions, v) } })} cols={2} options={RESTR.map((x) => [x, x])} />
+      <Rot>Refeições por dia</Rot>
+      <Opts label="Refeições por dia" value={diet.mealsPerDay} onChange={(n) => setP({ diet: { ...diet, mealsPerDay: n } })} cols={4} options={[3, 4, 5, 6].map((n) => [n, String(n)] as [number, string])} />
+      <Rot extra="opcional">Não come de jeito nenhum</Rot>
+      <AutoText label="Alimentos que não gosta" value={diet.dislikes} onChange={(v) => setP({ diet: { ...diet, dislikes: v } })} placeholder="O plano evita esses alimentos" />
+    </>;
+    case 'pele': return <>
+      {quem('pele')}
+      <Rot>Tipo de pele</Rot>
+      <Opts label="Tipo de pele" value={skin.type} onChange={(t) => setP({ skin: { ...skin, type: t } })} cols={4} options={SKIN.map((t) => [t, t] as [string, string])} />
+      <Rot>O que incomoda</Rot>
+      <MultiOpts label="Queixas" values={skin.concerns} onToggle={(c) => setP({ skin: { ...skin, concerns: alterna(skin.concerns, c) } })} cols={2} options={CONCERNS.map((c) => [c, c])} />
+      <p className="field-hint">Os produtos que você usa entram depois, por foto da embalagem, em Cuidados.</p>
+    </>;
+    case 'ciclo': return <>
+      <Lead>Com isso o app estima a fase e a próxima data. Se não lembrar o dia exato, coloque o mais próximo.</Lead>
+      <div className="pf-grid" style={{ marginTop: 16 }}>
+        <label className="pf-num"><span>Início da última</span><input type="date" value={r.cicloInicio ?? ''} max={todayKey()} min={addDays(todayKey(), -120)} onChange={(e) => set({ cicloInicio: e.target.value && e.target.value <= todayKey() ? e.target.value : undefined })} aria-label="Início da última menstruação" data-testid="wz-ciclo" /></label>
+        <NumField label="Dias de fluxo" unit="dias" value={r.cicloDias} onChange={(v) => set({ cicloDias: v })} />
+      </div>
+      <Rot extra="se souber">De uma menstruação à outra</Rot>
+      <Opts label="Duração do ciclo" value={cyc.typicalLength} onChange={(n) => setP({ cycle: { ...cyc, typicalLength: n } })} cols={4} options={[[26, '26 dias'], [28, '28 dias'], [30, '30 dias'], [32, '32 dias']]} />
+      <Rot>Usa anticoncepcional hormonal</Rot>
+      <Opts label="Anticoncepcional hormonal" value={cyc.hormonalContraception == null ? undefined : cyc.hormonalContraception ? 's' : 'n'} onChange={(v) => setP({ cycle: { ...cyc, hormonalContraception: v === 's' } })} cols={2} options={[['s', 'Sim', 'o app não estima fases'], ['n', 'Não']]} />
+    </>;
+    case 'sono': return <>
+      <Lead>O app calcula a hora de deitar e considera o descanso no treino e no humor.</Lead>
+      <Rot>Acorda às</Rot>
+      <TimeInput value={r.acordar ?? ''} onChange={(acordar) => set({ acordar })} label="Horário de acordar" />
+      <Rot>Quanto quer dormir</Rot>
+      <Opts label="Horas de sono" value={r.horas} onChange={(horas) => set({ horas })} cols={4} options={[7, 7.5, 8, 9].map((h) => [h, hoursLabel(h)] as [number, string])} />
+      {r.acordar && <p className="field-hint" data-testid="wz-deitar">Para isso, deite às {bedFor({ ...DEFAULT_SLEEP, wake: r.acordar, hours: r.horas }, todayKey())}.</p>}
+    </>;
+    case 'habitos': return <>
+      <Lead>Escolha o que já quer acompanhar por dia. Você cria outros quando quiser.</Lead>
+      <div style={{ marginTop: 14 }}><MultiOpts label="O que rastrear" values={r.habitos} onToggle={(v) => set({ habitos: alterna(r.habitos, v) })} cols={2} options={IDEIAS.map((i) => [i.nome, i.nome])} /></div>
+    </>;
+    case 'trabalho': return <>
+      {r.mods.includes('carreira') && <>
+        <label className="label" htmlFor="wz-trab">Onde trabalha hoje</label>
+        <input id="wz-trab" value={r.trabalho} onChange={(e) => set({ trabalho: e.target.value })} placeholder="Nome da empresa ou do seu negócio" autoComplete="organization" data-testid="wz-trabalho" />
+        <p className="field-hint">Separa as tarefas do trabalho das pessoais.</p>
+      </>}
+      {r.mods.includes('leitura') && <><Rot>Meta de leitura</Rot><Opts label="Livros por ano" value={r.livros} onChange={(livros) => set({ livros })} cols={4} options={[[6, '6'], [12, '12'], [24, '24'], [36, '36']]} /><p className="field-hint">Livros por ano. Dá para mudar o número em Leitura.</p></>}
+    </>;
+    case 'pauta': return <>
+      <Lead>A Pauta traz 5 notícias por dia, só dos temas que você marcar. Sem nenhum tema, ela não é montada.</Lead>
+      <Rot>Temas</Rot>
+      <MultiOpts label="Temas" values={r.temas} onToggle={(v) => set({ temas: alterna(r.temas, v) })} cols={2} options={TEMAS.map((t) => [t.id, t.nome])} />
+      <Rot extra="separe por vírgula">Outros temas</Rot>
+      <AutoText label="Outros temas" value={r.temaLivre} onChange={(temaLivre) => set({ temaLivre })} placeholder="Ex.: agronegócio, vinhos" />
+      <Rot extra="opcional">O que ajuda a escolher</Rot>
+      <AutoText label="Contexto da Pauta" value={r.contexto} onChange={(contexto) => set({ contexto })} placeholder="Ex.: trabalho com vendas e quero investir melhor" />
+      <Rot>Pronta às</Rot>
+      <TimeInput value={r.hora} onChange={(hora) => set({ hora })} label="Horário da Pauta" />
+    </>;
+    case 'cores': return <Paletas value={r.pal} onChange={(pal) => { set({ pal }); aplicarPaleta(pal); }} />;
+    case 'conexoes': return <><Lead>Ligue agora ou deixe para depois. O app funciona sem nenhum deles.</Lead><Conexoes /></>;
+    case 'pronto': return <><Lead>O que o app já sabe de você e o caminho para mudar ou completar. Esta lista fica no Menu, em Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
+  }
+}
+
+function Cidade({ place, onChange }: { place?: Settings['place']; onChange: (p?: Settings['place']) => void }) {
+  const [txt, setTxt] = useState(place?.name ?? '');
+  const [msg, setMsg] = useState('');
+  const vez = useRef(0);
+  const procurar = async () => {
+    const q = txt.trim(), n = ++vez.current;
+    if (q === (place?.name ?? '')) return;
+    setMsg('');
+    if (!q) { onChange(undefined); return; }
+    try {
+      const c = await buscarCidade(q);
+      if (n !== vez.current) return;
+      if (!c) { onChange(undefined); setMsg('Não encontrei essa cidade. Confira o nome.'); return; }
+      onChange({ name: c.name, lat: c.lat, lon: c.lon }); setTxt(c.name); setMsg([c.name, c.estado].filter(Boolean).join(', '));
+    } catch { setMsg('Não consegui procurar agora. Dá para preencher depois no Perfil.'); }
+  };
+  return <>
+    <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
+    <input id="wz-cidade" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => void procurar()} placeholder="Opcional" autoComplete="address-level2" data-testid="wz-cidade" />
+    {msg && <p className="field-hint" role="status">{msg}</p>}
+  </>;
+}

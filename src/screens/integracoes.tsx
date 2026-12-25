@@ -104,6 +104,35 @@ async function importarDieta(f: File) {
   return `${n} ${n === 1 ? 'refeição importada' : 'refeições importadas'}${pulou ? `; ${pulou} já tinham registro e ficaram como estavam` : ''}`;
 }
 
+/** Contas que dá para ligar, conforme as áreas da pessoa. Usada aqui e na entrada de quem chega agora. */
+export function Conexoes() {
+  const s = useSettings();
+  const on = useModulos();
+  if (!s) return null;
+  return (
+    <>
+      {on.has('treino') && <>
+        <h2 className="set-group">Treino e relógio</h2>
+        <IntervalsSection />
+        <PorChave id="hevy" titulo="Hevy" icone={<Dumbbell size={19} />} resumo="Musculação com séries e cargas" conexao={s.conexoes?.hevy}
+          oque="Traz os treinos de força com exercícios, séries e cargas. Se o relógio já mandou o mesmo treino, os dois viram um só. Exige a assinatura Hevy Pro."
+          passos={['No computador, entre em hevy.com e abra Settings, Developer.', 'Gere a chave (API Key) e copie.', 'Cole aqui. Ela fica guardada só no servidor.']} campo="API Key do Hevy"
+          onConectar={async (k) => { await conectar('hevy', k); await marcarConexao('hevy', { on: true, at: Date.now() }); const n = await puxarHevy(60); toast(`Hevy conectado. ${n} ${n === 1 ? 'treino entrou' : 'treinos entraram'}.`, undefined, 'default', { important: true }); }}
+          onDesconectar={async () => { await desconectar('hevy'); await marcarConexao('hevy', undefined); }}
+          acao={{ label: 'Atualizar agora', run: async () => { const n = await puxarHevy(60); return n ? `${n} ${n === 1 ? 'treino novo' : 'treinos novos'}` : 'Nenhum treino novo'; } }} />
+      </>}
+      {on.has('tarefas') && <><h2 className="set-group">Tarefas</h2><Tarefas /></>}
+      <h2 className="set-group">Agenda</h2>
+      <PorChave id="agenda" titulo="Google Agenda, Outlook e Apple" icone={<CalendarDays size={19} />} resumo="Seus compromissos no Hoje" conexao={s.conexoes?.agenda}
+        oque="Mostra os compromissos das próximas duas semanas no Hoje, e as especialistas passam a considerar o seu dia. É só leitura. Funciona também com o calendário do TrainingPeaks."
+        passos={[<><b>Google:</b> no computador, Agenda, engrenagem, Configurações, sua agenda, "Endereço secreto no formato iCal".</>, <><b>Outlook:</b> Configurações, Calendário, Calendários compartilhados, publicar e copiar o link ICS.</>, <><b>Apple:</b> no app Calendário, compartilhe como calendário público e copie o link.</>, 'Cole o endereço aqui. Quem tem esse endereço vê a agenda, então ele fica só no servidor.']} campo="Endereço iCal da agenda"
+        onConectar={async (k) => { const r = await conectar('agenda', k); await marcarConexao('agenda', { on: true, at: Date.now(), nome: r.nome }); await puxarAgenda(); }}
+        onDesconectar={async () => { await desconectar('agenda'); await marcarConexao('agenda', undefined); await limparAgenda(); }}
+        acao={{ label: 'Atualizar agora', run: async () => { const n = await puxarAgenda(); return `${n} ${n === 1 ? 'compromisso' : 'compromissos'} nas próximas duas semanas`; } }} mais="Somar outra agenda" />
+    </>
+  );
+}
+
 export function IntegracoesScreen() {
   const nav = useNavigate();
   const s = useSettings();
@@ -119,26 +148,7 @@ export function IntegracoesScreen() {
       {!logado ? (
         <section className="block b-paper"><p style={{ marginTop: 0 }}>Entre com Google para conectar seus aplicativos. Importar arquivos funciona sem conta.</p>
           <button className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</button></section>
-      ) : <>
-        {on.has('treino') && <>
-          <h2 className="set-group">Treino e relógio</h2>
-          <IntervalsSection />
-          <PorChave id="hevy" titulo="Hevy" icone={<Dumbbell size={19} />} resumo="Musculação com séries e cargas" conexao={s.conexoes?.hevy}
-            oque="Traz os treinos de força com exercícios, séries e cargas. Se o relógio já mandou o mesmo treino, os dois viram um só. Exige a assinatura Hevy Pro."
-            passos={['No computador, entre em hevy.com e abra Settings, Developer.', 'Gere a chave (API Key) e copie.', 'Cole aqui. Ela fica guardada só no servidor.']} campo="API Key do Hevy"
-            onConectar={async (k) => { await conectar('hevy', k); await marcarConexao('hevy', { on: true, at: Date.now() }); const n = await puxarHevy(60); toast(`Hevy conectado. ${n} ${n === 1 ? 'treino entrou' : 'treinos entraram'}.`, undefined, 'default', { important: true }); }}
-            onDesconectar={async () => { await desconectar('hevy'); await marcarConexao('hevy', undefined); }}
-            acao={{ label: 'Atualizar agora', run: async () => { const n = await puxarHevy(60); return n ? `${n} ${n === 1 ? 'treino novo' : 'treinos novos'}` : 'Nenhum treino novo'; } }} />
-        </>}
-        {on.has('tarefas') && <><h2 className="set-group">Tarefas</h2><Tarefas /></>}
-        <h2 className="set-group">Agenda</h2>
-        <PorChave id="agenda" titulo="Google Agenda, Outlook e Apple" icone={<CalendarDays size={19} />} resumo="Seus compromissos no Hoje" conexao={s.conexoes?.agenda}
-          oque="Mostra os compromissos das próximas duas semanas no Hoje, e as especialistas passam a considerar o seu dia. É só leitura. Funciona também com o calendário do TrainingPeaks."
-          passos={[<><b>Google:</b> no computador, Agenda, engrenagem, Configurações, sua agenda, "Endereço secreto no formato iCal".</>, <><b>Outlook:</b> Configurações, Calendário, Calendários compartilhados, publicar e copiar o link ICS.</>, <><b>Apple:</b> no app Calendário, compartilhe como calendário público e copie o link.</>, 'Cole o endereço aqui. Quem tem esse endereço vê a agenda, então ele fica só no servidor.']} campo="Endereço iCal da agenda"
-          onConectar={async (k) => { const r = await conectar('agenda', k); await marcarConexao('agenda', { on: true, at: Date.now(), nome: r.nome }); await puxarAgenda(); }}
-          onDesconectar={async () => { await desconectar('agenda'); await marcarConexao('agenda', undefined); await limparAgenda(); }}
-          acao={{ label: 'Atualizar agora', run: async () => { const n = await puxarAgenda(); return `${n} ${n === 1 ? 'compromisso' : 'compromissos'} nas próximas duas semanas`; } }} mais="Somar outra agenda" />
-      </>}
+      ) : <Conexoes />}
 
       {(on.has('treino') || on.has('dieta')) && <h2 className="set-group">Por arquivo</h2>}
       {on.has('treino') && <button className="lib-item" onClick={() => fit.current?.click()}><span className="lib-icon" style={{ background: 'var(--blue)' }}><FileUp size={20} /></span><span className="grow"><b>Treinos do relógio</b><br /><span className="small muted">Arquivos .fit ou .zip de qualquer marca</span></span></button>}
