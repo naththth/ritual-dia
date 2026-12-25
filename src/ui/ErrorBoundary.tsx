@@ -1,12 +1,13 @@
 import { Component, type ReactNode } from 'react';
 import { RefreshCw, House } from 'lucide-react';
 import { Wordmark } from './Brand';
+import { anotarErro } from '../sync/erros';
 
 /** Se uma tela quebrar, mostra o motivo e dois caminhos (tentar de novo ou voltar ao Hoje), na identidade do app. */
 export class ErrorBoundary extends Component<{ children: ReactNode; inline?: boolean }, { error?: Error }> {
   state: { error?: Error } = {};
   static getDerivedStateFromError(error: Error) { return { error }; }
-  componentDidCatch(error: Error) { console.error(error); }
+  componentDidCatch(error: Error) { console.error(error); anotarErro('tela', error); }
   render() {
     if (!this.state.error) return this.props.children;
     return (
