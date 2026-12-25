@@ -12,8 +12,11 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
   - `ritual-mind` (verify_jwt true): Mente, leitura semanal, rituais da manhã e da noite, Carreira e curadoria do Desenvolvimento.
   - `ritual-food` (verify_jwt true): busca de alimentos e fotos de produtos.
   - `ritual-gtasks` (verify_jwt true): Google Tasks na aba DBC.
+  - `ritual-conexoes` (verify_jwt true): integrações por conta (conectar e desconectar com a chave da pessoa, Todoist, Hevy, agenda iCal).
   - `ritual-svc` (verify_jwt false, autenticação própria por `x-cron-secret`): cron, lembretes e intervals.icu.
   - `ritual-news` (verify_jwt false, autenticação própria: `x-cron-secret` ou login dela): a Pauta, 5 notícias do dia. O pg_cron (job `ritual-news`) chama a cada 15 min; a partir do horário dos Ajustes da Pauta, monta a edição `pauta:AAAA-MM-DD` em segundo plano. Busca com Claude quando houver `ANTHROPIC_API_KEY`, senão Gemini com a busca do Google.
+- App modular: `src/domain/modulos.ts` diz o que cada pessoa liga (`settings.modules`; ausente = tudo) e quem define cada plano (`settings.acomp`). Toda tela, lembrete ou aviso novo precisa respeitar isso (`useModulos()`). Cores só por token: há 6 paletas em `src/styles/paletas.css`. Preferência de uma pessoa nunca vai para prompt nem código: fica nos ajustes dela.
+- Funções podem ser publicadas pelo workflow "Publicar funções" do GitHub.
 - Acesso no claude.ai: o repositório é público e clona sem credencial; o push usa um token fine-grained (só este repositório) guardado em `public.app_secrets`, chave `github_pat`, legível só pelo conector do Supabase. Leia por SQL, grave em `~/.git-credentials` sem exibir e filtre `github_pat_` de toda saída. Se o push falhar por credencial, o token venceu: peça a ela um novo, gravado direto no Supabase.
 
 ## Passo a passo
