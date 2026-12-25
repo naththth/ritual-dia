@@ -13,7 +13,7 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
   - `ritual-food` (verify_jwt true): busca de alimentos e fotos de produtos.
   - `ritual-gtasks` (verify_jwt true): Google Tasks na aba DBC.
   - `ritual-conexoes` (verify_jwt true): integrações por conta (conectar e desconectar com a chave da pessoa, Todoist, Hevy, agenda iCal).
-  - `ritual-svc` (verify_jwt false, autenticação própria por `x-cron-secret`): cron, lembretes e intervals.icu.
+  - `ritual-svc` (verify_jwt false, autenticação própria por `x-cron-secret`): cron, lembretes e intervals.icu. O campo personalizado de cafeína (`Caffeine`) é criado sozinho na conta da pessoa quando falta; campo personalizado novo segue o mesmo caminho (`enviarCafeina`).
   - `ritual-news` (verify_jwt false, autenticação própria: `x-cron-secret` ou login dela): a Pauta, 5 notícias do dia. O pg_cron (job `ritual-news`) chama a cada 15 min; a partir do horário dos Ajustes da Pauta, monta a edição `pauta:AAAA-MM-DD` em segundo plano. Busca com Claude quando houver `ANTHROPIC_API_KEY`, senão Gemini com a busca do Google.
 - App modular: `src/domain/modulos.ts` diz o que cada pessoa liga (`settings.modules`; ausente = tudo) e quem define cada plano (`settings.acomp`). Toda tela, lembrete ou aviso novo precisa respeitar isso (`useModulos()`). Cores só por token: há 6 paletas em `src/styles/paletas.css`. Preferência de uma pessoa nunca vai para prompt nem código: fica nos ajustes dela.
 - Funções podem ser publicadas pelo workflow "Publicar funções" do GitHub.

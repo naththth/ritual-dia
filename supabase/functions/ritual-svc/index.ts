@@ -295,6 +295,8 @@ function runWorkoutText(steps: { label: string; minutes: number; target?: string
 const NW_ALIAS: Record<string, string> = { un: 'un', unidade: 'un', unidades: 'un', fatia: 'fatia', fatias: 'fatia', colher: 'colher', colheres: 'colher', copo: 'copo', copos: 'copo', porcao: 'porcao', porcoes: 'porcao' };
 /** Código do campo personalizado de cafeína (mg) criado no wellness do intervals.icu. */
 const NW_CAFFEINE_FIELD = 'Caffeine';
+/** Marca do erro de quem ficou sem o campo: aí não adianta insistir nos outros dias da mesma rodada. */
+const NW_SEM_CAMPO = 'campo de cafeína indisponível';
 const nwNorm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function nwPortion(label: string): { q: number; unit: string } | null {
   const m = nwNorm(label).match(/^(\d+(?:[.,]\d+)?)\s*([a-z]+)/);
@@ -351,6 +353,19 @@ function nutriDiff(want: Record<string, number>, have: any): Record<string, numb
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(want)) { const h = have?.[k]; if (typeof h !== 'number' || Math.abs(h - v) > 0.001) out[k] = v; }
   return out;
+}
+/** Envia a cafeína do dia. O campo é personalizado e não vem de fábrica: se a conta ainda não tem (ou foi apagado),
+    cria uma vez, privado, e envia de novo. Vale para qualquer pessoa que conecte o intervals.icu. */
+async function enviarCafeina(call: (path: string, init?: any) => Promise<any>, date: string, mg: number): Promise<void> {
+  const enviar = () => call(`wellness/${date}`, { method: 'PUT', body: JSON.stringify({ [NW_CAFFEINE_FIELD]: mg }) });
+  try { await enviar(); return; } catch (e) { if (!/ 422: .*unrecognized wellness field/is.test(String(e))) throw e; }
+  try {
+    const itens: any[] = (await call('custom-item')) ?? [];
+    if (!itens.some((i) => i?.type === 'INPUT_FIELD' && i?.content?.code === NW_CAFFEINE_FIELD)) {
+      await call('custom-item', { method: 'POST', body: JSON.stringify({ type: 'INPUT_FIELD', visibility: 'PRIVATE', name: 'Cafeína', description: 'Cafeína do dia em mg, enviada pelo Ritual', content: { code: NW_CAFFEINE_FIELD, type: 'numeric', units: 'mg' } }) });
+    }
+    await enviar();
+  } catch (e) { throw new Error(`${NW_SEM_CAMPO}: ${String(e)}`); }
 }
 /* nutriWellness:fim */
 
@@ -542,6 +557,7 @@ async function syncIntervals(userId: string, days = 14) {
   // Uma falha aqui nunca derruba a sincronização: o resto segue e o erro volta no resultado.
   let nutriPushed = 0;
   let nutriError: string | undefined;
+  let cafParou = false;
   try {
     const nrecs = await nutriRecords(userId, oldest);
     const haveBy = new Map((wellness ?? []).map((w: any) => [String(w.id ?? '').slice(0, 10), w]));
@@ -552,8 +568,8 @@ async function syncIntervals(userId: string, days = 14) {
         if (!Object.keys(diff).length) continue;
         const { [NW_CAFFEINE_FIELD]: caf, ...base } = diff;
         if (Object.keys(base).length) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify(base) });
-        // Campo personalizado: se ainda não foi criado no intervals.icu, só a cafeína fica de fora.
-        if (caf != null) await call(`wellness/${d}`, { method: 'PUT', body: JSON.stringify({ [NW_CAFFEINE_FIELD]: caf }) }).catch((e) => { nutriError = String(e); console.error('nutrição (cafeína)', d, nutriError); });
+        // Campo personalizado: criado sozinho quando falta. Se nem assim der, só a cafeína fica de fora (e só insiste nos outros dias se a falha foi passageira).
+        if (caf != null && !cafParou) await enviarCafeina(call, d, caf).catch((e) => { nutriError = String(e); cafParou = nutriError.includes(NW_SEM_CAMPO); console.error('nutrição (cafeína)', d, nutriError); });
         nutriPushed++;
       } catch (e) { nutriError = String(e); console.error('nutrição', d, nutriError); }
     }
