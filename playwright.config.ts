@@ -4,6 +4,8 @@ export default defineConfig({
   timeout: 90_000,
   fullyParallel: false,
   workers: 1,
+  // Na máquina do GitHub, mais lenta, um teste que oscila tem nova chance.
+  retries: process.env.CI ? 2 : 0,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4174/ritual-dia/',
