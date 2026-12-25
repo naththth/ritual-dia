@@ -628,6 +628,7 @@ test('noite se adapta: vermelhidão de manhã tira o ativo da noite', async ({ p
 test('foto: sempre oferece câmera ou galeria', async ({ page }) => {
   await onboard(page);
   await page.goto('./#/pele?p=am');
+  await expect(page.getByTestId('skin-extras')).toBeVisible(); // isVisible não espera a tela carregar
   if (await page.getByTestId('skin-extras').isVisible()) await page.getByRole('button', { name: /^Fotos e observação/ }).click();
   await page.getByRole('button', { name: 'Adicionar foto' }).click();
   await expect(page.getByTestId('photo-source')).toContainText('Tirar foto');

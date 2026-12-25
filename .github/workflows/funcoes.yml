@@ -1,0 +1,28 @@
+# Publica funções do Supabase direto dos arquivos do repositório. Só roda quando alguém dispara.
+# Precisa do segredo SUPABASE_ACCESS_TOKEN em Settings > Secrets and variables > Actions.
+name: Publicar funções
+on:
+  workflow_dispatch:
+    inputs:
+      funcoes: { description: 'Nomes separados por espaço', required: true, default: 'ritual-ai ritual-mind ritual-plan ritual-food ritual-news' }
+permissions: { contents: read }
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCOES: ${{ inputs.funcoes }}
+        run: |
+          for f in $FUNCOES; do
+            case "$f" in
+              ritual-svc|ritual-news) extra=--no-verify-jwt ;;
+              ritual-ai|ritual-mind|ritual-plan|ritual-food|ritual-gtasks) extra= ;;
+              *) echo "função desconhecida: $f"; exit 1 ;;
+            esac
+            supabase functions deploy "$f" --project-ref bgpnnlumyiqxgkqjicbn --use-api $extra
+          done
