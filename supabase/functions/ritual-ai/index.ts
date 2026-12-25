@@ -255,6 +255,17 @@ async function ehDona(id: string) {
   return !!id && id === donaId;
 }
 
+/** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
+async function sobre() {
+  try {
+    await ehDona('');
+    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const s = (data?.data as any)?.about ?? {};
+    const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
+    return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
+  } catch (e) { console.error(e); return ''; }
+}
+
 /** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
 async function dentroDoTeto() {
   const { data, error } = await admin().rpc('ai_allow', { p_fn: 'ai', p_limit: 300 });
@@ -307,7 +318,7 @@ Deno.serve(async (req: Request) => {
     const imgs: Img[] = Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(i?.mime)).slice(0, 4) : [];
     imgs.push(...(await storageFiles(user, files)));
     if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
-    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : ''].filter(Boolean).join('\n\n');
+    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre()].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
     let text: string;
     // Raciocínio clínico da dermatologista (conversa e montagem da rotina) pede pensamento médio; o resto fica rápido.
