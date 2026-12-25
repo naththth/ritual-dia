@@ -85,60 +85,54 @@ const gemini = (key: string): Call => async (system, user, signal) => {
 };
 
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-/** App de uma pessoa só: a dona é a primeira conta criada no projeto. */
-let donaId = '';
-async function ehDona(id: string) {
-  if (!donaId) {
-    const todas: { id: string; created_at: string }[] = [];
-    for (let page = 1; ; page++) {
-      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 200 });
-      if (error) throw new Error('Não consegui conferir a conta. Tente de novo.');
-      todas.push(...data.users);
-      if (data.users.length < 200) break;
-    }
-    donaId = todas.sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id ?? '';
-  }
-  return !!id && id === donaId;
+/** Quem pode usar: a dona da instalação ou quem foi convidado (supabase/sql/pessoas.sql). */
+async function liberada(id: string) {
+  if (!id) return false;
+  const { data, error } = await admin().rpc('pode_usar', { p_user: id });
+  if (error) console.error(error);
+  return data === true;
 }
 
 /** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
-async function sobre() {
+async function sobre(id: string) {
+  if (!id) return '';
   try {
-    await ehDona('');
-    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const { data } = await admin().from('records').select('data').eq('user_id', id).eq('id', 'settings').eq('deleted', false).maybeSingle();
     const s = (data?.data as any)?.about ?? {};
     const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
     return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
   } catch (e) { console.error(e); return ''; }
 }
 
-/** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
-async function dentroDoTeto() {
-  const { data, error } = await admin().rpc('ai_allow', { p_fn: 'plan', p_limit: 60 });
+/** Teto diário por pessoa, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
+async function dentroDoTeto(id: string) {
+  if (!id) return true;
+  const { data, error } = await admin().rpc('ai_allow_user', { p_user: id, p_fn: 'plan', p_limit: 60 });
   return !!error || data !== false;
 }
 
 /** O gateway já validou o JWT (verify_jwt); aqui confere que é a usuária logada ou o teste interno com o segredo do agendador. */
-async function loggedIn(req: Request) {
+async function loggedIn(req: Request): Promise<string | null> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
-    if (payload.role === 'authenticated' && !!payload.sub && await ehDona(String(payload.sub))) return true;
+    if (payload.role === 'authenticated' && !!payload.sub && await liberada(String(payload.sub))) return String(payload.sub);
   } catch { /* */ }
   const probe = req.headers.get('x-cron-secret');
-  if (!probe) return false;
+  if (!probe) return null;
   const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const r = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/app_secrets?key=eq.cron_secret&select=value`, { headers: { apikey: key, authorization: `Bearer ${key}` } });
   const rows = r.ok ? await r.json() : [];
-  return !!rows?.[0]?.value && rows[0].value === probe;
+  return rows?.[0]?.value && rows[0].value === probe ? 'cron' : null;
 }
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    if (!(await loggedIn(req))) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
-    if (!(await dentroDoTeto())) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
+    const quem = await loggedIn(req);
+    if (!quem) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
+    if (!(await dentroDoTeto(quem === 'cron' ? '' : quem))) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
     const { task, context } = await req.json();
     if (task !== 'training_week') return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});
@@ -149,7 +143,7 @@ Deno.serve(async (req: Request) => {
     if (a) order.push({ name: 'anthropic', call: anthropic(a) });
     if (g) order.push({ name: 'gemini', call: gemini(g) });
     if (!order.length) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
-    const system = [BASE, SPECIALIST, TASK, await sobre()].filter(Boolean).join('\n\n');
+    const system = [BASE, SPECIALIST, TASK, await sobre(quem === 'cron' ? '' : quem)].filter(Boolean).join('\n\n');
     const user = `Contexto (JSON):\n${ctx}`;
     // As IAs trabalham em paralelo e vale a primeira resposta válida; o servidor corta em 150 s, então o prazo é 135 s.
     const run = async () => {

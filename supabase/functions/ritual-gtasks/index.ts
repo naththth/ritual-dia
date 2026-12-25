@@ -67,7 +67,14 @@ function clean(t: any) {
 }
 
 const okId = (v: unknown) => typeof v === 'string' && /^[\w-]+$/.test(v);
-const LIST_NAMES = { dbc: 'DBC', pessoal: 'Pessoal' };
+// A lista do trabalho leva o nome da empresa (Carreira). 'dbc' é o nome antigo da chave, mantido por compatibilidade.
+const LIST_NAMES = { dbc: 'Trabalho', pessoal: 'Pessoal' };
+
+async function workListName(uid: string) {
+  const { data, error } = await admin().from('records').select('data').eq('user_id', uid).eq('id', 'careerbase').eq('deleted', false).maybeSingle();
+  if (error) throw new Error('Não consegui ler o nome da lista de trabalho.');
+  return String((data?.data as any)?.workName ?? '').trim() || LIST_NAMES.dbc;
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -84,24 +91,17 @@ Deno.serve(async (req: Request) => {
     }
     const g = (path: string, init?: RequestInit) => fetch(`${API}${path}`, { ...init, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...(init?.headers ?? {}) } });
     if (body.action === 'sync') {
-      // Listas: a padrão da conta vira DBC (é onde ela já anotava o trabalho) e a Pessoal é criada se faltar.
+      // Listas: cria as que faltarem. Nunca renomeia uma lista que a pessoa já tem.
       const lr = await g('/users/@me/lists?maxResults=100');
       if (!lr.ok) return json({ error: `Google Tasks ${lr.status}` }, 502);
       const all: any[] = (await lr.json()).items ?? [];
       const find = (name: string) => all.find((l) => String(l.title ?? '').trim().toLowerCase() === name.toLowerCase());
-      let dbc = find(LIST_NAMES.dbc), pessoal = find(LIST_NAMES.pessoal);
+      const trabalho = await workListName(uid);
+      let dbc = find(trabalho), pessoal = find(LIST_NAMES.pessoal);
       if (!dbc) {
-        const dr = await g('/users/@me/lists/@default');
-        const def = dr.ok ? await dr.json() : all[0];
-        if (def?.id && def.id !== pessoal?.id) {
-          const pr = await g(`/users/@me/lists/${def.id}`, { method: 'PATCH', body: JSON.stringify({ title: LIST_NAMES.dbc }) });
-          dbc = pr.ok ? await pr.json() : undefined;
-        }
-        if (!dbc) {
-          const cr = await g('/users/@me/lists', { method: 'POST', body: JSON.stringify({ title: LIST_NAMES.dbc }) });
-          if (!cr.ok) return json({ error: `Google Tasks ${cr.status}` }, 502);
-          dbc = await cr.json();
-        }
+        const cr = await g('/users/@me/lists', { method: 'POST', body: JSON.stringify({ title: trabalho }) });
+        if (!cr.ok) return json({ error: `Google Tasks ${cr.status}` }, 502);
+        dbc = await cr.json();
       }
       if (!pessoal) {
         const cr = await g('/users/@me/lists', { method: 'POST', body: JSON.stringify({ title: LIST_NAMES.pessoal }) });

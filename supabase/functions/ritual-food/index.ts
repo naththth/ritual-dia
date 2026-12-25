@@ -25,22 +25,14 @@ function claims(req: Request): { role?: string; sub?: string } {
     return JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
   } catch { return {}; }
 }
-const authed = async (req: Request) => claims(req).role === 'authenticated' && await ehDona(String(claims(req).sub ?? ''));
+const authed = async (req: Request) => claims(req).role === 'authenticated' && await liberada(String(claims(req).sub ?? ''));
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-/** App de uma pessoa só: a dona é a primeira conta criada no projeto. */
-let donaId = '';
-async function ehDona(id: string) {
-  if (!donaId) {
-    const todas: { id: string; created_at: string }[] = [];
-    for (let page = 1; ; page++) {
-      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 200 });
-      if (error) throw new Error('Não consegui conferir a conta. Tente de novo.');
-      todas.push(...data.users);
-      if (data.users.length < 200) break;
-    }
-    donaId = todas.sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id ?? '';
-  }
-  return !!id && id === donaId;
+/** Quem pode usar: a dona da instalação ou quem foi convidado (supabase/sql/pessoas.sql). */
+async function liberada(id: string) {
+  if (!id) return false;
+  const { data, error } = await admin().rpc('pode_usar', { p_user: id });
+  if (error) console.error(error);
+  return data === true;
 }
 
 /* ---------- Fotos de produtos de cuidados ---------- */
