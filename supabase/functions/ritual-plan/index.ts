@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // Planejamento da semana de treino (periodização). Separada da ritual-ai para usar um modelo mais forte,
 // com raciocínio alto, sem mexer nas outras especialistas. O app manda o esqueleto já calculado; a IA preenche as sessões.
@@ -83,13 +84,36 @@ const gemini = (key: string): Call => async (system, user, signal) => {
   throw new Error(`Gemini: ${last}`);
 };
 
+const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+/** App de uma pessoa só: a dona é a primeira conta criada no projeto. */
+let donaId = '';
+async function ehDona(id: string) {
+  if (!donaId) {
+    const todas: { id: string; created_at: string }[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 200 });
+      if (error) throw new Error('Não consegui conferir a conta. Tente de novo.');
+      todas.push(...data.users);
+      if (data.users.length < 200) break;
+    }
+    donaId = todas.sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id ?? '';
+  }
+  return !!id && id === donaId;
+}
+
+/** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
+async function dentroDoTeto() {
+  const { data, error } = await admin().rpc('ai_allow', { p_fn: 'plan', p_limit: 60 });
+  return !!error || data !== false;
+}
+
 /** O gateway já validou o JWT (verify_jwt); aqui confere que é a usuária logada ou o teste interno com o segredo do agendador. */
 async function loggedIn(req: Request) {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
-    if (payload.role === 'authenticated' && !!payload.sub) return true;
+    if (payload.role === 'authenticated' && !!payload.sub && await ehDona(String(payload.sub))) return true;
   } catch { /* */ }
   const probe = req.headers.get('x-cron-secret');
   if (!probe) return false;
@@ -103,6 +127,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
     if (!(await loggedIn(req))) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
+    if (!(await dentroDoTeto())) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
     const { task, context } = await req.json();
     if (task !== 'training_week') return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});

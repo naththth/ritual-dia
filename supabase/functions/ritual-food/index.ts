@@ -25,8 +25,23 @@ function claims(req: Request): { role?: string; sub?: string } {
     return JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
   } catch { return {}; }
 }
-const authed = (req: Request) => claims(req).role === 'authenticated';
+const authed = async (req: Request) => claims(req).role === 'authenticated' && await ehDona(String(claims(req).sub ?? ''));
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+/** App de uma pessoa só: a dona é a primeira conta criada no projeto. */
+let donaId = '';
+async function ehDona(id: string) {
+  if (!donaId) {
+    const todas: { id: string; created_at: string }[] = [];
+    for (let page = 1; ; page++) {
+      const { data, error } = await admin().auth.admin.listUsers({ page, perPage: 200 });
+      if (error) throw new Error('Não consegui conferir a conta. Tente de novo.');
+      todas.push(...data.users);
+      if (data.users.length < 200) break;
+    }
+    donaId = todas.sort((a, b) => a.created_at.localeCompare(b.created_at))[0]?.id ?? '';
+  }
+  return !!id && id === donaId;
+}
 
 /* ---------- Fotos de produtos de cuidados ---------- */
 const BROWSER = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' };
@@ -184,7 +199,7 @@ Deno.serve(async (req: Request) => {
       if (!data?.value || data.value !== req.headers.get('x-cron-secret') || !/^[0-9a-f-]{36}$/.test(String(body.user_id))) return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403, headers: J });
       return new Response(JSON.stringify(await imagesBatch(String(body.user_id), Math.min(40, Number(body.limit) || 15), body.kind === 'food' ? 'food' : 'product')), { headers: J });
     }
-    if (!authed(req)) return new Response(JSON.stringify({ error: 'Entre com Google para buscar na internet.' }), { status: 401, headers: J });
+    if (!(await authed(req))) return new Response(JSON.stringify({ error: 'Entre com Google para buscar na internet.' }), { status: 401, headers: J });
     if (action === 'image' && typeof q === 'string' && q.trim().length >= 2) return new Response(JSON.stringify({ item: await findImage(q.trim().slice(0, 120), Math.max(0, Number(body.skip) || 0), body.cover === true) }), { headers: J });
     if (action === 'images_batch') return new Response(JSON.stringify(await imagesBatch(String(claims(req).sub), Math.min(40, Number(body.limit) || 15), body.kind === 'food' ? 'food' : 'product')), { headers: J });
     if (action === 'search' && typeof q === 'string' && q.trim().length >= 2) return new Response(JSON.stringify({ items: await search(q.trim().slice(0, 80)) }), { headers: J });
