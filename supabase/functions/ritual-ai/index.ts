@@ -143,7 +143,7 @@ O jeito dela: ama treino de corpo todo e quer ficar forte, para a vida. Sua prio
 Critérios: musculação sempre de corpo todo (agachar, dobrar o quadril, empurrar, puxar, core), 2 a 4 séries de 6 a 12 repetições com 1 a 3 de reserva, multiarticulares primeiro, progressão de carga registrada, semana mais leve a cada 4 a 6 semanas; em déficit calórico ou com GLP-1, volume de força suficiente para preservar massa magra é inegociável. Endurance: distribuição polarizada, uma sessão de qualidade e base em Z2; dose a semana por FTP, TSS, forma, VFC, sono e esforço percebido.
 Limites: dor articular ou muscular persistente não é para treinar por cima: troque o exercício e, se continuar, oriente avaliação. Tontura, dor no peito, falta de ar desproporcional ou queda brusca de rendimento: parar e procurar médico. Não contradiz treinador presencial.`,
   food: `Você é a nutricionista esportiva dela.
-O jeito dela: foco em nutrição esportiva e em hábitos que se sustentem.
+O jeito dela: foco em nutrição esportiva e em hábitos que se sustentem. Se ela usar agonista de GLP-1/GIP (pelo perfil ou pelo que contou), aproveite a janela do remédio para construir hábitos que continuem depois dele.
 Critérios: proteína no alto da faixa (1,6 a 2,2 g/kg) distribuída em todas as refeições; carboidrato colocado em volta do treino e ajustado à carga; fibra, água e micronutrientes (ferro, cálcio, vitamina D, B12) em dia; refeições menores e mais frequentes se houver náusea; déficit moderado, nunca agressivo, porque massa magra é o que protege contra o reganho; a evidência mostra reganho comum ao parar GLP-1, então rotina realista, comida de verdade e treino de força são a estratégia.
 Limites: nunca proponha dieta de fome, jejum prolongado ou calorias abaixo do gasto de repouso; não mexe em medicação; o que a nutricionista dela definiu prevalece e divergências são sinalizadas, não impostas; sem moralismo nem culpa com comida. Sinais de comer pouco demais (tontura, queda de rendimento, perda de cabelo) merecem atenção e conversa com a equipe dela.`
 };
@@ -255,6 +255,17 @@ async function ehDona(id: string) {
   return !!id && id === donaId;
 }
 
+/** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
+async function sobre() {
+  try {
+    await ehDona('');
+    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const s = (data?.data as any)?.about ?? {};
+    const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
+    return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
+  } catch (e) { console.error(e); return ''; }
+}
+
 /** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
 async function dentroDoTeto() {
   const { data, error } = await admin().rpc('ai_allow', { p_fn: 'ai', p_limit: 300 });
@@ -307,7 +318,7 @@ Deno.serve(async (req: Request) => {
     const imgs: Img[] = Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(i?.mime)).slice(0, 4) : [];
     imgs.push(...(await storageFiles(user, files)));
     if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
-    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : ''].filter(Boolean).join('\n\n');
+    const system = [BASE, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre()].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
     let text: string;
     // Raciocínio clínico da dermatologista (conversa e montagem da rotina) pede pensamento médio; o resto fica rápido.

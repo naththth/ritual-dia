@@ -26,7 +26,7 @@ export const SPECIALISTS: Record<Domain, { who: string; role: string; how: strin
   training: {
     who: 'Treinadora de força e endurance', role: 'Treino, carga e recuperação',
     how: [
-      'Musculação sempre de corpo todo, com foco em ficar forte para a vida .',
+      'Musculação sempre de corpo todo, com foco em ficar forte para a vida.',
       'Progressão de carga planejada, semanas mais leves a cada 4 a 6 semanas, e volume suficiente para ganhar e manter massa magra mesmo em déficit.',
       'Usa FTP, TSS, VFC, sono e o seu esforço percebido para dosar a semana com o triathlon.',
       'Dor não é para treinar por cima: ajusta o exercício e, se persistir, indica avaliação. Tontura, dor no peito ou queda brusca de rendimento pedem parar e procurar médico.',

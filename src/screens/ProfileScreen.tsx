@@ -1,7 +1,8 @@
 // Perfil e objetivos: o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
+import { useAutoSave } from '../ui/autosave';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind } from 'lucide-react';
+import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
 import { PageHead, useBack } from './common';
 import { Fold, NumberInput } from '../ui/ui';
 import { useSettings } from '../db/hooks';
@@ -76,6 +77,28 @@ function AutoText({ value, onChange, placeholder, label }: { value?: string; onC
   return <textarea ref={ref} rows={1} className="pf-text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} />;
 }
 
+/** Texto livre que personaliza as especialistas. Fica na conta, fora do código. */
+function AboutFold({ open0 }: { open0: boolean }) {
+  const settings = useSettings();
+  const [a, setA] = useState<{ geral?: string; mente?: string } | null>(null);
+  useEffect(() => { if (settings && !a) setA(settings.about ?? {}); }, [settings, a]);
+  useAutoSave(a, (v) => (v ? update<'settings'>('settings', { about: v }) : undefined), { ready: !!a, delay: 700 });
+  const area = (k: 'geral' | 'mente', label: string, ph: string) => (
+    <>
+      <span className="label">{label}</span>
+      <textarea value={a?.[k] ?? ''} disabled={!a} onChange={(e) => setA({ ...a, [k]: e.target.value })} placeholder={ph} aria-label={label} className="pf-text" style={{ minHeight: 96, resize: 'vertical' }} />
+    </>
+  );
+  return (
+    <Fold id="sobre" icon={<UserRound size={19} />} title="Sobre você" tone="paper" bodyClass="pf" testId="about" defaultOpen={open0}
+      summary={a?.geral?.trim() || a?.mente?.trim() ? 'Preenchido' : 'O que as especialistas precisam saber'}>
+      <p className="small pf-intro">Escreva com suas palavras. Fica na sua conta e a IA lê para ajustar as respostas a você.</p>
+      {area('geral', 'Para todas as especialistas', 'História, objetivos, condições de saúde que mudam o plano')}
+      {area('mente', 'Só para a área Mente', 'Acompanhamentos e cuidados com a saúde mental')}
+    </Fold>
+  );
+}
+
 export function ProfileScreen() {
   const settings = useSettings();
   const back = useBack();
@@ -135,6 +158,8 @@ export function ProfileScreen() {
     <div className="screen no-nav" data-testid="profile-screen">
       <PageHead title="Perfil e objetivos" withDate={false} />
       <p className="small pf-lead">A base que as especialistas usam. Abra só o que quiser responder; o que faltar, elas avisam. O que suas profissionais definirem sempre prevalece.</p>
+
+      <AboutFold open0={sec === 'sobre'} />
 
       <Fold id="corpo-base" icon={<Ruler size={19} />} title="Corpo" tone="paper" bodyClass="pf" summary={sumBody} defaultOpen={(loaded && !p.heightCm) || sec === 'corpo-base'}>
         <div className="pf-grid">
@@ -335,7 +360,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
         </div>
       ))}
       <div className="pf-med">
-        <input value={med.name} onChange={(e) => setMed({ ...med, name: e.target.value })} placeholder="Nome (ex.: Mounjaro)" aria-label="Nome do medicamento" className="pf-med-name" />
+        <input value={med.name} onChange={(e) => setMed({ ...med, name: e.target.value })} placeholder="Nome do remédio" aria-label="Nome do medicamento" className="pf-med-name" />
         <input value={med.dose} onChange={(e) => setMed({ ...med, dose: e.target.value })} placeholder="Dose prescrita" aria-label="Dose" />
         <input value={med.schedule} onChange={(e) => setMed({ ...med, schedule: e.target.value })} placeholder="Quando" aria-label="Quando" />
         <button className="btn btn-soft pf-med-add" aria-label="Adicionar medicamento" onClick={() => { if (!med.name.trim()) return; onChange({ ...health, meds: [...health.meds, { id: uid(), name: med.name.trim(), dose: med.dose.trim() || undefined, schedule: med.schedule.trim() || undefined }] }); setMed({ name: '', dose: '', schedule: '' }); }}><Plus size={18} />Adicionar medicamento</button>

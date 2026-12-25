@@ -747,3 +747,16 @@ test('rotina: tirar produto de hoje fecha o registro e a checagem aponta manhã 
   await page.getByTestId('skin-save').click();
   await expect(page.getByTestId('skin-screen')).toBeHidden();
 });
+
+test('perfil: "Sobre você" grava sozinho e continua lá ao voltar', async ({ page }) => {
+  await onboard(page);
+  await page.goto('./#/perfil?s=sobre');
+  await page.getByLabel('Para todas as especialistas').fill('Texto fictício sobre mim');
+  await page.getByLabel('Só para a área Mente').fill('Outro texto fictício');
+  await page.waitForTimeout(100);
+  await page.goto('./#/');
+  await page.goto('./#/perfil?s=sobre');
+  await expect(page.getByLabel('Para todas as especialistas')).toHaveValue('Texto fictício sobre mim');
+  await expect(page.getByLabel('Só para a área Mente')).toHaveValue('Outro texto fictício');
+  await noHorizontalScroll(page);
+});

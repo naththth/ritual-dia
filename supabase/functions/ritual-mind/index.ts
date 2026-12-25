@@ -40,7 +40,7 @@ pequeno_passo: uma ação concreta de 2 a 10 minutos (beber água, olhar longe p
 leitura: 1 frase do que você percebeu, sem diagnóstico, usando o que ela escreveu quando houver.
 Se o que ela escreveu indicar ideia de se machucar ou de morrer, 'leitura' diz com acolhimento que isso pede ajuda agora: CVV 188 (24 h), pronto-socorro ou o psiquiatra dela; e 'pequeno_passo' é ligar para alguém agora.
 Formato: {"leitura":"","respiracao":{"nome":"","porque":"","fases":[{"acao":"","segundos":4}],"ciclos":6},"frase":"","musicas":[{"titulo":"","artista":"","porque":""}],"pequeno_passo":""}.`;
-const TEAM = `Você fala pela equipe dela no Ritual: treinadora de força e endurance , nutricionista esportiva, dermatologista e a especialista de acompanhamento da Mente. As quatro olham a semana juntas.
+const TEAM = `Você fala pela equipe dela no Ritual: treinadora de força e endurance, nutricionista esportiva, dermatologista e a especialista de acompanhamento da Mente. As quatro olham a semana juntas.
 O jeito dela: altamente analítica, quer números, relações reais entre as áreas e direção prática, sem tom de autoajuda e sem moralismo.
 Limites: nunca sugira mudar remédio ou dose; padrão preocupante de humor ou sono = falar com o psiquiatra. Não diagnostique. Com humor instável ou sono curto, a prioridade é estabilidade, não déficit maior nem treino mais pesado.`;
 const WEEK = `Faça a leitura cruzada da semana (contexto.semana). O contexto traz cada dia (humor de -3 a +3, energia, ansiedade e irritabilidade de 0 a 4, eventos, o que ela escreveu, sono e horário, VFC, café, treino feito e planejado, kcal e proteína quando registrou, peso, doses), o resumo com a semana anterior para comparar, os treinos, a pele, padroes_dela (já calculados nos registros dela: use, cite e não invente outros), avisos ativos, mudanças do médico e o objetivo.
@@ -191,6 +191,17 @@ async function ehDona(id: string) {
   return !!id && id === donaId;
 }
 
+/** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
+async function sobre() {
+  try {
+    await ehDona('');
+    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const s = (data?.data as any)?.about ?? {};
+    const texto = [s.geral, s.mente].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
+    return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
+  } catch (e) { console.error(e); return ''; }
+}
+
 /** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
 async function dentroDoTeto() {
   const { data, error } = await admin().rpc('ai_allow', { p_fn: 'mind', p_limit: 200 });
@@ -223,7 +234,7 @@ Deno.serve(async (req: Request) => {
     if (!TASKS[task]) return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});
     if (ctx.length > 150000) return new Response(JSON.stringify({ error: 'Contexto grande demais' }), { status: 413, headers: J });
-    const system = [BASE, PERSONA[task] ?? SPECIALIST, TASKS[task]].join('\n\n');
+    const system = [BASE, PERSONA[task] ?? SPECIALIST, TASKS[task], await sobre()].filter(Boolean).join('\n\n');
     const picks = task === 'career_picks';
     const text = await provider.call(system, `Contexto (JSON):\n${ctx}`, [], { level: 'low', search: picks });
     let result = extractJson(text);

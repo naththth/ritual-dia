@@ -88,7 +88,7 @@ describe('avisos', () => {
   });
 
   it('a cada 10 dias, a partir da última aplicação', () => {
-    const m: Intake = { ...base, id: 'mj', kind: 'intake', name: 'Mounjaro', type: 'medicamento', times: ['08:00'], freq: 'intervalo', everyDays: 10, startDate: '2026-11-03', active: true, order: 1 };
+    const m: Intake = { ...base, id: 'mj', kind: 'intake', name: 'Injeção semanal', type: 'medicamento', times: ['08:00'], freq: 'intervalo', everyDays: 10, startDate: '2026-11-03', active: true, order: 1 };
     expect(dueOn(m, '2026-11-13')).toBe(true);
     expect(dueOn(m, '2026-11-12')).toBe(false);
     expect(dueOn(m, '2026-11-23')).toBe(true);

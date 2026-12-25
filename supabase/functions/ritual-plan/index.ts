@@ -101,6 +101,17 @@ async function ehDona(id: string) {
   return !!id && id === donaId;
 }
 
+/** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
+async function sobre() {
+  try {
+    await ehDona('');
+    const { data } = await admin().from('records').select('data').eq('user_id', donaId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+    const s = (data?.data as any)?.about ?? {};
+    const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
+    return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
+  } catch (e) { console.error(e); return ''; }
+}
+
 /** Teto diário de chamadas, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
 async function dentroDoTeto() {
   const { data, error } = await admin().rpc('ai_allow', { p_fn: 'plan', p_limit: 60 });
@@ -138,7 +149,7 @@ Deno.serve(async (req: Request) => {
     if (a) order.push({ name: 'anthropic', call: anthropic(a) });
     if (g) order.push({ name: 'gemini', call: gemini(g) });
     if (!order.length) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
-    const system = [BASE, SPECIALIST, TASK].join('\n\n');
+    const system = [BASE, SPECIALIST, TASK, await sobre()].filter(Boolean).join('\n\n');
     const user = `Contexto (JSON):\n${ctx}`;
     // As IAs trabalham em paralelo e vale a primeira resposta válida; o servidor corta em 150 s, então o prazo é 135 s.
     const run = async () => {
