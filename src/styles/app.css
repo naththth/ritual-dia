@@ -2870,7 +2870,7 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 .ss-fuel { margin: 8px 0 0; font-size: 14px; color: var(--card); overflow-wrap: break-word; }
 
 /* ---------- Módulos, paletas, integrações, rastreadores e primeira abertura (dez/2026) ---------- */
-.lk { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.lk { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: inherit; }
 .md-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 4px; }
 .md { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 14px; border-radius: 20px; background: var(--card); border: 1.5px solid var(--line-2); min-height: 124px; min-width: 0; }
 .md b { font-size: 15.5px; line-height: 1.2; margin-top: 8px; }

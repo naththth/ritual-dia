@@ -14,14 +14,13 @@ import type { ModuleId } from '../db/types';
 import { useFuel } from './fuel-ui';
 import { DEFAULT_SKIN_TIMES } from './today';
 
-// A cidade vem do Perfil; sem ela, usa Curitiba. Open-Meteo é aberto, sem chave e aceita pedidos do navegador.
-const LAT = -25.43, LON = -49.29;
+// A cidade vem do Perfil; sem ela, não há clima (supor uma daria previsão errada). Open-Meteo é aberto, sem chave e aceita pedidos do navegador.
 export function useWeather(date: DateKey) {
   const [w, setW] = useState<{ uvMax?: number; tMax?: number; humidity?: number } | undefined>();
   const place = useSettings()?.place;
-  const lat = place?.lat ?? LAT, lon = place?.lon ?? LON;
+  const lat = place?.lat, lon = place?.lon;
   useEffect(() => {
-    if (date < addDays(todayKey(), -1) || date > addDays(todayKey(), 6)) { setW(undefined); return; }
+    if (lat == null || lon == null || date < addDays(todayKey(), -1) || date > addDays(todayKey(), 6)) { setW(undefined); return; }
     const key = `weather:${date}:${lat},${lon}`;
     try { const c = JSON.parse(localStorage.getItem(key) ?? 'null'); if (c && Date.now() - c.at < 3 * 3600_000) { setW(c.w); return; } } catch { /* */ }
     if (!navigator.onLine) return;

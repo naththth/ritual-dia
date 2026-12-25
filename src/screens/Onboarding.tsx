@@ -76,6 +76,7 @@ function Comecar({ onImportar }: { onImportar: () => void }) {
       setup: { at: Date.now() }, onboarded: true
     });
     nav('/', { replace: true });
+    window.scrollTo(0, 0); // a escolha das cores rola a tela; o Hoje abre do topo
   };
   const pode = i !== 1 || on.size > 0;
   return (
