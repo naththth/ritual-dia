@@ -1,3 +1,4 @@
+import { apagarConta } from '../sync/services';
 import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
@@ -224,6 +225,18 @@ export function SettingsScreen() {
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
         <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Conexões como Google Tasks e intervals.icu só valem se você ligar.</p>
+        {session && (
+          <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
+            if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Faça um backup antes, se quiser guardar.', ok: 'Continuar', danger: true }))) return;
+            if (!(await ask({ title: 'Tem certeza?', text: 'Não dá para desfazer.', ok: 'Excluir definitivamente', danger: true }))) return;
+            try {
+              await apagarConta();
+              await signOut().catch(() => undefined);
+              await db.delete();
+              location.reload();
+            } catch (e: any) { toast(e.message, undefined, 'error'); }
+          }}>Excluir minha conta</button>
+        )}
       </Fold>
       <p className="tiny muted" style={{ textAlign: 'center' }}>Ritual 1.0</p>
       {confirmEl}

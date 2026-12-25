@@ -131,3 +131,14 @@ export async function fireDevRequest(id: string) {
 export async function testDevRoutine() {
   return svc<{ ok: boolean }>('dev_ping');
 }
+
+/** Apaga a conta e tudo dela no servidor. Só a própria sessão; a função pede a palavra de confirmação. */
+export async function apagarConta() {
+  if (!supabase) throw new Error('Sincronização não configurada.');
+  const { data, error } = await supabase.functions.invoke('ritual-svc', { body: { action: 'apagar_conta', confirmo: 'APAGAR' } });
+  if (error) {
+    const corpo = await (error as any).context?.json?.().catch(() => null);
+    throw new Error(corpo?.error ?? 'Não consegui apagar a conta. Tente de novo.');
+  }
+  if (!data?.ok) throw new Error(data?.error ?? 'Não consegui apagar a conta. Tente de novo.');
+}

@@ -790,6 +790,10 @@ Deno.serve(async (req: Request) => {
       const user = await userFrom(req);
       if (!user) return json({ error: 'Entre com Google.' }, 401);
       if (body.confirmo !== 'APAGAR') return json({ error: 'Confirmação ausente.' }, 400);
+      // A conta que administra o app não se apaga por aqui: levaria junto o histórico inteiro num toque.
+      const primeira = await admin.rpc('e_a_primeira_conta', { p_user: user.id });
+      if (primeira.error) throw new Error('Não consegui conferir a conta. Tente de novo.');
+      if (primeira.data) return json({ error: 'Esta é a conta que administra o app e não pode ser apagada por aqui.' }, 403);
       for (const bucket of ['skin-photos', 'health-docs']) await apagarPasta(bucket, user.id);
       const sobras = await admin.rpc('apagar_sobras', { p_user: user.id });
       if (sobras.error) throw new Error('Não consegui apagar. Tente de novo.');
