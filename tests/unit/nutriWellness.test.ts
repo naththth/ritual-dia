@@ -9,7 +9,8 @@ import type { Food, MealItem } from '../../src/db/types';
 const src = readFileSync('supabase/functions/ritual-svc/index.ts', 'utf8');
 const body = src.slice(src.indexOf('/* nutriWellness:início'), src.indexOf('/* nutriWellness:fim */'));
 const js = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const mod = new Function(`${js}; return { nutriWellness, nutriDiff, NW_CAFFEINE_FIELD };`)() as {
+const mod = new Function(`${js}; return { nutriWellness, nutriDiff, NW_CAFFEINE_FIELD, enviarCafeina };`)() as {
+  enviarCafeina: (call: (path: string, init?: any) => Promise<any>, date: string, mg: number) => Promise<void>;
   nutriWellness: (date: string, recs: any[]) => Record<string, number>;
   nutriDiff: (want: Record<string, number>, have: any) => Record<string, number>;
   NW_CAFFEINE_FIELD: string;
@@ -56,5 +57,54 @@ describe('alimentação, água e café no intervals.icu', () => {
     const want = { kcalConsumed: 1850, protein: 120, hydrationVolume: 2.25 };
     expect(mod.nutriDiff(want, { kcalConsumed: 1850, protein: 110 })).toEqual({ protein: 120, hydrationVolume: 2.25 });
     expect(mod.nutriDiff(want, { ...want })).toEqual({});
+  });
+});
+
+describe('campo de cafeína no intervals.icu', () => {
+  /** Conta de mentira: recusa a cafeína enquanto o campo não existe, como o intervals.icu faz. */
+  const conta = (itens: any[], aceitaCriar = true) => {
+    const chamadas: string[] = [];
+    const dias: Record<string, number> = {};
+    const call = async (path: string, init: any = {}) => {
+      chamadas.push(`${init.method ?? 'GET'} ${path}`);
+      if (path === 'custom-item' && init.method === 'POST') {
+        if (!aceitaCriar) throw new Error('intervals.icu respondeu 500: erro');
+        itens.push(JSON.parse(init.body));
+        return {};
+      }
+      if (path === 'custom-item') return itens;
+      if (!itens.some((i) => i.type === 'INPUT_FIELD' && i.content.code === 'Caffeine')) throw new Error('intervals.icu respondeu 422: {"status":422,"error":"Unrecognized wellness field [Caffeine] for athlete i1"}');
+      dias[path] = JSON.parse(init.body).Caffeine;
+      return {};
+    };
+    return { call, chamadas, dias, itens };
+  };
+
+  it('conta nova: cria o campo privado uma vez só e envia os dias', async () => {
+    const c = conta([]);
+    await mod.enviarCafeina(c.call, '2026-12-16', 190);
+    await mod.enviarCafeina(c.call, '2026-12-17', 80);
+    expect(c.dias).toEqual({ 'wellness/2026-12-16': 190, 'wellness/2026-12-17': 80 });
+    expect(c.itens).toHaveLength(1);
+    expect(c.itens[0]).toMatchObject({ visibility: 'PRIVATE', content: { code: 'Caffeine', type: 'numeric', units: 'mg' } });
+  });
+  it('conta que já tem o campo: só envia', async () => {
+    const c = conta([{ type: 'INPUT_FIELD', content: { code: 'Caffeine' } }]);
+    await mod.enviarCafeina(c.call, '2026-12-16', 190);
+    expect(c.chamadas).toEqual(['PUT wellness/2026-12-16']);
+  });
+  it('campo de atividade com o mesmo código não conta como o do dia', async () => {
+    const c = conta([{ type: 'ACTIVITY_FIELD', content: { code: 'Caffeine' } }]);
+    await mod.enviarCafeina(c.call, '2026-12-16', 190);
+    expect(c.dias['wellness/2026-12-16']).toBe(190);
+  });
+  it('outro erro não cria nada, e falha ao criar volta como erro', async () => {
+    const chamadas: string[] = [];
+    await expect(mod.enviarCafeina(async (p) => { chamadas.push(p); throw new Error('intervals.icu respondeu 500: fora do ar'); }, '2026-12-16', 1)).rejects.toThrow(/^intervals.icu respondeu 500/); // passageira: os outros dias seguem
+    expect(chamadas).toHaveLength(1);
+    await expect(mod.enviarCafeina(conta([], false).call, '2026-12-16', 1)).rejects.toThrow('campo de cafeína indisponível');
+    const outro: string[] = [];
+    await expect(mod.enviarCafeina(async (p) => { outro.push(p); throw new Error('intervals.icu respondeu 422: {"error":"Invalid value"}'); }, '2026-12-16', 1)).rejects.toThrow('Invalid value');
+    expect(outro).toHaveLength(1);
   });
 });
