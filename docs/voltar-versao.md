@@ -17,3 +17,9 @@ Use quando uma publicação quebrar o app.
 ## Dados
 
 Antes de qualquer correção, fazer o backup em Ajustes. A restauração mescla e nunca sobrescreve o que é mais novo.
+
+## Backup automático no banco
+
+Cópia diária às 3h10 (7 dias e os 4 últimos domingos). Para devolver o que sumiu ou foi excluído, sem sobrescrever o que está ativo:
+`select ritual.restaurar('AAAA-MM-DD');` ou, só um tipo, `select ritual.restaurar('AAAA-MM-DD', 'workout');`.
+O SQL completo das proteções está em `supabase/sql/protecao.sql`. Protege de erro e exclusão, não da perda do projeto Supabase.
