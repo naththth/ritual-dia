@@ -158,11 +158,15 @@ function pickProvider(): { name: string; call: Call } | null {
   // Se o primeiro cair, tenta o próximo que tiver chave.
   const escolhido = { name: todos[0].name, call: (async (...args) => {
     const erros: string[] = [];
-    for (const p of todos) {
+    // Tarefa que pede busca na web não passa para quem não busca: melhor falhar do que responder de memória.
+    const fila = args[3]?.search && g ? todos.filter((p) => p.name === 'gemini') : todos;
+    for (const p of fila) {
       try { const t = await p.call(...args); escolhido.name = p.name; return t; }
       catch (e) { erros.push(String((e as Error)?.message ?? e).slice(0, 200)); }
     }
-    throw new Error(erros.join(' | '));
+    // Para a tela vai o erro do principal; os demais ficam no log.
+    if (erros.length > 1) console.error(erros.slice(1).join(' | '));
+    throw new Error(erros[0]);
   }) as Call };
   return escolhido;
 }
