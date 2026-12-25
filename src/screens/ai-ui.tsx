@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sparkles, RefreshCw, CalendarPlus } from 'lucide-react';
 import type { WorkoutStep } from '../db/types';
-import { useAll, useRecord, useSettings } from '../db/hooks';
+import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
 import { aiAvailable, aiDayBrief, watts } from '../domain/ai';
 import { planTask } from '../domain/actions';
 import { toast } from '../state/store';
@@ -56,6 +56,7 @@ export function DayBriefBlock({ date }: { date: DateKey }) {
     try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch { /* */ }
     run(true); // automático: se falhar, fica quieto; o botão continua lá
   }, [brief, date, settings?.autoBrief]);
+  const on = useModulos();
   if (brief === undefined) return null;
   if (!brief) {
     if (!aiAvailable()) return null;
@@ -72,11 +73,11 @@ export function DayBriefBlock({ date }: { date: DateKey }) {
         {aiAvailable() && <button className="icon-btn" aria-label="Refazer orientação" onClick={() => run()} disabled={busy}><RefreshCw size={18} className={busy ? 'spin' : ''} /></button>}
       </div>
       <h2 style={{ fontSize: 20 }}>{brief.foco || 'Seu dia'}</h2>
-      {(brief.pele || brief.treino) && (
+      {((brief.pele && on.has('pele')) || (brief.treino && on.has('treino'))) && (
         <details className="brief-more">
-          <summary>Pele e treino de hoje</summary>
-          {brief.pele && <p className="small" style={{ margin: '8px 0 0' }}><b>Pele.</b> {brief.pele}</p>}
-          {brief.treino && <p className="small" style={{ margin: '6px 0 0' }}><b>Treino.</b> {brief.treino}</p>}
+          <summary>{on.has('pele') && on.has('treino') ? 'Pele e treino de hoje' : on.has('treino') ? 'Treino de hoje' : 'Pele de hoje'}</summary>
+          {brief.pele && on.has('pele') && <p className="small" style={{ margin: '8px 0 0' }}><b>Pele.</b> {brief.pele}</p>}
+          {brief.treino && on.has('treino') && <p className="small" style={{ margin: '6px 0 0' }}><b>Treino.</b> {brief.treino}</p>}
         </details>
       )}
     </section>

@@ -9,7 +9,7 @@ import type { Plan, Product, WorkoutStep } from '../db/types';
 import { addDays, isoWeekday, todayKey, type DateKey } from '../lib/dates';
 import { planFor, plannedSkin, plannedTraining } from './rules';
 
-export type AITask = 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week';
+export type AITask = 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week';
 
 /** Só nos testes automáticos: uma IA simulada injetada pela página de teste. */
 const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_AI as ((task: string, ctx: any) => any) | undefined : undefined);
@@ -48,7 +48,8 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
   }
   // Todo pedido leva o perfil e os objetivos dela, para a IA responder como especialista que a conhece.
   let ctx = context;
-  if (ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
+  // Registrar uma frase e ler um plano não precisam de perfil, exames nem ciclo: vai só o necessário.
+  if (task !== 'captura' && task !== 'plano_ler' && ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
     const st = await get<'settings'>('settings');
     const pf = st?.profile;
     const docs = task === 'doc_read' ? [] : (await all('healthdoc'));
@@ -61,6 +62,12 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     const prefKey = task === 'plan_chat' ? ((ctx as any).dominio as 'skin' | 'training' | 'food') : ({ skin_plan: 'skin', training_plan: 'training', training_review: 'training', training_coach: 'training', training_week: 'training', food_plan: 'food', skin_coach: 'skin', food_coach: 'food', skin_layers: 'skin' } as const)[task as 'skin_plan'];
     const pref = prefKey ? st?.aiPrefs?.[prefKey]?.trim() : undefined;
     if (pref) extra.preferencias_dela = pref;
+    // Com profissional, a IA parte do plano dele; não cria outro por cima.
+    if (prefKey === 'training' || prefKey === 'food' || prefKey === 'skin') {
+      const { planoDoProfissional } = await import('./modulos');
+      const plano = planoDoProfissional(st, prefKey);
+      if (plano) extra.plano_do_profissional = plano;
+    }
     // Mente: as outras especialistas recebem só números e avisos (sem diário e sem nomes de remédios psiquiátricos).
     if (MIND_AWARE.has(task)) {
       try {

@@ -26,16 +26,15 @@ export const INJURY_OPTIONS = ['Nenhum', 'Pequena lesão', 'Ruim', 'Lesionado'] 
 export const energyFromFatigue = (f?: number) => (f == null ? undefined : [4, 3, 2, 1][f - 1]);
 export const CONTEXT_TAGS = ['Dia pesado', 'Conflito', 'Viagem', 'Prova', 'Menstruação', 'Álcool', 'Gasto impulsivo', 'Pouca vontade de treinar', 'Dormi mal', 'Dia bom'];
 export const WAKE_OPTIONS = [
-  { id: 'descansada', label: 'Descansada' },
+  { id: 'descansada', label: 'Com energia' },
   { id: 'ok', label: 'Ok' },
-  { id: 'cansada', label: 'Cansada' },
-  { id: 'acelerada', label: 'Acelerada' }
+  { id: 'cansada', label: 'Com cansaço' },
+  { id: 'acelerada', label: 'Mente acelerada' }
 ] as const;
 
 /** Estimativas de cafeína (mg) que ela pode editar. Cápsula de espresso fica em torno de 50 a 80 mg; coado de 200 mL, 80 a 120. */
 export const DEFAULT_DRINKS: Drink[] = [
-  { id: 'cap-3c', label: 'Espresso cápsula 3 Corações', mg: 65 },
-  { id: 'cap-sams', label: "Espresso cápsula Sam's Club", mg: 65 },
+  { id: 'cap', label: 'Espresso em cápsula', mg: 65 },
   { id: 'coado', label: 'Coado no filtro, xícara 200 mL', mg: 100 },
   { id: 'coado-caneca', label: 'Coado no filtro, caneca 300 mL', mg: 150 }
 ];

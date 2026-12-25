@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { all, byDateRange } from '../db/db';
 import type { DateKey } from '../lib/dates';
 import type { DayFacts } from './rules';
+import type { ModuleId } from '../db/types';
 
 export const MODULE_COLORS = {
   skin: 'var(--rose-2)',
@@ -41,14 +42,16 @@ export function useFacts(from: DateKey, to: DateKey): FactsMap | undefined {
   }, [from, to]);
 }
 
-export function factDots(f?: DayFacts & { tasks: boolean; period?: boolean }) {
+/** 'on': módulos ligados; o que está desligado não marca o dia. */
+export function factDots(f?: DayFacts & { tasks: boolean; period?: boolean }, on?: Set<ModuleId>) {
   if (!f) return [];
+  const tem = (m: ModuleId) => !on || on.has(m);
   const out: string[] = [];
-  if (f.period) out.push(MODULE_COLORS.period);
-  if (f.skinAm || f.skinPm) out.push(MODULE_COLORS.skin);
-  if (f.food) out.push(MODULE_COLORS.food);
-  if (f.training) out.push(MODULE_COLORS.training);
-  if (f.habits) out.push(MODULE_COLORS.habits);
-  if (f.tasks) out.push(MODULE_COLORS.tasks);
+  if (f.period && tem('ciclo')) out.push(MODULE_COLORS.period);
+  if ((f.skinAm || f.skinPm) && tem('pele')) out.push(MODULE_COLORS.skin);
+  if (f.food && tem('dieta')) out.push(MODULE_COLORS.food);
+  if (f.training && tem('treino')) out.push(MODULE_COLORS.training);
+  if (f.habits && tem('habitos')) out.push(MODULE_COLORS.habits);
+  if (f.tasks && tem('tarefas')) out.push(MODULE_COLORS.tasks);
   return out;
 }

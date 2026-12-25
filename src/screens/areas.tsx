@@ -17,6 +17,8 @@ import { SkinPlan, TrainingPlan, FoodPlan } from './PlanScreen';
 import { Products, Foods, MealTemplates, Modalities, WorkoutTemplates, Habits, Goals } from './library/LibraryScreen';
 import { SpecialistCard } from './specialist';
 import { SpecialistButton } from './specchat';
+import { QuemDefine } from './personalizar';
+import { Rastreadores } from './rastreadores-ui';
 
 export const AREAS = {
   treino: { title: 'Treino', tabs: [{ to: '/treino', label: 'Semana' }, { to: '/treino/plano', label: 'Plano' }, { to: '/treino/sessoes', label: 'Sessões' }] },
@@ -69,7 +71,7 @@ export function AreaPage({ area, children, testId }: { area: AreaId; children: R
 }
 
 /* ---------- Treino ---------- */
-export const TrainingPlanPage = () => <AreaPage area="treino" testId="area-treino-plano"><SpecialistCard domain="training" /><TrainingPlan embedded /></AreaPage>;
+export const TrainingPlanPage = () => <AreaPage area="treino" testId="area-treino-plano"><QuemDefine area="treino" /><SpecialistCard domain="training" /><TrainingPlan embedded /></AreaPage>;
 export const TrainingSessionsPage = () => (
   <AreaPage area="treino" testId="area-treino-sessoes">
     <WorkoutTemplates />
@@ -79,7 +81,7 @@ export const TrainingSessionsPage = () => (
 );
 
 /* ---------- Alimentação ---------- */
-export const FoodPlanPage = () => <AreaPage area="alimentacao" testId="area-alimentacao-plano"><SpecialistCard domain="food" /><FoodPlan embedded /></AreaPage>;
+export const FoodPlanPage = () => <AreaPage area="alimentacao" testId="area-alimentacao-plano"><QuemDefine area="dieta" /><SpecialistCard domain="food" /><FoodPlan embedded /></AreaPage>;
 export const FoodsPage = () => <AreaPage area="alimentacao" testId="area-alimentacao-alimentos"><Foods /></AreaPage>;
 export const MealsPage = () => <AreaPage area="alimentacao" testId="area-alimentacao-refeicoes"><MealTemplates /></AreaPage>;
 
@@ -139,7 +141,7 @@ export function CareTodayPage() {
     </AreaPage>
   );
 }
-export const CarePlanPage = () => <AreaPage area="cuidados" testId="area-cuidados-rotina"><SpecialistCard domain="skin" /><OrganizeButton /><SkinPlan embedded /></AreaPage>;
+export const CarePlanPage = () => <AreaPage area="cuidados" testId="area-cuidados-rotina"><QuemDefine area="pele" /><SpecialistCard domain="skin" /><OrganizeButton /><SkinPlan embedded /></AreaPage>;
 
 /** Pede à dermatologista a ordem de aplicação e o modo de uso de todos os produtos que ela tem. */
 function OrganizeButton() {
@@ -160,8 +162,10 @@ export function HabitsGoalsPage() {
     <div className="screen" data-testid="habits-goals">
       <TopBar />
       <h1 className="page-title page-big">Metas<br /><span className="lt">e hábitos</span></h1>
-      <h2 className="section-title" style={{ marginTop: 18 }}>Hábitos</h2>
+      <h2 className="section-title" style={{ marginTop: 18, marginBottom: 8 }}>Hábitos</h2>
       <Habits />
+      <h2 className="section-title" style={{ marginTop: 24, marginBottom: 8 }}>Rastreadores</h2>
+      <Rastreadores />
       <h2 className="section-title" style={{ marginTop: 24 }}>Metas</h2>
       <Goals />
     </div>

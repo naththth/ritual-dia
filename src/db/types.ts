@@ -17,7 +17,7 @@ export type Kind =
   | 'modality' | 'wtemplate' | 'workout'
   | 'plan' | 'skip' | 'extra' | 'brief' | 'devreq'
   | 'wellness' | 'journal' | 'note' | 'book' | 'readlog' | 'review' | 'healthdoc' | 'cycle'
-  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats';
+  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats' | 'agenda' | 'tracker' | 'tlog';
 
 export type Priority = 'alta' | 'media' | 'baixa';
 export const PRIORITIES: Priority[] = ['alta', 'media', 'baixa'];
@@ -45,6 +45,26 @@ export interface Settings extends Base {
   aiContext?: string; // observações livres para a IA (rotina, restrições)
   /** O que a pessoa conta sobre si. 'geral' vai a todas as especialistas; 'mente', só à área Mente. Lido pelas funções no servidor. */
   about?: { geral?: string; mente?: string };
+  /** Módulos ligados. Ausente = todos (quem já usava o app não perde nada). Ver src/domain/modulos.ts. */
+  modules?: ModuleId[];
+  /** Atalhos da barra de baixo, até 3. Ausente = os primeiros módulos ligados. */
+  bar?: ModuleId[];
+  /** Quem define o plano de cada área: um profissional, a IA do app, ou ninguém (só registrar). */
+  acomp?: Partial<Record<AreaAcomp, Acompanhamento>>;
+  /** Paleta de cores do app. */
+  palette?: PaletaId;
+  /** Como a IA trata a pessoa: feminino, masculino ou sem marcar gênero. */
+  tratamento?: 'f' | 'm' | 'n';
+  /** Fuso do aparelho (IANA). Lembretes, Pauta e relógio no servidor seguem este horário. */
+  tz?: string;
+  /** Primeira configuração: quando terminou e se dispensou os primeiros passos. */
+  setup?: { at: number; dispensado?: boolean };
+  /** Dia em que a pessoa pediu só o essencial: o Hoje encolhe e os lembretes não essenciais calam. */
+  diaLeve?: DateKey;
+  /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Ritual. */
+  tasksApp?: TasksApp;
+  /** Integrações por conta (a chave fica só no servidor). */
+  conexoes?: { hevy?: Conexao; agenda?: Conexao; todoist?: Conexao };
   /** Cidade para clima e índice UV. */
   place?: { name: string; lat: number; lon: number };
   /** Preferências dela por plano; a IA segue, com ressalva só para combinações claramente danosas. */
@@ -69,6 +89,26 @@ export interface Settings extends Base {
   /** Marca pessoal: ritmo de posts no LinkedIn. */
   brand?: { perWeek?: number; days?: number[]; off?: boolean; profile?: LinkedinProfile };
 }
+
+export type ModuleId = 'treino' | 'dieta' | 'pele' | 'mente' | 'habitos' | 'tarefas' | 'pauta' | 'carreira' | 'leitura' | 'ciclo';
+export type AreaAcomp = 'treino' | 'dieta' | 'pele';
+export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; at?: number }
+export type PaletaId = 'terra' | 'mar' | 'mata' | 'ameixa' | 'grafite' | 'argila';
+export type TasksApp = 'google' | 'todoist' | 'ritual';
+export interface Conexao { on: boolean; at?: number; last?: number; nome?: string }
+/** Compromissos do dia vindos de uma agenda externa (Google, Outlook, Apple, TrainingPeaks), só leitura. id = agenda:AAAA-MM-DD. */
+export interface AgendaEvento { id: string; titulo: string; inicio?: string; fim?: string; diaTodo?: boolean; local?: string; origem?: string }
+export interface AgendaDia extends Base { kind: 'agenda'; date: DateKey; eventos: AgendaEvento[] }
+
+/** Rastreador livre: qualquer coisa que a pessoa queira acompanhar por dia. */
+export type TrackerTipo = 'sim' | 'numero' | 'escala' | 'soma';
+export interface Tracker extends Base {
+  kind: 'tracker'; nome: string; tipo: TrackerTipo;
+  unidade?: string; meta?: number; /** A meta é um teto (ex.: cigarros), não um piso. */ teto?: boolean;
+  passo?: number; order: number; archived?: boolean;
+}
+/** Um valor por dia. id = tlog:TRACKER:AAAA-MM-DD. Em 'sim', 1; em 'escala', 0 a 10. */
+export interface TrackerLog extends Base { kind: 'tlog'; trackerId: string; date: DateKey; valor: number }
 
 export interface Drink { id: string; label: string; mg: number }
 /** Panorama do perfil no LinkedIn, copiado do painel de desempenho. Variações em % (negativo é queda). */
@@ -142,6 +182,7 @@ export interface Task extends Base {
 }
 
 export interface GLink {
+  a?: 'todoist'; // app de tarefas do vínculo; ausente = Google Tasks
   id: string; // id da tarefa no Google
   list: string; // id da lista no Google
   v: string; // versão do Google na última conciliação ('' = recém-enviada, confirma na próxima leitura)
@@ -701,7 +742,7 @@ export type KindMap = {
   modality: Modality; wtemplate: WorkoutTemplate; workout: Workout;
   plan: Plan; skip: Skip; extra: PlanExtra; brief: DayBrief; devreq: DevRequest;
   wellness: Wellness; journal: Journal; note: Note; book: Book; readlog: ReadLog; review: Review; healthdoc: HealthDoc; cycle: CycleDay;
-  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress; icustats: IcuStats;
+  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress; icustats: IcuStats; agenda: AgendaDia; tracker: Tracker; tlog: TrackerLog;
 };
 
 /** Perfil e objetivos. Tudo opcional: a IA usa o que houver e diz o que falta. */

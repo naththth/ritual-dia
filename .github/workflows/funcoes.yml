@@ -19,7 +19,7 @@ jobs:
           for f in $FUNCOES; do
             case "$f" in
               ritual-svc|ritual-news) extra=--no-verify-jwt ;;
-              ritual-ai|ritual-mind|ritual-plan|ritual-food|ritual-gtasks) extra= ;;
+              ritual-ai|ritual-mind|ritual-plan|ritual-food|ritual-gtasks|ritual-conexoes) extra= ;;
               *) echo "função desconhecida: $f"; exit 1 ;;
             esac
             npx --yes supabase@2 functions deploy "$f" --project-ref bgpnnlumyiqxgkqjicbn --use-api $extra

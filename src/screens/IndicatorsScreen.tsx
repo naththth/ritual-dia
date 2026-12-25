@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHead, IndTabs } from './common';
 import { Seg } from '../ui/ui';
-import { useAll, useByRange, useSettings } from '../db/hooks';
+import { useAll, useByRange, useModulos, useSettings } from '../db/hooks';
 import { addDays, todayKey, WEEKDAY_LETTER, isoWeekday, dayNum } from '../lib/dates';
 import { indicators, type DayRow } from '../domain/indicators';
 import { fmt } from '../domain/nutrition';
@@ -55,6 +55,7 @@ export function IndicatorsScreen() {
   const N = Number(n);
   const from = addDays(to, -(N - 1));
   const settings = useSettings();
+  const on = useModulos();
   const meals = useByRange('meal', from, to);
   const water = useByRange('water', from, to);
   const wellness = useByRange('wellness', addDays(from, -1), to);
@@ -78,11 +79,12 @@ export function IndicatorsScreen() {
       {/* O de hoje: sono e corpo vindos do relógio (com a confirmação de noite curta) e a fase do ciclo. */}
       <h2 className="sec-h" style={{ marginTop: 4 }}>{day === to ? 'Hoje' : shortLabel(day)}</h2>
       <WellnessCard date={day} />
-      <CycleCard date={day} />
-      <HabitsBlock date={day} />
+      {on.has('ciclo') && <CycleCard date={day} />}
+      {on.has('habitos') && <HabitsBlock date={day} />}
       <button className="lib-item" style={{ margin: '0 0 18px' }} onClick={() => nav('/semana')} data-testid="ind-week"><span className="lib-icon"><Sparkles size={20} /></span><span className="grow"><b>Sua semana</b><br /><span className="small muted">Leitura da equipe e padrões que são seus</span></span><ChevronRight size={18} /></button>
       <Seg value={n} onChange={setN} options={[{ id: '7', label: '7 dias' }, { id: '28', label: '28 dias' }]} label="Período" />
 
+      {on.has('dieta') && <>
       <h2 className="sec-h">Dieta</h2>
       <div className="ind-grid">
         <Tile tone="t-honey" v={f.pAvg != null ? `${fmt(f.pAvg)} g` : '–'} l="proteína média por dia" hint={f.pPerKg != null ? `${f.pPerKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/kg · faixa 1,6 a 2,2` : 'faixa 1,6 a 2,2 g/kg'} ok={f.pPerKg != null ? f.pPerKg >= 1.6 : null} />
@@ -93,7 +95,9 @@ export function IndicatorsScreen() {
       <span className="label">Proteína por dia{f.pTarget ? ' (linha: meta)' : ''}</span>
       <DayBars days={r.days} pick={(d) => d.p} goal={f.pTarget} color="var(--honey-ink)" label="Proteína por dia" />
       <p className="ind-note">{f.loggedDays}/{N} dias com refeição registrada. Dias sem registro ficam fora das médias.</p>
+      </>}
 
+      {on.has('treino') && <>
       <h2 className="sec-h">Treino</h2>
       <div className="ind-grid">
         <Tile tone="t-teal" v={String(t.sessions)} l="treinos" hint={`${hmin(t.minutes / 60)} no total`} />
@@ -103,6 +107,7 @@ export function IndicatorsScreen() {
       </div>
       <span className="label">Carga de treino por dia</span>
       <DayBars days={r.days} pick={(d) => d.tss} color="var(--blue-ink)" label="Carga de treino por dia" />
+      </>}
 
       <h2 className="sec-h">Recuperação</h2>
       <div className="ind-grid">
@@ -114,11 +119,13 @@ export function IndicatorsScreen() {
       <span className="label">Sono por noite (linha: 7 h)</span>
       <DayBars days={r.days} pick={(d) => d.sleep} goal={7} color="var(--lilac-ink)" label="Sono por noite" />
 
+      {on.has('pele') && <>
       <h2 className="sec-h">Cuidados</h2>
       <div className="ind-grid">
         <Tile tone="t-rose" v={`${r.skin.am}/${N}`} l="manhãs registradas" hint="protetor todo dia é o que mais protege" ok={r.skin.am >= N * 0.8} />
         <Tile v={`${r.skin.pm}/${N}`} l="noites registradas" hint="constância pesa mais que o número de passos" ok={r.skin.pm >= N * 0.6} />
       </div>
+      </>}
 
       <p className="ind-note" style={{ marginTop: 18 }}>Referências: proteína para quem treina força, ISSN (Jäger et al., 2017); sono, consenso AASM/SRS (7 h ou mais); perda de peso de até ~1% por semana para preservar massa magra (Helms et al., 2014); carga pelo modelo de Banister (CTL/ATL/TSB).</p>
       <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} onClick={() => nav('/evolucao')}>Ver a evolução e a revisão da semana com IA</button>

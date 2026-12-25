@@ -11,7 +11,7 @@ import { todayKey, WEEKDAY_LONG, shortLabel } from '../lib/dates';
 import type { Plan, Product, SkinPeriodPlan } from '../db/types';
 import { ProductPick } from './SkinScreen';
 import { watts } from '../domain/ai';
-import { Check } from 'lucide-react';
+import { Check, ShoppingBasket } from 'lucide-react';
 import { update } from '../db/db';
 import { GROUP_RANK } from '../domain/defaults';
 import { applicationOrder, layerLabel, layerOf } from '../domain/skinSteps';
@@ -286,6 +286,7 @@ export function FoodPlan({ embedded = false }: { embedded?: boolean } = {}) {
     <>
       <AIPrefs domain="food" />
       <ChatButton domain="food" label="Montar plano com a nutricionista" />
+      <button className="btn btn-soft btn-block" style={{ marginBottom: 8 }} onClick={() => nav('/compras')} data-testid="ver-compras"><ShoppingBasket size={18} />Lista de compras da semana</button>
       {resumo && <div className="notice calm" style={{ margin: '10px 0' }}>{resumo}</div>}
     </>
   );

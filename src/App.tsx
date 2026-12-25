@@ -7,7 +7,13 @@ import { useApp } from './state/store';
 import { AddButton } from './screens/common';
 import { ensureDefaults } from './domain/defaults';
 import { initSync, useSync } from './sync/sync';
-import { useSettings } from './db/hooks';
+import { useModulos, useSettings } from './db/hooks';
+import { moduloDaRota } from './domain/modulos';
+import { aplicarPaleta } from './domain/paletas';
+import { update as gravar } from './db/db';
+import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
+import { IntegracoesScreen } from './screens/integracoes';
+import { ComprasScreen, ResumoScreen } from './screens/levar';
 import { Toasts } from './ui/ui';
 import { DayScreen } from './screens/DayScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -86,6 +92,8 @@ function Shell() {
   const loc = useLocation();
   const menu = useApp((st) => st.menu);
   const setMenu = useApp((st) => st.setMenu);
+  const modulos = useModulos();
+  const { session, lastSync } = useSync();
   const reg = useApp((st) => st.reg);
   const setReg = useApp((st) => st.setReg);
   // Deslizar a partir da borda esquerda abre o menu.
@@ -97,6 +105,23 @@ function Shell() {
     window.addEventListener('touchmove', move, { passive: true });
     return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); };
   }, []);
+  useEffect(() => { if (settings) aplicarPaleta(settings.palette); }, [settings?.palette, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fuso do aparelho na conta, para lembretes e Pauta. Só depois da primeira sincronização: gravar antes disso num
+  // aparelho novo faria os ajustes vazios daqui passarem por cima dos da nuvem.
+  useEffect(() => {
+    if (!settings?.onboarded || !session || !lastSync) return;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && tz !== settings.tz) void gravar<'settings'>('settings', { tz });
+  }, [settings?.onboarded, settings?.tz, !!session, !!lastSync]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Agenda e Hevy: ao abrir e ao voltar ao app.
+  const ligadas = `${!!settings?.conexoes?.agenda?.on}${!!settings?.conexoes?.hevy?.on}`;
+  useEffect(() => {
+    if (!ligadas.includes('true')) return;
+    const run = () => { if (document.visibilityState === 'visible') void import('./sync/conexoes').then((m) => m.atualizarConexoes()); };
+    run();
+    document.addEventListener('visibilitychange', run);
+    return () => document.removeEventListener('visibilitychange', run);
+  }, [ligadas, !!session, !!lastSync]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!settings) return null;
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');
   if (inOnboarding && !loc.pathname.startsWith('/revisao')) {
@@ -105,11 +130,17 @@ function Shell() {
   // Cada área tem a cor do brilho no topo da tela.
   const p = loc.pathname;
   const area = p === '/' ? 'hoje' : p.startsWith('/mente') ? 'mente' : p.startsWith('/cuidados') || p.startsWith('/pele') ? 'cuidados' : p.startsWith('/evolucao') || p.startsWith('/indicadores') ? 'evolucao' : p.startsWith('/treino') ? 'treino' : p.startsWith('/alimentacao') ? 'comida' : p.startsWith('/semana') ? 'semana' : 'geral';
+  const dono = moduloDaRota(p);
+  const desligado = dono && !modulos.has(dono) ? dono : undefined;
   return (
     <div className="app" data-area={area}>
       {/* Erro numa tela fica só nela: a barra de baixo continua e trocar de tela limpa o erro. */}
       <ErrorBoundary key={loc.pathname} inline>
-      <Routes>
+      {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
+        <Route path="/personalizar" element={<PersonalizarScreen />} />
+        <Route path="/integracoes" element={<IntegracoesScreen />} />
+        <Route path="/compras" element={<ComprasScreen />} />
+        <Route path="/resumo/:area" element={<ResumoScreen />} />
         <Route path="/" element={<DayScreen />} />
         <Route path="/calendario" element={<CalendarScreen />} />
         <Route path="/listas" element={<ListsScreen />} />
@@ -161,7 +192,7 @@ function Shell() {
         <Route path="/plano/:domain" element={<PlanScreen />} />
         <Route path="/revisao" element={<ProductReview />} />
         <Route path="*" element={<DayScreen />} />
-      </Routes>
+      </Routes>}
       </ErrorBoundary>
       <AddButton />
       <RegisterSheet open={reg} onClose={() => setReg(false)} />

@@ -27,8 +27,17 @@ async function secret(key: string) {
   return data?.value as string | undefined;
 }
 
-function nowParts(d = new Date()) {
-  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
+/** Fuso da pessoa (o app grava o do aparelho); sem ele ou com valor inválido, o de Brasília. */
+function fuso(tz: unknown): string {
+  if (typeof tz !== 'string' || !tz) return TZ;
+  try { new Intl.DateTimeFormat('en-CA', { timeZone: tz }); return tz; } catch { return TZ; }
+}
+async function fusoDe(userId: string): Promise<string> {
+  const { data } = await admin.from('records').select('tz:data->>tz').eq('user_id', userId).eq('id', 'settings').eq('deleted', false).maybeSingle();
+  return fuso((data as any)?.tz);
+}
+function nowParts(d = new Date(), tz = TZ) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
   const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]));
   const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1;
   return { date: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute), weekday: wd };
@@ -48,11 +57,14 @@ function planFor(plans: any[], domain: string, date: string) {
 /* ---------------- Lembretes ---------------- */
 interface Due { key: string; title: string; body: string; url: string; alarm?: boolean }
 
-async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): Promise<Due[]> {
+async function dueReminders(userId: string, now: ReturnType<typeof nowParts>, tz: string): Promise<Due[]> {
   const recs = await userRecords(userId, ['settings', 'plan', 'mtemplate', 'wtemplate', 'food', 'water', 'meal', 'skin', 'intake', 'intakelog', 'mood', 'task']);
   const settings = recs.find((r) => r.kind === 'settings') ?? {};
   const r = { enabled: true, meals: true, skin: true, classes: true, water: false, morning: '06:45', evening: '21:45', custom: [] as any[], ...(settings.reminders ?? {}) };
   if (!r.enabled) return [];
+  // Módulo desligado não manda lembrete; no dia leve, só remédio, sono, aula, tarefa com hora e o que ela mesma criou.
+  const tem = (m: string) => !Array.isArray(settings.modules) || settings.modules.includes(m);
+  const leve = settings.diaLeve === now.date;
   const out: (Due & { at: number })[] = [];
   const mealTimes = { cafe: '07:30', almoco: '12:30', lanche: '16:00', jantar: '20:00', ceia: '22:00', ...(settings.mealTimes ?? {}) };
   const skinTimes = { am: '07:00', pm: '21:30', ...(settings.skinTimes ?? {}) };
@@ -73,14 +85,14 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
     if (sp.alarm) {
       const ids: string[] = planFor(plans, 'training', now.date)?.training?.[String(now.weekday)] ?? [];
       const tr = ids.map((id) => recs.find((x) => x.kind === 'wtemplate' && x.id === id)).filter(Boolean).map((t: any) => t.time ? `${t.name} às ${t.time}` : t.name);
-      out.push({ key: 'wake', at: toMin(wake)!, alarm: true, title: `Bom dia. São ${wake}.`, body: tr.length ? `Hoje: ${tr.join(', ')}. O ritual da manhã está pronto.` : 'O ritual da manhã está pronto.', url: '#/ritual/am' });
+      out.push({ key: 'wake', at: toMin(wake)!, alarm: true, title: `Bom dia. São ${wake}.`, body: [tr.length && tem('treino') ? `Hoje: ${tr.join(', ')}.` : '', tem('mente') ? 'O ritual da manhã está pronto.' : ''].filter(Boolean).join(' ') || 'Seu dia está no app.', url: tem('mente') ? '#/ritual/am' : '#/' });
     }
     if (sp.bed) out.push({ key: 'bed', at: bedMin - 15, title: `Deitar às ${bed}`, body: sp.bedGoal ? `Faltam 15 min. Tela longe e luz baixa: deitar no horário é o que mais protege o humor e o sono.` : `Faltam 15 min. Tela longe e luz baixa para dormir ${hrs} e acordar às ${wakeFor(addDays(now.date, 1))}.`, url: '#/' });
     // Treino da noite que terminou perto da hora de deitar: um aviso só, logo depois do treino, com o caminho mais curto até a cama.
     if (sp.bed && now.min >= 17 * 60) {
       const { data: ws } = await admin.from('records').select('data').eq('user_id', userId).eq('kind', 'workout').eq('deleted', false).eq('data->>date', now.date);
       const ends = (ws ?? []).map((x: any) => x.data).filter((w: any) => w?.startTime && w?.duration)
-        .map((w: any) => nowParts(new Date(new Date(w.startTime).getTime() + w.duration * 60_000)).min);
+        .map((w: any) => nowParts(new Date(new Date(w.startTime).getTime() + w.duration * 60_000), tz).min);
       const end = ends.length ? Math.max(...ends) : undefined;
       // Só quando sobra menos de 2 h até deitar. O treino chega pela sincronização de hora em hora, então o aviso sai
       // na primeira rodada depois que ele aparece (e uma vez por dia), desde que ainda faltem 10 min para deitar.
@@ -95,10 +107,10 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
       }
     }
   }
-  if (r.morning) out.push({ key: 'morning', at: toMin(r.morning)!, title: 'Ritual da manhã', body: 'Como acordou, o básico e o foco do dia. Uns 2 minutos.', url: '#/ritual/am' });
-  if (r.evening && !today.some((x) => x.kind === 'mood' && x.period === 'pm')) out.push({ key: 'evening', at: toMin(r.evening)!, title: 'Ritual da noite', body: 'Como foi, o resumo e o que leva para amanhã. Uns 2 minutos.', url: '#/ritual/pm' });
+  if (r.morning && tem('mente') && !leve) out.push({ key: 'morning', at: toMin(r.morning)!, title: 'Ritual da manhã', body: 'Como acordou, o básico e o foco do dia. Uns 2 minutos.', url: '#/ritual/am' });
+  if (r.evening && tem('mente') && !leve && !today.some((x) => x.kind === 'mood' && x.period === 'pm')) out.push({ key: 'evening', at: toMin(r.evening)!, title: 'Ritual da noite', body: 'Como foi, o resumo e o que leva para amanhã. Uns 2 minutos.', url: '#/ritual/pm' });
   // Remédios e vitaminas: no horário e, se ainda não marcou, de novo 1 h depois.
-  if (r.meds !== false) {
+  if (r.meds !== false && tem('mente')) {
     const slots = new Map<string, string[]>();
     for (const it of recs.filter((x) => x.kind === 'intake' && x.active)) {
       if (it.createdAt && new Date(it.createdAt).toISOString().slice(0, 10) > now.date) continue;
@@ -119,7 +131,7 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
       out.push({ key: `dose-${t}-late`, at: at + 60, title: 'Ainda não marcado', body: `${names.join(', ')} (${t}). Tomou? Marque no app.`, url: '#/mente' });
     }
   }
-  if (r.meals) {
+  if (r.meals && tem('dieta') && !leve) {
     const fp = planFor(plans, 'food', now.date)?.food?.[String(now.weekday)] ?? {};
     for (const mt of settings.mealTypes ?? []) {
       const at = toMin(mealTimes[mt.id]);
@@ -130,13 +142,13 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
       out.push({ key: `meal-${mt.id}`, at, title: `${mt.label}, ${mealTimes[mt.id]}`, body: tpl ? tpl.items.map((i: any) => `${foodName(i.foodId)} ${i.portion}`).join(', ') : 'Toque para registrar.', url: `#/alimentacao/refeicao?m=${mt.id}` });
     }
   }
-  if (r.skin) {
+  if (r.skin && tem('pele') && !leve) {
     for (const p of ['am', 'pm'] as const) {
       if (today.some((x) => x.kind === 'skin' && x.period === p)) continue;
       out.push({ key: `skin-${p}`, at: toMin(skinTimes[p])!, title: p === 'am' ? 'Pele da manhã' : 'Pele da noite', body: 'Sua rotina do dia está no app.', url: `#/pele?p=${p}` });
     }
   }
-  if (r.classes) {
+  if (r.classes && tem('treino')) {
     const ids: string[] = planFor(plans, 'training', now.date)?.training?.[String(now.weekday)] ?? [];
     for (const id of ids) {
       const t = recs.find((x) => x.kind === 'wtemplate' && x.id === id);
@@ -145,7 +157,7 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
       out.push({ key: `class-${id}`, at: at - 60, title: `${t.name}`, body: `Começa às ${t.time}. Hora de se preparar.`, url: '#/treino' });
     }
   }
-  if (r.water && settings.waterGoalMl) {
+  if (r.water && settings.waterGoalMl && tem('dieta') && !leve) {
     const ml = today.filter((x) => x.kind === 'water').reduce((a: number, w: any) => a + (w.ml ?? 0), 0);
     for (const h of [10, 12, 14, 16, 18]) {
       const expected = Math.round((settings.waterGoalMl * (h - 7)) / 13);
@@ -153,7 +165,7 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>): P
     }
   }
   // Tarefas com horário no dia planejado (anotadas no celular ou na captura rápida do PC).
-  for (const t of recs.filter((x) => x.kind === 'task' && x.status === 'pendente' && x.plannedDate === now.date && x.remindAt)) {
+  if (tem('tarefas')) for (const t of recs.filter((x) => x.kind === 'task' && x.status === 'pendente' && x.plannedDate === now.date && x.remindAt)) {
     const at = toMin(t.remindAt);
     if (at != null) out.push({ key: `task-${t.id}`, at, title: t.title, body: t.nextStep ? `Próximo passo: ${t.nextStep}` : `Marcado para ${t.remindAt}.`, url: '#/listas' });
   }
@@ -174,10 +186,11 @@ async function sendReminders() {
   const { data: subs } = await admin.from('push_subs').select('*');
   const byUser = new Map<string, any[]>();
   for (const s of subs ?? []) byUser.set(s.user_id, [...(byUser.get(s.user_id) ?? []), s]);
-  const now = nowParts();
   let sent = 0;
   for (const [userId, list] of byUser) {
-    const due = await dueReminders(userId, now);
+    const tz = await fusoDe(userId);
+    const now = nowParts(new Date(), tz);
+    const due = await dueReminders(userId, now, tz);
     for (const d of due) {
       const { error } = await admin.from('push_sent').insert({ user_id: userId, key: d.key, day: now.date });
       if (error) continue; // já enviado hoje
@@ -467,7 +480,7 @@ async function syncIntervals(userId: string, days = 14) {
   if (!sec) return { error: 'Chave do intervals.icu não cadastrada.' };
   const auth = 'Basic ' + btoa(`API_KEY:${sec.secret}`);
   const athlete = sec.meta?.athleteId || '0';
-  const today = nowParts().date;
+  const today = nowParts(new Date(), await fusoDe(userId)).date;
   const oldest = addDays(today, -days);
   const call = async (path: string, init: RequestInit = {}) => {
     const r = await fetch(path.startsWith('/') ? `https://intervals.icu/api/v1${path}` : `https://intervals.icu/api/v1/athlete/${athlete}/${path}`, { ...init, headers: { authorization: auth, accept: 'application/json', 'content-type': 'application/json', ...(init.headers ?? {}) } });

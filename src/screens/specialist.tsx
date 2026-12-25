@@ -2,6 +2,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Send, Sparkles } from 'lucide-react';
 import { Sheet } from '../ui/ui';
+import { useSettings } from '../db/hooks';
+import { AREA_DO_DOMINIO, acompDe } from '../domain/modulos';
 import { toast } from '../state/store';
 import { all } from '../db/db';
 import { planFor } from '../domain/rules';
@@ -16,19 +18,19 @@ export const SPECIALISTS: Record<Domain, { who: string; role: string; how: strin
   skin: {
     who: 'Dermatologista e tricologista', role: 'Cuida de rosto, corpo e cabelo',
     how: [
-      'Monta rotina no estilo coreano, em camadas, e encaixa todos os produtos que você tem em uso: o que não cabe todo dia entra em rodízio na semana.',
+      'Monta a rotina no tamanho que você quer: do essencial em poucos passos à completa, em camadas. O que não cabe todo dia entra em rodízio.',
       'Ordem certa de aplicação, do mais leve ao mais denso, e protetor solar toda manhã.',
       'Ativos fortes com cuidado: nunca retinoide e ácido esfoliante na mesma aplicação, e menos ativo quando a pele está sensibilizada.',
-      'Não prescreve remédio nem mexe no que sua dermatologista indicou. Sinal de alerta (lesão que muda, queda súbita, irritação que não passa) é motivo para consulta presencial.',
+      'Não prescreve remédio nem mexe no que o seu dermatologista indicou. Sinal de alerta (lesão que muda, queda súbita, irritação que não passa) é motivo para consulta presencial.',
       'Segue o que você prefere; quando não dá, diz o porquê e propõe a alternativa mais próxima.'
     ]
   },
   training: {
     who: 'Treinadora de força e endurance', role: 'Treino, carga e recuperação',
     how: [
-      'Musculação sempre de corpo todo, com foco em ficar forte para a vida.',
+      'Parte do que você pratica, dos dias que tem e do seu objetivo.',
       'Progressão de carga planejada, semanas mais leves a cada 4 a 6 semanas, e volume suficiente para ganhar e manter massa magra mesmo em déficit.',
-      'Usa FTP, TSS, VFC, sono e o seu esforço percebido para dosar a semana com o triathlon.',
+      'Usa carga dos treinos, variação cardíaca (VFC), sono e o seu esforço percebido para dosar a semana, quando você tem esses dados.',
       'Dor não é para treinar por cima: ajusta o exercício e, se persistir, indica avaliação. Tontura, dor no peito ou queda brusca de rendimento pedem parar e procurar médico.',
       'Segue o que você prefere; quando não dá, diz o porquê e propõe a alternativa mais próxima.'
     ]
@@ -39,7 +41,7 @@ export const SPECIALISTS: Record<Domain, { who: string; role: string; how: strin
       'Constrói hábitos que se sustentam: proteína alta em todas as refeições, fibra, água e comida de verdade.',
       'Preserva massa magra e abastece o treino: carboidrato onde o treino pede, nunca corte agressivo.',
       'O objetivo é de longo prazo: rotina que você consegue manter, sem dieta de fome nem culpa.',
-      'Respeita o plano da sua nutricionista e aponta divergências em vez de contradizer. Não mexe em medicação.',
+      'Respeita o plano do seu nutricionista, se você tiver, e aponta divergências em vez de contradizer. Não mexe em medicação.',
       'Segue o que você prefere; quando não dá, diz o porquê e propõe a alternativa mais próxima.'
     ]
   }
@@ -314,9 +316,15 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
 }
 
 /** Botão que abre a conversa com a especialista. */
-export function ChatButton({ domain, label }: { domain: Domain; label: string }) {
+export function ChatButton({ domain, label, doPlano }: { domain: Domain; label: string; doPlano?: boolean }) {
   const [open, setOpen] = useState(false);
   const ok = aiAvailable();
+  const settings = useSettings();
+  // Quem só quer registrar não recebe convite para montar plano.
+  const a = acompDe(settings, AREA_DO_DOMINIO[domain]);
+  if (a?.modo === 'livre') return null;
+  // Com o plano do profissional em mãos, o caminho é um só: passar aquele plano para o app.
+  if (!doPlano && a?.modo === 'pro' && a.plano?.trim()) return null;
   return (
     <>
       <button className="btn btn-wine btn-block" style={{ margin: '8px 0' }} disabled={!ok} onClick={() => setOpen(true)} data-testid="ai-build">

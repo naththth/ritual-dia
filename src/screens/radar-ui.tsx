@@ -2,13 +2,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Droplets, Dumbbell, Moon, Sparkles, Sun, Utensils } from 'lucide-react';
-import { useAll, useByDate, useByRange, useSettings } from '../db/hooks';
+import { useAll, useByDate, useByRange, useModulos, useSettings } from '../db/hooks';
 import { addDays, todayKey, type DateKey } from '../lib/dates';
 import { planFor, plannedTraining } from '../domain/rules';
 import { trainingLoad } from '../domain/load';
 import { effectiveHrv, effectiveSleep } from '../domain/wellness';
 import { dayFraction } from '../domain/fuel';
 import { radar, type RadarItem, type RadarTone } from '../domain/radar';
+import { moduloDaRota } from '../domain/modulos';
+import type { ModuleId } from '../db/types';
 import { useFuel } from './fuel-ui';
 import { DEFAULT_SKIN_TIMES } from './today';
 
@@ -35,10 +37,13 @@ export function useWeather(date: DateKey) {
   return w;
 }
 
+const linkLigado = (to: string, on: Set<ModuleId>) => { const m = moduloDaRota(to.split('?')[0]); return !m || on.has(m); };
+
 const ICON: Record<RadarTone, JSX.Element> = { food: <Utensils size={17} />, water: <Droplets size={17} />, training: <Dumbbell size={17} />, recovery: <Moon size={17} />, skin: <Sparkles size={17} />, weather: <Sun size={17} /> };
 
 export function useRadar(date: DateKey): RadarItem[] | undefined {
   const settings = useSettings();
+  const on = useModulos();
   const fuel = useFuel(date);
   const water = useByDate('water', date);
   const wellness = useByRange('wellness', addDays(date, -7), date);
@@ -61,6 +66,8 @@ export function useRadar(date: DateKey): RadarItem[] | undefined {
   const next = fuel.mealsLeft[0];
   const times = { ...DEFAULT_SKIN_TIMES, ...(settings.skinTimes ?? {}) };
   const mods = fuel.post ? (fuel.post.w.modalityId ?? '') : '';
+  // Cada aviso só vale para quem acompanha a área dele. Sono e recuperação servem a treino e Mente; clima, a treino e pele.
+  const cabe = (r: RadarItem) => (r.tone === 'food' || r.tone === 'water' ? on.has('dieta') : r.tone === 'skin' ? on.has('pele') : r.tone === 'recovery' ? on.has('mente') || on.has('treino') : r.tone === 'weather' ? on.has('pele') || on.has('treino') : r.id === 'post' ? on.has('dieta') && on.has('treino') : on.has('treino'));
   return radar({
     nowMin: now, today, dayFrac: today ? dayFraction(now) : 1, weightKg: fuel.weightKg,
     protein: { eaten: fuel.eaten.p, goal: fuel.goal.p, nextMealTarget: next ? fuel.targetFor(next).target.p : undefined, nextMealId: next },
@@ -72,7 +79,7 @@ export function useRadar(date: DateKey): RadarItem[] | undefined {
     form: load?.tsb, plannedIntense: planned.some((t) => t!.intensity === 'intensa'),
     weather,
     skin: { amDone: skin.some((s) => s.period === 'am'), pmDone: skin.some((s) => s.period === 'pm'), amTime: times.am, pmTime: times.pm }
-  });
+  }).filter(cabe).map((r) => (r.action && !linkLigado(r.action.to, on) ? { ...r, action: undefined } : r));
 }
 
 export function RadarItemView({ r }: { r: RadarItem }) {

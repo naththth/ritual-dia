@@ -3,7 +3,7 @@ import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, ChevronRight } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -12,7 +12,7 @@ import { applyImport, parseImport } from '../domain/import';
 import { db, setMeta, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
 import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
-import { RemindersSection, IntervalsSection, DevAssistSection } from './settings-extra';
+import { RemindersSection, DevAssistSection } from './settings-extra';
 
 let deferredPrompt: any = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
@@ -101,9 +101,11 @@ export function SettingsScreen() {
         </div>
       </section>
 
+      <button className="lib-item" onClick={() => nav('/personalizar')} data-testid="set-personalizar"><span className="lib-icon"><Palette size={20} /></span><span className="grow"><b>Personalizar</b><br /><span className="small muted">O que acompanhar, atalhos, cores e quem define cada plano</span></span><ChevronRight size={18} /></button>
+
       <h2 className="set-group">Sua rotina</h2>
       <section className="block b-paper">
-        <label className="label" htmlFor="call-me" style={{ marginTop: 0 }}>Como quer ser chamada</label>
+        <label className="label" htmlFor="call-me" style={{ marginTop: 0 }}>Como quer que o app te chame</label>
         <input id="call-me" defaultValue={settings?.callMe ?? ''} onBlur={(e) => update<'settings'>('settings', { callMe: e.target.value.trim() || undefined })} placeholder="Aparece na saudação do Hoje" data-testid="call-me" />
       </section>
       <RemindersSection />
@@ -176,8 +178,8 @@ export function SettingsScreen() {
       )}
 
       <h2 className="set-group">Conexões</h2>
-      <IntervalsSection />
-      <DevAssistSection />
+      <button className="lib-item" onClick={() => nav('/integracoes')} data-testid="set-integracoes"><span className="lib-icon"><Link2 size={20} /></span><span className="grow"><b>Integrações</b><br /><span className="small muted">Relógio, treino, tarefas, agenda e arquivos</span></span><ChevronRight size={18} /></button>
+      {settings?.devAssist && <DevAssistSection />}
 
       <h2 className="set-group">Dados e aparelho</h2>
       <Fold title="Backup e restauração" icon={<Download size={19} />} testId="set-backup" summary={lastBackup ? `Último backup em ${new Date(lastBackup).toLocaleDateString('pt-BR')}` : 'Nenhum backup neste aparelho'}>
@@ -224,7 +226,7 @@ export function SettingsScreen() {
       </Fold>
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
-        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Conexões como Google Tasks e intervals.icu só valem se você ligar.</p>
+        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
         {session && (
           <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
             if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Faça um backup antes, se quiser guardar.', ok: 'Continuar', danger: true }))) return;

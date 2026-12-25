@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { modulosDe } from '../domain/modulos';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { all, byDate, byDateRange, db, get } from './db';
 import type { Kind, KindMap, Settings } from './types';
@@ -20,6 +22,13 @@ export function useRecord<K extends Kind>(id: string | undefined): KindMap[K] | 
 
 export function useSettings(): Settings | undefined {
   return useLiveQuery(async () => (await get<'settings'>('settings')) as Settings | undefined, []);
+}
+
+/** Módulos ligados nesta conta. Enquanto os ajustes carregam, considera todos. */
+export function useModulos() {
+  const s = useSettings();
+  const k = s?.modules?.join();
+  return useMemo(() => modulosDe(s), [k]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export function useDirtyCount(): number {

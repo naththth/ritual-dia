@@ -4,7 +4,7 @@ import { useApp } from '../state/store';
 import { TopBar } from './common';
 import { addMonths, dayNum, monthGrid, monthStart, monthTitle, todayKey, WEEKDAY_LETTER, longDate, WEEKDAY_LONG, isoWeekday } from '../lib/dates';
 import { factDots, useFacts } from '../domain/facts';
-import { useAll, useByDate } from '../db/hooks';
+import { useAll, useByDate, useModulos } from '../db/hooks';
 import { tasksForDay } from '../domain/rules';
 
 export function CalendarScreen() {
@@ -13,6 +13,7 @@ export function CalendarScreen() {
   const grid = monthGrid(date);
   const facts = useFacts(grid[0], grid[grid.length - 1]);
   const today = todayKey();
+  const on = useModulos();
   const m = monthStart(date);
   return (
     <div className="screen" data-testid="calendar-screen">
@@ -30,12 +31,12 @@ export function CalendarScreen() {
           <button key={d} className={`cal-day ${d.slice(0, 7) !== m.slice(0, 7) ? 'out' : ''} ${d === today ? 'today' : ''} ${d === date ? 'sel' : ''}`}
             onClick={() => setDate(d)} aria-label={d} aria-pressed={d === date}>
             <span className="num">{dayNum(d)}</span>
-            <span className="dots">{factDots(facts?.[d]).map((c, i) => <i key={i} style={{ background: d === date ? 'var(--paper)' : c }} />)}</span>
+            <span className="dots">{factDots(facts?.[d], on).map((c, i) => <i key={i} style={{ background: d === date ? 'var(--paper)' : c }} />)}</span>
           </button>
         ))}
       </div>
       <div className="row wrap small muted" style={{ gap: 12, margin: '12px 0 4px' }}>
-        <Legend c="var(--rose-2)" t="Cuidados" /><Legend c="var(--honey-2)" t="Dieta" /><Legend c="var(--blue-2)" t="Treino" /><Legend c="var(--olive-2)" t="Hábitos" /><Legend c="var(--wine)" t="Tarefa concluída" />
+        {on.has('pele') && <Legend c="var(--rose-2)" t="Cuidados" />}{on.has('dieta') && <Legend c="var(--honey-2)" t="Dieta" />}{on.has('treino') && <Legend c="var(--blue-2)" t="Treino" />}{on.has('habitos') && <Legend c="var(--olive-2)" t="Hábitos" />}{on.has('tarefas') && <Legend c="var(--wine)" t="Tarefa concluída" />}
       </div>
       {date !== today && <button className="today-pill" style={{ marginTop: 8 }} onClick={() => setDate(today)}>Hoje</button>}
       <DayPanel onOpen={(p) => nav(p)} />
@@ -57,6 +58,7 @@ function DayPanel({ onOpen }: { onOpen: (path: string) => void }) {
   const tasks = useAll('task');
   const mods = useAll('modality');
   const habits = useAll('habit');
+  const on = useModulos();
   const settings = useAll('settings');
   const mealTypes = settings?.[0]?.mealTypes ?? [];
   const am = skin?.find((s) => s.period === 'am');
@@ -69,7 +71,7 @@ function DayPanel({ onOpen }: { onOpen: (path: string) => void }) {
     { k: 'Treino', v: workouts?.length ? workouts.map((w) => `${mods?.find((m) => m.id === w.modalityId)?.name}${w.duration ? ` ${w.duration} min` : ''}`).join(', ') : 'Não registrado', c: 'var(--blue)', p: '/treino' },
     { k: 'Hábitos', v: hlogs?.filter((h) => h.done).map((h) => habits?.find((x) => x.id === h.habitId)?.title).filter(Boolean).join(', ') || 'Não registrado', c: 'var(--olive)', p: '/' },
     { k: 'Tarefas', v: dayTasks.length ? dayTasks.map((t) => `${t.title}${t.status === 'concluida' ? ' (concluída)' : ''}`).join('; ') : 'Nenhuma escolhida', c: 'var(--wine-ink)', p: '/' }
-  ];
+  ].filter((r) => on.has(({ Cuidados: 'pele', Dieta: 'dieta', Treino: 'treino', Hábitos: 'habitos', Tarefas: 'tarefas' } as const)[r.k as 'Dieta']));
   return (
     <section style={{ marginTop: 18 }} data-testid="day-panel">
       <h2 className="section-title" style={{ marginBottom: 8 }}>{WEEKDAY_LONG[isoWeekday(date)]}, {longDate(date)}</h2>

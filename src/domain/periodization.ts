@@ -308,7 +308,7 @@ const PHASE_WHY: Record<Phase, string> = {
   construcao: 'Construção: entra uma sessão de qualidade por esporte e os longos seguem crescendo.',
   especifico: 'Específico: treinar no ritmo dos desafios, com longos perto da distância.',
   polimento: 'Polimento: o volume cai e a intensidade fica, para você chegar inteira aos desafios.',
-  constancia: 'Constância: o desafio é aparecer. Força e LPO seguem os seus treinadores; o cardio entra no que sobra de energia, sem pressa.'
+  constancia: 'Constância: o desafio é aparecer. A força segue o seu plano; o cardio entra no que sobra de energia, sem pressa.'
 };
 
 /** Como o app chegou nesta semana, em frases curtas: fase, degrau, longos (e quanto mudaram) e a próxima semana leve. */

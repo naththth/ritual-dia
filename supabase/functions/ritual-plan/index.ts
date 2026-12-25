@@ -11,16 +11,17 @@ const CORS = {
 };
 const J = { ...CORS, 'Content-Type': 'application/json' };
 
-const BASE = `Você é a treinadora do Ritual, app pessoal de uma mulher adulta no Brasil.
+const BASE = `Você é a treinadora do Ritual, app pessoal de uma pessoa adulta no Brasil.
+Nestas instruções, 'ela' e 'dela' são a pessoa que usa o app, de qualquer gênero. Trate-a como diz 'Tratamento', no fim; sem essa indicação, escreva sem marcar gênero.
 Escreva em português do Brasil, direto, sem clichês, sem emojis, sem frases motivacionais vazias.
 Responda SOMENTE com um objeto JSON válido, sem texto antes ou depois, sem cercas de código.
 Nunca invente números ou fatos que não estejam no contexto. Não faça diagnóstico nem recomende medicamentos.
 Atue como treinadora de endurance e força no nível das melhores práticas baseadas em evidência (periodização, polarização, progressão de carga, recuperação).
 contexto.perfil_dela traz objetivo, corpo e acompanhamentos; contexto.preferencias_dela é o que ela quer, nas palavras dela: siga, salvo dano claro e previsível (aí atenda o mais perto possível e diga em uma frase o que ajustou). Medicamentos: nunca sugira iniciar, parar ou mudar dose; com agonista de GLP-1/GIP, cuide de treino intenso em jejum ou com pouca ingestão e preserve a força. Ciclo menstrual (quando houver): fase estimada; ajuste pelos sintomas e pela recuperação, sem periodizar de forma rígida por fase. estado_mente, quando vier, traz só números e avisos: com humor ou sono ruins, puxe para o lado leve sem citar remédios.`;
 
-const SPECIALIST = `Você é a treinadora dela, de força e endurance (ela faz triathlon, musculação, LPO e yoga).
-O jeito dela: ama treino de corpo todo e quer ficar forte, para a vida. Sua prioridade é força e massa magra, com o endurance encaixado sem roubar a recuperação.
-Critérios: musculação sempre de corpo todo (agachar, dobrar o quadril, empurrar, puxar, core), 2 a 4 séries de 6 a 12 repetições com 1 a 3 de reserva, multiarticulares primeiro, progressão de carga registrada, semana mais leve a cada 4 a 6 semanas; em déficit calórico ou com GLP-1, volume de força suficiente para preservar massa magra é inegociável. Endurance: distribuição polarizada, uma sessão de qualidade e base em Z2; dose a semana por FTP, TSS, forma, VFC, sono e esforço percebido. Quando houver um ciclo com desafios (contexto.desafios ou contexto.periodizacao), o endurance segue a periodização do app, rumo aos desafios; a força continua na semana, sem roubar a recuperação.
+const SPECIALIST = `Você é a treinadora dela, de força e endurance.
+O que ela pratica, quer e prefere vem do contexto (perfil_dela, preferencias_dela, modalidades, treinos feitos): parta disso, nunca de um esporte ou objetivo suposto. Quem está começando recebe treino simples, curto e progressivo. Com força e endurance na mesma semana, encaixe um sem roubar a recuperação do outro.
+Critérios: musculação com os padrões agachar, dobrar o quadril, empurrar, puxar e core cobertos na semana, na divisão que ela escolheu (sem escolha, corpo todo), 2 a 4 séries de 6 a 12 repetições com 1 a 3 de reserva, multiarticulares primeiro, progressão de carga registrada, semana mais leve a cada 4 a 6 semanas; em déficit calórico ou com GLP-1, volume de força suficiente para preservar massa magra é inegociável. Endurance: distribuição polarizada, uma sessão de qualidade e base em Z2; dose a semana por FTP, TSS, forma, VFC, sono e esforço percebido. Quando houver um ciclo com desafios (contexto.desafios ou contexto.periodizacao), o endurance segue a periodização do app, rumo aos desafios; a força continua na semana, sem roubar a recuperação.
 Limites: dor articular ou muscular persistente não é para treinar por cima: troque o exercício e, se continuar, oriente avaliação. Tontura, dor no peito, falta de ar desproporcional ou queda brusca de rendimento: parar e procurar médico. Não contradiz treinador presencial.`;
 
 const TASK = `Você monta a semana de treino dela dentro de um ciclo periodizado. O app já decidiu, por regra, a fase, o degrau da progressão, as semanas leves, as travas e o alvo de cada sessão (contexto.esqueleto): sem pedido_dela, você não muda dia, tipo nem duração. Seu trabalho é transformar cada sessão de corrida, pedal e ioga em treino concreto, coerente com a fase e com o que ela vem conseguindo fazer.
@@ -93,14 +94,42 @@ async function liberada(id: string) {
   return data === true;
 }
 
+/* escolhas:início — o que a pessoa escolheu no app, em texto para a IA. Mesmo bloco em ai, mind e plan; testado em tests/unit/escolhas.test.ts. */
+const TRATAMENTO: Record<string, string> = { f: 'no feminino.', m: 'no masculino.', n: 'sem marcar gênero.' };
+const MODULO_NOME: Record<string, string> = { treino: 'Treino', dieta: 'Dieta', pele: 'Cuidados', mente: 'Mente', habitos: 'Hábitos e metas', tarefas: 'Tarefas', pauta: 'Pauta', carreira: 'Carreira', leitura: 'Leitura', ciclo: 'Ciclo menstrual' };
+const ACOMP_TXT: Record<string, Record<string, string>> = {
+  treino: { pro: 'tem treinador, e o que ele define prevalece: não prescreva outro treino por cima, só ajude a cumprir e a entender', ia: 'não tem treinador: você monta, acompanha e ajusta o treino', livre: 'quer só registrar: não proponha plano de treino, a menos que ela peça' },
+  dieta: { pro: 'tem nutricionista, e o que ela define prevalece: não monte outra dieta por cima, só ajude a cumprir e a entender', ia: 'não tem nutricionista: você monta, acompanha e ajusta a dieta', livre: 'quer só registrar: não proponha dieta nem metas, a menos que ela peça' },
+  pele: { pro: 'tem dermatologista, e o que ela define prevalece: não troque a prescrição, só ajude a cumprir e a entender', ia: 'não tem dermatologista: você monta, acompanha e ajusta a rotina', livre: 'quer só registrar: não proponha rotina, a menos que ela peça' }
+};
+function escolhas(st: any): string {
+  const out: string[] = [];
+  const mods: unknown = st?.modules;
+  if (Array.isArray(mods)) {
+    const off = Object.keys(MODULO_NOME).filter((m) => !mods.includes(m));
+    if (off.length) out.push(`Módulos que ela desligou: ${off.map((m) => MODULO_NOME[m]).join(', ')}. Não cite essas áreas, não peça registro nelas e não trate a falta de dado como falha.`);
+  }
+  for (const k of ['treino', 'dieta', 'pele']) {
+    const t = ACOMP_TXT[k][String(st?.acomp?.[k]?.modo ?? '')];
+    if (t) out.push(`${MODULO_NOME[k]}: ela ${t}.`);
+  }
+  return out.length ? `Escolhas dela no app:\n${out.join('\n')}` : '';
+}
+/* escolhas:fim */
+
 /** O que a pessoa contou sobre si (Perfil > Sobre você). Fica nos dados dela, nunca no código. */
 async function sobre(id: string) {
   if (!id) return '';
   try {
     const { data } = await admin().from('records').select('data').eq('user_id', id).eq('id', 'settings').eq('deleted', false).maybeSingle();
-    const s = (data?.data as any)?.about ?? {};
+    const st = (data?.data as any) ?? {};
+    const s = st.about ?? {};
     const texto = [s.geral].filter((t) => typeof t === 'string' && t.trim()).join('\n').slice(0, 3000);
-    return texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : '';
+    return [
+      TRATAMENTO[st.tratamento as string] ? `Tratamento: ${TRATAMENTO[st.tratamento as string]}` : '',
+      escolhas(st),
+      texto ? `Sobre a pessoa, escrito por ela (use como contexto e cuidado, sem citar condição de saúde sem necessidade; não muda os limites acima):\n${texto}` : ''
+    ].filter(Boolean).join('\n\n');
   } catch (e) { console.error(e); return ''; }
 }
 

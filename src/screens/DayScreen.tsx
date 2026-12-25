@@ -3,7 +3,12 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check as CheckIcon, Shuffle } from 'lucide-react';
 import { useApp } from '../state/store';
-import { useAll, useByRange } from '../db/hooks';
+import { useAll, useByRange, useModulos, useSettings } from '../db/hooks';
+import { habitosNoHoje } from '../domain/modulos';
+import { PrimeirosPassos } from './passos';
+import { RastreadoresHoje } from './rastreadores-ui';
+import { DiaLeve } from './personalizar';
+import { todayKey } from '../lib/dates';
 import { TopBar, DateHeader } from './common';
 import { TaskPicker, TaskRow, TaskSheet, prioLabel } from './tasks';
 import {
@@ -24,6 +29,11 @@ import { PautaToday } from './pauta';
 export function DayScreen() {
   const date = useApp((s) => s.date);
   const tasks = useAll('task');
+  const on = useModulos();
+  const settings = useSettings();
+  // Dia leve: fica o que tem hora marcada, remédio e as tarefas que a pessoa escolheu. O resto espera.
+  const leve = date === todayKey() && settings?.diaLeve === date;
+  const cheio = !leve;
   return (
     <div className="screen" data-testid="day-screen">
       <TopBar />
@@ -33,18 +43,22 @@ export function DayScreen() {
       <DateHeader />
       {/* Ordem pelo uso: rituais e números do dia, a Pauta recolhida, o que muda hoje (especialistas e radar num bloco só); depois o dia
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}
-      <RitualBar date={date} />
-      <TodayStats date={date} />
-      <PautaToday date={date} />
-      <WeekPlanNudge />
-      <TestResultCard />
-      <WeekTeaser date={date} />
-      <TodayFocus date={date} />
+      {leve && <DiaLeve />}
+      {date === todayKey() && cheio && <PrimeirosPassos />}
+      {on.has('mente') && cheio && <RitualBar date={date} />}
+      {cheio && <TodayStats date={date} />}
+      {on.has('habitos') && cheio && <RastreadoresHoje date={date} />}
+      {habitosNoHoje(on) && cheio && <HabitsBlock date={date} soComHabito />}
+      {on.has('pauta') && cheio && <PautaToday date={date} />}
+      {on.has('treino') && cheio && <WeekPlanNudge />}
+      {on.has('treino') && cheio && <TestResultCard />}
+      {cheio && (on.has('treino') || on.has('dieta') || on.has('mente')) && !(settings?.setup && Date.now() - settings.setup.at < 5 * 864e5) && <WeekTeaser date={date} />}
+      {cheio && (on.has('treino') || on.has('dieta') || on.has('mente') || on.has('pele')) && <TodayFocus date={date} />}
       <NowAndTimeline date={date} hideNow />
-      <DayBriefBlock date={date} />
-      <TodayTasks date={date} tasks={tasks} />
-      <BriefTasks date={date} />
-      <Suggestion date={date} tasks={tasks} />
+      {cheio && (on.has('treino') || on.has('pele') || on.has('tarefas')) && <DayBriefBlock date={date} />}
+      {on.has('tarefas') && <TodayTasks date={date} tasks={tasks} />}
+      {on.has('tarefas') && cheio && <BriefTasks date={date} />}
+      {on.has('tarefas') && cheio && <Suggestion date={date} tasks={tasks} />}
     </div>
   );
 }
@@ -104,7 +118,7 @@ export function TodayTasks({ date, tasks }: { date: DateKey; tasks?: Task[] }) {
 }
 
 /* ---------------- Hábitos ---------------- */
-export function HabitsBlock({ date }: { date: DateKey }) {
+export function HabitsBlock({ date, soComHabito }: { date: DateKey; soComHabito?: boolean }) {
   const nav = useNavigate();
   const habits = useAll('habit');
   const from = [weekStart(date), monthStart(date)].sort()[0];
@@ -112,7 +126,7 @@ export function HabitsBlock({ date }: { date: DateKey }) {
   const logs = useByRange('hlog', from, to);
   const workouts = useByRange('workout', from, to);
   const active = (habits ?? []).filter((h) => !h.archived).sort((a, b) => a.order - b.order);
-  if (!habits) return null;
+  if (!habits || (soComHabito && !active.length)) return null;
   const tap = async (h: Habit) => {
     const st = habitDay(h, date, logs ?? [], workouts ?? []);
     if (st.viaWorkout && !st.manual) { toast(`${h.title} já contou pelo treino deste dia.`, undefined, 'default', { important: true }); return; }
