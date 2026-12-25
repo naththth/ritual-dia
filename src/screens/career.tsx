@@ -70,6 +70,7 @@ export function GTasksStatus() {
   const { state, last, error } = useGTasks();
   const [busy, setBusy] = useState(false);
   const testing = gtasksTesting();
+  const trabalho = useRecord<'careerbase'>(CAREER_ID)?.workName ?? WORK_FALLBACK;
   // Abrir a tela traz o que ela anotou no PC.
   useEffect(() => { refreshGoogleTasks(); }, [session]);
   useEffect(() => { if (saved === true) toast('Google Tasks conectado'); else if (saved === false) toast('Não consegui guardar a conexão com o Google Tasks. Tente de novo.', undefined, 'error'); }, [saved]);
@@ -77,7 +78,7 @@ export function GTasksStatus() {
   const connect = async () => { setBusy(true); try { await connectGoogleTasks(); } catch (e) { toast((e as Error).message, undefined, 'error'); setBusy(false); } };
   if (state === 'not_connected') return (
     <section className="block b-paper gt" data-testid="gtasks-connect-card">
-      <p className="small muted" style={{ marginTop: 0 }}>Suas tarefas passam a viver no Google Tasks, nas listas Pessoal e DBC, e dá para ver e anotar também pelo Gmail no PC. Você entra de novo com o Google uma vez para autorizar.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Suas tarefas passam a viver no Google Tasks, nas listas Pessoal e {trabalho}, e dá para ver e anotar também pelo Gmail no PC. Você entra de novo com o Google uma vez para autorizar.</p>
       <button className="pill-act pa-ghost" disabled={busy} onClick={() => void connect()} data-testid="gtasks-connect">{busy ? 'Abrindo o Google…' : 'Conectar Google Tasks'}</button>
     </section>
   );

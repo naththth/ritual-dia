@@ -17,7 +17,7 @@ beforeEach(() => { useTestDB(`pauta-${++n}`); });
 describe('Pauta', () => {
   it('usa as lentes padrão sem Triatlo nem Curitiba quando ela não salvou ajustes', () => {
     const p = prefsOf(null);
-    expect(p.lentes.map((l) => l.id)).toEqual(['ia', 'bancos', 'marketing', 'economia', 'saude', 'mundo']);
+    expect(p.lentes.map((l) => l.id)).toEqual(['ia', 'marketing', 'economia', 'saude', 'mundo']);
     expect(p.lentes.some((l) => /triatlo|curitiba/i.test(l.nome))).toBe(false);
     expect(p.hora).toBe('06:30');
   });

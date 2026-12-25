@@ -98,7 +98,7 @@ export async function weekContext(m: MacroCycle, monday: DateKey, skeleton: Week
       semana_leve: skeleton.deload, degrau_da_progressao: skeleton.level + 1, degraus: skeleton.levels
     },
     ...(isConstancy(m) ? {
-      foco_do_ciclo: 'Constância. Ela é powerlifter e levantadora de LPO: powerlifting (segunda e sábado) e LPO (terça e quinta) são prescritos pelos treinadores dela (Power e LPO) e vêm como sessão fixa; não mexa neles nem sugira exercícios, séries ou cargas. Seu trabalho é o cardio (corrida no domingo, pedal leve opcional na quarta) e a recuperação em volta da força. O objetivo é manter a semana inteira, não evoluir em endurance. Sem ioga e sem testes.'
+      foco_do_ciclo: 'Constância. A força é prescrita por quem treina a pessoa e vem como sessão fixa; não mexa nela nem sugira exercícios, séries ou cargas. Seu trabalho é o cardio do esqueleto e a recuperação em volta da força. O objetivo é manter a semana inteira, não evoluir em endurance. Sem ioga e sem testes.'
     } : {}),
     travas_da_progressao: holds,
     desafios: countdown(m, today).map((c) => ({ desafio: c.label, data: c.date, faltam_dias: c.days })),

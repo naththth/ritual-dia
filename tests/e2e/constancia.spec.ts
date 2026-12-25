@@ -75,7 +75,7 @@ test('ciclo de constância: sem teste nem ioga, prova de LPO na contagem e const
   await expect(card.getByTestId('wp-session').filter({ hasText: 'MyWhoosh' })).toContainText('opcional');
   const ctx = await page.evaluate(() => (window as any).__weekCtx);
   expect(ctx.semana).toMatchObject({ numero: 1, de: 20, fase: 'Constância' });
-  expect(ctx.foco_do_ciclo).toMatch(/treinadores dela/);
+  expect(ctx.foco_do_ciclo).toMatch(/quem treina a pessoa/);
   expect(ctx.esqueleto[6].sessoes[0].teste).toBeUndefined();
   expect(ctx.esqueleto[6].sessoes[0].intencao).toMatch(/5 a 6\/10/);
   const noScroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

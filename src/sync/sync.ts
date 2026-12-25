@@ -45,6 +45,8 @@ function fromRow(row: any): AnyRecord {
   return { ...row.data, id: row.id, kind: row.kind, deleted: row.deleted ? 1 : 0, updatedAt: new Date(row.client_updated_at).getTime(), dirty: 0 } as AnyRecord;
 }
 
+export const deOutraConta = (dono: string | undefined, atual: string) => !!dono && dono !== atual;
+
 export function scheduleSync(delay = 1200) {
   if (!supabase || !useSync.getState().session) return;
   clearTimeout(timer);
@@ -60,6 +62,10 @@ export async function syncNow(): Promise<void> {
   useSync.setState({ state: 'syncing', error: undefined });
   try {
     const userId = session.user.id;
+    // Um aparelho guarda os dados de uma conta só: sem isto, entrar com outra conta subiria os dados da anterior.
+    const dono = await getMeta<string>('conta');
+    if (deOutraConta(dono, userId)) throw new Error('Este aparelho guarda os dados de outra conta. Em Ajustes, toque em "Apagar dados deste aparelho" e entre de novo.');
+    if (!dono) await setMeta('conta', userId);
 
     // 1) envia o que mudou localmente
     const dirty = await db.records.where('dirty').equals(1).toArray();

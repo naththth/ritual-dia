@@ -77,6 +77,32 @@ function AutoText({ value, onChange, placeholder, label }: { value?: string; onC
   return <textarea ref={ref} rows={1} className="pf-text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} />;
 }
 
+/** Cidade do clima e do índice UV (busca aberta do Open-Meteo, sem chave). */
+function CityField() {
+  const settings = useSettings();
+  const [nome, setNome] = useState<string | null>(null);
+  const atual = settings?.place?.name ?? '';
+  const salvar = async () => {
+    const q = (nome ?? atual).trim();
+    if (q === atual) return;
+    if (!q) { await update<'settings'>('settings', { place: undefined }); return; }
+    try {
+      const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(q)}`)).json();
+      const c = r?.results?.[0];
+      if (!c) { toast('Não encontrei essa cidade. Confira o nome.', undefined, 'error'); return; }
+      await update<'settings'>('settings', { place: { name: c.name, lat: c.latitude, lon: c.longitude } });
+      setNome(null);
+      toast(`Cidade: ${c.name}${c.admin1 ? `, ${c.admin1}` : ''}`);
+    } catch { toast('Sem conexão para buscar a cidade.', undefined, 'error'); }
+  };
+  return (
+    <>
+      <label className="label" htmlFor="pf-cidade">Sua cidade</label>
+      <input id="pf-cidade" value={nome ?? atual} onChange={(e) => setNome(e.target.value)} onBlur={salvar} placeholder="Para clima e índice UV" />
+    </>
+  );
+}
+
 /** Texto livre que personaliza as especialistas. Fica na conta, fora do código. */
 function AboutFold({ open0 }: { open0: boolean }) {
   const settings = useSettings();
@@ -95,6 +121,7 @@ function AboutFold({ open0 }: { open0: boolean }) {
       <p className="small pf-intro">Escreva com suas palavras. Fica na sua conta e a IA lê para ajustar as respostas a você.</p>
       {area('geral', 'Para todas as especialistas', 'História, objetivos, condições de saúde que mudam o plano')}
       {area('mente', 'Só para a área Mente', 'Acompanhamentos e cuidados com a saúde mental')}
+      <CityField />
     </Fold>
   );
 }
