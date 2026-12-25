@@ -151,14 +151,18 @@ export function CareerWorkPage() {
   );
 }
 
+/** Nome do trabalho: vira o nome da aba e a categoria das tarefas de trabalho. */
+export async function definirTrabalho(nome: string) {
+  const n = nome.trim();
+  if (!n) return;
+  const id = 'cat:trabalho';
+  await upsert('category', id, { name: `Trabalho ${n}`, labels: { alta: 'Urgente', media: 'Importante', baixa: 'Quando der' }, subcategories: ['Entregas', 'Reuniões', 'Equipe', 'Comercial'], order: 0 } as any);
+  await upsert('careerbase', CAREER_ID, { workName: n, workCategoryId: id } as any);
+}
+
 function WorkSetup() {
   const [name, setName] = useState('');
-  const go = async () => {
-    if (!name.trim()) return;
-    const id = 'cat:trabalho';
-    await upsert('category', id, { name: `Trabalho ${name.trim()}`, labels: { alta: 'Urgente', media: 'Importante', baixa: 'Quando der' }, subcategories: ['Entregas', 'Reuniões', 'Equipe', 'Comercial'], order: 0 } as any);
-    await upsert('careerbase', CAREER_ID, { workName: name.trim(), workCategoryId: id } as any);
-  };
+  const go = () => definirTrabalho(name);
   return (
     <div className="block b-paper">
       <b>Onde você trabalha hoje?</b>

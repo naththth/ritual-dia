@@ -40,3 +40,6 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 
 ## Protótipo do primeiro acesso (`demo/`)
 O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar como uma pessoa nova entra, sem conta e sem dados reais. `npm run demo` gera `dist-demo/`; `npm run demo:e2e` gera e testa. As funções de IA (`ritual-ai`, `ritual-mind`, `ritual-plan`) rodam como estão, com o Claude da própria página no lugar da chave. Fica numa página privada do claude.ai ("Ritual: primeiro acesso"); depois de mudar a entrada do app, gere de novo e atualize a mesma página. Não vai para o `gh-pages`.
+
+## Entrada de uma pessoa nova
+`src/domain/jornada.ts` diz quais telas aparecem (`passosDe`) e `src/screens/jornada.tsx` mostra e grava cada resposta no lugar em que o app já procura. Regra: toda área que precise de um dado para funcionar pergunta isso aqui, avisa na própria tela quando falta e aparece em `src/screens/informacoes.tsx` ("Suas informações"), com o caminho para mudar. O que a entrada grava em `records` entra em `DA_ENTRADA` (`src/sync/sync.ts`), para não passar por cima de uma conta que já existe.

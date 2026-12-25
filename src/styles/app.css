@@ -2947,3 +2947,10 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 .bn-home .bh-c svg { width: 22px; height: 22px; }
 @media print { .no-print, .toasts { display: none !important; } }
 .cap .composer textarea::placeholder { white-space: normal; overflow: visible; }
+.inf { min-width: 0; }
+.inf b, .inf .small { display: block; line-height: 1.35; }
+.inf-falta { color: var(--wine); font-weight: 650; }
+.inf-ok { color: var(--olive-ink); flex: 0 0 auto; }
+.wz .label { margin: 20px 0 8px; font-size: 14.5px; }
+.wz-lead { margin: 0 0 4px; line-height: 1.45; }
+.wz .pf-num input { height: 52px; min-width: 0; width: 100%; }

@@ -34,6 +34,7 @@ import { IndicatorsScreen } from './screens/IndicatorsScreen';
 import { LibraryScreen } from './screens/library/LibraryScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { TrainingPlanPage, TrainingSessionsPage, FoodPlanPage, FoodsPage, MealsPage, CareTodayPage, CarePlanPage, CareProductsPage, HabitsGoalsPage } from './screens/areas';
+import { InformacoesScreen } from './screens/informacoes';
 import { Onboarding } from './screens/Onboarding';
 import { ProductReview } from './screens/ProductReview';
 import { RegisterSheet } from './screens/RegisterSheet';
@@ -140,6 +141,7 @@ function Shell() {
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
         <Route path="/personalizar" element={<PersonalizarScreen />} />
         <Route path="/integracoes" element={<IntegracoesScreen />} />
+        <Route path="/informacoes" element={<InformacoesScreen />} />
         <Route path="/compras" element={<ComprasScreen />} />
         <Route path="/resumo/:area" element={<ResumoScreen />} />
         <Route path="/" element={<DayScreen />} />

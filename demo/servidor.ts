@@ -62,7 +62,7 @@ const auth = {
 let descer: any[] = [];
 const linha = (id: string, kind: string, data: any) => { const t = new Date().toISOString(); descer.push({ id, kind, data, deleted: false, client_updated_at: t, server_updated_at: t }); };
 
-function consulta(tabela: string) {
+function consulta(tabela: string, servidor = false) {
   let modo = 'select', id = '';
   const q: any = {
     then: (ok: any, erro: any) => (async () => {
@@ -74,7 +74,7 @@ function consulta(tabela: string) {
     })().then(ok, erro),
     maybeSingle: async () => {
       // As funções de IA leem os ajustes da pessoa (tratamento, módulos, quem define cada plano).
-      if (tabela !== 'records' || id !== 'settings') return { data: null, error: null };
+      if (tabela !== 'records' || id !== 'settings' || !servidor) return { data: null, error: null };
       const { get } = await import('../src/db/db');
       return { data: { data: await get<'settings'>('settings') }, error: null };
     }
@@ -118,7 +118,7 @@ type Funcao = (deno: any, cc: any, f: any, b: any) => void;
 function subir(fn: Funcao) {
   let atende: (r: Request) => Promise<Response> = async () => new Response('{}');
   const env: Record<string, string> = { ANTHROPIC_API_KEY: 'prototipo', SUPABASE_URL: 'https://prototipo.invalid', SUPABASE_SERVICE_ROLE_KEY: 'prototipo' };
-  fn({ env: { get: (k: string) => env[k] }, serve: (h: any) => { atende = h; } }, () => ({ rpc: async () => ({ data: true, error: null }), from: consulta, storage }), fetchDaIA, encodeBase64);
+  fn({ env: { get: (k: string) => env[k] }, serve: (h: any) => { atende = h; } }, () => ({ rpc: async () => ({ data: true, error: null }), from: (t: string) => consulta(t, true), storage }), fetchDaIA, encodeBase64);
   return async (body: unknown) => (await atende(new Request('https://prototipo.invalid/', { method: 'POST', headers: { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }))).json();
 }
 
@@ -149,23 +149,32 @@ function conexoes(body: any) {
   return { ok: true };
 }
 
-const NOTICIAS: [string, string, string][] = [
-  ['ia', 'Exemplo de notícia sobre tecnologia', 'carreira'], ['marketing', 'Exemplo de notícia sobre mercado', 'carreira'],
-  ['economia', 'Exemplo de notícia sobre economia', 'dinheiro'], ['saude', 'Exemplo de notícia sobre saúde e sono', 'saude'], ['mundo', 'Exemplo de notícia do Brasil e do mundo', 'vida']
-];
+/** Uma edição de exemplo com os temas que a pessoa escolheu. */
 async function noticias() {
   const hoje = dia();
+  const { get } = await import('../src/db/db');
+  const lentes = ((await get<'newsprefs'>('newsprefs'))?.lentes ?? []).filter((l) => l.nivel !== 'nao');
+  if (!lentes.length) return { error: 'Escolha os temas da Pauta primeiro.' };
   setTimeout(() => linha(`pauta:${hoje}`, 'pauta', {
     date: hoje, status: 'pronta', geradaEm: Date.now(), createdAt: Date.now(), lidas: [],
-    itens: NOTICIAS.map(([lente, titulo, area], k) => ({
-      id: `${hoje}-${k + 1}`, lente, titulo, fonte: 'Fonte de exemplo', url: 'https://example.com/', data: hoje, minutos: 3,
+    itens: [0, 1, 2, 3, 4].map((k) => ({ l: lentes[k % lentes.length], k })).map(({ l, k }) => ({
+      id: `${hoje}-${k + 1}`, lente: l.id, titulo: `Exemplo de notícia sobre ${l.nome}`, fonte: 'Fonte de exemplo', url: 'https://example.com/', data: hoje, minutos: 3,
       resumo: 'Texto de exemplo. No app, aqui fica o resumo da matéria com o fato, quem está envolvido e o número que importa.',
       porque: 'Texto de exemplo. No app, a editora explica por que a notícia interessa a esta pessoa.',
-      impactos: [{ area, nivel: 'medio', texto: 'Texto de exemplo do impacto nesta área.' }], acao: '', verificado: true
+      impactos: [{ area: 'vida', nivel: 'medio', texto: 'Texto de exemplo do impacto nesta área.' }], acao: '', verificado: true
     }))
   }), 4000);
   return { status: 'gerando' };
 }
+
+/** A busca de cidade e o clima não saem do protótipo: qualquer nome é aceito, sem previsão. */
+const fetchReal = window.fetch.bind(window);
+window.fetch = (async (u: any, i?: any) => {
+  const url = String(u?.url ?? u);
+  if (url.includes('geocoding-api.open-meteo.com')) return new Response(JSON.stringify({ results: [{ name: new URL(url).searchParams.get('name'), latitude: -15.8, longitude: -47.9 }] }));
+  if (url.includes('api.open-meteo.com')) return new Response('{}');
+  return fetchReal(u, i);
+}) as typeof fetch;
 
 const FUNCOES: Record<string, (body: any) => any> = {
   'ritual-ai': subir(rodarAi), 'ritual-mind': subir(rodarMind), 'ritual-plan': subir(rodarPlan),
@@ -176,7 +185,7 @@ const FUNCOES: Record<string, (body: any) => any> = {
 };
 
 export const createClient = (_u?: string, _k?: string, _o?: any): any => ({
-  auth, storage, from: consulta, rpc: async () => ({ data: true, error: null }),
+  auth, storage, from: (t: string) => consulta(t), rpc: async () => ({ data: true, error: null }),
   functions: { invoke: async (nome: string, { body }: any) => {
     await espera(300);
     try { return { data: await FUNCOES[nome](body), error: null }; }

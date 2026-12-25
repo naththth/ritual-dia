@@ -23,6 +23,7 @@ const rota = () => ({
   name: 'rota-em-memoria', enforce: 'pre' as const,
   transform(code: string, id: string) {
     if (id.endsWith('/src/App.tsx')) return code.replace('HashRouter, ', '') + `\nimport { HashRouter } from '${resolve(__dirname, 'rota.tsx')}';`;
+    if (id.endsWith('/screens/common.tsx')) return code.replace('window.history.state?.idx', '(window as any).__atras');
     if (id.endsWith('/library/LibraryScreen.tsx')) return code.replaceAll('window.location.hash', '((window as any).__rota ?? "")');
   }
 });

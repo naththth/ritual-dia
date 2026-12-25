@@ -23,13 +23,13 @@ const TZ = 'America/Sao_Paulo';
 const DEFAULT_PREFS = {
   hora: '06:30', resumo: 'padrao', avisarRitual: true,
   lentes: [
-    { id: 'ia', nome: 'IA e tecnologia B2B', nivel: 'sempre' },
-    { id: 'marketing', nome: 'Marketing e inteligência competitiva', nivel: 'sempre' },
-    { id: 'economia', nome: 'Economia e meu dinheiro', nivel: 'sempre' },
-    { id: 'saude', nome: 'Saúde, sono e performance', nivel: 'asvezes' },
-    { id: 'mundo', nome: 'Brasil e mundo, só o essencial', nivel: 'asvezes' }
+    { id: 'ia', nome: 'Tecnologia e IA', nivel: 'sempre' },
+    { id: 'negocios', nome: 'Negócios e mercado', nivel: 'sempre' },
+    { id: 'economia', nome: 'Economia e dinheiro', nivel: 'sempre' },
+    { id: 'saude', nome: 'Saúde e bem-estar', nivel: 'asvezes' },
+    { id: 'mundo', nome: 'Brasil e mundo', nivel: 'asvezes' }
   ],
-  preferir: ['Valor Econômico', 'Folha de S.Paulo', 'MIT Technology Review'],
+  preferir: [] as string[],
   evitar: ['Fofoca e celebridades', 'Clickbait'],
   contexto: '',
   sinais: [] as any[]
