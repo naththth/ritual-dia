@@ -147,7 +147,7 @@ test('integrações: agenda no Hoje, Hevy sem duplicar, erro claro e histórico 
   await expect(page.locator('.toasts')).toContainText('1 refeição importada');
   await page.goto('./#/');
   await expect(page.getByTestId('timeline')).toContainText('Consulta com fisioterapeuta');
-  await expect(page.getByTestId('timeline')).toContainText('Dia todo');
+  await expect(page.getByTestId('timeline')).toContainText('Feriado local');
   await expect(page.getByTestId('timeline').getByText('Musculação')).toHaveCount(1);
   await shot(page, 'hoje-agenda');
 });

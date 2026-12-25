@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Droplets, Dumbbell, Moon, MoonStar, Ruler, Sun, Sunrise, Utensils, ListPlus, Upload, Coffee, Pill, Smile, Feather, Repeat2 } from 'lucide-react';
+import { Droplets, Dumbbell, Moon, MoonStar, Ruler, Sun, Sunrise, Utensils, ListPlus, Upload, Coffee, Pill, Smile, Feather } from 'lucide-react';
 import { CoffeeSheet } from './mind';
 import { WaterSheet } from './WaterSheet';
 import { importFitFiles } from '../domain/fitImport';
@@ -67,7 +67,6 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
     { mod: 'mente', icon: <Smile size={22} />, label: 'Como estou', color: 'var(--lilac)', on: () => go(`/mente/checkin?p=${new Date().getHours() < 12 ? 'am' : 'pm'}&d=${date}`) },
     { mod: 'tarefas', icon: <ListPlus size={22} />, label: 'Nova tarefa', color: 'var(--wine-ink)', on: () => { onClose(); afterSheetClose(() => setSub('task')); } },
     { mod: 'habitos', icon: <Ruler size={22} />, label: 'Medida de meta', color: 'var(--paper-2)', on: () => { onClose(); afterSheetClose(() => setSub('measure')); } },
-    { mod: 'habitos', icon: <Repeat2 size={22} />, label: 'Hábitos', color: 'var(--olive)', on: () => { onClose(); afterSheetClose(() => setSub('habit')); }, testId: 'reg-habit' },
     { icon: <Feather size={22} />, label: settings?.diaLeve === todayKey() ? 'Voltar ao dia normal' : 'Dia leve', color: 'var(--olive)', on: () => { void update<'settings'>('settings', { diaLeve: settings?.diaLeve === todayKey() ? undefined : todayKey() }); useApp.getState().setDate(todayKey()); go('/'); }, testId: 'reg-leve' }
   ];
   const items = todos.filter((i) => !i.mod || on.has(i.mod));

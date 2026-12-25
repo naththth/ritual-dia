@@ -50,7 +50,7 @@ test('Mente: tomadas no Hoje, café com horário, sem PIN, check-in, painel e re
   const hora = page.getByTestId('coffee-sheet').getByLabel('Horário do café');
   await expect(hora).toHaveValue('07:30');
   await hora.fill('0650');
-  await page.getByTestId('drink-cap-3c').click();
+  await page.getByTestId('drink-cap').click();
   await page.getByTestId('act-dose-06:40').click();
   await expect(page.getByTestId('act-dose-06:40')).toHaveCount(0);
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/shots/mind-hoje.png', fullPage: true });
