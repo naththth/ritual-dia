@@ -273,7 +273,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
                         <span className="tl2-title">{i.title}</span>
                         {i.detail && <span className="tl2-detail">{i.detail}</span>}
                       </button>
-                      {i.done ? <span className="tl2-ok" aria-label="Feito"><CheckIcon size={14} strokeWidth={3} /></span>
+                      {i.done ? <span className="tl2-ok" role="img" aria-label="Feito"><CheckIcon size={14} strokeWidth={3} /></span>
                         : i.action ? <button className={`pill-act ${isToday && idx < nowIdx ? 'pa-late' : st.pill}`} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</button> : null}
                     </div>
                   )}
