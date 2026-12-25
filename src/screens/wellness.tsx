@@ -185,7 +185,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
   const save = async () => { await flush(); onClose(); };
 
   const field = (k: keyof Form, label: string, ph: string, mode: 'numeric' | 'decimal' | 'text' = 'numeric') => (
-    <label className="nutr-cell"><span>{label}</span><input inputMode={mode} value={f[k]} placeholder={ph} onChange={(e) => set({ [k]: e.target.value } as any)} aria-label={label} /></label>
+    <label className="nutr-cell"><span>{label}</span><input inputMode={mode} value={f[k]} placeholder={ph} disabled={loadedFor !== date} onChange={(e) => set({ [k]: e.target.value } as any)} aria-label={label} /></label>
   );
 
   return (
