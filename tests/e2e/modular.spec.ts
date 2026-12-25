@@ -75,6 +75,7 @@ test('plano do treinador vai para a IA como está; dia leve encolhe o Hoje', asy
   await page.addInitScript(() => { (window as any).__RITUAL_TEST_AI = (task: string, ctx: any) => { (window as any).__ctx = ctx; (window as any).__task = task; return task === 'plan_chat' ? { mensagem: 'Li o plano do seu treinador.', perguntas: [{ id: 'q1', texto: 'Quarta é descanso?', opcoes: ['Sim', 'Não'] }] } : {}; }; });
   await comecar(page, ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas'], async () => { await page.getByTestId('ac-treino-pro').click(); await page.getByTestId('ac-pele-livre').click(); await page.getByTestId('wz-seguir').click(); });
   await page.getByTestId('wz-seguir').click();
+  await expect(page.getByTestId('day-screen')).toBeVisible();
   await shot(page, 'hoje-completo');
   await page.goto('./#/treino/plano');
   await page.getByTestId('plano-abrir-treino').click();
