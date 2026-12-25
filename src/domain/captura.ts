@@ -24,11 +24,14 @@ const MODULO: Record<Registro['tipo'], ModuleId | undefined> = { refeicao: 'diet
 const num = (v: unknown, min: number, max: number) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n >= min && n <= max ? n : undefined; };
 const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
+const diaValido = (v: unknown): v is DateKey => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
+const horaValida = (v: unknown): string | undefined => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
+
 export interface Base { hoje: DateKey; foods: Food[]; mealTypes: { id: string; label: string }[]; modalities: { id: string; name: string }[]; habits: Habit[]; trackers: Tracker[]; on: Set<ModuleId> }
 /** Só passa o que o app entende: id que existe, número plausível, dia recente e módulo ligado. O resto volta como não entendido. */
 export function lerRegistros(r: any, b: Base): Registro[] {
   const out: Registro[] = [];
-  const dia = (v: unknown): DateKey => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && v <= b.hoje && v >= addDays(b.hoje, -7) ? v : b.hoje);
+  const dia = (v: unknown): DateKey => (diaValido(v) && v <= b.hoje && v >= addDays(b.hoje, -7) ? v : b.hoje);
   for (const x of Array.isArray(r?.registros) ? r.registros.slice(0, 12) : []) {
     const data = dia(x?.data);
     if (x?.tipo === 'agua') { const ml = num(x.ml, 1, 5000); if (ml) out.push({ tipo: 'agua', data, ml: Math.round(ml) }); }
@@ -48,11 +51,11 @@ export function lerRegistros(r: any, b: Base): Registro[] {
       if (m) out.push({ tipo: 'treino', data, modalityId: m.id, nome: m.name, minutos: num(x.minutos, 1, 1000), esforco: num(x.esforco, 1, 10), km: num(x.km, 0.1, 500), nota: texto(x.nota, 400) || undefined });
     } else if (x?.tipo === 'tarefa') {
       const titulo = texto(x.titulo, 160);
-      const d = typeof x.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.data) && x.data >= b.hoje ? x.data : undefined;
-      if (titulo) out.push({ tipo: 'tarefa', titulo, data: d, hora: d && /^\d{2}:\d{2}$/.test(String(x.hora ?? '')) ? x.hora : undefined });
+      const d = diaValido(x.data) && x.data >= b.hoje && x.data <= addDays(b.hoje, 730) ? x.data : undefined;
+      if (titulo) out.push({ tipo: 'tarefa', titulo, data: d, hora: d ? horaValida(x.hora) : undefined });
     } else if (x?.tipo === 'habito') { const h = b.habits.find((y) => y.id === x.habito_id); if (h) out.push({ tipo: 'habito', data, habito: h }); }
     else if (x?.tipo === 'rastreador') { const t = b.trackers.find((y) => y.id === x.rastreador_id); const valor = num(x.valor, 0, 100000); if (t && valor != null) out.push({ tipo: 'rastreador', data, tracker: t, valor }); }
-    else if (x?.tipo === 'cafe') { const mg = num(x.mg, 1, 600); if (mg) out.push({ tipo: 'cafe', data, rotulo: texto(x.nome, 60) || 'Café', mg: Math.round(mg), hora: /^\d{2}:\d{2}$/.test(String(x.hora ?? '')) ? x.hora : undefined }); }
+    else if (x?.tipo === 'cafe') { const mg = num(x.mg, 1, 600); if (mg) out.push({ tipo: 'cafe', data, rotulo: texto(x.nome, 60) || 'Café', mg: Math.round(mg), hora: horaValida(x.hora) }); }
     else if (x?.tipo === 'peso') { const kg = num(x.kg, 25, 350); if (kg) out.push({ tipo: 'peso', data, kg: Math.round(kg * 10) / 10 }); }
   }
   return out.filter((x) => !MODULO[x.tipo] || b.on.has(MODULO[x.tipo]!));

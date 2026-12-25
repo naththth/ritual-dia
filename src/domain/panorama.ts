@@ -127,13 +127,15 @@ export async function panoramaForAI(who: PanoramaWho, today: DateKey = todayKey(
   const out: Record<string, unknown> = { como_usar: PANORAMA_RULES };
   const st = await get<'settings'>('settings');
   const meds = intakesForAI(intakes, logs, today);
-  if (meds.length) out.remedios_vitaminas_e_aplicacoes = meds;
+  const { modulosDe } = await import('./modulos');
+  const on = modulosDe(st);
+  if (meds.length && on.has('mente')) out.remedios_vitaminas_e_aplicacoes = meds;
   // Treino e alimentação de hoje e dos próximos dias: a treinadora, a nutricionista e a Mente já recebem isso em detalhe.
-  if (who === 'dermatologista' || who === 'carreira') out.treino_e_alimentacao = await todayDetail(today);
-  if (who !== 'dermatologista') { const c = await careRecent(today); if (c) out.cuidados_registrados = c; }
-  if (who !== 'carreira') { const t = await tasksSoon(today); if (t) out.tarefas_proximas = t; }
+  if ((who === 'dermatologista' || who === 'carreira') && (on.has('treino') || on.has('dieta'))) out.treino_e_alimentacao = await todayDetail(today);
+  if (who !== 'dermatologista' && on.has('pele')) { const c = await careRecent(today); if (c) out.cuidados_registrados = c; }
+  if (who !== 'carreira' && on.has('tarefas')) { const t = await tasksSoon(today); if (t) out.tarefas_proximas = t; }
   const { rastrosParaIA } = await import('./rastreadores');
-  const rastros = await rastrosParaIA(await all('tracker'), today);
+  const rastros = !on.has('habitos') ? undefined : await rastrosParaIA(await all('tracker'), today);
   if (rastros) out.rastreadores_dela = rastros;
   const agenda = (await byDateRange('agenda', today, addDays(today, 2))).filter((d) => d.eventos.length);
   if (agenda.length) out.agenda_externa = agenda.map((d) => ({ data: d.date, compromissos: d.eventos.map((e) => ({ titulo: e.titulo, inicio: e.inicio, fim: e.fim, dia_todo: e.diaTodo })) }));

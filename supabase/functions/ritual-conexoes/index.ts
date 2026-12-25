@@ -38,7 +38,7 @@ async function guardar(uid: string, provider: string, secret: string, meta: Reco
 }
 const pedir = (url: string, init: RequestInit = {}) => fetch(url, { ...init, signal: AbortSignal.timeout(15000) });
 
-/* agendaIcal:início — leitura do iCalendar e trava de endereço. Bloco puro, testado em tests/unit/agendaIcal.test.ts. */
+/* agendaIcal:início — leitura do iCalendar e trava de endereço. Bloco puro, testado em tests/unit/conexoes.test.ts. */
 /** Só endereços de agenda conhecidos: a função nunca busca um endereço qualquer a pedido de alguém. */
 function enderecoAgenda(v: string): string | undefined {
   try {
@@ -143,6 +143,7 @@ async function tdBase(td: Td, uid: string) {
   const [u, projetos, nome] = await Promise.all([td('/user'), tdLista(td, '/projects', 'results'), nomeDoTrabalho(uid)]);
   if (!u.ok) throw new Aviso('O Todoist não respondeu agora.');
   const eu = await u.json();
+  if (!eu?.id) throw new Aviso('O Todoist não respondeu agora.');
   const entrada = String(eu.inbox_project_id ?? projetos.find((p) => p.inbox_project)?.id ?? '');
   if (!entrada) throw new Aviso('Não encontrei a caixa de entrada do Todoist.');
   const trabalho = projetos.find((p) => String(p.name ?? '').trim().toLowerCase() === nome.toLowerCase());
@@ -159,7 +160,7 @@ async function todoistSync(uid: string, td: Td) {
   const minhas = abertas.filter((t) => !t.responsible_uid || String(t.responsible_uid) === b.eu);
   const abertasIds = new Set(minhas.map((t) => String(t.id)));
   const tasks = [...minhas, ...feitas.filter((t) => !abertasIds.has(String(t.id))).map((t) => ({ ...t, checked: true }))].filter((t) => !t.is_deleted).map((t) => magro(t, b.trabalho, b.entrada));
-  return { status: 'ok', parcial: true, lists: { dbc: b.trabalho ?? TRABALHO_NOVO, pessoal: b.entrada }, tasks };
+  return { status: 'ok', parcial: true, conta: b.eu, lists: { dbc: b.trabalho ?? TRABALHO_NOVO, pessoal: b.entrada }, tasks };
 }
 const okId = (v: unknown) => typeof v === 'string' && /^[\w-]+$/.test(v);
 const okDia = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);

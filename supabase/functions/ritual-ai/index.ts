@@ -260,7 +260,7 @@ async function liberada(id: string) {
   return data === true;
 }
 
-/* escolhas:início — o que a pessoa escolheu no app, em texto para a IA. Mesmo bloco em ai, mind e plan; testado em tests/unit/escolhas.test.ts. */
+/* escolhas:início — o que a pessoa escolheu no app, em texto para a IA. Mesmo bloco em ai, mind e plan; testado em tests/unit/modular.test.ts. */
 const TRATAMENTO: Record<string, string> = { f: 'no feminino.', m: 'no masculino.', n: 'sem marcar gênero.' };
 const MODULO_NOME: Record<string, string> = { treino: 'Treino', dieta: 'Dieta', pele: 'Cuidados', mente: 'Mente', habitos: 'Hábitos e metas', tarefas: 'Tarefas', pauta: 'Pauta', carreira: 'Carreira', leitura: 'Leitura', ciclo: 'Ciclo menstrual' };
 const ACOMP_TXT: Record<string, Record<string, string>> = {

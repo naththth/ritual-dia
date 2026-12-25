@@ -1,6 +1,6 @@
 // Integrações por conta. A chave de cada serviço vai para o servidor, que confere e guarda; o app nunca a lê de volta.
 import { supabase, useSync } from './sync';
-import { all, byDateRange, db, get, notifyWrite, remove, update, upsert } from '../db/db';
+import { all, byDateRange, db, get, getMeta, notifyWrite, remove, setMeta, update, upsert } from '../db/db';
 import { addDays, todayKey } from '../lib/dates';
 import { agendaPorDia, hevyParaTreino, type EventoServidor, type HevyWorkout } from '../domain/conexoes';
 import type { Conexao, Workout } from '../db/types';
@@ -61,28 +61,39 @@ export async function puxarHevy(dias = 30) {
     const t0 = Date.parse(w.startTime!);
     const doDia = (await byDateRange('workout', w.date, w.date)) as Workout[];
     if (doDia.some((x) => x.exercises?.some((e) => e.id.startsWith(`hevy-${h.id}-`)))) continue;
-    const irmao = doDia.find((x) => x.startTime && !x.exercises?.length && ['mod:musculacao', 'mod:lpo'].includes(x.modalityId) && Math.abs(Date.parse(x.startTime) - t0) < 45 * 60_000);
+    const irmao = doDia.find((x) => combina(x, t0));
     if (irmao) await update<'workout'>(irmao.id, { exercises: w.exercises });
     else await upsert('workout', id, w);
     n++;
   }
+  await juntarHevy();
   await marcaHora('hevy');
   if (n) notifyWrite();
   return n;
 }
 
-const horas: Partial<Record<'agenda' | 'hevy', number>> = {};
-async function marcaHora(k: 'agenda' | 'hevy') {
-  horas[k] = Date.now();
-  const s = await get<'settings'>('settings');
-  const c = s?.conexoes?.[k];
-  // O horário muda a cada leitura; grava nos ajustes no máximo de hora em hora, para não sincronizar à toa.
-  if (c && Date.now() - (c.last ?? 0) > 3600_000) await marcarConexao(k, { ...c, last: Date.now() });
-}
+/** Horário da última leitura: fica só no aparelho, para não gravar ajustes à toa. */
+const marcaHora = (k: 'agenda' | 'hevy') => setMeta(`conexao:${k}`, Date.now());
 /** Ao abrir o app ou voltar a ele: agenda a cada 30 min, Hevy a cada hora. Falha fica quieta e tenta na próxima. */
+let atualizando = false;
 export async function atualizarConexoes() {
-  if (!fake() && (!useSync.getState().session || !navigator.onLine)) return;
-  const c = (await get<'settings'>('settings'))?.conexoes;
-  if (c?.agenda?.on && Date.now() - (horas.agenda ?? 0) > 30 * 60_000) { horas.agenda = Date.now(); await puxarAgenda().catch(() => undefined); }
-  if (c?.hevy?.on && Date.now() - (horas.hevy ?? 0) > 60 * 60_000) { horas.hevy = Date.now(); await puxarHevy(14).catch(() => undefined); }
+  if (atualizando || (!fake() && (!useSync.getState().session || !navigator.onLine))) return;
+  atualizando = true;
+  try {
+    const c = (await get<'settings'>('settings'))?.conexoes;
+    const passou = async (k: 'agenda' | 'hevy', min: number) => Date.now() - ((await getMeta<number>(`conexao:${k}`)) ?? 0) > min * 60_000;
+    if (c?.agenda?.on && await passou('agenda', 30)) await puxarAgenda().catch(() => undefined);
+    if (c?.hevy?.on && await passou('hevy', 60)) await puxarHevy(14).catch(() => undefined);
+    else if (c?.hevy?.on) await juntarHevy();
+  } finally { atualizando = false; }
 }
+/** O Hevy pode chegar antes do relógio: quando o mesmo treino aparece depois com os dados dele, os dois viram um. */
+async function juntarHevy() {
+  for (const h of (await all('workout')).filter((w) => w.id.startsWith('workout:hevy:') && w.startTime && w.date >= addDays(todayKey(), -30))) {
+    const par = ((await byDateRange('workout', h.date, h.date)) as Workout[]).find((x) => combina(x, Date.parse(h.startTime!)));
+    if (!par) continue;
+    await update<'workout'>(par.id, { exercises: h.exercises, rpe: par.rpe ?? h.rpe, feeling: par.feeling ?? h.feeling });
+    await remove(h.id);
+  }
+}
+const combina = (x: Workout, t0: number) => !!x.startTime && !x.id.startsWith('workout:hevy:') && !x.exercises?.length && ['mod:musculacao', 'mod:lpo'].includes(x.modalityId) && Math.abs(Date.parse(x.startTime) - t0) < 45 * 60_000;

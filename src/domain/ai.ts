@@ -57,7 +57,10 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     const extra: Record<string, unknown> = {};
     if (pf && Object.keys(pf).length) extra.perfil_dela = { ...pf, idade: pf.birthYear ? new Date().getFullYear() - pf.birthYear : undefined, updatedAt: undefined };
     if (docs.length) extra.exames_e_documentos = docsForAI(docs as any);
-    const cyc = await cycleForAI(((ctx as any).data ?? (ctx as any).date ?? todayKey()) as DateKey, pf);
+    // Área desligada não manda dado à IA.
+    const { modulosDe } = await import('./modulos');
+    const on = modulosDe(st);
+    const cyc = !on.has('ciclo') ? undefined : await cycleForAI(((ctx as any).data ?? (ctx as any).date ?? todayKey()) as DateKey, pf);
     if (cyc) extra.ciclo_menstrual = cyc;
     const prefKey = task === 'plan_chat' ? ((ctx as any).dominio as 'skin' | 'training' | 'food') : ({ skin_plan: 'skin', training_plan: 'training', training_review: 'training', training_coach: 'training', training_week: 'training', food_plan: 'food', skin_coach: 'skin', food_coach: 'food', skin_layers: 'skin' } as const)[task as 'skin_plan'];
     const pref = prefKey ? st?.aiPrefs?.[prefKey]?.trim() : undefined;
@@ -69,7 +72,7 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
       if (plano) extra.plano_do_profissional = plano;
     }
     // Mente: as outras especialistas recebem só números e avisos (sem diário e sem nomes de remédios psiquiátricos).
-    if (MIND_AWARE.has(task)) {
+    if (MIND_AWARE.has(task) && on.has('mente')) {
       try {
         const { loadMind } = await import('./mindload');
         const { mindStateForAI } = await import('./mind');
@@ -79,10 +82,10 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
         if (state) extra.estado_mente = { ...state, como_usar: MIND_RULES };
       } catch (e) { console.error(e); }
     }
-    if (RITUAL_AWARE.has(task)) {
+    if (RITUAL_AWARE.has(task) && on.has('mente')) {
       try { const { ritualForAI } = await import('./ritual'); const r = await ritualForAI(); if (r) extra.o_que_ela_escreveu_no_ritual = r; } catch (e) { console.error(e); }
     }
-    if (CARE_AWARE.has(task)) {
+    if (CARE_AWARE.has(task) && on.has('mente')) {
       const its = (await all('intake')).filter((i) => i.active && (i.type !== 'medicamento' || i.shareCare));
       if (its.length) extra.vitaminas_suplementos_e_tratamentos = its.map((i) => ({ nome: i.alias?.trim() || i.name, tipo: i.type, dose: i.alias ? undefined : i.dose, horarios: i.times }));
     }

@@ -652,8 +652,9 @@ async function syncIntervals(userId: string, days = 14) {
   let acts = 0;
   // O mesmo treino pode chegar por duas origens (MyWhoosh e Garmin): fica um só, o que tem potência.
   const sorted = [...(activities ?? [])].sort((x: any, y: any) => Number(!!y.icu_weighted_avg_watts) - Number(!!x.icu_weighted_avg_watts));
+  // O do Hevy fica de fora: tem as cargas, mas não os dados do relógio; o app junta os dois depois.
   // Qualquer treino já gravado com horário (do relógio, do arquivo ou uma aula que recebeu os dados do relógio).
-  const icuOthers = (existing ?? []).filter((r: any) => r.data?.startTime).map((r: any) => ({ id: r.id, t: new Date(r.data.startTime).getTime() }));
+  const icuOthers = (existing ?? []).filter((r: any) => r.data?.startTime && !String(r.id).startsWith('workout:hevy:')).map((r: any) => ({ id: r.id, t: new Date(r.data.startTime).getTime() }));
   const existingById = new Map((existing ?? []).map((r: any) => [r.id, r.data]));
   // Removidos por ela ou juntados a uma aula: não voltam.
   const { data: gone } = await admin.from('records').select('id').eq('user_id', userId).eq('kind', 'workout').eq('deleted', true).like('id', 'workout:icu:%');

@@ -5,7 +5,8 @@ import { Activity, CalendarDays, Dumbbell, FileUp, ListChecks, Utensils, Hourgla
 import { PageHead } from './common';
 import { Fold, useConfirm } from '../ui/ui';
 import { useModulos, useSettings } from '../db/hooks';
-import { db, upsert } from '../db/db';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, getMeta, upsert } from '../db/db';
 import { connectGoogleTasks, signInWithGoogle, useSync } from '../sync/sync';
 import { conectar, conexoesEmTeste, desconectar, limparAgenda, marcarConexao, puxarAgenda, puxarHevy } from '../sync/conexoes';
 import { gtasksTesting, refreshGoogleTasks, trocarAppDeTarefas, useGTasks } from '../domain/gtasks';
@@ -27,8 +28,10 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
   const [v, setV] = useState('');
   const [busy, setBusy] = useState(false);
   const [outro, setOutro] = useState(false);
+  const [volta, setVolta] = useState(0);
+  const ultima = useLiveQuery(() => getMeta<number>(`conexao:${id}`), [id, volta]);
   const [confirmEl, ask] = useConfirm();
-  const faz = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); } };
+  const faz = async (f: () => Promise<unknown>) => { setBusy(true); try { await f(); } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); setVolta((x) => x + 1); } };
   const form = (
     <>
       <ol className="small ig-passos">{passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
@@ -40,7 +43,7 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
     <Fold title={titulo} icon={icone} testId={`ig-${id}`} summary={conexao?.on ? `Conectado${conexao.nome ? `: ${conexao.nome}` : ''}` : resumo}>
       <p className="small" style={{ marginTop: 4 }}>{oque}</p>
       {conexao?.on ? <>
-        <p className="small muted">Conectado{conexao.nome ? ` (${conexao.nome})` : ''}{conexao.last ? `. Última leitura: ${quando(conexao.last)}` : ''}.</p>
+        <p className="small muted">Conectado{conexao.nome ? ` (${conexao.nome})` : ''}{ultima ? `. Última leitura: ${quando(ultima)}` : ''}.</p>
         <div className="row wrap" style={{ gap: 8 }}>
           {acao && <button className="btn btn-ink btn-sm" disabled={busy} onClick={() => faz(async () => toast(await acao.run(), undefined, 'default', { important: true }))}>{busy ? 'Atualizando…' : acao.label}</button>}
           {mais && <button className="btn btn-soft btn-sm" onClick={() => setOutro(!outro)}>{mais}</button>}

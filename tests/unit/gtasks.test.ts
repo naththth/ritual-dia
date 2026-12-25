@@ -183,7 +183,7 @@ describe('Google Tasks: conciliação', () => {
 
   it('trocar para o Todoist leva as pendentes, reencontra a que já existe lá e não mexe no histórico', async () => {
     const g = fakeGoogle(), td = fakeGoogle();
-    const parcial: Api = { batch: td.api.batch, sync: async () => ({ ...(await td.api.sync() as any), parcial: true }) };
+    const parcial: Api = { batch: td.api.batch, sync: async () => ({ ...(await td.api.sync() as any), parcial: true, conta: 'c1' }) };
     await create('settings', { id: 'settings' } as any);
     const a = await create('task', baseTask({ title: 'Pagar conta', plannedDate: '2026-11-20' }));
     const b = await create('task', baseTask({ title: 'Ligar para a oficina' }));
@@ -192,7 +192,9 @@ describe('Google Tasks: conciliação', () => {
     await syncGoogleTasks({ force: true, api: g.api });
     expect(top(g)).toHaveLength(4);
     // Lá já havia a mesma tarefa (sem data) e uma concluída antiga, que não deve entrar.
-    td.put({ list: 'LPES', title: 'pagar conta' });
+    const ja = td.put({ list: 'LPES', title: 'pagar conta' });
+    td.put({ list: 'LPES', parent: ja.id, title: 'separar boleto' });
+    await update<'task'>(a.id, { subtasks: [{ id: 's1', title: 'Conferir valor', done: false }] });
     td.put({ list: 'LPES', title: 'Velha', status: 'completed' });
     await update<'settings'>('settings', { tasksApp: 'todoist' });
     await remove(x.id);
@@ -200,7 +202,7 @@ describe('Google Tasks: conciliação', () => {
     expect(top(td).map((t) => t.title).sort()).toEqual(['Ligar para a oficina', 'Pagar conta', 'Velha']);
     expect(top(td).find((t) => t.title === 'Pagar conta')!.due).toBe('2026-11-20');
     expect((await all('task')).map((t) => t.title).sort()).toEqual(['Já feita', 'Ligar para a oficina', 'Pagar conta']);
-    expect((await get<'task'>(c.id))!.g!.a).toBeUndefined();
+    expect((await get<'task'>(c.id))!.td).toBeUndefined();
     expect(top(g)).toHaveLength(4); // nada foi apagado no app anterior
 
     // Concluir aqui conclui lá; quando a concluída sai da lista parcial, continua guardada aqui.
@@ -217,6 +219,24 @@ describe('Google Tasks: conciliação', () => {
     for (let i = 0; i < 3; i++) await syncGoogleTasks({ force: true, api: g.api });
     expect(top(g).filter((t) => t.title === 'Pagar conta')).toHaveLength(1);
     expect((await get<'task'>(a.id))!.title).toBe('Pagar conta');
+    // O que foi concluído ou apagado no meio do caminho não ressuscita: chega ao Google como concluído e apagado.
+    expect(top(g).find((t) => t.title === 'Ligar para a oficina')!.status).toBe('completed');
+    expect(top(g).some((t) => t.title === 'Apagada depois')).toBe(false);
+    expect((await all('task')).map((t) => t.title).sort()).toEqual(['Já feita', 'Ligar para a oficina', 'Pagar conta']);
+    // Reencontrar não apagou subtarefa nem de um lado nem do outro.
+    expect((await get<'task'>(a.id))!.subtasks.map((x) => x.title).sort()).toEqual(['Conferir valor', 'separar boleto']);
+    expect([...td.tasks.values()].filter((t) => t.parent === ja.id && !t.deleted).map((t) => t.title).sort()).toEqual(['Conferir valor', 'separar boleto']);
+  });
+
+  it('conectar outra conta do Todoist não apaga as tarefas daqui', async () => {
+    const um = fakeGoogle(), dois = fakeGoogle();
+    const api = (f: ReturnType<typeof fakeGoogle>, conta: string): Api => ({ batch: f.api.batch, sync: async () => ({ ...(await f.api.sync() as any), parcial: true, conta }) });
+    await create('settings', { id: 'settings', tasksApp: 'todoist' } as any);
+    const t = await create('task', baseTask({ title: 'Fica comigo' }));
+    for (let i = 0; i < 2; i++) await syncGoogleTasks({ force: true, api: api(um, 'a') });
+    for (let i = 0; i < 2; i++) await syncGoogleTasks({ force: true, api: api(dois, 'b') });
+    expect((await get<'task'>(t.id))?.title).toBe('Fica comigo');
+    expect(top(dois).map((x) => x.title)).toEqual(['Fica comigo']);
   });
 
   it('só no Ritual: nada sai do app', async () => {

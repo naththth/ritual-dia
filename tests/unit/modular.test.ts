@@ -93,6 +93,10 @@ describe('registrar numa frase', () => {
     expect((lerRegistros({ registros: [{ tipo: 'agua', ml: 200, data: '2020-01-01' }] }, b)[0] as any).data).toBe('2026-12-25');
     expect(lerRegistros({ registros: [{ tipo: 'agua', ml: 200 }] }, { ...b, on: new Set(['treino']) })).toEqual([]);
     expect(lerRegistros(null, b)).toEqual([]);
+    const t = (data: string, hora: string) => lerRegistros({ registros: [{ tipo: 'tarefa', titulo: 'X', data, hora }] }, b)[0] as any;
+    expect(t('2027-99-99', '10:00')).toMatchObject({ data: undefined, hora: undefined });
+    expect(t('2027-02-30', '10:00').data).toBeUndefined();
+    expect(t('2026-12-28', '99:99')).toMatchObject({ data: '2026-12-28', hora: undefined });
   });
 });
 
