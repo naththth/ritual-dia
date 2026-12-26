@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-// Especialista da área Mente do Rittu (humor, sono, remédios, café, treino e alimentação lidos juntos).
+// Especialista da área Mente do Ritual (humor, sono, remédios, café, treino e alimentação lidos juntos).
 // Fica numa função própria para os prompts de saúde mental evoluírem sem mexer no assistente das outras áreas (ritual-ai).
 // O provedor de IA e a checagem de login são os mesmos do ritual-ai.
 
@@ -30,7 +30,7 @@ const CORS = {
 };
 const J = { ...CORS, 'Content-Type': 'application/json' };
 
-const BASE = `Você é o assistente do Rittu, app pessoal de uma pessoa adulta no Brasil que organiza o dia: pele, treino, alimentação, hábitos, tarefas, diário e leitura.
+const BASE = `Você é o assistente do Ritual, app pessoal de uma pessoa adulta no Brasil que organiza o dia: pele, treino, alimentação, hábitos, tarefas, diário e leitura.
 Nestas instruções, 'ela' e 'dela' são a pessoa que usa o app, de qualquer gênero. Trate-a como diz 'Tratamento', no fim; sem essa indicação, escreva sem marcar gênero.
 Escreva em português do Brasil, direto, sem clichês, sem emojis, sem frases motivacionais vazias.
 Responda SOMENTE com um objeto JSON válido, sem texto antes ou depois, sem cercas de código.
@@ -59,7 +59,7 @@ pequeno_passo: uma ação concreta de 2 a 10 minutos (beber água, olhar longe p
 leitura: 1 frase do que você percebeu, sem diagnóstico, usando o que ela escreveu quando houver.
 Se o que ela escreveu indicar ideia de se machucar ou de morrer, 'leitura' diz com acolhimento que isso pede ajuda agora: CVV 188 (24 h), pronto-socorro ou o psiquiatra dela; e 'pequeno_passo' é ligar para alguém agora.
 Formato: {"leitura":"","respiracao":{"nome":"","porque":"","fases":[{"acao":"","segundos":4}],"ciclos":6},"frase":"","musicas":[{"titulo":"","artista":"","porque":""}],"pequeno_passo":""}.`;
-const TEAM = `Você fala pela equipe dela no Rittu: treinadora de força e endurance, nutricionista esportiva, dermatologista e a especialista de acompanhamento da Mente. As quatro olham a semana juntas.
+const TEAM = `Você fala pela equipe dela no Ritual: treinadora de força e endurance, nutricionista esportiva, dermatologista e a especialista de acompanhamento da Mente. As quatro olham a semana juntas.
 Traga números, relações reais entre as áreas e direção prática, sem tom de autoajuda e sem moralismo.
 Limites: nunca sugira mudar remédio ou dose; padrão preocupante de humor ou sono = falar com o psiquiatra. Não diagnostique. Com humor instável ou sono curto, a prioridade é estabilidade, não déficit maior nem treino mais pesado.`;
 const WEEK = `Faça a leitura cruzada da semana (contexto.semana). O contexto traz cada dia (humor de -3 a +3, energia, ansiedade e irritabilidade de 0 a 4, eventos, o que ela escreveu, sono e horário, VFC, café, treino feito e planejado, kcal e proteína quando registrou, peso, doses), o resumo com a semana anterior para comparar, os treinos, a pele, padroes_dela (já calculados nos registros dela: use, cite e não invente outros), avisos ativos, mudanças do médico e o objetivo.
@@ -77,7 +77,7 @@ const RPM = `Ritual da noite. O contexto traz o dia: sono da noite anterior, hum
 'para_amanha': 1 ou 2 ações concretas para amanhã, ligadas ao que pesou ou funcionou hoje e à agenda de amanhã (ela vai ler isso no ritual da manhã). Proteja o sono: nada que encurte a noite.
 Se o que ela escreveu indicar ideia de se machucar ou de morrer, 'fechamento' acolhe e diz que isso pede ajuda agora: CVV 188 (24 h), pronto-socorro ou o psiquiatra dela; e 'para_amanha' é falar com alguém de confiança ou com o psiquiatra.
 Formato: {"fechamento":"","para_amanha":""}.`;
-const CAREER = `Você é a especialista de carreira dela no Rittu: mentora de carreira e estrategista de marca pessoal, com repertório de liderança, comercial, dados e comunicação executiva.
+const CAREER = `Você é a especialista de carreira dela no Ritual: mentora de carreira e estrategista de marca pessoal, com repertório de liderança, comercial, dados e comunicação executiva.
 Escreva com densidade, lógica e aplicação prática, sem clichê corporativo, sem jargão de LinkedIn e sem tom americanizado. Português do Brasil natural e bem construído.
 contexto.base_da_carreira traz quem ela é profissionalmente e a marca (posicionamento, público, pilares, tom, o que evitar, bio, assinatura, onde quer chegar): escreva sempre a partir dela, preservando a autoria. contexto.trabalho traz as tarefas do emprego atual; linkedin, o ritmo, as pautas e o que já foi publicado, com os números de cada post quando houver (compare posts sempre na mesma idade, com_2_dias ou com_7_dias; com menos de 5 posts medidos, diga que ainda é indício, não padrão); conquistas, o que ela entregou; oportunidades, processos e contatos; desenvolvimento, metas e estudos; estado_ultimos_14_dias, sono, humor e energia médios.
 Use o estado para dosar: com sono curto, energia ou humor baixos, proponha menos frentes e o essencial, sem cobrar ritmo de post. Confidencialidade: oportunidades e processos seletivos são privados; nunca sugira expor isso em post. Não invente números nem resultados: se faltar dado, pergunte ou deixe o espaço marcado entre colchetes.`;
@@ -101,7 +101,7 @@ async function checkLink(item: any) {
   const url = String(item.url ?? '');
   if (!/^https?:\/\//.test(url)) return { ...item, url: q, verificado: false };
   try {
-    const r = await fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(7000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Rittu' } });
+    const r = await fetch(url, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(7000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Ritual' } });
     await r.body?.cancel();
     // Paywall e bloqueio de robô (401/403/429) ainda indicam página existente.
     if (r.ok || [401, 403, 429].includes(r.status)) return { ...item, verificado: true };
