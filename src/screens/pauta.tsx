@@ -1,5 +1,4 @@
 // Pauta: o card recolhível no Hoje, a seção do menu (edição do dia, arquivo e salvas), a notícia aberta e os ajustes.
-import { PAUTA_NO_PLANO } from '../domain/planos';
 import { useRecursos } from '../sync/recursos';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
@@ -39,7 +38,6 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
   const prefs = useRecord<'newsprefs'>('newsprefs');
   const pedido = usePedidoPauta((s) => s.em);
   const [enviando, setBusy] = useState(false);
-  const dias = PAUTA_NO_PLANO[useRecursos((r) => r.plano) ?? 'dona'];
   const busy = enviando || (!!pedido && date === todayKey() && (!p || p.updatedAt < pedido));
   useEffect(() => { if (p?.status === 'gerando' && logged) void follow(); }, [p?.status, logged]);
   const ask = async (force: boolean) => {
@@ -72,7 +70,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
   if (!today) return compact ? null : <p className="small muted" style={{ margin: '8px 0' }}>Não houve Pauta neste dia.</p>;
   return (
     <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-vazia">
-      <span className="grow"><b>{dias ? `No seu plano, a Pauta sai ${dias}` : 'A Pauta de hoje ainda não chegou'}</b><br /><span className="small muted">{!logged ? 'Entre com Google para receber a Pauta.' : dias ? 'Se a edição desta semana ainda não saiu, dá para montar agora.' : 'Ela sai sozinha no horário dos ajustes.'}</span></span>
+      <span className="grow"><b>A Pauta de hoje ainda não chegou</b><br /><span className="small muted">{logged ? 'Ela sai sozinha no horário dos ajustes.' : 'Entre com Google para receber a Pauta.'}</span></span>
       {logged && <button className="btn btn-ink btn-sm" onClick={() => void ask(false)} data-testid="pauta-montar">Montar agora</button>}
     </div>
   );
@@ -84,15 +82,13 @@ export function PautaToday({ date }: { date: DateKey }) {
   const p = useRecord<'pauta'>(pautaId(date));
   const prefsRec = useRecord<'newsprefs'>('newsprefs');
   const pedido = usePedidoPauta((s) => s.em);
-  const plano = useRecursos((r) => r.plano);
   const [open, setOpen] = useState(false);
   if (p === undefined || prefsRec === undefined) return null;
   const prefs = prefsOf(prefsRec);
   const today = date === todayKey();
   if (!p || p.status !== 'pronta') {
     // Antes do horário, ou num dia passado sem edição, o Hoje fica como estava.
-    // Plano sem edição diária: o Hoje só mostra a Pauta quando há uma.
-    if (!today || (!p && !pedido && (PAUTA_NO_PLANO[plano ?? 'dona'] || (prefsRec && nowMin() < hourMin(prefs.hora))))) return null;
+    if (!today || (!p && !pedido && prefsRec && nowMin() < hourMin(prefs.hora))) return null;
     return <section className="pt-card" aria-label="Pauta do dia"><PautaStatus p={p} date={date} compact /></section>;
   }
   const itens = itensOf(p);
@@ -195,6 +191,7 @@ export function PautaScreen() {
           <p>{fio.fio.texto}</p>
         </section>
       )}
+      {tab === 'edicao' && itens.length > 0 && <p className="tiny muted" style={{ textAlign: 'center', marginTop: 16 }}>Busca de notícias nos veículos e no <a href="https://www.gdeltproject.org/" target="_blank" rel="noreferrer">GDELT Project</a></p>}
       {tab === 'arquivo' && <Archive pautas={pautas ?? []} lentes={prefs.lentes} onPick={(d) => setSp({ d, t: 'edicao' }, { replace: true })} />}
       {tab === 'salvas' && <Saved pautas={pautas ?? []} lentes={prefs.lentes} />}
     </div>

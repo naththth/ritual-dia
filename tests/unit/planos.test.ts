@@ -29,24 +29,18 @@ describe('áreas por plano', () => {
 });
 
 const news = fs.readFileSync('supabase/functions/ritual-news/index.ts', 'utf8');
-const cotaSrc = news.slice(news.indexOf('/* cota:início'), news.indexOf('/* cota:fim */'));
-const n = new Function(`${ts.transpileModule(cotaSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { foraDaCota };`)() as any;
+const planoSrc = news.slice(news.indexOf('/* plano:início'), news.indexOf('/* plano:fim */'));
+const n = new Function(`${ts.transpileModule(planoSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { redator, recusaRefazer };`)() as any;
 
 describe('Pauta por plano', () => {
-  it('dona e convite não têm cota', () => {
-    for (const p of ['dona', 'convite']) expect(n.foraDaCota(p, 7, 6, true, true)).toBeUndefined();
-  });
-  it('IA na segunda, IA Mais três vezes e Ilimitado todo dia', () => {
-    expect(n.foraDaCota('ia', 1, 0, false, true)).toBeUndefined();
-    expect(n.foraDaCota('ia', 2, 0, false, true)).toContain('não é dia');
-    expect(n.foraDaCota('ia', 4, 0, false, false)).toBeUndefined(); // quem assinou no meio da semana pode pedir a sua
-    expect(n.foraDaCota('ia', 4, 1, false, false)).toContain('próxima sai na segunda');
-    expect(n.foraDaCota('ia_mais', 3, 1, false, true)).toBeUndefined();
-    expect(n.foraDaCota('ia_mais', 5, 3, false, false)).toContain('já saíram');
-    expect(n.foraDaCota('ilimitado', 7, 6, false, true)).toBeUndefined();
+  it('Sonnet escreve no IA Mais e no Ilimitado; nos demais, Haiku', () => {
+    for (const p of ['ia_mais', 'ilimitado']) expect(n.redator(p)).toBe('claude-sonnet-5-5');
+    for (const p of ['ia', 'dona', 'convite']) expect(n.redator(p)).toBe('claude-haiku-5-5');
   });
   it('plano pago não refaz a de hoje', () => {
-    expect(n.foraDaCota('ilimitado', 2, 2, true, false)).toContain('não é refeita');
+    expect(n.recusaRefazer('ilimitado', true)).toContain('não é refeita');
+    expect(n.recusaRefazer('ia', false)).toBeUndefined();
+    expect(n.recusaRefazer('dona', true)).toBeUndefined();
   });
 });
 

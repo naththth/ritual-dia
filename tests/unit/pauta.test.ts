@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import ts from 'typescript';
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { get, upsert, useTestDB } from '../../src/db/db';
@@ -64,5 +66,22 @@ describe('Pauta', () => {
     const dom = pauta('2026-11-15', { fio: { titulo: 'Fio', texto: 'Texto' } });
     expect(latestFio([dom, pauta('2026-11-16')], '2026-11-20')?.date).toBe('2026-11-15');
     expect(latestFio([dom], '2026-11-23')).toBeUndefined();
+  });
+});
+
+describe('coleta da Pauta', () => {
+  const news = fs.readFileSync('supabase/functions/ritual-news/index.ts', 'utf8');
+  const src = news.slice(news.indexOf('/* coleta:início'), news.indexOf('/* coleta:fim */'));
+  const c = new Function(`${ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { itensDoFeed, intercalar };`)() as any;
+  it('lê RSS e Atom, limpa o texto e tira o redirecionador', () => {
+    const rss = '<item><title><![CDATA[Juros &amp; cr&#233;dito]]></title><link>https://redir.exemplo.com/a/*https://exemplo.com/nota</link><pubDate>Sat, 26 Dec 2026 10:00:00 GMT</pubDate></item>';
+    expect(c.itensDoFeed(rss, 'Exemplo')[0]).toMatchObject({ titulo: 'Juros & crédito', url: 'https://exemplo.com/nota', fonte: 'Exemplo', data: '2026-12-26' });
+    const atom = '<entry><title>Nota</title><link href="https://exemplo.com/b"/><updated>2026-12-25T08:00:00Z</updated></entry>';
+    expect(c.itensDoFeed(atom, 'Exemplo')[0]).toMatchObject({ url: 'https://exemplo.com/b', data: '2026-12-25' });
+  });
+  it('alterna os veículos e descarta velharia e repetição', () => {
+    const i = (titulo: string, data = '2026-12-26') => ({ titulo, url: `https://exemplo.com/${titulo}`, fonte: 'x', data, trecho: '' });
+    expect(c.intercalar([[i('a1'), i('a2')], [i('b1', '2026-12-01'), i('a1'), i('b3')]], '2026-12-23', 10).map((x: any) => x.titulo)).toEqual(['a1', 'a2', 'b3']);
+    expect(c.intercalar([[i('a1'), i('a2')], [i('b1')]], '2026-12-23', 2)).toHaveLength(2);
   });
 });
