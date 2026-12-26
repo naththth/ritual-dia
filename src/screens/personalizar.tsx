@@ -12,7 +12,7 @@ import { aiAvailable, askAI } from '../domain/ai';
 import { shrinkImage } from '../lib/image';
 import { useAutoSave } from '../ui/autosave';
 import { toast } from '../state/store';
-import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, Settings } from '../db/types';
+import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, Settings, Tema } from '../db/types';
 import { ChatButton, type Domain } from './specialist';
 
 export function ModulosGrid({ on, onToggle }: { on: Set<ModuleId>; onToggle: (id: ModuleId) => void }) {
@@ -39,6 +39,14 @@ export function Paletas({ value, onChange }: { value?: PaletaId; onChange: (id: 
           <b>{p.nome}</b>
         </button>
       ))}
+    </div>
+  );
+}
+
+export function TemaEscolha({ value, onChange }: { value?: Tema; onChange: (v: Tema) => void }) {
+  return (
+    <div className="pf-opts" role="radiogroup" aria-label="Tema" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+      {([['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Do aparelho']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={(value ?? 'claro') === k} className={(value ?? 'claro') === k ? 'on' : ''} onClick={() => onChange(k)} data-testid={`tema-${k}`}><b>{l}</b></button>)}
     </div>
   );
 }
@@ -172,6 +180,8 @@ export function PersonalizarScreen() {
       {AREAS_ACOMP.filter((a) => on.has(a)).map((a) => <div key={a}><span className="label">{ACOMP[a].titulo}</span><QuemDefine area={a} /></div>)}
 
       <h2 className="set-group">Cores</h2>
+      <TemaEscolha value={s.theme} onChange={(theme) => update<'settings'>('settings', { theme })} />
+      <div style={{ height: 10 }} />
       <Paletas value={s.palette} onChange={(id) => update<'settings'>('settings', { palette: id })} />
 
       <h2 className="set-group">Como a IA fala com você</h2>

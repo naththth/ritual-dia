@@ -1,6 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import './styles/app.css';
 import './styles/vida.css';
+import './styles/web.css';
+import './styles/escuro.css';
+import './styles/escuro-ajustes.css';
+import './ui/Instalar'; // escuta o convite de instalação desde o começo
 import { App } from './App';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { paletaDoAparelho } from './domain/paletas';

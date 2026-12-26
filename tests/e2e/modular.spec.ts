@@ -15,7 +15,7 @@ async function ate(page: Page, alvo?: string) {
 }
 async function comecar(page: Page, mods: string[], antes?: () => Promise<void>) {
   await abrir(page);
-  await page.getByTestId('wz-nome').fill('Alex');
+  await page.getByTestId('wz-nome').fill('Alex'); await page.getByTestId('wz-aceite').check();
   await ate(page, 'modulos');
   await expect(page.getByTestId('wz-seguir')).toBeDisabled();
   for (const m of mods) await page.getByTestId(`md-${m}`).click();
@@ -172,7 +172,7 @@ test('pessoa nova: Hoje abre do topo e sem clima de uma cidade que ela não diss
 
 test('entrada completa: cada resposta chega no lugar certo e nada fica para procurar', async ({ page }) => {
   await abrir(page);
-  await page.getByTestId('wz-nome').fill('Alex');
+  await page.getByTestId('wz-nome').fill('Alex'); await page.getByTestId('wz-aceite').check();
   // Cidade só vale escolhida da lista: nome inventado não passa.
   await page.getByTestId('wz-cidade').fill('coolritiba');
   await expect(page.getByText('Nenhuma cidade com esse nome no Brasil')).toBeVisible();

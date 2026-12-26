@@ -23,7 +23,12 @@ const RITUAL_AWARE = new Set<AITask>(['day_brief', 'training_coach', 'skin_coach
 const PANORAMA_WHO: Partial<Record<AITask, import('./panorama').PanoramaWho>> = { training_coach: 'treinadora', food_coach: 'nutricionista', skin_coach: 'dermatologista', mind_coach: 'mente', career_coach: 'carreira', day_brief: 'mente' };
 const CARE_AWARE = new Set<AITask>(['skin_plan', 'skin_coach', 'food_plan', 'food_coach', 'meal_advice', 'targets', 'plan_chat']);
 
+/** Quem prefere não usar IA desliga em Ajustes, Privacidade: nenhum pedido sai do aparelho. */
+let desligada = false;
+export const definirIA = (ligada: boolean) => { desligada = !ligada; };
+
 export function aiAvailable() {
+  if (desligada) return false;
   if (testAI()) return true;
   return !!supabase && !!useSync.getState().session && navigator.onLine;
 }
@@ -40,6 +45,7 @@ function friendly(msg: string) {
 }
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
+  if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');

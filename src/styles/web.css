@@ -1,0 +1,68 @@
+/* Computador e tablet. O celular não passa por aqui.
+   600 a 999: uma coluna mais larga. A partir de 1000: menu fixo ao lado e blocos em duas colunas. O corte de 1000 também está em ui/largura.ts. */
+.vitrine { display: none; }
+.inst { display: flex; gap: 8px; align-items: flex-start; text-align: left; }
+.inst svg { flex: 0 0 auto; margin-top: 2px; }
+
+@media (min-width: 600px) {
+  .app { max-width: 720px; }
+  .screen { padding-left: 28px; padding-right: 28px; }
+  .bottombar { left: 50%; right: auto; width: min(620px, 100%); transform: translateX(-50%); border-radius: 26px 26px 0 0; }
+  .sheet { max-width: 620px; }
+  .md-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1000px) {
+  :root { --lat: 256px; }
+  .app { max-width: none; margin: 0; }
+  .app.largo { padding-left: var(--lat); }
+  .app.largo .bottombar, .app.largo .menu-btn, .app.largo .topbar .brand { display: none; }
+  .lateral { position: fixed; z-index: 30; inset: 0 auto 0 0; width: var(--lat); padding: 26px 16px 20px; overflow-y: auto; background: color-mix(in srgb, var(--card) 78%, var(--paper)); border-right: 1px solid var(--line); display: flex; flex-direction: column; scrollbar-width: thin; }
+  .lt-topo { gap: 6px; margin: 0 0 18px 8px; flex-wrap: wrap; }
+  .lt-reg { margin-bottom: 14px; }
+  .lateral .dr-item { animation: none; min-height: 42px; }
+  .lateral .dr-item:hover { background: var(--paper-2); }
+  .lateral .dr-item.on:hover { background: var(--ink); }
+  .lateral .btn-soft { margin-top: auto; }
+
+  .screen { max-width: 900px; margin: 0 auto; padding: 30px 40px 72px; }
+  .screen.duas { max-width: 1120px; }
+  .app.largo .topbar .sync-dot { display: none; }
+  .daystrip { max-width: 640px; }
+  .ritual { max-width: 680px; margin: 0 auto; }
+  .arc-wrap { max-width: 420px; margin-inline: auto; }
+  .app.largo:has(.ritual)::before, .app.largo:has(.ritual)::after { display: none; }
+  .cal-grid { max-width: 640px; }
+  .cal-day { min-height: 64px; }
+
+  /* Telas de painel: cabeçalho de ponta a ponta e blocos em duas colunas, na ordem de leitura */
+  .duas { column-count: 2; column-gap: 20px; }
+  .duas > :is(.topbar, .dayhead, .undo-slot, .ritual-hero, .bento, .dl) { column-span: all; }
+  .duas > * { break-inside: avoid; }
+
+  /* Formulário e leitura não esticam: linha longa cansa */
+  .screen.no-nav { max-width: 760px; }
+
+  /* Janelas no meio da tela, no lugar da gaveta que sobe do rodapé */
+  .sheet { top: 50%; bottom: auto; transform: translate(-50%, -50%); border-radius: 28px; max-height: 86vh; max-width: 640px; animation: janela .26s var(--sai) both; }
+  .sheet .grab { display: none; }
+  .sheet .sh-head { padding-top: 20px; }
+  .sheet .sh-foot { padding-bottom: 18px; }
+  .save-bar { left: calc(50% + var(--lat) / 2) !important; right: auto !important; bottom: 24px !important; width: min(560px, calc(100vw - var(--lat) - 60px)); transform: translateX(-50%); }
+  .toasts { left: calc(50% + var(--lat) / 2) !important; bottom: 24px !important; }
+
+  /* Mouse: o que é clicável responde antes do clique */
+  button:not(:disabled) { cursor: pointer; }
+  .btn:hover:not(:disabled), .chip:hover, .lib-item:hover, .md:hover, .tile:hover { filter: brightness(.965); }
+  [data-tema='escuro'] :is(.btn:hover:not(:disabled), .chip:hover, .lib-item:hover, .md:hover, .tile:hover) { filter: brightness(1.12); }
+
+  /* Entrada: convite à esquerda, cenas à direita */
+  .screen.entrada { max-width: 1240px; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 72px; align-items: center; padding: 48px 56px; }
+  .entrada .ent-txt { max-width: 460px; }
+  .vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .vitrine .cena { margin: 0; }
+  .vitrine .cena:nth-child(even) { translate: 0 34px; }
+  .wz { max-width: 640px !important; }
+}
+@keyframes janela { from { opacity: 0; transform: translate(-50%, -47%) scale(.98); } to { opacity: 1; transform: translate(-50%, -50%); } }

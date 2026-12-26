@@ -20,7 +20,7 @@ export function PostsPendentes({ onAbrir }: { onAbrir: (id: string, numeros?: bo
   const { post } = x;
   const saiu = async () => {
     await update<'post'>(post.id, { status: 'publicado' });
-    toast('Post em Publicados', async () => { await update<'post'>(post.id, { status: 'agendado' }); });
+    toast('Post em Publicados', async () => { await update<'post'>(post.id, { status: 'agendado' }); }, 'default', { important: true });
   };
   return (
     <section className="block b-blue pq" data-testid="post-pendente">

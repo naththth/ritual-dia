@@ -338,7 +338,10 @@ async function liberada(id: string) {
   if (!id) return false;
   const { data, error } = await admin.rpc('pode_usar', { p_user: id });
   if (error) console.error(error);
-  return data === true;
+  if (data !== true) return false;
+  // IA desligada em Ajustes vale também aqui: outro aparelho ou versão antiga do app não passa por cima.
+  const st = await admin.from('records').select('sem:data->semIA').eq('user_id', id).eq('id', 'settings').maybeSingle();
+  return (st.data as any)?.sem !== true;
 }
 
 /** Teto diário por pessoa, contra laço de erro que gaste a chave. Se o contador não responder, deixa passar. */
@@ -368,6 +371,7 @@ Deno.serve(async (req: Request) => {
       for (const u of users ?? []) {
         if (!(await liberada(u.user_id))) continue;
         const st = (await getRec(u.user_id, 'settings')) ?? {};
+        if (st.semIA) { out.push({ skip: 'IA desligada' }); continue; }
         if (Array.isArray(st.modules) && !st.modules.includes('pauta')) { out.push({ skip: 'módulo desligado' }); continue; }
         const now = nowParts(fuso(st.tz));
         const prefs = { ...DEFAULT_PREFS, ...((await getRec(u.user_id, 'newsprefs')) ?? {}) };

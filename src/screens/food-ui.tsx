@@ -10,7 +10,7 @@ import { Sheet } from '../ui/ui';
 import type { Food, MealItem, Nutr } from '../db/types';
 import { displayFood, fmt, fmtQ, itemFromUnit, pluralize, scale, unitOfItem, unitsFor } from '../domain/nutrition';
 
-export const MACRO_COLORS = { p: '#8E3446', c: '#E0A93B', f: '#6F87BF' };
+export const MACRO_COLORS = { p: 'var(--mac-p)', c: 'var(--mac-c)', f: 'var(--mac-f)' };
 
 /** Divisão das calorias entre proteína, carboidrato e gordura (4/4/9 kcal por grama). */
 export function macroPct(n: Nutr) {

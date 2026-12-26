@@ -1,19 +1,22 @@
 // Entrada de uma pessoa nova: o que perguntar antes do Hoje, de acordo com as áreas que ela escolheu.
 // Só o essencial para cada área já abrir funcionando; o detalhe continua no Perfil e nos ajustes de cada uma.
-import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, PautaCapa, PautaLente, Profile, Settings } from '../db/types';
+import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, PautaCapa, PautaLente, Profile, Settings, Tema } from '../db/types';
 
 export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'leitura' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
 
 export interface Respostas {
-  nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
+  aceite?: boolean; nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
   mods: ModuleId[]; ac: Partial<Record<AreaAcomp, Acompanhamento['modo']>>; perfil: Profile;
   cicloInicio?: string; cicloDias?: number;
   acordar?: string; horas: number;
   habitos: string[]; trabalho: string; livros?: number;
   temas: string[]; temaLivre: string; contexto: string; hora: string;
-  pal: PaletaId;
+  pal: PaletaId; tema: Tema;
 }
-export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra' };
+export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
+
+/** Versão da política em public/privacidade.html. Mudou o que é guardado ou quem recebe: muda aqui também. */
+export const POLITICA = '2026-12-25';
 
 /** Telas desta pessoa, na ordem. Integrações só com conta, porque a chave fica no servidor. */
 export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {

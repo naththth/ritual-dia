@@ -13,7 +13,7 @@ export const AREA_COR: Record<ModuleId, { fundo: string; tinta: string; forte: s
   habitos: { fundo: 'var(--olive)', tinta: 'var(--olive-ink)', forte: 'var(--olive-2)' },
   tarefas: { fundo: 'var(--peach)', tinta: 'var(--peach-ink)', forte: 'var(--peach-2)' },
   pauta: { fundo: 'var(--blue-soft-2)', tinta: 'var(--blue-ink)', forte: 'var(--blue-ink)' },
-  carreira: { fundo: 'var(--plum-ink)', tinta: 'var(--plum)', forte: 'var(--plum)' },
+  carreira: { fundo: 'color-mix(in srgb, var(--rose) 45%, var(--card))', tinta: 'var(--rose-ink)', forte: 'color-mix(in srgb, var(--rose-ink) 72%, var(--rose-2))' },
   leitura: { fundo: 'var(--honey-soft)', tinta: 'var(--honey-ink)', forte: 'var(--wine-2)' },
   ciclo: { fundo: 'var(--rose)', tinta: 'var(--rose-ink)', forte: 'var(--rose-ink)' }
 };

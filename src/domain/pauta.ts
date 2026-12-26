@@ -128,6 +128,7 @@ export const usePedidoPauta = createStore<{ em?: number }>(() => ({}));
 /** Pede ao servidor para montar a Pauta de hoje (force refaz com os ajustes novos) e acompanha até chegar. */
 export async function requestPauta(force = false): Promise<string> {
   const { supabase, useSync, syncNow } = await import('../sync/sync');
+  if ((await get<'settings'>('settings'))?.semIA) throw new Error('A IA está desligada em Ajustes, Privacidade.');
   if (!supabase || !useSync.getState().session) throw new Error('Entre com Google para receber a Pauta.');
   usePedidoPauta.setState({ em: Date.now() });
   try {

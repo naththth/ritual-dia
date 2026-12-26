@@ -1,12 +1,15 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
+import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
 import { useModulos, useRecord } from '../db/hooks';
 import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
 import { todayKey } from '../lib/dates';
 import { Wordmark } from '../ui/Brand';
+import { Instalar } from '../ui/Instalar';
+import { useApp } from '../state/store';
+import { SyncDot } from './common';
 
 type Item = { to: string; label: string; icon: JSX.Element; match?: string };
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -36,7 +39,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
   ] }
 ];
 
-export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Os itens do menu, iguais na gaveta do celular e na coluna do computador. */
+function Itens() {
   const nav = useNavigate();
   const loc = useLocation();
   const base = useRecord<'careerbase'>('careerbase');
@@ -44,24 +48,9 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
   const visivel = (i: Item) => { const m = moduloDaRota(i.to); return !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
-  useEffect(() => { onClose(); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [open, onClose]);
-  if (!open) return null;
   const on = (i: Item) => (i.to === '/indicadores' ? ['/indicadores', '/semana', '/evolucao', '/peso'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);
   let k = 0;
-  return (
-    <>
-      <div className="scrim dr-scrim" onClick={onClose} />
-      <nav className="drawer" aria-label="Menu" data-testid="drawer">
-        <div className="dr-head">
-          <Wordmark size={30} className="dr-brand" />
-          <button className="icon-btn" aria-label="Fechar menu" onClick={onClose}><X size={22} /></button>
-        </div>
+  return <>
         {GROUPS.map((g) => (
           <div key={g.title} className="dr-group">
             <span className="dr-k">{g.title}</span>
@@ -75,6 +64,40 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
         <div className="dr-group">
           <button className={`dr-item ${loc.pathname === '/ajustes' ? 'on' : ''}`} onClick={() => nav('/ajustes')} data-testid="dr-ajustes"><Settings size={20} /><span>Ajustes</span></button>
         </div>
+  </>;
+}
+
+/** Coluna fixa do computador: o menu inteiro à vista e o Registrar no alto. */
+export function Lateral() {
+  return (
+    <nav className="lateral" aria-label="Navegação principal" data-testid="lateral">
+      <div className="row lt-topo"><Wordmark size={30} className="dr-brand" /><SyncDot /></div>
+      <button className="btn btn-wine btn-block lt-reg" onClick={() => useApp.getState().setReg(true)} data-testid="lt-registrar"><Plus size={19} />Registrar</button>
+      <Itens />
+      <Instalar compacto />
+    </nav>
+  );
+}
+
+export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const loc = useLocation();
+  useEffect(() => { onClose(); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <>
+      <div className="scrim dr-scrim" onClick={onClose} />
+      <nav className="drawer" aria-label="Menu" data-testid="drawer">
+        <div className="dr-head">
+          <Wordmark size={30} className="dr-brand" />
+          <button className="icon-btn" aria-label="Fechar menu" onClick={onClose}><X size={22} /></button>
+        </div>
+        <Itens />
       </nav>
     </>
   );

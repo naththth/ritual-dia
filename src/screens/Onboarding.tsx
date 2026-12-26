@@ -8,6 +8,11 @@ import { Jornada } from './jornada';
 import { toast } from '../state/store';
 import { Chip } from '../ui/ui';
 import { useSettings } from '../db/hooks';
+import { Aceite } from '../ui/Aceite';
+import { Cena } from '../ui/cenas';
+import { Instalar } from '../ui/Instalar';
+import { POLITICA, RESPOSTAS_INICIAIS, type PassoId, type Respostas } from '../domain/jornada';
+import type { ModuleId } from '../db/types';
 import { Wordmark } from '../ui/Brand';
 
 export function Onboarding() {
@@ -30,10 +35,18 @@ export function Onboarding() {
   return <Start onNovo={() => setStep('wizard')} onLocal={() => setStep('import')} />;
 }
 
+/** No computador, ao lado do convite: as mesmas cenas da entrada, já preenchidas com um exemplo. */
+const EXEMPLO: Respostas = { ...RESPOSTAS_INICIAIS, nome: '', mods: ['treino', 'dieta', 'mente', 'habitos', 'leitura'], perfil: { training: { daysAvailable: [1, 3, 5, 6], minutesPerSession: 60 }, diet: { restrictions: [], mealsPerDay: 5 } }, acordar: '06:30', horas: 8, habitos: ['a', 'b', 'c'], livros: 12 };
+function Vitrine() {
+  const itens: [PassoId, ModuleId, string][] = [['treino', 'treino', 'A semana de treino'], ['sono', 'mente', 'O sono'], ['dieta', 'dieta', 'As refeições'], ['habitos', 'habitos', 'Os hábitos'], ['leitura', 'leitura', 'A meta de leitura'], ['ciclo', 'ciclo', 'O ciclo']];
+  return <div className="vitrine" aria-hidden>{itens.map(([p, a, t]) => <Cena key={p} passo={p} r={EXEMPLO} areas={[a]}><p className="wz-dim"><span className="wz-dim-t">{t}</span></p></Cena>)}</div>;
+}
+
 function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
-    <div className="screen no-nav" data-testid="onboarding">
+    <div className="screen no-nav entrada" data-testid="onboarding">
+      <div className="ent-txt">
       <div className="hero">
         <Wordmark size={32} />
         <h1 style={{ marginTop: 36 }}>Seu dia,<b>do seu jeito.</b></h1>
@@ -48,8 +61,11 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
         )}
         <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>
         <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>
+        <Instalar />
         <p className="small muted" style={{ textAlign: 'center' }}>Com a conta, seus registros ficam na nuvem, aparecem em qualquer aparelho e a IA é liberada. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
       </div>
+      </div>
+      <Vitrine />
     </div>
   );
 }
@@ -73,8 +89,10 @@ function ImportStep() {
       setError(e?.message?.startsWith('Arquivo') ? e.message : 'Não consegui ler esse arquivo. Confira se é o JSON de importação.');
     } finally { if (input.current) input.current.value = ''; }
   };
+  const [aceite, setAceite] = useState(false);
+  const pode = aceite || !!settings?.consent;
   const finish = async (toReview: boolean) => {
-    if (settings) await update<'settings'>('settings', { onboarded: !toReview });
+    if (settings) await update<'settings'>('settings', { onboarded: !toReview, ...(settings.consent ? {} : { consent: { at: Date.now(), v: POLITICA } }) });
     nav(toReview ? '/revisao' : '/', { replace: true });
   };
   return (
@@ -89,7 +107,8 @@ function ImportStep() {
           <button className="btn btn-ink btn-block" onClick={() => input.current?.click()} data-testid="pick-file"><FileUp size={18} />Escolher arquivo</button>
           <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => read(e.target.files?.[0])} data-testid="file-input" />
           {error && <p className="notice" role="alert">{error}</p>}
-          <button className="btn btn-ghost btn-block" onClick={() => finish(false)}>Começar sem importar</button>
+          <button className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Começar sem importar</button>
+          {!settings?.consent && <Aceite on={aceite} onChange={setAceite} />}
         </div>
       )}
       {parsed && !result && (
@@ -115,8 +134,9 @@ function ImportStep() {
         <div className="block b-olive" data-testid="import-done">
           <h2 style={{ fontSize: 22 }}>Pronto</h2>
           <p style={{ margin: '6px 0 14px' }}>{result.created} itens importados{result.skipped ? `; ${result.skipped} já existiam e não foram duplicados` : ''}. Agora vamos conferir quais produtos de pele você tem hoje.</p>
-          <button className="btn btn-ink btn-block" onClick={() => finish(true)} data-testid="go-review">Revisar produtos</button>
-          <button className="btn btn-ghost btn-block" onClick={() => finish(false)}>Fazer isso depois</button>
+          {!settings?.consent && <Aceite on={aceite} onChange={setAceite} />}
+          <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!pode} onClick={() => finish(true)} data-testid="go-review">Revisar produtos</button>
+          <button className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Fazer isso depois</button>
         </div>
       )}
     </div>

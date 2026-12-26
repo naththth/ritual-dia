@@ -66,3 +66,18 @@ Treino que vem do relógio com um desses esportes entra na modalidade certa se a
 
 ## LinkedIn
 Não há conexão direta: a permissão de ler posts de uma pessoa está fechada (`r_member_social`) e a de números depende de aprovação e de empresa com uso comercial. Nada de robô ou leitura da página. `src/domain/marca.ts` diz o que perguntar: se o post programado saiu e os números com 2 e 7 dias, por print (`post_read`) ou digitados. O lembrete no celular sai de `lembretesDePosts`, em `ritual-svc`, com a mesma regra.
+
+## Tema escuro
+`src/styles/escuro.css` é gerado: mude a regra em `scripts/paletas-escuras.mjs` e rode `node scripts/paletas-escuras.mjs`. Claro e escuro trocam de lugar em cada par (fundo e tinta), então cor nova só por token; literal no CSS quebra num dos temas. Peça escura nos dois temas entra na lista `FIXAS` do gerador. O teste `acessibilidade.spec.ts` percorre as telas nos dois temas com o axe e um medidor de contraste próprio (`fixtures/contraste.ts`), porque o axe ignora fundo em degradê.
+
+## Computador e tablet
+`src/styles/web.css`: de 600 a 999 px, uma coluna mais larga; a partir de 1000 px, menu fixo ao lado (`Lateral`, em `drawer.tsx`), janelas no centro e o Hoje em duas colunas. O corte de 1000 px também está em `src/ui/largura.ts`. O celular não passa por esse arquivo. `web.spec.ts` confere de 820 a 1920 px. Instalação pelo navegador: `src/ui/Instalar.tsx`.
+
+## Ajuste da semana
+`src/domain/ajuste-semana.ts`: treino planejado que passou sem resposta vai para um dia que comporte, no máximo dois por vez, sem encostar treino forte em treino forte. Sem IA; só muda com aprovação. "Hoje não" não volta a ser proposto.
+
+## Privacidade
+Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado em `settings.consent` com a versão da política (`POLITICA`, em `jornada.ts`). Mudou o que é guardado ou quem recebe: atualizar `public/privacidade.html` e a versão. `settings.semIA` desliga a IA no app e nas funções (`liberada`).
+
+## Link do profissional (pronto, desligado)
+Para ligar: 1) aplicar `supabase/sql/links.sql`; 2) publicar `ritual-link` e conferir por diff; 3) `NO_AR = true` em `src/sync/links.ts`; 4) pôr na política o parágrafo que está no fim do `links.sql`; 5) testar com um link de verdade. O mesmo SQL tira permissões que sobravam em tabelas internas.

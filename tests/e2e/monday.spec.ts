@@ -13,7 +13,7 @@ async function onboard(page: Page) {
   await page.getByTestId('file-input').setInputFiles(FIXTURE);
   await expect(page.getByTestId('import-preview')).toContainText('4 tarefas sem dia marcado');
   await page.getByTestId('do-import').click();
-  await page.getByTestId('go-review').click();
+  await page.getByTestId('wz-aceite').check(); await page.getByTestId('go-review').click();
   for (const name of ['Gel de limpeza', 'Sérum calmante', 'Creme hidratante', 'Protetor FPS 50', 'Retinol']) {
     await page.getByRole('button', { name: `Tenho: ${name}`, exact: true }).click();
   }

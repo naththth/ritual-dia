@@ -14,7 +14,7 @@ type T = { to: string; label: string; sub: string; icon: ReactNode; bg: string; 
 function Tile({ t }: { t: T }) {
   const nav = useNavigate();
   return (
-    <button className={`mt2 ${t.wide ? 'wide' : ''} ${t.glow ? 'has-glow' : ''}`} style={{ background: t.bg, color: t.ink, ['--mt-glow' as string]: t.glow }} onClick={() => nav(t.to)}>
+    <button className={`mt2 ${t.wide ? 'wide' : ''} ${t.glow ? 'has-glow' : ''} ${t.dark ? 'fixa' : ''}`} style={{ background: t.bg, color: t.ink, ['--mt-glow' as string]: t.glow }} onClick={() => nav(t.to)}>
       {t.art}
       <span className="mt2-ic" style={{ background: t.ic, color: t.icInk }}>{t.icon}</span>
       <span className="mt2-txt"><b style={t.dark ? { color: '#fff' } : undefined}>{t.label}</b><span>{t.sub}</span></span>

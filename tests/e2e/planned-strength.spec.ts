@@ -61,6 +61,7 @@ for (const width of [360, 393]) test(`musculação planejada abre com cards por 
 
   // corpo sem o recuo antigo: cards começam na mesma linha do título
   const item = page.getByTestId('planned-item');
+  await expect(cards.first()).toBeVisible();
   const tx = (await item.locator('.titem-t').boundingBox())!.x;
   const cx = (await cards.first().boundingBox())!.x;
   expect(Math.abs(cx - tx)).toBeLessThanOrEqual(2);

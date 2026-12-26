@@ -24,6 +24,7 @@ test('post programado: confirma, guarda o link e lê os números do print', asyn
   await expect(card).toContainText('O post saiu?');
   if (process.env.SHOTS) { await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(700); await page.screenshot({ path: '/home/claude/shots/p-1.png' }); }
   await page.getByTestId('post-saiu').click();
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
   // Já tem dois dias no ar: a próxima pergunta é sobre os números.
   await expect(card).toContainText('Como foi com 2 dias no ar?');
   if (process.env.SHOTS) { await page.waitForTimeout(700); await page.screenshot({ path: '/home/claude/shots/p-2.png' }); }
