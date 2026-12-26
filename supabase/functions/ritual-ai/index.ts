@@ -170,12 +170,22 @@ const CHAT: Record<string, string> = {
 
 type Img = { mime: string; data: string };
 
+/* json:início — testado em tests/unit/guarda.test.ts. */
+/** O primeiro objeto JSON completo do texto. A IA às vezes acrescenta um comentário ou repete o objeto depois. */
 function extractJson(text: string) {
   const s = text.indexOf('{');
-  const e = text.lastIndexOf('}');
-  if (s < 0 || e < 0) throw new Error('A IA respondeu sem JSON');
-  return JSON.parse(text.slice(s, e + 1));
+  if (s < 0) throw new Error('A IA respondeu sem JSON');
+  let nivel = 0, texto = false;
+  for (let i = s; i < text.length; i++) {
+    const c = text[i];
+    if (texto) { if (c === '\\') i++; else if (c === '"') texto = false; continue; }
+    if (c === '"') texto = true;
+    else if (c === '{') nivel++;
+    else if (c === '}' && --nivel === 0) return JSON.parse(text.slice(s, i + 1));
+  }
+  throw new Error('A resposta da IA veio cortada, sem JSON completo');
 }
+/* json:fim */
 
 type Call = (system: string, user: string, images?: Img[], opts?: { /** Quanto esperar a principal antes de chamar a outra em paralelo (ms). */ espera?: number; search?: boolean; level?: 'low' | 'medium' | 'high' }) => Promise<string>;
 
