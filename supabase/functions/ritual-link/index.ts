@@ -69,8 +69,7 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Entre com Google para usar este recurso.' }, 401);
 
     if (acao === 'criar') {
-      const { data: pode } = await admin.rpc('pode_usar', { p_user: user.id });
-      if (pode !== true) return json({ error: 'Seu acesso não está liberado.' }, 403);
+      // Não usa IA: vale também no plano gratuito.
       const resumo = resumoValido(body.resumo);
       if (!resumo || !['treino', 'dieta', 'pele'].includes(body.area)) return json({ error: 'Não há registros para mostrar neste período.' }, 400);
       const dias = [7, 30].includes(body.dias) ? body.dias : 7;

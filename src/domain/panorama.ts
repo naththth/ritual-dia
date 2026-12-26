@@ -8,7 +8,7 @@ import { addDays, isoWeekday, todayKey, type DateKey } from '../lib/dates';
 import { nextDue, scheduleLabel } from './mind';
 import type { Intake, IntakeLog } from '../db/types';
 
-export type PanoramaWho = 'treinadora' | 'nutricionista' | 'dermatologista' | 'mente' | 'carreira';
+export type PanoramaWho = 'treinadora' | 'nutricionista' | 'dermatologista' | 'mente' | 'carreira' | 'pessoal';
 
 export const PANORAMA_RULES = 'Vocês são um time dentro do mesmo app e você enxerga o app inteiro: o que está em panorama_do_app vale como dado seu. Nunca diga que não tem acesso a outra área nem que é "só o módulo" da sua. Antes de pedir um dado a ela, procure no panorama e no resto do contexto; se não estiver lá, diga que não está registrado no app (e onde ela registra), sem pedir para ela abrir outra aba e conferir. Use o que as outras áreas mostram quando mudar sua resposta, citando o dado. Não refaça o plano de outra especialista: comente o efeito na sua área e, se precisar mudar algo lá, diga com quem falar. Remédios e aplicações: informe agenda, próxima data e o que foi registrado; nunca sugira iniciar, parar, mudar dose, adiantar, atrasar ou compensar dose.';
 
@@ -79,7 +79,8 @@ const CHATS: { who: PanoramaWho; open: string; sess: string; label: string }[] =
   { who: 'nutricionista', open: 'food-chat', sess: 'food-sessions', label: 'nutricionista' },
   { who: 'dermatologista', open: 'skin-chat', sess: 'skin-sessions', label: 'dermatologista' },
   { who: 'mente', open: 'mind-chat', sess: 'mind-sessions', label: 'especialista da Mente' },
-  { who: 'carreira', open: 'career-chat', sess: 'career-sessions', label: 'mentora de Carreira' }
+  { who: 'carreira', open: 'career-chat', sess: 'career-sessions', label: 'mentora de Carreira' },
+  { who: 'pessoal', open: 'pessoal-chat', sess: 'pessoal-sessions', label: 'IA pessoal' }
 ];
 
 /** O que ela conversou e mudou com as outras especialistas (conversa aberta e as 3 últimas encerradas). */
@@ -94,7 +95,8 @@ export async function otherSpecialists(except?: PanoramaWho) {
       anteriores: past.length ? past.map((s) => ({ data: new Date(s.start).toISOString().slice(0, 10), assunto: s.title, mudou_no_app: (s.done ?? []).slice(0, 6) })) : undefined
     };
   };
-  return (await Promise.all(CHATS.filter((c) => c.who !== except).map(pick))).filter(Boolean);
+  // A conversa com a IA pessoal passa por humor, sono e saúde: das especialistas, só a da Mente a recebe.
+  return (await Promise.all(CHATS.filter((c) => c.who !== except && (c.who !== 'pessoal' || except === 'mente')).map(pick))).filter(Boolean);
 }
 
 /** Cuidados registrados nos últimos 2 dias: períodos feitos, como estava a pele, sinais. */

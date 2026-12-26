@@ -7,7 +7,7 @@ import { medirContraste } from './fixtures/contraste';
 // Acessibilidade em todas as telas, nos dois temas: contraste, nomes de botões e campos, papéis e estrutura (WCAG A e AA).
 const ROTAS = ['#/', '#/treino', '#/treino/plano', '#/treino/sessoes', '#/treino/registrar', '#/cuidados', '#/cuidados/rotina', '#/cuidados/produtos', '#/pele?p=am', '#/alimentacao', '#/alimentacao/plano', '#/alimentacao/alimentos', '#/alimentacao/refeicoes', '#/alimentacao/refeicao?m=almoco',
   '#/mente', '#/mente/checkin', '#/mente/tomo', '#/mente/ajustes', '#/ritual/pm', '#/ritual/am', '#/indicadores', '#/evolucao', '#/peso', '#/ciclo', '#/habitos', '#/rastreadores', '#/listas', '#/diario', '#/notas', '#/leitura', '#/calendario', '#/semana',
-  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/integracoes', '#/informacoes', '#/mais', '#/resumo/treino', '#/compras', '#/resumo/dieta', '#/plano/training'];
+  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/ia', '#/integracoes', '#/informacoes', '#/mais', '#/resumo/treino', '#/compras', '#/resumo/dieta', '#/plano/training'];
 
 async function semear(page: Page, tema: string) {
   await page.clock.setFixedTime(new Date('2026-12-21T20:10:00-03:00'));
@@ -26,6 +26,7 @@ async function semear(page: Page, tema: string) {
     p({ id: 'wtemplate:t1', kind: 'wtemplate', name: 'Força A', modalityId: 'mod:musculacao', duration: 45, intensity: 'moderada' });
     p({ id: 'plan:t', kind: 'plan', domain: 'training', validFrom: '2026-12-01', training: { 1: ['wtemplate:t1'], 3: ['wtemplate:t1'] } });
     p({ id: 'workout:1', kind: 'workout', date: '2026-12-20', modalityId: 'mod:corrida', duration: 40, distanceKm: 6, rpe: 6, intensity: 'moderada' });
+    p({ id: 'iafato:1', kind: 'iafato', area: 'treino', texto: 'Costuma treinar melhor pela manhã', origem: 'percebeu', base: '9 de 12 treinos em 28 dias' });
     p({ id: 'post:1', kind: 'post', title: 'Post de teste', status: 'agendado', date: '2026-12-20' });
     for (let d = 1; d <= 20; d++) p({ id: `wellness:2026-12-${String(d).padStart(2, '0')}`, kind: 'wellness', date: `2026-12-${String(d).padStart(2, '0')}`, sleepH: 6 + (d % 3) * 0.5, hrv: 40 + d, restingHR: 60, steps: 5000 + d * 100, weight: 70 - d * 0.05 });
     await new Promise((r) => { tx.oncomplete = r; });

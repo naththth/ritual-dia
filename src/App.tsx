@@ -9,11 +9,13 @@ import { ensureDefaults } from './domain/defaults';
 import { initSync, useSync } from './sync/sync';
 import { useModulos, useSettings } from './db/hooks';
 import { moduloDaRota } from './domain/modulos';
-import { definirIA } from './domain/ai';
+import { definirPlano, definirIA } from './domain/ai';
 import { useLargo } from './ui/largura';
 import { aplicarPaleta } from './domain/paletas';
 import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
+import { IaScreen } from './screens/ia';
+import { useRecursos } from './sync/recursos';
 import { IntegracoesScreen } from './screens/integracoes';
 import { ComprasScreen, ResumoScreen } from './screens/levar';
 import { Toasts } from './ui/ui';
@@ -111,6 +113,14 @@ function Shell() {
   }, []);
   useEffect(() => { if (settings) aplicarPaleta(settings.palette, settings.theme ?? 'claro'); }, [settings?.palette, settings?.theme, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { definirIA(!settings?.semIA); }, [settings?.semIA]);
+  const plano = useRecursos((r) => r.plano);
+  definirPlano(plano === 'gratis'); // antes de desenhar as telas, que perguntam se há IA
+  // A IA pessoal lê os registros de tempos em tempos, sem atrapalhar a abertura.
+  useEffect(() => {
+    if (!settings?.onboarded || settings.semIA || (session && !lastSync)) return;
+    const t = setTimeout(() => void import('./domain/iapessoal').then((m) => m.aprender()).catch((e) => console.error(e)), 20_000);
+    return () => clearTimeout(t);
+  }, [settings?.onboarded, settings?.semIA, !!session, !!lastSync]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fuso do aparelho na conta, para lembretes e Pauta. Só depois da primeira sincronização: gravar antes disso num
   // aparelho novo faria os ajustes vazios daqui passarem por cima dos da nuvem.
   useEffect(() => {
@@ -145,6 +155,7 @@ function Shell() {
       <ErrorBoundary key={loc.pathname} inline>
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
         <Route path="/personalizar" element={<PersonalizarScreen />} />
+        <Route path="/ia" element={<IaScreen />} />
         <Route path="/integracoes" element={<IntegracoesScreen />} />
         <Route path="/informacoes" element={<InformacoesScreen />} />
         <Route path="/compras" element={<ComprasScreen />} />

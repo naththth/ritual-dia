@@ -61,19 +61,24 @@ export function lerRegistros(r: any, b: Base): Registro[] {
   return out.filter((x) => !MODULO[x.tipo] || b.on.has(MODULO[x.tipo]!));
 }
 
-export async function entender(fala: string): Promise<{ registros: Registro[]; duvida?: string }> {
+/** O que a IA precisa conhecer do app para registrar, e a base que confere a resposta dela. */
+export async function contextoDeRegistro() {
   const [settings, foods, modalities, habits, trackers] = await Promise.all([get<'settings'>('settings'), all('food'), all('modality'), all('habit'), all('tracker')]);
   const b: Base = { hoje: todayKey(), foods: foods.filter((f) => !f.archived), mealTypes: settings?.mealTypes ?? [], modalities: modalities.filter((m) => !m.archived), habits: habits.filter((h) => !h.archived), trackers: trackers.filter((t) => !t.archived), on: modulosDe(settings) };
-  const agora = new Date();
-  const r = await askAI<any>('captura', {
-    fala: fala.slice(0, 1500), hoje: b.hoje, hora_agora: agora.toTimeString().slice(0, 5),
+  const ctx = {
     refeicoes: b.mealTypes.map((m) => ({ id: m.id, nome: m.label, horario: settings?.mealTimes?.[m.id] })),
     alimentos: b.on.has('dieta') ? b.foods.map((f) => ({ id: f.id, nome: f.name, medidas: f.measures })) : [],
     modalidades: b.on.has('treino') ? b.modalities.map((m) => ({ id: m.id, nome: m.name })) : [],
     habitos: b.on.has('habitos') ? b.habits.map((h) => ({ id: h.id, nome: h.title })) : [],
     rastreadores: b.on.has('habitos') ? b.trackers.map((t) => ({ id: t.id, nome: t.nome, tipo: t.tipo, unidade: t.unidade })) : [],
     aceita: ['peso', ...Object.entries(MODULO).filter(([, m]) => m && b.on.has(m)).map(([k]) => k)]
-  });
+  };
+  return { base: b, ctx };
+}
+
+export async function entender(fala: string): Promise<{ registros: Registro[]; duvida?: string }> {
+  const { base: b, ctx } = await contextoDeRegistro();
+  const r = await askAI<any>('captura', { fala: fala.slice(0, 1500), hoje: b.hoje, hora_agora: new Date().toTimeString().slice(0, 5), ...ctx });
   return { registros: lerRegistros(r, b), duvida: texto(r?.duvida, 300) || undefined };
 }
 

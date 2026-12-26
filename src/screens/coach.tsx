@@ -1,4 +1,5 @@
 // A treinadora na aba Treino: ela conta como foi, o que é diferente nos treinos e nos dias, e o app se ajusta.
+import { avisarSemIA } from '../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, History, Plus, Send, Sparkles, Undo2, X } from 'lucide-react';
 import { Sheet } from '../ui/ui';
@@ -27,7 +28,7 @@ export function CoachButton() {
   useEffect(() => { if (ask?.domain === 'training' && aiAvailable()) setOpen(true); }, [ask]);
   return (
     <>
-      <button className="coach-btn" aria-label="Falar com a treinadora" onClick={() => (aiAvailable() ? setOpen(true) : toast('Entre com Google e conecte-se para falar com a treinadora.', undefined, 'error'))} data-testid="coach-open">
+      <button className="coach-btn" aria-label="Falar com a treinadora" onClick={() => (aiAvailable() ? setOpen(true) : avisarSemIA('a treinadora'))} data-testid="coach-open">
         <Sparkles size={17} /><span>Treinadora</span>
       </button>
       <CoachSheet open={open} onClose={() => setOpen(false)} />

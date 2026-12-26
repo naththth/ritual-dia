@@ -30,6 +30,15 @@ describe('limites da IA', () => {
     expect(g.recusa('career', g.lerTriagem({ situacao: 'crise' }))).toContain('188');
     expect(g.recusa('mind', g.lerTriagem({ situacao: 'crise' }))).toBeNull(); // a especialista acolhe
   });
+  it('a IA pessoal cuida de todas as áreas, mas não vira assistente geral', () => {
+    expect(g.falaParaTriagem('ia_pessoal', { fala_dela: 'como dormi?', conversa: [] })).toMatchObject({ area: 'geral' });
+    expect(g.recusa('geral', g.lerTriagem({ situacao: 'outra_area', area: 'food' }))).toBeNull();
+    expect(g.recusa('geral', g.lerTriagem({ situacao: 'fora' }))).toContain('foge do que eu faço');
+    expect(g.recusa('geral', g.lerTriagem({ situacao: 'remedio' }))).toContain('são com o seu médico');
+    expect(g.recusa('geral', g.lerTriagem({ situacao: 'crise' }))).toContain('188');
+    expect(g.lerTriagem({ situacao: 'outra_area', area: 'geral' }).situacao).toBe('fora');
+    expect(g.pedidoDeTriagem({ area: 'food', fala: 'x', antes: [] }, false).system).not.toContain('geral');
+  });
   it('conversa em texto puro vira mensagem sem ação; fora da conversa é erro', () => {
     const ler = (t: string) => { if (!t.includes('{')) throw new Error('sem JSON'); return JSON.parse(t); };
     expect(g.lerConversa('Treine leve hoje.', ler, true)).toMatchObject({ mensagem: 'Treine leve hoje.', acoes: [] });

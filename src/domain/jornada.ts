@@ -16,7 +16,7 @@ export interface Respostas {
 export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
 
 /** Versão da política em public/privacidade.html. Mudou o que é guardado ou quem recebe: muda aqui também. */
-export const POLITICA = '2026-12-25';
+export const POLITICA = '2026-12-26';
 
 /** Telas desta pessoa, na ordem. Integrações só com conta, porque a chave fica no servidor. */
 export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {

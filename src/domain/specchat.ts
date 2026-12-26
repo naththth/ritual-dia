@@ -3,6 +3,7 @@
 import { db, getMeta, setMeta, restore } from '../db/db';
 import type { AnyRecord } from '../db/types';
 import type { RoutineChange } from './skinSteps';
+import type { Registro } from './captura';
 import { updateGTask } from './gtasks';
 
 /** Mudanças fora do app (Google Tasks) entram no desfazer com id 'ext:gtask:<lista>:<tarefa>' e o estado de antes. */
@@ -15,7 +16,7 @@ async function undoOne(u: { id: string; before?: AnyRecord }) {
   await restore(u.before, u.id);
 }
 
-export type ChatDomain = 'skin' | 'food' | 'mind' | 'career';
+export type ChatDomain = 'skin' | 'food' | 'mind' | 'career' | 'pessoal';
 
 /** Rotina que a dermatologista propõe; só vale depois que ela aprova. Ids reais dos produtos. */
 export interface SkinProposal {
@@ -50,6 +51,10 @@ export interface SpecMsg {
   undo?: { id: string; before?: AnyRecord }[];
   undone?: boolean;
   proposal?: SpecProposal;
+  /** IA pessoal: registros para conferir antes de gravar, e a especialista que assume o pedido. */
+  registros?: Registro[];
+  gravado?: boolean;
+  encaminhar?: { domain: 'training' | 'food' | 'skin' | 'mind'; text: string };
   at: number;
 }
 export interface SpecSession { id: string; start: number; end: number; title: string; done: string[]; msgs: SpecMsg[] }
@@ -78,7 +83,7 @@ export function summarizeSpec(msgs: SpecMsg[]): SpecSession {
     title: first.length > 70 ? `${first.slice(0, 68).trimEnd()}…` : first,
     done: Array.from(new Set(done)).slice(0, 12),
     // Sem as cópias para desfazer (só valem na conversa aberta) e sem as fotos, que pesam.
-    msgs: msgs.map(({ undo, images, ...m }) => (images?.length ? { ...m, text: m.text || '(foto)' } : m))
+    msgs: msgs.map(({ undo, images, registros, encaminhar, ...m }) => (images?.length ? { ...m, text: m.text || '(foto)' } : m))
   };
 }
 
