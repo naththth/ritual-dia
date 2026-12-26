@@ -245,7 +245,7 @@ async function lerGdelt(lentes: any[]): Promise<Achado[][]> {
         titulo: String(a.title ?? '').trim(), url: String(a.url ?? ''), fonte: String(a.domain ?? '').replace(/^www\./, ''),
         data: String(a.seendate ?? '').replace(/^(\d{4})(\d{2})(\d{2}).*/, '$1-$2-$3'), trecho: ''
       })).filter((i: Achado) => i.titulo && /^https?:\/\//.test(i.url)));
-    } catch (e) { console.log(`gdelt ${String((e as Error)?.message ?? e).slice(0, 120)}`); }
+    } catch (e) { console.log(`gdelt ${String((e as Error)?.message ?? e).slice(0, 120)}`); break; } // fora do ar: os feeds bastam, sem insistir
   }
   return listas;
 }
