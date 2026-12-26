@@ -6,7 +6,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 //    monta a edição do dia se ainda não existir (até 3 tentativas por dia).
 //  - gerar (usuária logada): monta agora, ou refaz a de hoje com force.
 // A montagem roda em segundo plano (EdgeRuntime.waitUntil) e grava o registro pauta:AAAA-MM-DD em public.records;
-// o app recebe pela sincronização. Busca na web: Claude com a ferramenta de busca; se falhar, Gemini com a busca do Google.
+// o app recebe pela sincronização. Busca na web: Gemini com a busca do Google; se falhar, Claude com a ferramenta de busca.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -214,12 +214,12 @@ let fontesDaBusca: string[] = [];
 async function viaGemini(system: string, user: string): Promise<string> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('sem chave do Gemini');
-  const models = Array.from(new Set(['gemini-4-hydrogen', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash']));
+  const models = Array.from(new Set(['gemini-3.8-flash', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.6-flash']));
   let last = '';
   for (const model of models) {
     // Pensamento curto: a busca já traz o material e a resposta sai várias vezes mais rápida.
     const send = (level: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', signal: AbortSignal.timeout(145000),
+      method: 'POST', signal: AbortSignal.timeout(120000),
       headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 32768, temperature: 0.2, ...(level ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } })
     });
@@ -362,8 +362,8 @@ async function generate(userId: string, now: ReturnType<typeof nowParts>, prev: 
   try {
     const { prefs, lentes, context } = await buildContext(userId, date, now.weekday);
     const user = `${taskPrompt(prefs.resumo, now.weekday === 7)}\n\nContexto (JSON):\n${JSON.stringify(context)}`;
-    // Alterna o motor entre as tentativas: se o Claude falhou na anterior, a próxima vai pelo Gemini.
-    const order = tentativas % 2 === 1 ? [viaClaude, viaGemini] : [viaGemini, viaClaude];
+    // Gemini primeiro, que é mais barato; o motor alterna entre as tentativas, para uma falha dele não travar a edição.
+    const order = tentativas % 2 === 1 ? [viaGemini, viaClaude] : [viaClaude, viaGemini];
     let raw: any; let motor = ''; const erros: string[] = [];
     for (const f of order) {
       try { raw = extractJson(await f(SYSTEM, user)); motor = f === viaClaude ? 'claude' : 'gemini'; break; }
