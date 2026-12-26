@@ -48,3 +48,10 @@ test('o atalho para os planos na tela da IA não parece link cru do navegador', 
   await atalho.scrollIntoViewIfNeeded();
   if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: '/home/claude/shots/pl-atalho.png' }); }
 });
+
+test('os planos continuam ao alcance por dentro de Ajustes', async ({ page }) => {
+  await abrirPlanos(page, { plano: 'gratis' });
+  await page.evaluate(() => { window.location.hash = '#/ajustes'; });
+  await page.getByTestId('set-planos').click();
+  await expect(page.getByTestId('planos-screen')).toBeVisible();
+});

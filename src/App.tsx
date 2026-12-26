@@ -41,7 +41,6 @@ import { LibraryScreen } from './screens/library/LibraryScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { TrainingPlanPage, TrainingSessionsPage, FoodPlanPage, FoodsPage, MealsPage, CareTodayPage, CarePlanPage, CareProductsPage, HabitsGoalsPage } from './screens/areas';
 import { RastreadoresScreen } from './screens/rastreadores-ui';
-import { InformacoesScreen } from './screens/informacoes';
 import { Onboarding } from './screens/Onboarding';
 import { Consentimento } from './screens/Consentimento';
 import { faltaAceite } from './domain/jornada';
@@ -166,7 +165,7 @@ function Shell() {
         <Route path="/ia" element={<IaScreen />} />
         <Route path="/planos" element={<PlanosScreen />} />
         <Route path="/integracoes" element={<IntegracoesScreen />} />
-        <Route path="/informacoes" element={<InformacoesScreen />} />
+        <Route path="/informacoes" element={<Navigate to="/perfil?s=resumo" replace />} />
         <Route path="/compras" element={<ComprasScreen />} />
         <Route path="/resumo/:area" element={<ResumoScreen />} />
         <Route path="/" element={<DayScreen />} />

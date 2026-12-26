@@ -37,7 +37,10 @@ async function noHorizontalScroll(page: Page) {
 async function go(page: import('@playwright/test').Page, to: string) {
   if (!(await page.getByTestId('nav-menu').count())) await page.evaluate(() => history.back());
   await page.getByTestId('nav-menu').click();
-  await page.getByTestId(`dr-${to.replace('/', '') || 'hoje'}`).click();
+  const item = page.getByTestId(`dr-${to.replace('/', '') || 'hoje'}`);
+  // Organizar e Você vêm recolhidos: abre até o item aparecer.
+  for (const g of [1, 2]) if (!(await item.count())) await page.getByTestId(`dr-grupo-${g}`).click();
+  await item.click();
 }
 
 test('segunda-feira completa: todos os módulos na mesma data', async ({ page }) => {
@@ -58,6 +61,7 @@ test('segunda-feira completa: todos os módulos na mesma data', async ({ page })
 
   // 2) buscar "roupa" em Listas e adicionar à segunda
   await page.getByTestId('nav-menu').click();
+  await page.getByTestId('dr-grupo-1').click();
   await page.getByTestId('dr-listas').click();
   await page.getByTestId('lists-search').fill('roupa');
   await expect(page.getByTestId('task-row')).toHaveCount(1);
@@ -133,6 +137,7 @@ test('segunda-feira completa: todos os módulos na mesma data', async ({ page })
 
   // 10) semanas depois, voltar pelo calendário à segunda
   await page.getByTestId('nav-menu').click();
+  await page.getByTestId('dr-grupo-1').click();
   await page.getByTestId('dr-calendario').click();
   await page.getByRole('button', { name: 'Próximo mês' }).click();
   await page.getByRole('button', { name: 'Mês anterior' }).click();
@@ -671,6 +676,7 @@ test('áreas: Cuidados, Treino e Alimentação reúnem dia, plano e cadastros', 
   await expect(page.getByTestId('area-alimentacao-alimentos')).toBeVisible();
   await page.getByTestId('nav-menu').click();
   await expect(page.getByTestId('drawer')).toContainText('Carreira');
+  await page.getByTestId('dr-grupo-1').click();
   await page.getByTestId('dr-habitos').click();
   await expect(page.getByTestId('habits-goals')).toBeVisible();
   await go(page, '/');

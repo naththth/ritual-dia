@@ -42,7 +42,7 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar como uma pessoa nova entra, sem conta e sem dados reais. `npm run demo` gera `dist-demo/`; `npm run demo:e2e` gera e testa. As funções de IA (`ritual-ai`, `ritual-mind`, `ritual-plan`) rodam como estão, com o Claude da própria página no lugar da chave. Fica numa página privada do claude.ai ("Ritual: primeiro acesso"); depois de mudar a entrada do app, gere de novo e atualize a mesma página. Não vai para o `gh-pages`.
 
 ## Entrada de uma pessoa nova
-`src/domain/jornada.ts` diz quais telas aparecem (`passosDe`) e `src/screens/jornada.tsx` mostra e grava cada resposta no lugar em que o app já procura. Regra: toda área que precise de um dado para funcionar pergunta isso aqui, avisa na própria tela quando falta e aparece em `src/screens/informacoes.tsx` ("Suas informações"), com o caminho para mudar. O que a entrada grava em `records` entra em `DA_ENTRADA` (`src/sync/sync.ts`), para não passar por cima de uma conta que já existe.
+`src/domain/jornada.ts` diz quais telas aparecem (`passosDe`) e `src/screens/jornada.tsx` mostra e grava cada resposta no lugar em que o app já procura. Regra: toda área que precise de um dado para funcionar pergunta isso aqui, avisa na própria tela quando falta e aparece em `src/screens/informacoes.tsx` (o resumo dentro do Perfil), com o caminho para mudar. O que a entrada grava em `records` entra em `DA_ENTRADA` (`src/sync/sync.ts`), para não passar por cima de uma conta que já existe.
 
 ## Limites da IA
 - `ritual-ai`, `ritual-mind` e `ritual-plan` levam o texto `LIMITES` em toda instrução. Nas conversas livres, `falaParaTriagem` manda a fala a uma triagem separada, em paralelo com a resposta; se ela barra, a pessoa recebe um texto fixo de `recusa()`, sem ações. O que cada especialista atende está em `CAMPO`. Os blocos `guarda`, `fila` e `json` são iguais nas funções (testes em `tests/unit/guarda.test.ts`).
@@ -59,6 +59,9 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - Acabamento: sombra e transparência saem dos tokens (`color-mix`), nunca de um rgba fixo, para seguir a paleta; nada abaixo de 12 px e letra pequena com peso 500 ou mais; botão curto numa linha só; tela cheia em `svh`; hífen em vez de ponto médio; chave e código com `data-cod` (zero cortado); campo sempre com anel de foco.
 - A prévia do link é `public/icons/previa.png`.
 - O rótulo da área e o desenho (`.cena-d`) ficam em blocos separados, um abaixo do outro: nunca posicionar o rótulo por cima do desenho.
+
+## Menu
+No celular, Áreas fica sempre aberta; Organizar e Você abrem um por vez (o grupo da tela atual já vem aberto). No computador o menu fica todo à vista. Personalizar, Integrações e Planos ficam dentro de Ajustes. "Suas informações" virou o primeiro bloco do Perfil (`/informacoes` redireciona).
 
 ## Esportes
 `src/domain/esportes.ts` tem a lista e a busca (por nome ou apelido). O que a pessoa escolhe fica em `profile.training.sports`, vai à IA junto com o perfil e vira modalidade no registro de treino (`garantirModalidades`). Tirar da lista não apaga modalidade nem treino.

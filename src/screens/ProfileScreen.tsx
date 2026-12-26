@@ -1,11 +1,12 @@
-// Perfil e objetivos: o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
+// Perfil: o que o app já sabe da pessoa, o que falta e o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
 import { useAutoSave } from '../ui/autosave';
 import { CampoEsportes } from '../ui/CampoEsportes';
 import { garantirModalidades } from '../domain/esportes';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
+import { Droplet, Dumbbell, Ruler, ClipboardList, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
 import { PageHead, useBack } from './common';
+import { ListaInformacoes, useInformacoes } from './informacoes';
 import { Fold } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
 import { CampoCidade } from '../ui/CampoCidade';
@@ -69,13 +70,14 @@ export function ProfileScreen() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<any>(null);
+  const infos = useInformacoes();
   useEffect(() => { if (settings && !loaded) { setP(settings.profile ?? {}); setLoaded(true); } }, [settings, loaded]);
   // Vindo da rotina de cuidados (?s=cabelo ou ?s=corpo): abre direto na seção.
   const [params] = useSearchParams();
+  const sec = params.get('s');
   useEffect(() => {
-    const sec = params.get('s');
     if (loaded && sec) setTimeout(() => document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-  }, [loaded]);
+  }, [loaded, sec]);
   // salva sozinho enquanto ela preenche
   // Ao sair da tela antes do salvamento automático, grava o que ficou pendente.
   const pending = useRef<Profile | null>(null);
@@ -95,7 +97,7 @@ export function ProfileScreen() {
   const health = p.health ?? { professionals: [], meds: [] };
   const hair = p.hair ?? {};
   const body = p.body ?? {};
-  const sec = params.get('s');
+  const falta = infos?.filter((i) => !i.valor && !i.opcional).length ?? 0;
   const line = (...xs: (string | number | false | undefined | null)[]) => xs.filter((x) => x !== undefined && x !== null && x !== false && x !== '').join(' - ') || 'Ainda sem respostas';
   const ACT: Record<string, string> = { sedentario: 'pouco movimento', leve: 'atividade leve', moderado: 'atividade moderada', alto: 'atividade alta', muito_alto: 'atividade muito alta' };
   const sumBody = line(p.heightCm && `${p.heightCm} cm`, p.weightKg && `${String(p.weightKg).replace('.', ',')} kg`, p.birthYear && `${new Date().getFullYear() - p.birthYear} anos`, p.activity && ACT[p.activity]);
@@ -119,8 +121,13 @@ export function ProfileScreen() {
 
   return (
     <div className="screen no-nav" data-testid="profile-screen">
-      <PageHead title="Perfil e objetivos" withDate={false} />
+      <PageHead title="Perfil" withDate={false} />
       <p className="small pf-lead">A base que as especialistas usam. Abra só o que quiser responder; o que faltar, elas avisam. O que suas profissionais definirem sempre prevalece.</p>
+
+      <Fold id="resumo" icon={<ClipboardList size={19} />} title="O que o app sabe de você" tone="paper" testId="resumo" defaultOpen={sec === 'resumo'}
+        summary={!infos ? undefined : falta ? `${falta} ${falta === 1 ? 'item a preencher' : 'itens a preencher'}` : 'Tudo preenchido'}>
+        <ListaInformacoes ir />
+      </Fold>
 
       <AboutFold open0={sec === 'sobre'} />
 

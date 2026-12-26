@@ -224,7 +224,9 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   // No Hoje sobra só o que depende de conta ou de conversa; a lista continua no menu e leva ao lugar certo.
   await expect(page.getByTestId('primeiros-passos')).not.toContainText('Contar sobre seu corpo');
   await page.getByTestId('nav-menu').click();
-  await page.getByTestId('dr-informacoes').click();
+  await page.getByTestId('dr-grupo-2').click();
+  await page.getByTestId('dr-perfil').click();
+  await page.getByTestId('resumo').getByRole('button', { name: /O que o app sabe/ }).click();
   await page.getByTestId('inf-ciclo').click();
   await expect(page.getByText('Última menstruação').or(page.getByText(/dia 12/i)).first()).toBeVisible();
   await page.goto('./#/pauta/ajustes');
@@ -255,6 +257,7 @@ test('quem já usava o app encontra os rastreadores no Hoje e no menu', async ({
   await page.getByTestId('rk-ideias').getByRole('button', { name: 'Tempo de tela' }).click();
   await expect(page.getByTestId('rastreadores-hoje')).toContainText('Tempo de tela');
   await page.getByTestId('nav-menu').click();
+  await page.getByTestId('dr-grupo-1').click();
   await page.getByTestId('dr-rastreadores').click();
   await expect(page.getByTestId('rastreadores-screen')).toContainText('Tempo de tela');
 });

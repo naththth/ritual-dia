@@ -265,3 +265,6 @@ html, body, #root { overflow-x: clip; }
 .ag b { min-width: 0; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; } .ag > span { display: inline-flex; flex: none; }
 .ag.on { border-color: var(--wine); }
 .ag.fixa { grid-column: 1 / -1; } .ag.fixa small { margin-left: auto; color: var(--ink-2); }
+
+/* Atalho que rola até a seção: o título não fica atrás do botão de voltar. */
+.screen .fold[id] { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }

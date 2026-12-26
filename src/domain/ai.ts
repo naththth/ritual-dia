@@ -40,7 +40,7 @@ export function aiAvailable() {
 
 /** Traduz os erros mais comuns dos provedores para algo que diz o que fazer. */
 function friendly(msg: string) {
-  if (/limite de uso da IA foi atingido/i.test(msg)) return `${msg} Para ter mais, veja os planos no menu.`;
+  if (/limite de uso da IA foi atingido/i.test(msg)) return `${msg} Para ter mais, veja os planos em Ajustes.`;
   if (/402|credits are depleted|prepayment|billing|quota/i.test(msg)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
   if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
   if (/503|overloaded|high demand/i.test(msg)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
@@ -52,7 +52,7 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
-  if (semPlano) throw new Error('A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Planos, no menu.');
+  if (semPlano) throw new Error('A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');

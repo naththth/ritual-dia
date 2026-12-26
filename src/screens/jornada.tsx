@@ -281,6 +281,6 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <Rot>Paleta</Rot><Paletas value={r.pal} onChange={(pal) => { set({ pal }); aplicarPaleta(pal, r.tema); }} />
     </>;
     case 'conexoes': return <><Lead>Pode ser depois. O app funciona sem nenhum.</Lead><Conexoes /></>;
-    case 'pronto': return <><Lead>Para mudar ou completar qualquer resposta: Menu, Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
+    case 'pronto': return <><Lead>Para mudar ou completar qualquer resposta: Menu, em Você, Perfil.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
   }
 }

@@ -1464,6 +1464,9 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 .dr-brand { font-size: 26px; }
 .dr-group { margin-top: 10px; }
 .dr-k { display: block; font-size: 12px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); opacity: .75; padding: 6px 12px 4px; }
+.dr-dobra { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; background: none; border: 0; font-family: inherit; text-align: left; }
+.dr-dobra svg { transition: transform .22s ease; }
+.dr-dobra.aberto svg { transform: rotate(180deg); }
 .dr-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 14px; background: none; border: 0; color: var(--ink); font-size: 15.5px; font-weight: 600; text-align: left; animation: rise-in .3s ease both; }
 .dr-item:active { transform: scale(.98); }
 .dr-item.on { background: var(--ink); color: var(--paper); }

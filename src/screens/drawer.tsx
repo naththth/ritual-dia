@@ -1,8 +1,7 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Bot, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, CreditCard } from 'lucide-react';
-import { useRecursos } from '../sync/recursos';
+import { Activity, BookOpen, Bot, Brain, Briefcase, CalendarDays, Droplet, Dumbbell, Gauge, ListChecks, Newspaper, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, ChevronDown } from 'lucide-react';
 import { useModulos, useRecord } from '../db/hooks';
 import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
@@ -34,39 +33,46 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Você', items: [
     { to: '/ia', label: 'Sua IA', icon: <Bot size={20} /> },
     { to: '/indicadores', label: 'Indicadores', icon: <Activity size={20} />, match: '/indicadores' },
-    { to: '/informacoes', label: 'Suas informações', icon: <ClipboardList size={20} /> },
-    { to: '/perfil', label: 'Perfil e objetivos', icon: <UserRound size={20} /> },
-    { to: '/personalizar', label: 'Personalizar', icon: <Palette size={20} /> },
-    { to: '/integracoes', label: 'Integrações', icon: <Link2 size={20} /> },
-    { to: '/planos', label: 'Planos', icon: <CreditCard size={20} /> }
+    { to: '/perfil', label: 'Perfil', icon: <UserRound size={20} /> }
   ] }
 ];
 
-/** Os itens do menu, iguais na gaveta do celular e na coluna do computador. */
-function Itens() {
+/** Telas que se abrem por dentro de Ajustes: o menu continua marcando Ajustes. */
+const EM_AJUSTES = ['/ajustes', '/personalizar', '/integracoes', '/planos'];
+
+/** Os itens do menu, iguais na gaveta do celular e na coluna do computador.
+ *  `recolhe` (celular): Áreas fica sempre à vista; os outros grupos abrem um por vez. */
+function Itens({ recolhe }: { recolhe?: boolean }) {
   const nav = useNavigate();
   const loc = useLocation();
   const base = useRecord<'careerbase'>('careerbase');
   const modulos = useModulos();
-  const comPlano = useRecursos((r) => !!r.plano);
-  const visivel = (i: Item) => { if (i.to === '/planos') return comPlano; const m = moduloDaRota(i.to); return !m || modulos.has(m); };
+  const visivel = (i: Item) => { const m = moduloDaRota(i.to); return !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
-  const on = (i: Item) => (i.to === '/indicadores' ? ['/indicadores', '/semana', '/evolucao', '/peso'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);
+  const on = (i: Item) => (i.to === '/indicadores' ? ['/indicadores', '/semana', '/evolucao', '/peso'].includes(loc.pathname) : i.to === '/perfil' ? ['/perfil', '/informacoes'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);
+  // O grupo da tela em que ela está já vem aberto.
+  const [aberto, setAberto] = useState(() => GROUPS.slice(1).find((g) => g.items.some(on))?.title);
   let k = 0;
   return <>
-        {GROUPS.map((g) => (
-          <div key={g.title} className="dr-group">
-            <span className="dr-k">{g.title}</span>
-            {g.items.filter(visivel).map((i) => (
-              <button key={i.to} className={`dr-item ${on(i) ? 'on' : ''}`} style={{ animationDelay: `${(k++) * 18}ms` }} onClick={() => nav(i.to)} data-testid={`dr-${i.to.replace('/', '') || 'hoje'}`}>
-                {i.icon}<span>{i.label}</span>{i.to === '/carreira' && base?.workName && <span className="dr-sub">{base.workName}</span>}{i.to === '/pauta' && novas > 0 && <span className="dr-sub">{novas === 1 ? '1 nova' : `${novas} novas`}</span>}
-              </button>
-            ))}
-          </div>
-        ))}
+        {GROUPS.map((g, n) => {
+          const dobra = recolhe && n > 0;
+          const mostra = !dobra || aberto === g.title;
+          return (
+            <div key={g.title} className="dr-group">
+              {dobra
+                ? <button type="button" className={`dr-k dr-dobra ${mostra ? 'aberto' : ''}`} aria-expanded={mostra} onClick={() => setAberto(mostra ? undefined : g.title)} data-testid={`dr-grupo-${n}`}>{g.title}<ChevronDown size={18} aria-hidden /></button>
+                : <span className="dr-k">{g.title}</span>}
+              {mostra && g.items.filter(visivel).map((i) => (
+                <button key={i.to} className={`dr-item ${on(i) ? 'on' : ''}`} style={{ animationDelay: `${(k++) * 18}ms` }} onClick={() => nav(i.to)} data-testid={`dr-${i.to.replace('/', '') || 'hoje'}`}>
+                  {i.icon}<span>{i.label}</span>{i.to === '/carreira' && base?.workName && <span className="dr-sub">{base.workName}</span>}{i.to === '/pauta' && novas > 0 && <span className="dr-sub">{novas === 1 ? '1 nova' : `${novas} novas`}</span>}
+                </button>
+              ))}
+            </div>
+          );
+        })}
         <div className="dr-group">
-          <button className={`dr-item ${loc.pathname === '/ajustes' ? 'on' : ''}`} onClick={() => nav('/ajustes')} data-testid="dr-ajustes"><Settings size={20} /><span>Ajustes</span></button>
+          <button className={`dr-item ${EM_AJUSTES.includes(loc.pathname) ? 'on' : ''}`} onClick={() => nav('/ajustes')} data-testid="dr-ajustes"><Settings size={20} /><span>Ajustes</span></button>
         </div>
   </>;
 }
@@ -101,7 +107,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           <Wordmark size={30} className="dr-brand" />
           <button className="icon-btn" aria-label="Fechar menu" onClick={onClose}><X size={22} /></button>
         </div>
-        <Itens />
+        <Itens recolhe />
       </nav>
     </>
   );

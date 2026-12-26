@@ -44,7 +44,7 @@ export function PrimeirosPassos() {
         <button key={x.id} className={`pp-row ${i === 0 ? 'agora' : ''}`} onClick={x.ir} data-testid={`pp-${x.id}`}><span className="grow"><b>{x.titulo}</b><span className="small">{x.sub}</span></span><ChevronRight size={18} /></button>
       ))}
       <p className="tiny muted" style={{ margin: '8px 0 0' }}>{feitos ? <><Check size={12} strokeWidth={3} style={{ verticalAlign: '-1px', marginRight: 4 }} />{feitos} de {p.length} prontos. </> : null}Faça no seu tempo: o app já funciona sem isso.</p>
-      <button className="link small" style={{ marginTop: 8 }} onClick={() => nav('/informacoes')} data-testid="pp-informacoes">Ver tudo o que já preenchi</button>
+      <button className="link small" style={{ marginTop: 8 }} onClick={() => nav('/perfil?s=resumo')} data-testid="pp-informacoes">Ver tudo o que já preenchi</button>
     </section>
   );
 }

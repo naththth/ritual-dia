@@ -3,7 +3,7 @@ import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight, CreditCard } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -23,6 +23,7 @@ export function SettingsScreen() {
   const nav = useNavigate();
   const settings = useSettings();
   const administra = useRecursos((r) => r.convites);
+  const comPlano = useRecursos((r) => !!r.plano);
   const { session, state, lastSync, error } = useSync();
   const dirty = useDirtyCount();
   const restoreInput = useRef<HTMLInputElement>(null);
@@ -33,7 +34,7 @@ export function SettingsScreen() {
   const [newMeal, setNewMeal] = useState('');
   const [newOwner, setNewOwner] = useState('');
   const installed = window.matchMedia?.('(display-mode: standalone)').matches;
-  // Vindo de Suas informações (?s=sono): rola até a seção.
+  // Vindo do Perfil (?s=sono): rola até a seção.
   const [params] = useSearchParams();
   const pronto = !!settings;
   useEffect(() => { const sec = params.get('s'); if (pronto && sec) setTimeout(() => document.getElementById(sec)?.scrollIntoView({ block: 'start' }), 80); }, [pronto]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -100,6 +101,7 @@ export function SettingsScreen() {
       </section>
 
       <button className="lib-item" onClick={() => nav('/personalizar')} data-testid="set-personalizar"><span className="lib-icon"><Palette size={20} /></span><span className="grow"><b>Personalizar</b><br /><span className="small muted">O que acompanhar, atalhos, cores e quem define cada plano</span></span><ChevronRight size={18} /></button>
+      {comPlano && <button className="lib-item" style={{ marginTop: 10 }} onClick={() => nav('/planos')} data-testid="set-planos"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Planos</b><br /><span className="small muted">O seu plano e o que cada um inclui</span></span><ChevronRight size={18} /></button>}
 
       <h2 className="set-group">Sua rotina</h2>
       <section className="block b-paper">

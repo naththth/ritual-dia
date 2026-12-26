@@ -1,8 +1,7 @@
-// Suas informações: um lugar só que mostra o que o app já sabe, o que falta e onde cada coisa se muda.
+// Resumo das informações (dentro do Perfil e no fim da entrada): mostra o que o app já sabe, o que falta e onde cada coisa se muda.
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Briefcase, Check, ChevronRight, Droplet, Dumbbell, Link2, MapPin, Moon, Newspaper, Ruler, Sparkles, Target, Utensils } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PageHead } from './common';
 import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
 import { cycleStats } from '../domain/cycle';
 import { corpoCompleto } from '../domain/jornada';
@@ -34,7 +33,7 @@ export function useInformacoes(): Info[] | undefined {
   if (on.has('leitura')) out.push({ id: 'leitura', icone: <BookOpen size={20} />, titulo: 'Meta de leitura', onde: 'Menu, em Leitura', to: '/leitura', valor: s.readingGoal ? `${s.readingGoal} livros por ano` : undefined });
   if (on.has('pauta')) { const n = news?.lentes?.filter((l) => l.nivel !== 'nao').length ?? 0; out.push({ id: 'pauta', icone: <Newspaper size={20} />, titulo: 'Temas da Pauta', onde: 'Pauta, no ícone do alto à direita', to: '/pauta/ajustes', valor: news ? `${n} ${n === 1 ? 'tema' : 'temas'}, pronta às ${news.hora}` : undefined }); }
   const c = s.conexoes ?? {};
-  out.push({ id: 'conexoes', icone: <Link2 size={20} />, titulo: 'Aplicativos conectados', onde: 'Menu, em Integrações', to: '/integracoes', valor: [s.intervals?.connected && 'Relógio', c.hevy?.on && 'Hevy', c.agenda?.on && 'Agenda', c.todoist?.on && 'Todoist'].filter(Boolean).join(', ') || undefined, opcional: true });
+  out.push({ id: 'conexoes', icone: <Link2 size={20} />, titulo: 'Aplicativos conectados', onde: 'Ajustes, em Integrações', to: '/integracoes', valor: [s.intervals?.connected && 'Relógio', c.hevy?.on && 'Hevy', c.agenda?.on && 'Agenda', c.todoist?.on && 'Todoist'].filter(Boolean).join(', ') || undefined, opcional: true });
   return out;
 }
 
@@ -53,16 +52,6 @@ export function ListaInformacoes({ ir }: { ir?: boolean }) {
         </>;
         return ir ? <button key={i.id} className="lib-item" onClick={() => nav(i.to)} data-testid={`inf-${i.id}`}>{dentro}</button> : <div key={i.id} className="lib-item" data-testid={`inf-${i.id}`}>{dentro}</div>;
       })}
-    </div>
-  );
-}
-
-export function InformacoesScreen() {
-  return (
-    <div className="screen no-nav" data-testid="informacoes-screen">
-      <PageHead title="Suas informações" withDate={false} />
-      <p className="small muted" style={{ marginTop: 0 }}>O que o app sabe de você e onde mudar. Quanto mais completo, melhor a IA ajuda.</p>
-      <ListaInformacoes ir />
     </div>
   );
 }
