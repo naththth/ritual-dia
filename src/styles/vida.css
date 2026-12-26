@@ -202,8 +202,10 @@ html, body, #root { overflow-x: clip; }
 .bt-water .bt-v { white-space: nowrap; }
 .bt-water .bt-v small { font-size: 15px; margin-left: -.15em; }
 .tl2-detail, .tl2-title { overflow-wrap: anywhere; }
+.bt-macros { grid-template-columns: repeat(3, auto); justify-content: space-between; column-gap: 4px; }
 .cal-head2 > .row { flex: 0 0 auto; }
 @media (max-width: 400px) {
+  .bt-macros { font-size: 12px; margin: 0 -4px; }
   .bt-water .bt-v { font-size: 26px; }
   .bt-water .bw-glass { flex-basis: 42px; }
 }
@@ -213,7 +215,7 @@ html, body, #root { overflow-x: clip; }
   .bt-water { padding: 14px 8px 14px 12px !important; }
   .bt-water .bt-v { font-size: 23px; }
   .bt-water .bw-glass { flex-basis: 32px; }
-  .bt-macros { font-size: 11.5px; margin: 0 -6px; }
+  .bt-macros { font-size: 11px; margin: 0 -6px; column-gap: 2px; }
   .tk-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tk-s { min-height: 0; }
   .fold-s, .tl2-detail { -webkit-line-clamp: 4; }
