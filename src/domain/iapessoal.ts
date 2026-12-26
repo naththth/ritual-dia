@@ -2,7 +2,7 @@
 // O que ela sabe fica em registros 'iafato', na conta da pessoa, e vai também para as especialistas.
 import { all, byDateRange, create, get, getKind, remove, update, db } from '../db/db';
 import type { IaFato, IaPessoal, IaTom, ModuleId, Settings } from '../db/types';
-import { addDays, todayKey } from '../lib/dates';
+import { WEEKDAY_LONG, addDays, isoWeekday, todayKey } from '../lib/dates';
 import { MODULOS, modulosDe, TODOS } from './modulos';
 
 export const NOME_PADRAO = 'Rit';
@@ -81,6 +81,7 @@ async function diasComRegistro(desde: number) {
 
 export const INTERVALO_MS = 3 * 864e5;
 export const MIN_DIAS = 3;
+export const MIN_VEZES = 4;
 let aprendendo = false;
 /** Lê os registros de tempos em tempos e atualiza o que sabe. Nunca mexe no que a pessoa contou. */
 export async function aprender(forcar = false): Promise<{ novos: number; mudou: number } | undefined> {
@@ -92,7 +93,7 @@ export async function aprender(forcar = false): Promise<{ novos: number; mudou: 
   aprendendo = true;
   try {
     const fatos = await fatosVisiveis(s);
-    const r = await askAI<any>('ia_aprender', { hoje: todayKey(), ja_sabe: fatos.map((f) => ({ id: f.id, area: f.area, texto: f.texto, origem: f.origem })), nao_guardar_de_novo: (await recusados()).slice(0, 40), ultimos_28_dias: await retrato(), areas: ['geral', ...modulosDe(s)] });
+    const r = await askAI<any>('ia_aprender', { hoje: todayKey(), dia_da_semana: WEEKDAY_LONG[isoWeekday(todayKey())], ja_sabe: fatos.map((f) => ({ id: f.id, area: f.area, texto: f.texto, origem: f.origem })), nao_guardar_de_novo: (await recusados()).slice(0, 40), ultimos_28_dias: await retrato(), areas: ['geral', ...modulosDe(s)] });
     let novos = 0, mudou = 0;
     for (const x of (Array.isArray(r?.atualizar) ? r.atualizar : []).slice(0, 10)) {
       const f = await getKind('iafato', x?.id), t = limpo(x?.texto, 240);
@@ -104,6 +105,7 @@ export async function aprender(forcar = false): Promise<{ novos: number; mudou: 
     const barrados = new Set((await recusados()).map(chave));
     for (const x of (Array.isArray(r?.novos) ? r.novos : []).slice(0, 8)) {
       const a = areaValida(x?.area);
+      if (!(Number(x?.vezes) >= MIN_VEZES)) continue; // duas ou três vezes ainda não é padrão
       if (barrados.has(chave(limpo(x?.texto, 240)))) continue;
       if (await guardarFato(a, x.texto, 'percebeu', x.base)) novos++;
     }

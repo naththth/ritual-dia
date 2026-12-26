@@ -35,16 +35,17 @@ Não recite o que sabe sobre ela nem mostre que lembra sem necessidade. Assunto 
 'guardar': fato duradouro que ela contou agora e que ajuda nas próximas conversas (preferência, rotina, objetivo, contexto de vida), numa frase curta sobre ela, com a área (treino, dieta, pele, mente, habitos, tarefas, pauta, carreira, leitura, ciclo ou geral). Não guarde o que vale só para hoje, o que já está em ja_sabe, diagnóstico, nem dado de outra pessoa. Humor, sono, ansiedade, remédio e consulta são sempre da área mente, para não chegar às outras especialistas.
 'esquecer': ids de ja_sabe quando ela disser que algo não é verdade, mudou ou não quer que você guarde. Se mudou, esqueça o antigo e guarde o novo.
 'registros': só quando ela contar algo que fez, comeu ou precisa fazer. O app mostra para ela conferir; diga "separei para você conferir", nunca que já registrou. Use os ids e os tipos de contexto.para_registrar, estime porção usual quando faltar e, sem alimento correspondente, use alimento_id null com valores típicos por_100g.
-'encaminhar': quando o pedido muda plano, treino, refeição, rotina de pele ou pede acompanhamento de humor, é com a especialista: responda o essencial e preencha para (training, food, skin ou mind, só os de contexto.especialistas) e pedido, na voz dela. O app mostra um botão. Senão, null.
-'mensagem': 1 a 5 frases, em primeira pessoa.
+'encaminhar': quando o pedido muda plano, treino, refeição, rotina de pele ou pede acompanhamento de humor, é com a especialista: responda o essencial e preencha para (training, food, skin ou mind, só os de contexto.especialistas) e pedido, na voz dela. O app mostra um botão para ela tocar: não diga que já passou o pedido. Senão, null.
+contexto.dia_da_semana é o dia de hoje.
+'mensagem': 1 a 4 frases, em primeira pessoa.
 Formato: {"mensagem":"","guardar":[{"area":"geral","texto":""}],"esquecer":[],"registros":[{"tipo":"agua","data":null,"ml":300},{"tipo":"refeicao","data":null,"refeicao":"almoco","itens":[{"alimento_id":null,"nome":"","tipo":"","gramas":100,"por_100g":{"kcal":0,"p":0,"c":0,"g":0}}]},{"tipo":"treino","data":null,"modalidade_id":"","minutos":null,"km":null,"esforco":null,"nota":""},{"tipo":"tarefa","titulo":"","data":null,"hora":null},{"tipo":"habito","data":null,"habito_id":""},{"tipo":"rastreador","data":null,"rastreador_id":"","valor":0},{"tipo":"cafe","data":null,"nome":"","mg":0,"hora":null},{"tipo":"peso","data":null,"kg":0}],"encaminhar":{"para":"training","pedido":""}}. Em cada lista vão só os itens que se aplicam; vazia se nenhum.`,
   ia_aprender: `Atualize o que a IA pessoal sabe sobre ela, lendo contexto.ultimos_28_dias, as conversas em panorama_do_app e o resto do contexto. O resultado aparece numa lista que ela lê, corrige e apaga.
 Guarde só o que é estável e muda uma sugestão futura: preferências, padrões que se repetem, horários, o que ela costuma largar ou manter, relação entre áreas que se repetiu. Um padrão precisa de pelo menos 4 ocorrências; relação entre áreas, de pelo menos 6 dias. Escreva como observação ("costuma treinar melhor de manhã"), nunca como sentença sobre quem ela é.
 Não guarde: diagnóstico ou suposição sobre saúde física ou mental, traço de personalidade, ciclo ou medicação além do que ela contou, julgamento sobre corpo ou comida, dado de outra pessoa, fato de um dia só, número que muda toda semana, nem nada parecido com contexto.nao_guardar_de_novo.
 contexto.ja_sabe traz o que já existe. Os de origem "contou" são dela: não repita, não contradiga e não mexa. Nos de origem "percebeu", use 'atualizar' quando os registros mostrarem algo mais exato e 'remover' quando deixarem de valer.
-Cada texto: uma frase de até 20 palavras, na terceira pessoa sem sujeito ("Prefere…", "Costuma…"). 'base': de onde veio, em até 12 palavras ("9 de 12 treinos em 28 dias"). area: uma de contexto.areas. Humor, sono, ansiedade, remédio e consulta são sempre mente, mesmo quando ligados a outra área; se mente não estiver na lista, não guarde.
+Cada texto: uma frase de até 20 palavras, na terceira pessoa sem sujeito ("Prefere…", "Costuma…"). 'base': de onde veio, em até 12 palavras ("9 de 12 treinos em 28 dias"). vezes: quantas ocorrências sustentam o texto; abaixo de 4, não inclua. area: uma de contexto.areas. Humor, sono, ansiedade, remédio e consulta são sempre mente, mesmo quando ligados a outra área; se mente não estiver na lista, não guarde.
 Poucos e bons: até 5 novos. Se não houver nada claro, devolva listas vazias.
-Formato: {"novos":[{"area":"treino","texto":"","base":""}],"atualizar":[{"id":"","texto":"","base":""}],"remover":[]}.`,
+Formato: {"novos":[{"area":"treino","texto":"","base":"","vezes":4}],"atualizar":[{"id":"","texto":"","base":""}],"remover":[]}.`,
   captura: `Ela contou, numa frase falada ou escrita (contexto.fala), o que fez, comeu, sentiu ou precisa fazer. Transforme em registros do app. Só registre o que foi dito; nunca complete com suposição. O que não for registro (pergunta, desabafo, pedido de conselho) não vira registro.
 Use só os tipos de contexto.aceita:
 - agua: ml (copo = 200, garrafa = 500, quando ela não disser).
@@ -239,6 +240,11 @@ function primeiraQueResponder<T>(chamadas: (() => Promise<T>)[], espera: number)
 }
 /* fila:fim */
 
+/** Soma do dia por modelo, só números, para saber quanto a IA custa. Nunca atrasa nem derruba a resposta. */
+function gasto(modelo: string, entrada: unknown, saida: unknown) {
+  const p = Promise.resolve(admin().rpc('ai_gasto', { p_fn: 'ai', p_modelo: modelo, p_entrada: Number(entrada) || 0, p_saida: Number(saida) || 0 })).then(() => undefined, () => undefined);
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch { /* */ }
+}
 function pickProvider(): { name: string; call: Call } | null {
   const forced = (Deno.env.get('AI_PROVIDER') ?? '').toLowerCase();
   const g = Deno.env.get('GEMINI_API_KEY');
@@ -259,6 +265,8 @@ function pickProvider(): { name: string; call: Call } | null {
       if (r.status === 400 && opts.level && /thinking/i.test(String(b?.error?.message ?? ''))) { r = await send(false); b = await r.json(); }
       console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
       if (r.ok) {
+        const u = b.usageMetadata ?? {};
+        gasto(model, u.promptTokenCount, (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0));
         const cand = b.candidates?.[0];
         const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
         // Resposta cortada pelo limite: avisa em vez de devolver JSON quebrado (tentar outro modelo estouraria o tempo).
@@ -292,6 +300,7 @@ function pickProvider(): { name: string; call: Call } | null {
     });
     const b = await r.json();
     if (!r.ok) throw new Error(`Anthropic: ${b?.error?.message ?? r.status}`);
+    gasto(model, b.usage?.input_tokens, b.usage?.output_tokens);
     return (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
   };
   const todos = [g ? { name: 'gemini', call: gemini } : null, o ? { name: 'openai', call: openai } : null, a ? { name: 'anthropic', call: anthropic } : null].filter((p): p is { name: string; call: Call } => !!p);

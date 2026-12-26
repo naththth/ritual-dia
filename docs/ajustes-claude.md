@@ -84,6 +84,7 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 - Convites: Ajustes, Convites, só para a conta mais antiga. É preciso também permitir novos cadastros no painel (Authentication, Sign In / Providers); quem barra quem não foi convidado é o gatilho `ritual.uma_conta`.
 - Plano: `ritual.plano(user)` devolve dona, convite, assinante ou gratis. `pode_usar` recusa a IA só para gratis. No app, `definirPlano` faz `aiAvailable()` ser falso, então o plano gratuito é o app inteiro sem IA.
 - Abrir o cadastro a todos: `update ritual.abertura set aberto = true;`. Cobrança ainda não existe: falta escolher o meio de pagamento e uma função que grave `ritual.assinaturas` quando ele confirmar.
+- Custo da IA: `select * from ritual.ai_gasto` (tokens por dia e modelo; a triagem e a reserva também contam).
 
 ## IA pessoal
 - Tela `/ia` (`src/screens/ia.tsx`), botão no Hoje (`FalarComIA` em `specchat.tsx`), regras em `src/domain/iapessoal.ts`, conversa em `src/domain/pessoalchat.ts`, tarefas `ia_pessoal` e `ia_aprender` em `ritual-ai`.

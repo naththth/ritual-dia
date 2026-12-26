@@ -138,6 +138,11 @@ function primeiraQueResponder<T>(chamadas: (() => Promise<T>)[], espera: number)
 }
 /* fila:fim */
 
+/** Soma do dia por modelo, só números, para saber quanto a IA custa. Nunca atrasa nem derruba a resposta. */
+function gasto(modelo: string, entrada: unknown, saida: unknown) {
+  const p = Promise.resolve(admin().rpc('ai_gasto', { p_fn: 'mind', p_modelo: modelo, p_entrada: Number(entrada) || 0, p_saida: Number(saida) || 0 })).then(() => undefined, () => undefined);
+  try { (globalThis as any).EdgeRuntime?.waitUntil?.(p); } catch { /* */ }
+}
 function pickProvider(): { name: string; call: Call } | null {
   const forced = (Deno.env.get('AI_PROVIDER') ?? '').toLowerCase();
   const g = Deno.env.get('GEMINI_API_KEY');
@@ -158,6 +163,8 @@ function pickProvider(): { name: string; call: Call } | null {
       if (r.status === 400 && opts.level && /thinking/i.test(String(b?.error?.message ?? ''))) { r = await send(false); b = await r.json(); }
       console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
       if (r.ok) {
+        const u = b.usageMetadata ?? {};
+        gasto(model, u.promptTokenCount, (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0));
         const cand = b.candidates?.[0];
         const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
         // Resposta cortada pelo limite: avisa em vez de devolver JSON quebrado (tentar outro modelo estouraria o tempo).
@@ -191,6 +198,7 @@ function pickProvider(): { name: string; call: Call } | null {
     });
     const b = await r.json();
     if (!r.ok) throw new Error(`Anthropic: ${b?.error?.message ?? r.status}`);
+    gasto(model, b.usage?.input_tokens, b.usage?.output_tokens);
     return (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
   };
   const todos = [g ? { name: 'gemini', call: gemini } : null, o ? { name: 'openai', call: openai } : null, a ? { name: 'anthropic', call: anthropic } : null].filter((p): p is { name: string; call: Call } => !!p);
