@@ -179,6 +179,7 @@ function pickProvider(): { name: string; call: Call } | null {
     return b.choices?.[0]?.message?.content ?? '';
   };
   const anthropic: Call = async (system, user, images = []) => {
+    user += '\n\nResponda só com o objeto JSON pedido, começando em { e terminando em }.';
     const model = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -290,6 +291,11 @@ function recusa(area: string, v: { situacao: Situacao; area?: string }): string 
 }
 /** Mesmo formato que a tela já espera de cada conversa. */
 const respostaDaGuarda = (mensagem: string) => ({ mensagem, acoes: [], perguntas: [], alteracoes: null, nao_segui: [], pauta_consulta: [], rascunho: '', sugestao_plano: '', guarda: true });
+/** Conversa que veio em texto puro, sem o JSON: a fala vale, sem nenhuma ação. Fora da conversa, continua sendo erro. */
+const lerConversa = (texto: string, ler: (t: string) => any, conversa: boolean) => {
+  if (conversa && !texto.includes('{') && texto.trim()) return { ...respostaDaGuarda(texto.trim().slice(0, 2000)), guarda: undefined };
+  return ler(texto);
+};
 /* guarda:fim */
 
 /* escolhas:início — o que a pessoa escolheu no app, em texto para a IA. Mesmo bloco em ai, mind e plan; testado em tests/unit/modular.test.ts. */
@@ -383,7 +389,7 @@ Deno.serve(async (req: Request) => {
     const nao = await barrado;
     if (nao) return new Response(JSON.stringify({ result: respostaDaGuarda(nao), provider: provider.name }), { headers: J });
     const text = await resposta;
-    let result = extractJson(text);
+    let result = lerConversa(text, extractJson, !!livre);
     if (picks) {
       const [noticia, artigo] = await Promise.all([checkLink(result.noticia), checkLink(result.artigo)]);
       result = { ...result, noticia, artigo };
