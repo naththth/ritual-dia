@@ -33,9 +33,9 @@ const planoSrc = news.slice(news.indexOf('/* plano:início'), news.indexOf('/* p
 const n = new Function(`${ts.transpileModule(planoSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { redator, recusaRefazer };`)() as any;
 
 describe('Pauta por plano', () => {
-  it('Sonnet escreve no IA Mais e no Ilimitado; nos demais, Haiku', () => {
-    for (const p of ['ia_mais', 'ilimitado']) expect(n.redator(p)).toBe('claude-sonnet-5-5');
-    for (const p of ['ia', 'dona', 'convite']) expect(n.redator(p)).toBe('claude-haiku-5-5');
+  it('Sonnet escreve para a dona, no IA Mais e no Ilimitado; nos demais, Haiku', () => {
+    for (const p of ['dona', 'ia_mais', 'ilimitado']) expect(n.redator(p)).toBe('claude-sonnet-5-5');
+    for (const p of ['ia', 'convite']) expect(n.redator(p)).toBe('claude-haiku-5-5');
   });
   it('plano pago não refaz a de hoje', () => {
     expect(n.recusaRefazer('ilimitado', true)).toContain('não é refeita');

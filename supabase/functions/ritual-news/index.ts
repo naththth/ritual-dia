@@ -155,7 +155,7 @@ Sua resposta final é SOMENTE um objeto JSON válido, sem texto antes ou depois 
 /* plano:início — testado em tests/unit/planos.test.ts. */
 const PAGOS = ['ia', 'ia_mais', 'ilimitado'];
 // Quem escreve a edição. A escolha das notícias é sempre do Haiku, e a coleta não passa por IA.
-const redator = (plano: string) => (plano === 'ia_mais' || plano === 'ilimitado' ? 'claude-sonnet-5-5' : 'claude-haiku-5-5');
+const redator = (plano: string) => (plano === 'dona' || plano === 'ia_mais' || plano === 'ilimitado' ? 'claude-sonnet-5-5' : 'claude-haiku-5-5');
 /** Nos planos pagos a edição pronta não é refeita; undefined = pode montar. */
 function recusaRefazer(plano: string, prontaHoje: boolean): string | undefined {
   return PAGOS.includes(plano) && prontaHoje ? 'A Pauta de hoje já saiu. No seu plano ela não é refeita; os ajustes valem a partir da próxima.' : undefined;
