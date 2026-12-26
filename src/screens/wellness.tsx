@@ -22,6 +22,8 @@ export function parseHours(s: string): number | undefined {
   if (!t) return undefined;
   const m = t.match(/^(\d{1,2})\s*(?:h|:)\s*(\d{1,2})?\s*(?:m|min)?$/);
   if (m) return Math.round((Number(m[1]) + Number(m[2] ?? 0) / 60) * 100) / 100;
+  const junto = t.match(/^(\d{1,2})([0-5]\d)$/); // teclado de números: 730 = 7h30
+  if (junto && Number(junto[1]) < 24) return Math.round((Number(junto[1]) + Number(junto[2]) / 60) * 100) / 100;
   const n = Number(t);
   return Number.isFinite(n) && n > 0 && n < 24 ? n : undefined;
 }
@@ -184,8 +186,8 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
   const sleepBad = !!f.sleepH && parseHours(f.sleepH) == null;
   const save = async () => { await flush(); onClose(); };
 
-  const field = (k: keyof Form, label: string, ph: string, mode: 'numeric' | 'decimal' | 'text' = 'numeric') => (
-    <label className="nutr-cell"><span>{label}</span><input inputMode={mode} value={f[k]} placeholder={ph} disabled={loadedFor !== date} onChange={(e) => set({ [k]: e.target.value } as any)} aria-label={label} /></label>
+  const field = (k: keyof Form, label: string, ph: string, horas = false) => (
+    <label className="nutr-cell"><span>{label}</span><input type="tel" inputMode="numeric" value={f[k]} onBlur={horas ? () => { const h = parseHours(String(f[k])); if (h != null) set({ [k]: hm(h) } as any); } : undefined} placeholder={ph} disabled={loadedFor !== date} onChange={(e) => set({ [k]: e.target.value } as any)} aria-label={label} /></label>
   );
 
   return (
@@ -200,7 +202,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
 
       <span className="label">Noite que terminou nesta manhã</span>
       <div className="nutr-grid">
-        {field('sleepH', 'Sono', '7h30', 'text')}
+        {field('sleepH', 'Sono', '730 = 7h30', true)}
         {field('sleepScore', 'Pontuação', '0 a 100')}
         {field('hrv', 'VFC (ms)', 'ex.: 48')}
         {field('restingHR', 'FC repouso', 'bpm')}
@@ -219,7 +221,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
       </div>
       {f.flag === 'incompleto' && (
         <div className="nutr-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 8 }}>
-          <label className="nutr-cell"><span>Quanto dormiu, mais ou menos</span><input value={f.manual} onChange={(e) => set({ manual: e.target.value })} placeholder="7h" aria-label="Sono estimado" /></label>
+          <label className="nutr-cell"><span>Quanto dormiu, mais ou menos</span><input type="tel" inputMode="numeric" value={f.manual} onBlur={() => { const h = parseHours(f.manual); if (h != null) set({ manual: hm(h) }); }} onChange={(e) => set({ manual: e.target.value })} placeholder="730 = 7h30" aria-label="Sono estimado" /></label>
         </div>
       )}
       <p className="field-hint">Noite marcada como incompleta não entra nas médias nem na leitura da IA; se você der uma estimativa, ela vale no lugar.</p>

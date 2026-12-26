@@ -59,6 +59,8 @@ export interface Settings extends Base {
   tz?: string;
   /** Primeira configuração: quando terminou e se dispensou os primeiros passos. */
   setup?: { at: number; dispensado?: boolean };
+  /** Dispensou a sugestão de rastreadores no Hoje. */
+  rastreadoresVistos?: boolean;
   /** Dia em que a pessoa pediu só o essencial: o Hoje encolhe e os lembretes não essenciais calam. */
   diaLeve?: DateKey;
   /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Ritual. */
@@ -66,7 +68,7 @@ export interface Settings extends Base {
   /** Integrações por conta (a chave fica só no servidor). */
   conexoes?: { hevy?: Conexao; agenda?: Conexao; todoist?: Conexao };
   /** Cidade para clima e índice UV. */
-  place?: { name: string; lat: number; lon: number };
+  place?: { name: string; /** Estado (UF) ou país. */ uf?: string; lat: number; lon: number };
   /** Preferências dela por plano; a IA segue, com ressalva só para combinações claramente danosas. */
   aiPrefs?: { skin?: string; training?: string; food?: string; mind?: string; career?: string };
   callMe?: string; // como ela quer ser chamada na saudação do Hoje

@@ -2,7 +2,7 @@
 // Só o essencial para cada área já abrir funcionando; o detalhe continua no Perfil e nos ajustes de cada uma.
 import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, PautaCapa, PautaLente, Profile, Settings } from '../db/types';
 
-export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
+export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'leitura' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
 
 export interface Respostas {
   nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
@@ -26,13 +26,21 @@ export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {
   if (on.has('ciclo')) p.push('ciclo');
   if (on.has('mente') || on.has('treino')) p.push('sono');
   if (on.has('habitos')) p.push('habitos');
-  if (on.has('carreira') || on.has('leitura')) p.push('trabalho');
+  if (on.has('carreira')) p.push('trabalho');
+  if (on.has('leitura')) p.push('leitura');
   if (on.has('pauta')) p.push('pauta');
   p.push('cores');
   if (comConta) p.push('conexoes');
   p.push('pronto');
   return p;
 }
+
+/** Áreas a que as perguntas de uma tela servem, entre as que ela escolheu. Vazio = vale para o app todo. */
+const AREAS_DO_PASSO: Partial<Record<PassoId, ModuleId[]>> = {
+  corpo: ['treino', 'dieta'], treino: ['treino'], dieta: ['dieta'], pele: ['pele'], ciclo: ['ciclo'], sono: ['treino', 'mente'],
+  habitos: ['habitos'], trabalho: ['carreira'], leitura: ['leitura'], pauta: ['pauta']
+};
+export const areasDoPasso = (p: PassoId, mods: ModuleId[]) => (AREAS_DO_PASSO[p] ?? []).filter((m) => mods.includes(m));
 
 /** Temas de notícia para escolher com um toque. Viram as lentes da Pauta. */
 export const TEMAS: { id: string; nome: string; capa: PautaCapa }[] = [
@@ -68,10 +76,3 @@ export function juntarPerfil(antes: Profile | undefined, r: Respostas): Profile 
 
 /** O que falta para as metas e os planos: o mínimo que a IA pede. */
 export const corpoCompleto = (p?: Profile) => !!(p?.heightCm && p.weightKg && p.birthYear && p.sex && p.goal);
-
-/** Cidade pelo nome (busca aberta do Open-Meteo, sem chave), para clima e índice UV. */
-export async function buscarCidade(nome: string): Promise<(NonNullable<Settings['place']> & { estado?: string }) | null> {
-  const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=${encodeURIComponent(nome)}`)).json();
-  const c = j?.results?.[0];
-  return c ? { name: c.name, lat: c.latitude, lon: c.longitude, estado: c.admin1 } : null;
-}

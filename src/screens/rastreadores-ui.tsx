@@ -1,11 +1,13 @@
 // Rastreadores livres: no Hoje, um toque registra; em Metas e hábitos, criar, ver as últimas 4 semanas e ajustar.
 import { useState } from 'react';
-import { Check, Minus, Plus } from 'lucide-react';
-import { useAll, useByDate, useByRange } from '../db/hooks';
+import { useNavigate } from 'react-router-dom';
+import { Check, Minus, Plus, X } from 'lucide-react';
+import { useAll, useByDate, useByRange, useSettings } from '../db/hooks';
 import { useApp } from '../state/store';
 import { addDays, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import { update } from '../db/db';
-import { IDEIAS, TIPOS, criarRastreador, gravarRastro, naMeta, resumoRastro, somarRastro, valorTexto } from '../domain/rastreadores';
+import { IDEIAS, TIPOS, criarIdeia, criarRastreador, gravarRastro, naMeta, resumoRastro, somarRastro, valorTexto } from '../domain/rastreadores';
+import { PageHead } from './common';
 import type { Tracker, TrackerTipo } from '../db/types';
 import { NumberInput, Sheet, Switch } from '../ui/ui';
 
@@ -36,10 +38,38 @@ function Linha({ t, v, date }: { t: Tracker; v?: number; date: DateKey }) {
   );
 }
 
+/** Ideias prontas: um toque cria. */
+function Ideias({ ordem }: { ordem: number }) {
+  return <div className="chips" data-testid="rk-ideias">{IDEIAS.map((i, k) => <button key={i.nome} className="chip" onClick={() => void criarIdeia(i, ordem + k)}><Plus size={14} aria-hidden /> {i.nome}</button>)}</div>;
+}
+function Sugestao() {
+  const nav = useNavigate();
+  return (
+    <section className="block b-paper rk" aria-label="Rastreadores" data-testid="rastreadores-sugestao">
+      <div className="bh"><h2>O que quer rastrear?</h2><button className="icon-btn" aria-label="Dispensar a sugestão de rastreadores" onClick={() => update<'settings'>('settings', { rastreadoresVistos: true })}><X size={20} /></button></div>
+      <p className="small" style={{ marginTop: 0 }}>Toque para começar. O registro do dia aparece aqui no Hoje.</p>
+      <Ideias ordem={1} />
+      <button className="link small" style={{ marginTop: 10 }} onClick={() => nav('/rastreadores')}>Criar o meu</button>
+    </section>
+  );
+}
+
+export function RastreadoresScreen() {
+  return (
+    <div className="screen no-nav" data-testid="rastreadores-screen">
+      <PageHead title="Rastreadores" withDate={false} />
+      <Rastreadores />
+    </div>
+  );
+}
+
 export function RastreadoresHoje({ date }: { date: DateKey }) {
   const ts = ativos(useAll('tracker'));
   const logs = useByDate('tlog', date);
-  if (!ts.length || !logs) return null;
+  const settings = useSettings();
+  if (!logs || !settings) return null;
+  // Quem ainda não tem nenhum vê a sugestão uma vez; quem acabou de entrar já escolheu na entrada.
+  if (!ts.length) return date === todayKey() && !settings.setup && !settings.rastreadoresVistos ? <Sugestao /> : null;
   return (
     <section className="block b-paper rk" aria-label="Rastreadores" data-testid="rastreadores-hoje">
       <div className="bh"><h2>Rastreadores</h2></div>
@@ -61,6 +91,7 @@ export function Rastreadores() {
   return (
     <div data-testid="rastreadores">
       {!ts.length && <p className="small muted" style={{ margin: '4px 0 10px' }}>Acompanhe qualquer coisa por dia: um sintoma, um consumo, um tempo. As especialistas também leem e cruzam com sono, treino e humor.</p>}
+      {!ts.length && <div style={{ marginBottom: 12 }}><Ideias ordem={todos.length + 1} /></div>}
       {ts.map((t) => {
         const meus = logs.filter((l) => l.trackerId === t.id);
         const max = Math.max(t.tipo === 'escala' ? 10 : 1, t.meta ?? 0, ...meus.map((l) => l.valor));

@@ -1,12 +1,12 @@
 // Entrada de uma pessoa nova: uma tela curta por área escolhida, antes do Hoje. O que ela responde já vai para o lugar
 // certo (perfil, ciclo, sono, Pauta, rastreadores), então cada área abre funcionando. Tudo dá para pular e mudar depois.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
-import type { Profile, Settings } from '../db/types';
-import { ACOMP, TODOS, comAcomp } from '../domain/modulos';
-import { RESPOSTAS_INICIAIS, TEMAS, buscarCidade, juntarPerfil, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
+import type { ModuleId, Profile, Settings } from '../db/types';
+import { ACOMP, TODOS, comAcomp, moduloInfo } from '../domain/modulos';
+import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
 import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
 import { aplicarPaleta } from '../domain/paletas';
 import { IDEIAS, criarIdeia } from '../domain/rastreadores';
@@ -17,6 +17,8 @@ import { toast } from '../state/store';
 import { Wordmark } from '../ui/Brand';
 import { TimeInput } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
+import { CampoCidade } from '../ui/CampoCidade';
+import { iconeModulo } from './common';
 import { ModulosGrid, OpcoesAcomp, Paletas, Tratamento } from './personalizar';
 import { definirTrabalho } from './career';
 import { setCycleDay } from './cycle';
@@ -26,7 +28,7 @@ import { DEFAULT_REMINDERS } from './settings-extra';
 
 const TITULO: Record<PassoId, string> = {
   voce: 'Você', modulos: 'O que acompanhar', corpo: 'Corpo e objetivo', treino: 'Seu treino', dieta: 'Sua dieta', pele: 'Sua pele', ciclo: 'Seu ciclo', sono: 'Seu sono',
-  habitos: 'O que rastrear', trabalho: 'Trabalho e leitura', pauta: 'Suas notícias', cores: 'As cores', conexoes: 'Seus aplicativos', pronto: 'Onde fica cada coisa'
+  habitos: 'O que rastrear', trabalho: 'Seu trabalho', leitura: 'Sua leitura', pauta: 'Suas notícias', cores: 'As cores', conexoes: 'Seus aplicativos', pronto: 'Onde fica cada coisa'
 };
 /** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
 const META = 'jornada';
@@ -63,6 +65,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const session = useSync((x) => x.session);
   const [d, setD] = useState<Rascunho | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [pendente, setPendente] = useState(false); // cidade digitada e ainda não escolhida na lista
   useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
@@ -100,22 +103,38 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     <div className="screen no-nav wz" data-testid="wizard" data-passo={passo}>
       <div className="row between"><Wordmark size={24} /><span className="small muted">{pos + 1} de {passos.length}</span></div>
       <div className="pp-bar" aria-hidden>{passos.map((x, k) => <i key={x} className={k <= pos ? 'on' : ''} />)}</div>
-      <h1 className="page-big" style={{ margin: '18px 0 8px' }}>{TITULO[passo]}</h1>
-      <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} />
+      <Dimensao passo={passo} mods={r.mods} />
+      <h1 className="page-big" style={{ margin: '10px 0 8px' }}>{TITULO[passo]}</h1>
+      <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} onPendente={setPendente} />
       <div className="wz-foot">
         {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
-        <button className="btn btn-ink grow" disabled={!pode || ocupado} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
+        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
       </div>
       {passo === 'voce' && <p className="tiny muted" style={{ marginTop: 14 }}>O Ritual é para maiores de 18 anos e não substitui acompanhamento de saúde.</p>}
     </div>
   );
 }
 
+/** De quem são estas perguntas: a área que ela escolheu, com o mesmo ícone e nome da tela de escolha. */
+function Dimensao({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
+  const areas = areasDoPasso(passo, mods);
+  if (!areas.length) return <p className="wz-dim"><span className="wz-dim-t">{GERAL[passo]}</span></p>;
+  const nomes = areas.map((a) => moduloInfo(a).nome);
+  return (
+    <div className="wz-dim" data-testid="wz-area">
+      <span className="wz-dim-t">Configurando {areas.length > 1 ? 'as áreas' : 'a área'}</span>
+      <span className="wz-dim-a">{areas.map((a) => <span key={a} className="wz-area">{iconeModulo(a, 18)}{moduloInfo(a).nome}</span>)}</span>
+      <span className="small muted">Você escolheu {nomes.join(' e ')}. {areas.length > 1 ? 'Estas respostas valem para as duas.' : 'Estas respostas valem só para ela.'}</span>
+    </div>
+  );
+}
+const GERAL: Partial<Record<PassoId, string>> = { voce: 'Sobre você', modulos: 'Suas áreas', cores: 'Aparência do app', conexoes: 'Para o app todo', pronto: 'Resumo' };
+
 const Rot = ({ children, extra }: { children: ReactNode; extra?: string }) => <span className="label">{children}{extra && <span className="muted small"> ({extra})</span>}</span>;
 const Lead = ({ children }: { children: ReactNode }) => <p className="small muted wz-lead">{children}</p>;
 const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
 
-function Tela({ passo, r, set, setP, onImportar }: { passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
+function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
   const p = r.perfil;
   const tr = p.training ?? {}, diet = p.diet ?? { restrictions: [] }, skin = p.skin ?? { concerns: [] }, cyc = p.cycle ?? {};
   const quem = (a: 'treino' | 'dieta' | 'pele') => <>
@@ -129,7 +148,8 @@ function Tela({ passo, r, set, setP, onImportar }: { passo: PassoId; r: Resposta
       <input id="wz-nome" value={r.nome} onChange={(e) => set({ nome: e.target.value })} placeholder="Seu nome ou apelido" autoComplete="given-name" data-testid="wz-nome" />
       <Rot>Como a IA fala com você</Rot>
       <Tratamento value={r.trat} onChange={(trat) => set({ trat })} />
-      <Cidade place={r.place} onChange={(place) => set({ place })} />
+      <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
+      <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
     </>;
     case 'modulos': return <>
@@ -202,12 +222,14 @@ function Tela({ passo, r, set, setP, onImportar }: { passo: PassoId; r: Resposta
       <div style={{ marginTop: 14 }}><MultiOpts label="O que rastrear" values={r.habitos} onToggle={(v) => set({ habitos: alterna(r.habitos, v) })} cols={2} options={IDEIAS.map((i) => [i.nome, i.nome])} /></div>
     </>;
     case 'trabalho': return <>
-      {r.mods.includes('carreira') && <>
-        <label className="label" htmlFor="wz-trab">Onde trabalha hoje</label>
-        <input id="wz-trab" value={r.trabalho} onChange={(e) => set({ trabalho: e.target.value })} placeholder="Nome da empresa ou do seu negócio" autoComplete="organization" data-testid="wz-trabalho" />
-        <p className="field-hint">Separa as tarefas do trabalho das pessoais.</p>
-      </>}
-      {r.mods.includes('leitura') && <><Rot>Meta de leitura</Rot><Opts label="Livros por ano" value={r.livros} onChange={(livros) => set({ livros })} cols={4} options={[[6, '6'], [12, '12'], [24, '24'], [36, '36']]} /><p className="field-hint">Livros por ano. Dá para mudar o número em Leitura.</p></>}
+      <label className="label" htmlFor="wz-trab">Onde trabalha hoje</label>
+      <input id="wz-trab" value={r.trabalho} onChange={(e) => set({ trabalho: e.target.value })} placeholder="Nome da empresa ou do seu negócio" autoComplete="organization" data-testid="wz-trabalho" />
+      <p className="field-hint">Separa as tarefas do trabalho das pessoais.</p>
+    </>;
+    case 'leitura': return <>
+      <Rot>Livros por ano</Rot>
+      <Opts label="Livros por ano" value={r.livros} onChange={(livros) => set({ livros })} cols={4} options={[[6, '6'], [12, '12'], [24, '24'], [36, '36']]} />
+      <p className="field-hint">É a sua meta. Dá para colocar outro número em Leitura.</p>
     </>;
     case 'pauta': return <>
       <Lead>A Pauta traz 5 notícias por dia, só dos temas que você marcar. Sem nenhum tema, ela não é montada.</Lead>
@@ -224,27 +246,4 @@ function Tela({ passo, r, set, setP, onImportar }: { passo: PassoId; r: Resposta
     case 'conexoes': return <><Lead>Ligue agora ou deixe para depois. O app funciona sem nenhum deles.</Lead><Conexoes /></>;
     case 'pronto': return <><Lead>O que o app já sabe de você e o caminho para mudar ou completar. Esta lista fica no Menu, em Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
   }
-}
-
-function Cidade({ place, onChange }: { place?: Settings['place']; onChange: (p?: Settings['place']) => void }) {
-  const [txt, setTxt] = useState(place?.name ?? '');
-  const [msg, setMsg] = useState('');
-  const vez = useRef(0);
-  const procurar = async () => {
-    const q = txt.trim(), n = ++vez.current;
-    if (q === (place?.name ?? '')) return;
-    setMsg('');
-    if (!q) { onChange(undefined); return; }
-    try {
-      const c = await buscarCidade(q);
-      if (n !== vez.current) return;
-      if (!c) { onChange(undefined); setMsg('Não encontrei essa cidade. Confira o nome.'); return; }
-      onChange({ name: c.name, lat: c.lat, lon: c.lon }); setTxt(c.name); setMsg([c.name, c.estado].filter(Boolean).join(', '));
-    } catch { setMsg('Não consegui procurar agora. Dá para preencher depois no Perfil.'); }
-  };
-  return <>
-    <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
-    <input id="wz-cidade" value={txt} onChange={(e) => setTxt(e.target.value)} onBlur={() => void procurar()} placeholder="Opcional" autoComplete="address-level2" data-testid="wz-cidade" />
-    {msg && <p className="field-hint" role="status">{msg}</p>}
-  </>;
 }

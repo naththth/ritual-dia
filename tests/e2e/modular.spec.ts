@@ -4,7 +4,7 @@ const HOJE = '2026-12-21T10:00:00-03:00';
 async function abrir(page: Page) { await page.clock.setFixedTime(new Date(HOJE)); await page.goto('./'); await page.getByTestId('start-novo').click(); }
 /** Avança até a tela pedida da entrada (ou até o Hoje, sem alvo). */
 async function ate(page: Page, alvo?: string) {
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 18; i++) {
     const w = page.getByTestId('wizard');
     if (alvo && (await w.getAttribute('data-passo')) === alvo) return;
     const antes = await w.getAttribute('data-passo');
@@ -171,15 +171,24 @@ test('pessoa nova: Hoje abre do topo e sem clima de uma cidade que ela não diss
 });
 
 test('entrada completa: cada resposta chega no lugar certo e nada fica para procurar', async ({ page }) => {
-  await page.route('**/geocoding-api.open-meteo.com/**', (r) => r.fulfill({ json: { results: [{ name: 'Recife', admin1: 'Pernambuco', latitude: -8.05, longitude: -34.9 }] } }));
   await abrir(page);
   await page.getByTestId('wz-nome').fill('Alex');
-  await page.getByTestId('wz-cidade').fill('recife');
-  await page.getByTestId('wz-cidade').blur();
-  await expect(page.getByText('Recife, Pernambuco')).toBeVisible();
+  // Cidade só vale escolhida da lista: nome inventado não passa.
+  await page.getByTestId('wz-cidade').fill('coolritiba');
+  await expect(page.getByText('Nenhuma cidade com esse nome no Brasil')).toBeVisible();
+  await expect(page.getByTestId('wz-seguir')).toBeDisabled();
+  await page.getByTestId('wz-nome').click();
+  await expect(page.getByText('Escolha a cidade na lista. "coolritiba" não foi guardada.')).toBeVisible();
+  await expect(page.getByTestId('wz-cidade')).toHaveValue('');
+  await page.getByTestId('wz-cidade').fill('recif');
+  await shot(page, 'j-cidade');
+  await page.getByRole('option', { name: /Recife\s*PE/ }).click();
+  await expect(page.getByTestId('wz-cidade')).toHaveValue('Recife, PE');
   await ate(page, 'modulos');
   for (const m of ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'pauta', 'carreira', 'leitura', 'ciclo']) await page.getByTestId(`md-${m}`).click();
   await ate(page, 'corpo');
+  await expect(page.getByTestId('wz-area')).toContainText('Você escolheu Treino e Dieta. Estas respostas valem para as duas.');
+  await expect(page.getByLabel('Altura')).toHaveAttribute('type', 'tel');
   await page.getByLabel('Altura').fill('170'); await page.getByLabel('Peso').fill('65,5'); await page.getByLabel('Ano de nascimento').fill('1990');
   await page.getByRole('radio', { name: 'Masculino' }).click(); await page.getByRole('radio', { name: /^Manter/ }).click();
   await shot(page, 'j-corpo');
@@ -197,11 +206,11 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await ate(page, 'sono'); await page.getByLabel('Horário de acordar').fill('0630'); await page.getByLabel('Horário de acordar').blur();
   await expect(page.getByTestId('wz-deitar')).toContainText('22:15'); await shot(page, 'j-sono');
   await ate(page, 'habitos'); await page.getByRole('button', { name: 'Meditação' }).click(); await shot(page, 'j-habitos');
-  await ate(page, 'trabalho'); await page.getByTestId('wz-trabalho').fill('Loja Teste'); await page.getByRole('radio', { name: '12', exact: true }).click(); await shot(page, 'j-trabalho');
+  await ate(page, 'trabalho'); await page.getByTestId('wz-trabalho').fill('Loja Teste'); await shot(page, 'j-trabalho'); await ate(page, 'leitura'); await expect(page.getByTestId('wz-area')).toContainText('Você escolheu Leitura'); await page.getByRole('radio', { name: '12', exact: true }).click(); await shot(page, 'j-leitura');
   await ate(page, 'pauta'); await page.getByRole('button', { name: 'Ciência' }).click(); await page.getByLabel('Outros temas').fill('vinhos'); await shot(page, 'j-pauta');
   await ate(page, 'pronto');
   const inf = page.getByTestId('informacoes');
-  for (const t of ['Recife', '170 cm - 65,5 kg - Manter', 'seg, qua - 45 min', 'Sem lactose', 'Mista', 'Última menstruação', 'Acordar às 06:30', '1 item', 'Loja Teste', '12 livros por ano', '2 temas, pronta às 06:30']) await expect(inf).toContainText(t);
+  for (const t of ['Recife, PE', '170 cm - 65,5 kg - Manter', 'seg, qua - 45 min', 'Sem lactose', 'Mista', 'Última menstruação', 'Acordar às 06:30', '1 item', 'Loja Teste', '12 livros por ano', '2 temas, pronta às 06:30']) await expect(inf).toContainText(t);
   await expect(page.getByTestId('inf-conexoes')).toContainText('Nenhum por enquanto');
   await shot(page, 'j-pronto');
   await ate(page);
@@ -221,4 +230,36 @@ test('entrou sem escolher temas: a Pauta diz o que falta e leva direto lá', asy
   await page.getByTestId('bn-pauta').click();
   await page.getByTestId('pauta-temas').click();
   await expect(page.getByTestId('pauta-settings')).toBeVisible();
+});
+
+test('quem já usava o app encontra os rastreadores no Hoje e no menu', async ({ page }) => {
+  await comecar(page, ['habitos']);
+  // Conta antiga: nunca passou pela entrada.
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
+    const st = db.transaction('records', 'readwrite').objectStore('records');
+    const g = st.get('settings');
+    await new Promise((r) => { g.onsuccess = r; });
+    const { setup, ...resto } = g.result; void setup;
+    await new Promise((r) => { st.put(resto).onsuccess = r; });
+  });
+  await page.reload();
+  await expect(page.getByTestId('rastreadores-sugestao')).toBeVisible();
+  await shot(page, 'rastreadores-sugestao');
+  await page.getByTestId('rk-ideias').getByRole('button', { name: 'Tempo de tela' }).click();
+  await expect(page.getByTestId('rastreadores-hoje')).toContainText('Tempo de tela');
+  await page.getByTestId('nav-menu').click();
+  await page.getByTestId('dr-rastreadores').click();
+  await expect(page.getByTestId('rastreadores-screen')).toContainText('Tempo de tela');
+});
+
+test('pedido barrado ao montar o plano não cria rascunho vazio', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__RITUAL_TEST_AI = (task: string, ctx: any) => task === 'plan_chat' ? (ctx.etapa === 'perguntas' ? { mensagem: 'Vamos lá.', perguntas: [{ id: 'q1', texto: 'Quantas refeições?', opcoes: ['3', '4'] }] } : { mensagem: 'Receita com modo de preparo eu não faço.', guarda: true, acoes: [], perguntas: [], alteracoes: null }) : {}; });
+  await comecar(page, ['dieta']);
+  await page.goto('./#/alimentacao/plano');
+  await page.getByTestId('ai-build').click();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await page.getByTestId('chat-build').click();
+  await expect(page.getByTestId('chat-log')).toContainText('Receita com modo de preparo eu não faço');
+  await expect(page.getByTestId('chat-draft')).toHaveCount(0);
 });

@@ -308,7 +308,7 @@ function SetRow({ i, plan, mark, allowKg, onMark }: { i: number; plan: SetMark; 
       <div className="tp-row-main">
         <span className="tp-row-plan"><span className="tp-row-n num">{i + 1}ª</span> Plano <b className="num">{plan.reps}{plan.kg != null ? ` × ${kgs(plan.kg)} kg` : ' reps'}</b></span>
         <div className="tp-row-fields">
-          <label className="tp-f"><input inputMode="numeric" value={reps} placeholder={String(plan.reps)} aria-label={`Repetições feitas na ${i + 1}ª série`} data-testid="set-reps"
+          <label className="tp-f"><input type="tel" inputMode="numeric" value={reps} placeholder={String(plan.reps)} aria-label={`Repetições feitas na ${i + 1}ª série`} data-testid="set-reps"
             onFocus={() => { focus.current = true; }} onBlur={() => { focus.current = false; }}
             onChange={(ev) => { const v = ev.target.value.replace(/[^\d]/g, ''); setReps(v); commit(v, kg); }} /><span>{withKg ? '×' : 'reps'}</span></label>
           {withKg ? (

@@ -197,7 +197,7 @@ export function PeriodSheet({ open, period, onClose }: { open: boolean; period?:
         </label>
         <label style={{ display: 'block', flex: 1, minWidth: 110 }}>
           <span className="label" style={{ marginTop: 0 }}>Dias de fluxo</span>
-          <input inputMode="numeric" value={days} onFocus={(e) => e.target.select()} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} aria-label="Dias de fluxo" data-testid="period-days" />
+          <input type="tel" inputMode="numeric" value={days} onFocus={(e) => e.target.select()} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} aria-label="Dias de fluxo" data-testid="period-days" />
         </label>
       </div>
       <p className="label" style={{ marginTop: 14 }}>Fluxo na maior parte dos dias</p>

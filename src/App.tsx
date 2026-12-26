@@ -34,6 +34,7 @@ import { IndicatorsScreen } from './screens/IndicatorsScreen';
 import { LibraryScreen } from './screens/library/LibraryScreen';
 import { PlanScreen } from './screens/PlanScreen';
 import { TrainingPlanPage, TrainingSessionsPage, FoodPlanPage, FoodsPage, MealsPage, CareTodayPage, CarePlanPage, CareProductsPage, HabitsGoalsPage } from './screens/areas';
+import { RastreadoresScreen } from './screens/rastreadores-ui';
 import { InformacoesScreen } from './screens/informacoes';
 import { Onboarding } from './screens/Onboarding';
 import { ProductReview } from './screens/ProductReview';
@@ -161,6 +162,7 @@ function Shell() {
         <Route path="/cuidados" element={<CareTodayPage />} />
         <Route path="/cuidados/rotina" element={<CarePlanPage />} />
         <Route path="/cuidados/produtos" element={<CareProductsPage />} />
+        <Route path="/rastreadores" element={<RastreadoresScreen />} />
         <Route path="/habitos" element={<HabitsGoalsPage />} />
         <Route path="/ritual/:p" element={<RitualScreen />} />
         <Route path="/semana" element={<WeekScreen />} />
