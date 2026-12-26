@@ -11,6 +11,7 @@ import { factDots, useFacts } from '../domain/facts';
 import { useSync } from '../sync/sync';
 import { whenHistoryIdle } from '../ui/ui';
 import { Wordmark } from '../ui/Brand';
+import { AnelDoDia } from './anel-dia';
 
 export function SyncDot() {
   const { state, session } = useSync();
@@ -122,11 +123,14 @@ export function DateHeader() {
   const on = useModulos();
   return (
     <div className="dayhead dayhead2">
+      <div className="dh-topo">
       <h1 data-testid="day-title">
         {isToday ? <span className="dh-greet" aria-hidden>{greeting()}{who ? <>,<br />{who}</> : null}</span>
           : <span className="dh-greet" aria-hidden><span className="num">{dayNum(date)}</span> <span className="dh-light">de {longDate(date).replace(/^\d+ de /, '').replace(/ de \d{4}$/, '')}</span></span>}
         <span className="sr-only">{WEEKDAY_LONG[isoWeekday(date)]}, {longDate(date)}</span>
       </h1>
+      <AnelDoDia date={date} />
+      </div>
       <div className="dh-sub">
         <span>{WEEKDAY_LONG[isoWeekday(date)][0].toUpperCase() + WEEKDAY_LONG[isoWeekday(date)].slice(1)}, {longDate(date).replace(/ de \d{4}$/, '')}</span>
       </div>

@@ -1,6 +1,6 @@
 // Entrada de uma pessoa nova: uma tela curta por área escolhida, antes do Hoje. O que ela responde já vai para o lugar
 // certo (perfil, ciclo, sono, Pauta, rastreadores), então cada área abre funcionando. Tudo dá para pular e mudar depois.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
@@ -18,6 +18,9 @@ import { Wordmark } from '../ui/Brand';
 import { TimeInput } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
 import { CampoCidade } from '../ui/CampoCidade';
+import { Anel } from '../ui/Anel';
+import { Cena } from '../ui/cenas';
+import { AREA_COR } from '../domain/anel';
 import { iconeModulo } from './common';
 import { ModulosGrid, OpcoesAcomp, Paletas, Tratamento } from './personalizar';
 import { definirTrabalho } from './career';
@@ -27,8 +30,8 @@ import { ListaInformacoes } from './informacoes';
 import { DEFAULT_REMINDERS } from './settings-extra';
 
 const TITULO: Record<PassoId, string> = {
-  voce: 'Você', modulos: 'O que acompanhar', corpo: 'Corpo e objetivo', treino: 'Seu treino', dieta: 'Sua dieta', pele: 'Sua pele', ciclo: 'Seu ciclo', sono: 'Seu sono',
-  habitos: 'O que rastrear', trabalho: 'Seu trabalho', leitura: 'Sua leitura', pauta: 'Suas notícias', cores: 'As cores', conexoes: 'Seus aplicativos', pronto: 'Onde fica cada coisa'
+  voce: 'Quem é você?', modulos: 'O que quer acompanhar?', corpo: 'Seu corpo e objetivo', treino: 'Como você treina?', dieta: 'Como você come?', pele: 'Como é sua pele?', ciclo: 'Como é seu ciclo?', sono: 'Como você dorme?',
+  habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Seu Ritual está pronto'
 };
 /** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
 const META = 'jornada';
@@ -65,6 +68,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const session = useSync((x) => x.session);
   const [d, setD] = useState<Rascunho | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const sentido = useRef(false); // voltando? a tela entra pelo outro lado
   const [pendente, setPendente] = useState(false); // cidade digitada e ainda não escolhida na lista
   useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
@@ -78,7 +82,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const achado = passos.indexOf(d.passo);
   const pos = achado >= 0 ? achado : d.salvo ? passos.length - 1 : 0;
   const passo = passos[pos];
-  const ir = (n: number) => setD((o) => o && { ...o, passo: passos[n] });
+  const ir = (n: number) => { sentido.current = n < pos; setD((o) => o && { ...o, passo: passos[n] }); };
   const abrir = async () => {
     await update<'settings'>('settings', { onboarded: true });
     await setMeta(META, null);
@@ -101,11 +105,14 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const volta = pos > 0 && !d.salvo;
   return (
     <div className="screen no-nav wz" data-testid="wizard" data-passo={passo}>
-      <div className="row between"><Wordmark size={24} /><span className="small muted">{pos + 1} de {passos.length}</span></div>
-      <div className="pp-bar" aria-hidden>{passos.map((x, k) => <i key={x} className={k <= pos ? 'on' : ''} />)}</div>
-      <Dimensao passo={passo} mods={r.mods} />
-      <h1 className="page-big" style={{ margin: '10px 0 8px' }}>{TITULO[passo]}</h1>
-      <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} onPendente={setPendente} />
+      {/* O progresso é a própria marca: cada resposta completa um pedaço do anel, na cor da área. */}
+      <div className="wz-topo"><Wordmark size={24} /><span className="wz-onde"><span className="small muted">{pos + 1} de {passos.length}</span><Anel size={46} grosso={10} pedacos={passos.map((x, k) => ({ id: x, nome: x, cor: corDoPasso(x, r.mods), cheio: k <= pos ? 1 : 0 }))} /></span></div>
+      <div key={passo} className={`wz-passo ${sentido.current ? 'volta' : ''}`}>
+        <Cena passo={passo} r={r} areas={areasDoPasso(passo, r.mods)}><Dimensao passo={passo} mods={r.mods} /></Cena>
+        <h1 className="page-big">{TITULO[passo]}</h1>
+        <Vale passo={passo} mods={r.mods} />
+        <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} onPendente={setPendente} />
+      </div>
       <div className="wz-foot">
         {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
         <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
@@ -119,15 +126,19 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
 function Dimensao({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
   const areas = areasDoPasso(passo, mods);
   if (!areas.length) return <p className="wz-dim"><span className="wz-dim-t">{GERAL[passo]}</span></p>;
-  const nomes = areas.map((a) => moduloInfo(a).nome);
   return (
     <div className="wz-dim" data-testid="wz-area">
       <span className="wz-dim-t">Configurando {areas.length > 1 ? 'as áreas' : 'a área'}</span>
       <span className="wz-dim-a">{areas.map((a) => <span key={a} className="wz-area">{iconeModulo(a, 18)}{moduloInfo(a).nome}</span>)}</span>
-      <span className="small muted">Você escolheu {nomes.join(' e ')}. {areas.length > 1 ? 'Estas respostas valem para as duas.' : 'Estas respostas valem só para ela.'}</span>
     </div>
   );
 }
+/** Até onde vão estas respostas, dito em uma linha. */
+function Vale({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
+  const n = areasDoPasso(passo, mods).map((a) => moduloInfo(a).nome);
+  return n.length ? <p className="small muted wz-vale" data-testid="wz-vale">Vale só para {n.join(' e ')}.</p> : null;
+}
+const corDoPasso = (p: PassoId, mods: ModuleId[]) => { const a = areasDoPasso(p, mods)[0]; return a ? AREA_COR[a].forte : 'var(--wine-m)'; };
 const GERAL: Partial<Record<PassoId, string>> = { voce: 'Sobre você', modulos: 'Suas áreas', cores: 'Aparência do app', conexoes: 'Para o app todo', pronto: 'Resumo' };
 
 const Rot = ({ children, extra }: { children: ReactNode; extra?: string }) => <span className="label">{children}{extra && <span className="muted small"> ({extra})</span>}</span>;
@@ -153,11 +164,11 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
     </>;
     case 'modulos': return <>
-      <Lead>Escolha só o que vai usar. Cada área tem uma tela curta de perguntas, para já abrir funcionando.</Lead>
+      <Lead>Só o que vai usar. Cada área tem uma tela curta de perguntas.</Lead>
       <ModulosGrid on={new Set(r.mods)} onToggle={(id) => set({ mods: r.mods.includes(id) ? r.mods.filter((x) => x !== id) : [...r.mods, id] })} />
     </>;
     case 'corpo': return <>
-      <Lead>Base das metas de calorias e dos planos. O que não souber, deixe em branco.</Lead>
+      <Lead>Define suas calorias e seus planos. Não sabe? Deixe em branco.</Lead>
       <div className="pf-grid" style={{ marginTop: 14 }}>
         <NumField label="Altura" unit="cm" value={p.heightCm} onChange={(v) => setP({ heightCm: v })} />
         <NumField label="Peso" unit="kg" value={p.weightKg} onChange={(v) => setP({ weightKg: v })} decimal />
@@ -199,7 +210,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <p className="field-hint">Os produtos que você usa entram depois, por foto da embalagem, em Cuidados.</p>
     </>;
     case 'ciclo': return <>
-      <Lead>Com isso o app estima a fase e a próxima data. Se não lembrar o dia exato, coloque o mais próximo.</Lead>
+      <Lead>Para estimar a fase e a próxima data. Vale um dia aproximado.</Lead>
       <div className="pf-grid" style={{ marginTop: 16 }}>
         <label className="pf-num"><span>Início da última</span><input type="date" value={r.cicloInicio ?? ''} max={todayKey()} min={addDays(todayKey(), -120)} onChange={(e) => set({ cicloInicio: e.target.value && e.target.value <= todayKey() ? e.target.value : undefined })} aria-label="Início da última menstruação" data-testid="wz-ciclo" /></label>
         <NumField label="Dias de fluxo" unit="dias" value={r.cicloDias} onChange={(v) => set({ cicloDias: v })} />
@@ -210,7 +221,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <Opts label="Anticoncepcional hormonal" value={cyc.hormonalContraception == null ? undefined : cyc.hormonalContraception ? 's' : 'n'} onChange={(v) => setP({ cycle: { ...cyc, hormonalContraception: v === 's' } })} cols={2} options={[['s', 'Sim', 'o app não estima fases'], ['n', 'Não']]} />
     </>;
     case 'sono': return <>
-      <Lead>O app calcula a hora de deitar e considera o descanso no treino e no humor.</Lead>
+      <Lead>O app calcula a hora de deitar.</Lead>
       <Rot>Acorda às</Rot>
       <TimeInput value={r.acordar ?? ''} onChange={(acordar) => set({ acordar })} label="Horário de acordar" />
       <Rot>Quanto quer dormir</Rot>
@@ -218,7 +229,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       {r.acordar && <p className="field-hint" data-testid="wz-deitar">Para isso, deite às {bedFor({ ...DEFAULT_SLEEP, wake: r.acordar, hours: r.horas }, todayKey())}.</p>}
     </>;
     case 'habitos': return <>
-      <Lead>Escolha o que já quer acompanhar por dia. Você cria outros quando quiser.</Lead>
+      <Lead>Um toque por dia em cada um. Dá para criar outros depois.</Lead>
       <div style={{ marginTop: 14 }}><MultiOpts label="O que rastrear" values={r.habitos} onToggle={(v) => set({ habitos: alterna(r.habitos, v) })} cols={2} options={IDEIAS.map((i) => [i.nome, i.nome])} /></div>
     </>;
     case 'trabalho': return <>
@@ -232,7 +243,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <p className="field-hint">É a sua meta. Dá para colocar outro número em Leitura.</p>
     </>;
     case 'pauta': return <>
-      <Lead>A Pauta traz 5 notícias por dia, só dos temas que você marcar. Sem nenhum tema, ela não é montada.</Lead>
+      <Lead>Cinco notícias por dia, só dos temas que você marcar.</Lead>
       <Rot>Temas</Rot>
       <MultiOpts label="Temas" values={r.temas} onToggle={(v) => set({ temas: alterna(r.temas, v) })} cols={2} options={TEMAS.map((t) => [t.id, t.nome])} />
       <Rot extra="separe por vírgula">Outros temas</Rot>
@@ -243,7 +254,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <TimeInput value={r.hora} onChange={(hora) => set({ hora })} label="Horário da Pauta" />
     </>;
     case 'cores': return <Paletas value={r.pal} onChange={(pal) => { set({ pal }); aplicarPaleta(pal); }} />;
-    case 'conexoes': return <><Lead>Ligue agora ou deixe para depois. O app funciona sem nenhum deles.</Lead><Conexoes /></>;
-    case 'pronto': return <><Lead>O que o app já sabe de você e o caminho para mudar ou completar. Esta lista fica no Menu, em Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
+    case 'conexoes': return <><Lead>Pode ser depois. O app funciona sem nenhum.</Lead><Conexoes /></>;
+    case 'pronto': return <><Lead>Para mudar ou completar qualquer resposta: Menu, Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
   }
 }

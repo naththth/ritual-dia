@@ -81,7 +81,7 @@ export function App() {
     });
     return () => { unsub(); document.removeEventListener('visibilitychange', seen); };
   }, []);
-  if (!booted) return <div className="app" style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}><Wordmark size={34} /></div>;
+  if (!booted) return <div className="app" style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark size={34} /></div>;
   return (
     <HashRouter>
       <Shell />

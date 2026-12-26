@@ -77,7 +77,7 @@ test('rotina da noite por etapa e área, com produto que ela já tem', async ({ 
   await expect(page.getByTestId('skin-sec-banho-corpo')).toContainText('Gel & Espuma de Banho');
   // Depois do banho, cabelo: nada no plano; ela põe o óleo que tem guardado.
   await page.getByTestId('stage-pos').getByTestId('skin-add-pos-cabelo').click();
-  await expect(page.locator('.sheet')).toContainText('Cabelo · depois do banho');
+  await expect(page.locator('.sheet')).toContainText('Cabelo - depois do banho');
   await page.locator('.sheet [data-testid=product-pick]', { hasText: 'Óleo de pontas' }).click();
   await page.getByRole('button', { name: 'Pronto' }).click();
   await expect(page.getByTestId('skin-sec-pos-cabelo')).toContainText('fora do plano');

@@ -94,7 +94,7 @@ export function ProfileScreen() {
   const hair = p.hair ?? {};
   const body = p.body ?? {};
   const sec = params.get('s');
-  const line = (...xs: (string | number | false | undefined | null)[]) => xs.filter((x) => x !== undefined && x !== null && x !== false && x !== '').join(' · ') || 'Ainda sem respostas';
+  const line = (...xs: (string | number | false | undefined | null)[]) => xs.filter((x) => x !== undefined && x !== null && x !== false && x !== '').join(' - ') || 'Ainda sem respostas';
   const ACT: Record<string, string> = { sedentario: 'pouco movimento', leve: 'atividade leve', moderado: 'atividade moderada', alto: 'atividade alta', muito_alto: 'atividade muito alta' };
   const sumBody = line(p.heightCm && `${p.heightCm} cm`, p.weightKg && `${String(p.weightKg).replace('.', ',')} kg`, p.birthYear && `${new Date().getFullYear() - p.birthYear} anos`, p.activity && ACT[p.activity]);
   const sumGoal = line(GOALS.find((g) => g[0] === p.goal)?.[1], p.event);
@@ -308,7 +308,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
   const list = [...(docs ?? [])].sort((a, b) => (a.date < b.date ? 1 : -1));
   return (
     <Fold id="saude" icon={<Stethoscope size={19} />} title="Saúde e acompanhamento" tone="paper" bodyClass="pf" testId="health" defaultOpen={open0}
-      summary={[health.professionals.length ? `${health.professionals.length} ${health.professionals.length === 1 ? 'profissional' : 'profissionais'}` : '', health.meds.length ? `${health.meds.length} ${health.meds.length === 1 ? 'medicamento' : 'medicamentos'}` : '', list.length ? `${list.length} ${list.length === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' · ') || 'Profissionais, medicamentos e exames'}>
+      summary={[health.professionals.length ? `${health.professionals.length} ${health.professionals.length === 1 ? 'profissional' : 'profissionais'}` : '', health.meds.length ? `${health.meds.length} ${health.meds.length === 1 ? 'medicamento' : 'medicamentos'}` : '', list.length ? `${list.length} ${list.length === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' - ') || 'Profissionais, medicamentos e exames'}>
       <p className="small pf-intro">Fica só na sua conta. A IA usa para ajustar calorias, macros, treino e pele ao seu momento, sem mexer no que seus médicos definiram.</p>
       <span className="label">Quem te acompanha</span>
       <MultiOpts label="Quem te acompanha" values={health.professionals} onToggle={toggle} cols={2} options={PROS.map((x) => [x, x])} />
@@ -316,7 +316,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
       <span className="label">Medicamentos em uso</span>
       {health.meds.map((m) => (
         <div key={m.id} className="plate-row" style={{ minHeight: 48 }}>
-          <span className="grow"><b>{m.name}</b>{m.dose || m.schedule ? <span className="small muted"> · {[m.dose, m.schedule].filter(Boolean).join(' · ')}</span> : null}</span>
+          <span className="grow"><b>{m.name}</b>{m.dose || m.schedule ? <span className="small muted"> - {[m.dose, m.schedule].filter(Boolean).join(' - ')}</span> : null}</span>
           <button className="icon-btn" aria-label={`Remover ${m.name}`} onClick={() => onChange({ ...health, meds: health.meds.filter((x) => x.id !== m.id) })}><Trash2 size={17} /></button>
         </div>
       ))}
@@ -337,7 +337,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
         <div key={d.id} className="doc-row">
           <button className="tap" onClick={() => setOpen(open === d.id ? null : d.id)} style={{ width: '100%', textAlign: 'left' }}>
             <div className="plate-name">{d.title}</div>
-            <div className="plate-sub">{d.reading ? 'Lendo com a IA…' : failed(d) ? 'Leitura não concluída' : `${DOC_LABEL[d.docType]} · ${shortLabel(d.date)}`}</div>
+            <div className="plate-sub">{d.reading ? 'Lendo com a IA…' : failed(d) ? 'Leitura não concluída' : `${DOC_LABEL[d.docType]} - ${shortLabel(d.date)}`}</div>
           </button>
           {open === d.id && (
             <div style={{ marginTop: 8 }}>

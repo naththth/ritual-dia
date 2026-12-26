@@ -111,7 +111,7 @@ export function TrainingScreen() {
             {(tmpls ?? []).filter((t) => !t.archived).map((t) => (
               <button key={t.id} className="quick-card tap" onClick={() => workoutFromTemplate(t, date, false)}>
                 <ActivityArt thumb kind={activityKind(t.name, modName(t.modalityId))} />
-                <b>{t.name}</b><span className="small muted">{t.duration} min · {t.intensity}</span>
+                <b>{t.name}</b><span className="small muted">{t.duration} min - {t.intensity}</span>
               </button>
             ))}
           </div>

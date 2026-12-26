@@ -313,5 +313,5 @@ export function mealSummary(items: MealItem[], foods: Food[]): string {
   const head = names.slice(0, 2).join(' e ');
   const more = names.length > 2 ? ` e mais ${names.length - 2}` : '';
   const kc = totals(items, foods).n.kcal;
-  return `${names.length > 2 ? names.slice(0, 2).join(', ') : head}${more}${kc > 0 ? ` · ${fmt(kc)} kcal` : ''}`;
+  return `${names.length > 2 ? names.slice(0, 2).join(', ') : head}${more}${kc > 0 ? ` - ${fmt(kc)} kcal` : ''}`;
 }

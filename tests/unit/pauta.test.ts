@@ -31,7 +31,7 @@ describe('Pauta', () => {
     const p = pauta('2026-11-20', { lidas: ['2026-11-20-1', '2026-11-20-3'] });
     expect(readCount(p)).toBe(2);
     expect(totalMinutes(p)).toBe(15);
-    expect(teaser(p)).toBe('Notícia de teste 1 · Notícia de teste 2 · Notícia de teste 3 · Notícia de teste 4 · Notícia de teste 5');
+    expect(teaser(p)).toBe('Notícia de teste 1 - Notícia de teste 2 - Notícia de teste 3 - Notícia de teste 4 - Notícia de teste 5');
     expect(readCount({ ...p, status: 'gerando' })).toBe(0);
   });
 

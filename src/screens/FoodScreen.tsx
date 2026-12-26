@@ -185,7 +185,7 @@ export function FoodScreen() {
 
       {/* No prato */}
       <section data-testid="meal-selected">
-        <h3 className="sec-cap">No prato{items.length ? ` · ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}</h3>
+        <h3 className="sec-cap">No prato{items.length ? ` - ${items.length} ${items.length === 1 ? 'item' : 'itens'}` : ''}</h3>
         {items.length === 0 && <p className="small muted" style={{ margin: '4px 0 8px' }}>Nada ainda. Adicione abaixo, pela busca ou pelo código de barras.</p>}
         {items.map((i) => {
           const f = foods?.find((x) => x.id === i.foodId);
@@ -196,7 +196,7 @@ export function FoodScreen() {
               <FoodThumb food={f} size={44} />
               <button className="plate-main tap" onClick={() => f && open(f)} aria-label={`Quantidade de ${f?.name}`}>
                 <span className="plate-name">{d.name}</span>
-                <span className="plate-sub">{d.brand ? `${d.brand} · ` : ''}<span className="qty-pill"><Pencil size={12} />{portionText(f, i)}</span></span>
+                <span className="plate-sub">{d.brand ? `${d.brand} - ` : ''}<span className="qty-pill"><Pencil size={12} />{portionText(f, i)}</span></span>
                 {showN && n && <MacroLine n={n} className="tiny" />}
               </button>
               {showN && <span className="plate-kcal num">{n ? `${fmt(n.kcal)} kcal` : f?.n ? 'informe o peso' : ''}</span>}
@@ -258,7 +258,7 @@ export function FoodScreen() {
                       <FoodThumb food={f} size={40} />
                       <button className="grow tap" style={{ textAlign: 'left', minWidth: 0 }} onClick={() => open(f)} aria-label={`Ver ${f.name}`}>
                         <div className="plate-name">{f.favorite ? '★ ' : ''}{d.name}</div>
-                        <div className="plate-sub">{[d.brand, portionText(f, it), showN && k != null ? `${fmt(k)} kcal` : ''].filter(Boolean).join(' · ')}</div>
+                        <div className="plate-sub">{[d.brand, portionText(f, it), showN && k != null ? `${fmt(k)} kcal` : ''].filter(Boolean).join(' - ')}</div>
                       </button>
                       <button className={`add-btn ${inPlate ? 'in' : ''}`} aria-label={inPlate ? `${f.name} no prato` : `Adicionar ${f.name}`} aria-pressed={!!inPlate} onClick={() => open(f)}>
                         {inPlate ? <CheckIcon size={18} strokeWidth={3} /> : <Plus size={20} />}
@@ -286,7 +286,7 @@ export function FoodScreen() {
       {/* Rodapé fixo */}
       <div className="save-bar">
         {meal && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada', 'meal'); setItems([]); }}><Trash2 size={18} /></button>}
-        <button className="btn btn-ink grow" onClick={back} data-testid="meal-save">Pronto{showN && mealTot && items.length && mealTot.n.kcal > 0 ? ` · ${fmt(mealTot.n.kcal)} kcal` : ''}</button>
+        <button className="btn btn-ink grow" onClick={back} data-testid="meal-save">Pronto{showN && mealTot && items.length && mealTot.n.kcal > 0 ? ` - ${fmt(mealTot.n.kcal)} kcal` : ''}</button>
       </div>
 
       {sheet && <FoodSheet food={sheet.food} item={sheet.item} mealLabel={typeLabel} onClose={() => setSheet(null)}
@@ -308,7 +308,7 @@ function TemplateRow({ t, foods, label, onUse, showN }: { t: MealTemplate; foods
     <div className="add-row">
       <div className="grow">
         <div className="plate-name">{t.name}</div>
-        <div className="plate-sub">{label} · {names}{showN ? ` · ${fmt(tot.n.kcal)} kcal` : ''}</div>
+        <div className="plate-sub">{label} - {names}{showN ? ` - ${fmt(tot.n.kcal)} kcal` : ''}</div>
       </div>
       <button className="btn btn-soft btn-sm" onClick={onUse}>Usar</button>
     </div>

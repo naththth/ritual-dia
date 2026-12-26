@@ -261,7 +261,7 @@ export function SkinScreen() {
       )}
 
       <Fold title="Como está a pele" icon={<ScanFace size={19} />} tone="rose" testId="skin-signals"
-        summary={[condition ? SKIN_CONDITIONS.find((c) => c.id === condition)?.label : '', nSignals ? `${nSignals} ${nSignals === 1 ? 'sinal' : 'sinais'}: ${Object.keys(signals).map((id) => [...SKIN_SIGNALS, ...BODY_SIGNALS, ...HAIR_SIGNALS].find((x) => x.id === id)?.label.toLowerCase()).filter(Boolean).slice(0, 3).join(', ')}` : 'Sem sinais marcados'].filter(Boolean).join(' · ')}>
+        summary={[condition ? SKIN_CONDITIONS.find((c) => c.id === condition)?.label : '', nSignals ? `${nSignals} ${nSignals === 1 ? 'sinal' : 'sinais'}: ${Object.keys(signals).map((id) => [...SKIN_SIGNALS, ...BODY_SIGNALS, ...HAIR_SIGNALS].find((x) => x.id === id)?.label.toLowerCase()).filter(Boolean).slice(0, 3).join(', ')}` : 'Sem sinais marcados'].filter(Boolean).join(' - ')}>
       <span className="label" style={{ marginTop: 0 }}>Como está a pele</span>
       <div className="chips">
         {SKIN_CONDITIONS.map((c) => <Chip key={c.id} color="rose" on={condition === c.id} onClick={() => setCondition(condition === c.id ? undefined : c.id)}>{c.label}</Chip>)}
@@ -307,7 +307,7 @@ export function SkinScreen() {
       )}
 
       <Fold title="Fotos e observação" icon={<Camera size={19} />} testId="skin-extras" defaultOpen={!!note}
-        summary={[(photos ?? []).filter((p) => p.period === period).length ? `${(photos ?? []).filter((p) => p.period === period).length} fotos` : 'Sem fotos', note ? 'com observação' : ''].filter(Boolean).join(' · ')}>
+        summary={[(photos ?? []).filter((p) => p.period === period).length ? `${(photos ?? []).filter((p) => p.period === period).length} fotos` : 'Sem fotos', note ? 'com observação' : ''].filter(Boolean).join(' - ')}>
         <PhotoStrip date={date} period={period} photos={(photos ?? []).filter((p) => p.period === period)} />
         <span className="label">Observação</span>
         <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Observação" placeholder="Algo que mudou, reação, textura…" />
@@ -321,7 +321,7 @@ export function SkinScreen() {
         ) : (
           <button className="btn btn-soft" onClick={() => save(true)}>Pular</button>
         )}
-        <button className="btn btn-ink grow" onClick={async () => { await flush.current(); back(); }} data-testid="skin-save">Pronto{shown.length ? ` · ${used.length} de ${shown.length}` : ''}</button>
+        <button className="btn btn-ink grow" onClick={async () => { await flush.current(); back(); }} data-testid="skin-save">Pronto{shown.length ? ` - ${used.length} de ${shown.length}` : ''}</button>
       </div>
 
       <ProductPicker open={!!picker} onClose={() => setPicker(null)} selected={used} onToggle={(id) => (picker ? pick(id, picker) : toggle(id))} area={picker?.area} step={picker?.step} />
@@ -336,7 +336,7 @@ export function ProductPick({ p, on, onClick, tag, num }: { p: Product; on: bool
       <span className={`check ${on ? 'on' : ''}`} aria-hidden>{on && '✓'}</span>
       <ProductThumb p={p} />
       <span className="grow">
-        {num != null && <span className="step-line" data-testid="step-line">Passo {num} · {layerLabel(layerOf(p))}</span>}
+        {num != null && <span className="step-line" data-testid="step-line">Passo {num} - {layerLabel(layerOf(p))}</span>}
         <span className="brand">{p.brand}</span><br />
         <span className="nm">{p.name}</span>
         {num != null && shortUse(p) && <span className="use-line">{shortUse(p)}</span>}
@@ -365,10 +365,10 @@ export function ProductPicker({ open, onClose, selected, onToggle, area, step }:
   const stepLabel = STEPS.find((s) => s.id === step)?.label.toLowerCase();
   const tagOf = (p: Product) => {
     const bits = [p.status !== 'em_uso' ? STATUS_SHORT[p.status] : '', step && productStep(p) !== step ? `passa para ${stepLabel}` : ''].filter(Boolean);
-    return bits.length ? bits.join(' · ') : undefined;
+    return bits.length ? bits.join(' - ') : undefined;
   };
   return (
-    <Sheet open={open} onClose={onClose} title={areaLabel ? `${areaLabel}${stepLabel ? ` · ${stepLabel}` : ''}` : 'Minha lista'} sub="Os produtos que você tem. Toque para marcar como usado." footer={<button className="btn btn-ink" onClick={onClose}>Pronto</button>}>
+    <Sheet open={open} onClose={onClose} title={areaLabel ? `${areaLabel}${stepLabel ? ` - ${stepLabel}` : ''}` : 'Minha lista'} sub="Os produtos que você tem. Toque para marcar como usado." footer={<button className="btn btn-ink" onClick={onClose}>Pronto</button>}>
       {adding ? (
         <ProductForm initial={{ area: area ?? 'rosto', group: area === 'cabelo' ? 'cabelo' : area === 'corpo' ? 'corpo' : step === 'banho' ? 'limpeza' : 'hidratacao', step }} onDone={(p) => { setAdding(false); if (p) onToggle(p.id); }} />
       ) : (

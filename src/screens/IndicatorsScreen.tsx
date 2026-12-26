@@ -87,7 +87,7 @@ export function IndicatorsScreen() {
       {on.has('dieta') && <>
       <h2 className="sec-h">Dieta</h2>
       <div className="ind-grid">
-        <Tile tone="t-honey" v={f.pAvg != null ? `${fmt(f.pAvg)} g` : '–'} l="proteína média por dia" hint={f.pPerKg != null ? `${f.pPerKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/kg · faixa 1,6 a 2,2` : 'faixa 1,6 a 2,2 g/kg'} ok={f.pPerKg != null ? f.pPerKg >= 1.6 : null} />
+        <Tile tone="t-honey" v={f.pAvg != null ? `${fmt(f.pAvg)} g` : '–'} l="proteína média por dia" hint={f.pPerKg != null ? `${f.pPerKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} g/kg - faixa 1,6 a 2,2` : 'faixa 1,6 a 2,2 g/kg'} ok={f.pPerKg != null ? f.pPerKg >= 1.6 : null} />
         <Tile v={`${f.pDaysOk}/${f.loggedDays}`} l="dias com proteína na meta" hint={f.pTarget ? `meta ${fmt(f.pTarget)} g` : undefined} ok={f.loggedDays ? f.pDaysOk / f.loggedDays >= 0.7 : null} />
         <Tile v={f.kcalAvg != null ? fmt(f.kcalAvg) : '–'} l="kcal média nos dias registrados" hint={goal.kcal ? `meta ${fmt(goal.kcal)}` : undefined} ok={goal.kcal && f.kcalAvg != null ? Math.abs(f.kcalAvg - goal.kcal) <= goal.kcal * 0.1 : null} />
         <Tile v={f.waterAvg != null ? `${(f.waterAvg / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} L` : '–'} l="água média" hint={settings.waterGoalMl ? `${f.waterDaysOk} dias na meta` : undefined} ok={settings.waterGoalMl && f.waterAvg != null ? f.waterAvg >= settings.waterGoalMl * 0.9 : null} />
@@ -114,7 +114,7 @@ export function IndicatorsScreen() {
         <Tile tone="t-lilac" v={hmin(rc.sleepAvg)} l="sono médio" hint={`${rc.nights7}/${rc.nightsLogged} noites com 7 h ou mais`} ok={rc.sleepAvg != null ? rc.sleepAvg >= 7 : null} />
         <Tile v={rc.hrvAvg != null ? `${fmt(rc.hrvAvg)} ms` : '–'} l="variação cardíaca média (VFC)" hint={rc.hrvTrend != null ? `${rc.hrvTrend >= 0 ? 'subindo' : 'caindo'} ${fmt(Math.abs(rc.hrvTrend))} ms` : undefined} ok={rc.hrvTrend != null ? rc.hrvTrend >= -3 : null} />
         <Tile v={rc.rhrAvg != null ? fmt(rc.rhrAvg) : '–'} l="FC de repouso" hint="queda ao longo das semanas indica adaptação" />
-        {r.weight ? <Tile v={`${r.weight.to.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`} l="peso" hint={`${r.weight.perWeek >= 0 ? '+' : ''}${r.weight.perWeek.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg/semana · ideal até 1% do peso`} ok={kg ? Math.abs(r.weight.perWeek) <= kg * 0.01 : null} /> : <Tile v="–" l="peso" hint="sem pesagens no período" />}
+        {r.weight ? <Tile v={`${r.weight.to.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`} l="peso" hint={`${r.weight.perWeek >= 0 ? '+' : ''}${r.weight.perWeek.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} kg/semana - ideal até 1% do peso`} ok={kg ? Math.abs(r.weight.perWeek) <= kg * 0.01 : null} /> : <Tile v="–" l="peso" hint="sem pesagens no período" />}
       </div>
       <span className="label">Sono por noite (linha: 7 h)</span>
       <DayBars days={r.days} pick={(d) => d.sleep} goal={7} color="var(--lilac-ink)" label="Sono por noite" />

@@ -27,7 +27,7 @@ function hourMin(h: string) { return /^\d{2}:\d{2}$/.test(h) ? Number(h.slice(0,
 function LensTag({ id, lentes, n }: { id: string; lentes: PautaLente[]; n?: number }) {
   const l = lenteOf(id, lentes);
   const c = CAPA_COR[l.capa];
-  return <span className="pt-tag" style={{ background: c.bg, color: c.ink }}>{n ? `${pad2(n)} · ` : ''}{l.curto}</span>;
+  return <span className="pt-tag" style={{ background: c.bg, color: c.ink }}>{n ? `${pad2(n)} - ` : ''}{l.curto}</span>;
 }
 
 /** Montando, deu erro ou ainda não saiu: o mesmo bloco no Hoje e na Pauta. */
@@ -99,7 +99,7 @@ export function PautaToday({ date }: { date: DateKey }) {
         <span className="pt-stack" aria-hidden>{itens.map((i) => <Capa key={i.id} capa={lenteOf(i.lente, prefs.lentes).capa} />)}</span>
         <button className="pt-head-t" onClick={() => setOpen(!open)} aria-expanded={open}>
           <b>Pauta do dia</b>
-          <span className="small muted">{readCount(p)} de {itens.length} lidas · {totalMinutes(p)} min</span>
+          <span className="small muted">{readCount(p)} de {itens.length} lidas - {totalMinutes(p)} min</span>
         </button>
         <button className={`pt-chev ${open ? 'on' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Recolher a Pauta do dia' : 'Abrir a Pauta do dia'} data-testid="pauta-seta">
           <ChevronDown size={20} />
@@ -114,7 +114,7 @@ export function PautaToday({ date }: { date: DateKey }) {
         <div className="pt-open" data-testid="pauta-aberta">
           <button className="pt-lead" onClick={() => go(lead)}>
             <NewsImage src={lead.imagem} capa={lenteOf(lead.lente, prefs.lentes).capa} className="pt-lead-img" round={18} />
-            <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><LensTag id={lead.lente} lentes={prefs.lentes} /><span className="small muted">{[lead.fonte, `${lead.minutos ?? 4} min`].filter(Boolean).join(' · ')}</span></span>
+            <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><LensTag id={lead.lente} lentes={prefs.lentes} /><span className="small muted">{[lead.fonte, `${lead.minutos ?? 4} min`].filter(Boolean).join(' - ')}</span></span>
             <span className="pt-lead-t">{lead.titulo}</span>
             {lead.impactos[0] && <span className="pt-afeta"><b>Te afeta:</b> {lead.impactos[0].texto}</span>}
           </button>
@@ -139,7 +139,7 @@ export function PautaRitualLine({ date }: { date: DateKey }) {
   if (!p || p.status !== 'pronta' || !prefs.avisarRitual) return null;
   return (
     <div className="rt-item" data-testid="rt-pauta"><span className="rt-ic"><Newspaper size={18} /></span>
-      <span className="grow"><b>Sua Pauta está pronta</b><br /><span className="small">{itensOf(p).length} leituras, {totalMinutes(p)} min · no Hoje</span></span>
+      <span className="grow"><b>Sua Pauta está pronta</b><br /><span className="small">{itensOf(p).length} leituras, {totalMinutes(p)} min - no Hoje</span></span>
     </div>
   );
 }
@@ -166,7 +166,7 @@ export function PautaScreen() {
           <h1 className="pt-word">Pauta</h1>
           <div className="pt-mast-meta">
             <span className="pt-kicker">{date === todayKey() ? 'Edição da manhã' : 'Edição'}</span>
-            <span className="small muted">{dLabel(date)}{itens.length ? ` · ${totalMinutes(p)} min` : ''}</span>
+            <span className="small muted">{dLabel(date)}{itens.length ? ` - ${totalMinutes(p)} min` : ''}</span>
           </div>
         </div>
         <div className="pt-rule" />
@@ -208,9 +208,9 @@ function Edition({ p, lentes }: { p: Pauta; lentes: PautaLente[] }) {
   return (
     <div className="pt-edition" data-testid="pauta-edicao">
       <button className="pt-hero" onClick={() => go(lead)} data-testid="pauta-manchete">
-        <span className="pt-hero-img"><NewsImage src={lead.imagem} capa={capa(lead)} /><span className="pt-badge">01 · Manchete</span><Read i={lead} /></span>
+        <span className="pt-hero-img"><NewsImage src={lead.imagem} capa={capa(lead)} /><span className="pt-badge">01 - Manchete</span><Read i={lead} /></span>
         <span className="pt-hero-body">
-          <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><LensTag id={lead.lente} lentes={lentes} /><span className="small muted">{[lead.fonte, `${lead.minutos ?? 4} min`].filter(Boolean).join(' · ')}</span></span>
+          <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><LensTag id={lead.lente} lentes={lentes} /><span className="small muted">{[lead.fonte, `${lead.minutos ?? 4} min`].filter(Boolean).join(' - ')}</span></span>
           <span className="pt-hero-t">{lead.titulo}</span>
           {lead.impactos[0] && <span className="pt-afeta box"><Target size={17} /> <span><b>Te afeta:</b> {lead.impactos[0].texto}</span></span>}
         </span>
@@ -220,7 +220,7 @@ function Edition({ p, lentes }: { p: Pauta; lentes: PautaLente[] }) {
           {pair.map((i, k) => (
             <button key={i.id} className="pt-mini" onClick={() => go(i)}>
               <span className="pt-mini-img"><NewsImage src={i.imagem} capa={capa(i)} /><Read i={i} /></span>
-              <span className="pt-mini-body"><span className="pt-num" style={{ color: CAPA_COR[capa(i)].ink }}>{pad2(k + 2)} · {lenteOf(i.lente, lentes).curto}</span><span className="pt-mini-t">{i.titulo}</span></span>
+              <span className="pt-mini-body"><span className="pt-num" style={{ color: CAPA_COR[capa(i)].ink }}>{pad2(k + 2)} - {lenteOf(i.lente, lentes).curto}</span><span className="pt-mini-t">{i.titulo}</span></span>
             </button>
           ))}
         </div>
@@ -230,7 +230,7 @@ function Edition({ p, lentes }: { p: Pauta; lentes: PautaLente[] }) {
           {tail.map((i, k) => (
             <button key={i.id} className="pt-li" onClick={() => go(i)}>
               <NewsImage src={i.imagem} capa={capa(i)} className="pt-thumb lg" round={16} />
-              <span className="grow"><span className="pt-num" style={{ color: CAPA_COR[capa(i)].ink }}>{pad2(k + 4)} · {lenteOf(i.lente, lentes).curto} · {i.minutos ?? 4} min</span><span className="pt-li-t">{i.titulo}</span></span>
+              <span className="grow"><span className="pt-num" style={{ color: CAPA_COR[capa(i)].ink }}>{pad2(k + 4)} - {lenteOf(i.lente, lentes).curto} - {i.minutos ?? 4} min</span><span className="pt-li-t">{i.titulo}</span></span>
               {isRead(p, i.id) && <Check size={18} strokeWidth={2.8} className="pt-ok" aria-label="Lida" />}
             </button>
           ))}
@@ -250,7 +250,7 @@ function Archive({ pautas, lentes, onPick }: { pautas: Pauta[]; lentes: PautaLen
         return (
           <button key={p.id} className="pt-arch-row" onClick={() => onPick(p.date)}>
             <span className="pt-fan" aria-hidden>{it.slice(0, 3).map((i) => <Capa key={i.id} capa={lenteOf(i.lente, lentes).capa} round={10} />)}</span>
-            <span className="grow"><b>{cap(WEEKDAY_LONG[isoWeekday(p.date)])}, {longDate(p.date)}</b><br /><span className="small muted">Manchete: {lenteOf(it[0].lente, lentes).curto} · {readCount(p)} de {it.length} lidas</span></span>
+            <span className="grow"><b>{cap(WEEKDAY_LONG[isoWeekday(p.date)])}, {longDate(p.date)}</b><br /><span className="small muted">Manchete: {lenteOf(it[0].lente, lentes).curto} - {readCount(p)} de {it.length} lidas</span></span>
             <ChevronRight size={18} className="muted" />
           </button>
         );
@@ -268,7 +268,7 @@ function Saved({ pautas, lentes }: { pautas: Pauta[]; lentes: PautaLente[] }) {
       {list.map(({ date, item }) => (
         <button key={item.id} className="pt-li" onClick={() => nav(`/pauta/${date}/${item.id}`)}>
           <NewsImage src={item.imagem} capa={lenteOf(item.lente, lentes).capa} className="pt-thumb lg" round={16} />
-          <span className="grow"><span className="pt-num muted">{dLabel(date)} · {lenteOf(item.lente, lentes).curto}</span><span className="pt-li-t">{item.titulo}</span></span>
+          <span className="grow"><span className="pt-num muted">{dLabel(date)} - {lenteOf(item.lente, lentes).curto}</span><span className="pt-li-t">{item.titulo}</span></span>
         </button>
       ))}
     </div>
@@ -315,7 +315,7 @@ export function PautaNewsScreen() {
         <h1 className="pt-news-t">{item.titulo}</h1>
         <div className="row" style={{ gap: 10 }}>
           <span className="pt-src-dot" aria-hidden>{(item.fonte ?? '?').charAt(0)}</span>
-          <span className="small muted" style={{ lineHeight: 1.35 }}><b className="ink">{item.fonte ?? 'Fonte'}</b><br />{[item.data ? dLabel(item.data as DateKey) : undefined, `leitura original ${item.minutos ?? 4} min`].filter(Boolean).join(' · ')}</span>
+          <span className="small muted" style={{ lineHeight: 1.35 }}><b className="ink">{item.fonte ?? 'Fonte'}</b><br />{[item.data ? dLabel(item.data as DateKey) : undefined, `leitura original ${item.minutos ?? 4} min`].filter(Boolean).join(' - ')}</span>
         </div>
 
         <h2 className="pt-k"><i />O que aconteceu</h2>
@@ -353,7 +353,7 @@ export function PautaNewsScreen() {
             <span className="pt-todo-ic"><ListPlus size={21} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span><b>Pra levar adiante:</b> {item.acao}</span>
-              <button className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast(`Virou tarefa em ${trabalho}.`); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : `Virar tarefa · ${trabalho}`}</button>
+              <button className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast(`Virou tarefa em ${trabalho}.`); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : `Virar tarefa - ${trabalho}`}</button>
             </span>
           </div>
         )}
@@ -378,7 +378,7 @@ export function PautaNewsScreen() {
       </article>
       <div className="pt-bottom">
         <button className="btn btn-line" onClick={() => void markRead(date, item.id, !read)} aria-pressed={read} data-testid="pauta-lida">{read ? <><Check size={16} /> Lida</> : 'Marcar como lida'}</button>
-        {next ? <button className="btn btn-wine" onClick={() => nav(`/pauta/${date}/${next.id}`, { replace: true })} data-testid="pauta-proxima">Próxima · {lenteOf(next.lente, prefs.lentes).curto}</button>
+        {next ? <button className="btn btn-wine" onClick={() => nav(`/pauta/${date}/${next.id}`, { replace: true })} data-testid="pauta-proxima">Próxima - {lenteOf(next.lente, prefs.lentes).curto}</button>
           : <button className="btn btn-wine" onClick={() => nav(`/pauta?d=${date}`)}>Voltar à edição</button>}
       </div>
     </div>
@@ -476,7 +476,7 @@ export function PautaSettingsScreen() {
       </section>
 
       <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {savedAt && <span className="small" style={{ color: 'var(--ok)', textAlign: 'center', fontWeight: 600 }} data-testid="pauta-salvo">Salvo às {savedAt} · vale a partir da próxima edição</span>}
+        {savedAt && <span className="small" style={{ color: 'var(--ok)', textAlign: 'center', fontWeight: 600 }} data-testid="pauta-salvo">Salvo às {savedAt} - vale a partir da próxima edição</span>}
         {savedAt && logged && <button className="link small" style={{ alignSelf: 'center' }} onClick={() => void redo()}>Refazer a de hoje com estes ajustes</button>}
       </div>
     </div>

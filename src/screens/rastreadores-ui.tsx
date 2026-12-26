@@ -32,7 +32,7 @@ function Linha({ t, v, date }: { t: Tracker; v?: number; date: DateKey }) {
   const ok = naMeta(t, v);
   return (
     <div className={`rk-row ${t.tipo === 'escala' ? 'alta' : ''}`} data-testid={`rk-${t.nome}`}>
-      <span className="grow rk-t"><b>{t.nome}</b><span className="small">{valorTexto(t, v)}{t.meta != null && t.tipo !== 'sim' ? ` · meta: ${t.teto ? 'até ' : ''}${valorTexto(t, t.meta)}` : ''}{ok && t.tipo !== 'sim' ? ' · na meta' : ''}</span></span>
+      <span className="grow rk-t"><b>{t.nome}</b><span className="small">{valorTexto(t, v)}{t.meta != null && t.tipo !== 'sim' ? ` - meta: ${t.teto ? 'até ' : ''}${valorTexto(t, t.meta)}` : ''}{ok && t.tipo !== 'sim' ? ' - na meta' : ''}</span></span>
       <Controle t={t} v={v} date={date} />
     </div>
   );

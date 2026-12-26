@@ -1,0 +1,157 @@
+/* O que dá vida ao app: anel do dia, cenas da entrada e resposta ao toque.
+   Regra: o movimento responde a uma ação e mostra o que mudou. Só transform, opacity e traço; com "reduzir movimento" ligado, tudo fica parado. */
+:root {
+  --mola: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --sai: cubic-bezier(.2, .8, .2, 1);
+  --sombra: 0 10px 26px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+/* ---------- Acabamento geral ---------- */
+/* Nada rola para o lado: o brilho do topo não alarga a página */
+html, body, #root { overflow-x: clip; }
+/* Letra pequena nunca é fina */
+.small, .tiny, small, .field-hint, .sub { font-weight: 500; }
+.tiny { font-size: 13px; }
+/* Botão numa linha só */
+.btn { white-space: nowrap; }
+.btn-block { white-space: normal; text-wrap: balance; padding-block: 8px; }
+.btn > svg { flex: 0 0 auto; }
+/* Desligado: apaga como um grupo só, sem deixar o que está atrás vazar entre fundo e texto */
+.btn:disabled { opacity: 1; background: var(--paper-2); color: var(--ink-2); box-shadow: none; }
+.btn-line:disabled, .btn-ghost:disabled { background: transparent; opacity: .55; }
+.pal-c { isolation: isolate; }
+/* Chave e código: zero cortado, para não confundir com a letra O */
+.cod, input[type=password], input[data-cod], code, kbd { font-feature-settings: 'zero' 1; font-variant-numeric: slashed-zero tabular-nums; }
+/* Aspas penduradas: o texto alinha, o sinal fica na margem */
+.ss-quote { text-indent: -.42em; padding-left: .42em; }
+.care-quote, .rt-quote { hanging-punctuation: first last; text-wrap: balance; }
+.page-big, .cena-fala { text-wrap: balance; }
+/* Degradê que some aos poucos, sem a faixa no fim */
+.wz-foot { background: linear-gradient(to top, var(--paper) 62%, color-mix(in srgb, var(--paper) 86%, transparent) 74%, color-mix(in srgb, var(--paper) 50%, transparent) 86%, color-mix(in srgb, var(--paper) 16%, transparent) 95%, transparent); }
+.app::before { background: radial-gradient(circle, var(--glow-a, var(--peach-2)) 0%, color-mix(in srgb, var(--glow-b, var(--peach)) 92%, transparent) 34%, color-mix(in srgb, var(--glow-b, var(--peach)) 52%, transparent) 50%, color-mix(in srgb, var(--glow-b, var(--peach)) 16%, transparent) 62%, transparent 71%); }
+.app::after { background: radial-gradient(circle, var(--glow-c, var(--rose)) 0%, color-mix(in srgb, var(--glow-c, var(--rose)) 60%, transparent) 32%, color-mix(in srgb, var(--glow-c, var(--rose)) 18%, transparent) 54%, transparent 70%); }
+
+/* ---------- Anel ---------- */
+.anel { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; }
+.anel svg { display: block; overflow: visible; }
+.anel-t { stroke: color-mix(in srgb, var(--ink) 11%, transparent); }
+.anel-c { opacity: 0; stroke-dashoffset: 0; transition: stroke-dasharray .9s var(--sai), opacity .15s; }
+.anel-c.on { opacity: 1; animation: anel-enche .9s calc(var(--i) * 60ms) var(--sai) backwards; }
+@keyframes anel-enche { from { stroke-dasharray: 0 2; opacity: 0; } }
+.anel-p { fill: var(--honey-2); transform-origin: 50px 12px; transition: transform .6s var(--mola); }
+.anel.tudo .anel-p { transform: scale(1.5); }
+.anel.tudo svg { animation: anel-fecha .9s .35s var(--mola) both; }
+@keyframes anel-fecha { from { transform: rotate(-24deg) scale(.94); } to { transform: none; } }
+.anel-m { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.vira { display: inline-block; animation: vira .5s var(--mola) both; }
+@keyframes vira { from { transform: translateY(35%) scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* No Hoje: ao lado da saudação, alinhado pelo centro das duas linhas */
+.dh-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dh-topo h1 { min-width: 0; overflow-wrap: anywhere; }
+.anel-dia { border-radius: 50%; flex: 0 0 auto; margin: -4px -4px -4px 0; transition: transform .4s var(--mola); }
+.anel-dia:active { transform: scale(.93); }
+.anel-dia b { font-family: var(--f-display); font-size: 30px; font-weight: 700; letter-spacing: -.03em; }
+.anel-dia b i { font-style: normal; font-size: 16px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+
+/* ---------- Cenas da entrada ---------- */
+.wz { overflow-x: clip; }
+.wz-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wz-topo .brand { gap: 8px; }
+.wz-onde { display: inline-flex; align-items: center; gap: 10px; }
+.wz-passo { display: flex; flex-direction: column; flex: 1; animation: passo-f .42s var(--sai) both; }
+.wz-passo.volta { animation-name: passo-b; }
+@keyframes passo-f { from { transform: translateX(44px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes passo-b { from { transform: translateX(-44px); opacity: 0; } to { transform: none; opacity: 1; } }
+.wz-passo .page-big { margin: 18px 0 6px; }
+.wz-vale { margin: 0 0 2px; }
+.cena { position: relative; height: 186px; margin-top: 14px; border-radius: 28px; overflow: hidden; background: var(--a); color: var(--b); isolation: isolate; box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
+.cena > svg, .cena .liga > svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; }
+.cena-corpo, .cena-treino, .cena-pele, .cena-ciclo { height: 200px; }
+.cena .wz-dim { position: absolute; z-index: 2; left: 14px; top: 14px; right: 14px; margin: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cena .wz-dim-t { color: inherit; font-size: 14px; }
+.cena .wz-area { background: var(--card); color: var(--ink); min-height: 32px; padding: 4px 12px 4px 9px; font-size: 14px; box-shadow: 0 3px 10px color-mix(in srgb, var(--b) 18%, transparent); }
+.cena .mola { transition: transform .7s var(--mola), opacity .25s; }
+.cena .lenta { transition: transform .9s var(--sai); }
+.cena circle.mola { transition: r .5s var(--mola), opacity .3s; }
+.cena .traco { transition: stroke-dasharray .9s var(--sai); }
+.cena .traco-in { animation: traco-in .8s var(--sai) both; }
+@keyframes traco-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.brota { animation: brota .55s var(--mola) both; }
+@keyframes brota { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.cresce { transform-box: fill-box; transform-origin: 50% 100%; animation: cresce .6s var(--mola) both; }
+@keyframes cresce { from { transform: scaleY(0); } to { transform: none; } }
+.pisca { animation: art-tw 3.2s ease-in-out infinite; }
+.cena-t { font-size: 14px; font-weight: 700; fill: var(--b); }
+.cena-fala { position: absolute; left: 14px; right: 43%; top: 44px; font-family: var(--f-display); font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.035em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-bottom: 6px; }
+.cena-centro { position: absolute; inset: 0; display: grid; place-items: center; }
+.cena-modulos .cena-centro, .cena-pronto .cena-centro { inset: 24px 0 0; }
+.cena-n { font-family: var(--f-display); font-size: 40px; font-weight: 700; letter-spacing: -.03em; }
+.cena-l { font-size: 14px; font-weight: 650; }
+.cena-ok { display: grid; animation: brota .6s .5s var(--mola) both; }
+.cena .anel-t { stroke: color-mix(in srgb, var(--b) 16%, transparent); }
+.cena-dado { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 17px; font-weight: 650; }
+.cena-dado b { font-family: var(--f-display); font-size: 34px; letter-spacing: -.03em; line-height: 1; }
+.cena-dado.baixo { top: auto; bottom: 26px; }
+.cena-pontas { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font-size: 15px; }
+.cena-pontas b { width: 64px; text-align: center; }
+.placa { position: relative; max-width: 78%; margin-top: 52px; padding: 16px 24px; isolation: isolate; border-radius: 16px; background: var(--card); color: var(--ink); font-family: var(--f-display); font-size: 24px; line-height: 1.1; text-align: center; transform-origin: 50% -24px; animation: balanca 1.3s var(--sai) both; box-shadow: 0 10px 20px color-mix(in srgb, var(--b) 22%, transparent); }
+.placa b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 2px; }
+/* Plaquinha pendurada num prego */
+.placa i { position: absolute; z-index: -1; left: 50%; top: -17px; width: 38px; height: 38px; margin-left: -19px; border: 0 solid var(--b); border-width: 3px 0 0 3px; border-radius: 5px 0 0; rotate: 45deg; }
+.placa i::before { content: ''; position: absolute; left: -8px; top: -8px; width: 12px; height: 12px; border-radius: 50%; background: var(--b); }
+@keyframes balanca { 0% { transform: rotate(-7deg); } 30% { transform: rotate(5deg); } 55% { transform: rotate(-3deg); } 78% { transform: rotate(1.4deg); } 100% { transform: none; } }
+.cena-leque { position: absolute; left: 50%; top: 56px; }
+.carta { position: absolute; width: 128px; height: 96px; margin-left: -64px; transform-origin: 50% 170%; transform: translateX(var(--x)) rotate(var(--g)); transition: transform .6s var(--mola); animation: carta .55s var(--mola) backwards; border-radius: 14px; box-shadow: 0 8px 18px color-mix(in srgb, var(--b) 28%, transparent), 0 0 0 3px var(--card); }
+.carta .capa { width: 100%; height: 100%; display: block; }
+.carta.vazia { background: color-mix(in srgb, var(--card) 55%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--b) 40%, transparent); }
+@keyframes carta { from { transform: translateX(var(--x)) translateY(90px) rotate(var(--g)); opacity: 0; } }
+.liga .no { position: absolute; width: 52px; height: 52px; border-radius: 17px; background: var(--card); color: var(--ink); display: grid; place-items: center; animation: brota .5s var(--mola) both; }
+.liga .no0 { left: calc(16.5% - 26px); top: 54px; } .liga .no1 { left: calc(16.5% - 26px); top: 118px; animation-delay: .1s; }
+.liga .no2 { right: calc(16.5% - 26px); top: 54px; animation-delay: .2s; } .liga .no3 { right: calc(16.5% - 26px); top: 118px; animation-delay: .3s; }
+.liga .anel { background: var(--a); border-radius: 50%; margin-top: 38px; }
+
+/* ---------- Resposta ao toque ---------- */
+/* Escolhido salta aos olhos: cor cheia, relevo e um pulo curto */
+.pf-opts button, .md, .pal { transition: transform .35s var(--mola), background-color .2s, border-color .2s, color .2s; }
+.pf-opts button:active, .md:active, .pal:active, .ck-seg button:active, .bk-seg button:active, .rk-escala button:active, .rk-soma button:active, .rk-sim:active, .water-plus:active { transform: scale(.94); }
+.md.on { background: var(--mc-a, var(--card)); border-color: var(--mc-c, var(--wine)); color: var(--mc-b, var(--ink)); box-shadow: inset 0 0 0 1px var(--mc-c, var(--wine)), 0 10px 20px -10px color-mix(in srgb, var(--mc-c, var(--wine)) 70%, transparent); }
+.md.on small { color: inherit; }
+.md.on .md-ic, .md.on .md-ok { background: var(--mc-b, var(--wine)); border-color: var(--mc-b, var(--wine)); color: var(--mc-a, var(--wine-ink)); }
+.md.on .md-ic svg { animation: acena .6s var(--sai) both; }
+.md.on .md-ok svg, .rk-sim.on svg { animation: brota .45s var(--mola) both; }
+@keyframes acena { 0% { transform: rotate(0) scale(.8); } 35% { transform: rotate(-14deg) scale(1.16); } 70% { transform: rotate(8deg); } 100% { transform: none; } }
+.pal .pal-c i { transition: transform .5s var(--mola); }
+.pal.on .pal-c i:nth-child(1) { transform: translateY(-3px) scale(1.1); } .pal.on .pal-c i:nth-child(2) { transform: translateY(2px) scale(1.1); } .pal.on .pal-c i:nth-child(3) { transform: translateY(-2px) scale(1.1); } .pal.on .pal-c i:nth-child(4) { transform: translateY(3px) scale(1.1); }
+
+/* Escalas: a cor corre até onde você tocou */
+.ck-seg button { transition: background-color .22s, color .22s, transform .35s var(--mola); }
+.ck-seg button:nth-child(2) { transition-delay: 25ms; } .ck-seg button:nth-child(3) { transition-delay: 50ms; } .ck-seg button:nth-child(4) { transition-delay: 75ms; } .ck-seg button:nth-child(5) { transition-delay: 100ms; }
+.ck-seg button { color: var(--ink-2); font-size: 14px; }
+.ck-seg button.on, .bk-seg button.on, .rk-escala button.on { animation: salta .4s var(--mola) both; }
+.bk-seg button { color: var(--ink-2); }
+@keyframes salta { from { transform: scale(.82); } to { transform: none; } }
+.rt-dots { gap: 5px; }
+.rt-dots button { width: 34px; height: 34px; transition: background-color .2s, transform .4s var(--mola); }
+.rt-dots button:nth-child(2) { transition-delay: 25ms; } .rt-dots button:nth-child(3) { transition-delay: 50ms; } .rt-dots button:nth-child(4) { transition-delay: 75ms; } .rt-dots button:nth-child(5) { transition-delay: 100ms; }
+.rt-dots button.on { transform: scale(1.06); }
+/* Humor: as opções esperam em cor cheia; quando uma é escolhida, as outras recuam juntas */
+.ck-row .ms-btn { opacity: 1; transition: opacity .25s, transform .4s var(--mola); }
+.ck-row:has(.on) .ms-btn:not(.on) { opacity: .45; }
+.ck-row .ms-btn.on { transform: translateY(-4px) scale(1.06); animation: none; }
+.ck-word, .ck-mood .h2-v { transition: opacity .2s; }
+
+/* Registrar: os blocos chegam em sequência curta e cada um responde ao dedo */
+.sheet .tile { transition: transform .35s var(--mola); }
+.sheet .tile:active { transform: scale(.95); }
+.water-plus { transition: transform .35s var(--mola); }
+.bw-glass svg g g { transition: transform .8s var(--sai); }
+.btn { transition: transform .3s var(--mola), background-color .2s; }
+.btn:active { transform: scale(.96); }
+
+@media (max-width: 370px) {
+  .cena-fala { font-size: 29px; }
+  .rt-dots button { width: 31px; height: 31px; }
+}
+.pf-opts button.on { animation: salta .4s var(--mola) both; box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--ink) 55%, transparent); }
+.composer:focus-within { box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--wine) 55%, transparent); }

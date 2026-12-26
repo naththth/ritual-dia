@@ -106,7 +106,7 @@ export function FuelNext({ fuel, mealType, label, date }: { fuel: Fuel; mealType
             return (
               <li key={x.food.id} className={on ? '' : 'off'}>
                 <FoodThumb food={x.food} size={52} />
-                <span className="fp-txt"><span className="fp-name">{x.food.name}</span><span className="fp-sub num">{x.label} · {fmt(x.n.p)} g P · {fmt(x.n.kcal)} kcal</span></span>
+                <span className="fp-txt"><span className="fp-name">{x.food.name}</span><span className="fp-sub num">{x.label} - {fmt(x.n.p)} g P - {fmt(x.n.kcal)} kcal</span></span>
                 <button className={`fp-add ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Tirar ${x.food.name} da sugestão` : `Incluir ${x.food.name}`} onClick={() => flip(x.food.id)}>
                   {on ? <Check size={18} strokeWidth={2.6} /> : <Plus size={18} strokeWidth={2.4} />}
                 </button>
@@ -198,8 +198,8 @@ function AIMealSheet({ open, onClose, fuel, mealType, label, date, plate = [], o
         return (
           <div key={k} className="ai-meal">
             <b>{o.nome || `Opção ${k + 1}`}</b>
-            <ul>{(o.itens ?? []).map((i: any, j: number) => <li key={j}>{i.nome} · {i.quantidade}{i.estimado ? ' (estimado)' : ''}</li>)}</ul>
-            <div className="tiny num">{fmt(o.p ?? 0)} g P · {fmt(o.c ?? 0)} g C · {fmt(o.g ?? 0)} g G · {fmt(o.kcal ?? 0)} kcal</div>
+            <ul>{(o.itens ?? []).map((i: any, j: number) => <li key={j}>{i.nome} - {i.quantidade}{i.estimado ? ' (estimado)' : ''}</li>)}</ul>
+            <div className="tiny num">{fmt(o.p ?? 0)} g P - {fmt(o.c ?? 0)} g C - {fmt(o.g ?? 0)} g G - {fmt(o.kcal ?? 0)} kcal</div>
             {o.porque && <p className="small" style={{ margin: '6px 0 0' }}>{o.porque}</p>}
             {items.length > 0 && <button className="pill-act pa-honey" style={{ marginTop: 8 }} onClick={() => { onUse(items); onClose(); }}>Usar esta opção</button>}
           </div>

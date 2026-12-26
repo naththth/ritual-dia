@@ -155,7 +155,7 @@ export function TrainingTab() {
       <div className="mini-stats" data-testid="training-week">
         <div className="ms t-teal"><span className="v num">{weekDone}{weekPlanned ? <small>/{weekPlanned}</small> : null}</span><span className="l">treinos</span></div>
         <div className="ms"><span className="v num">{Math.floor(weekMin / 60)}h{String(weekMin % 60).padStart(2, '0')}</span><span className="l">de treino</span></div>
-        {oneDist ? <div className="ms"><span className="v num">{oneDist.value}</span><span className="l">{oneDist.label}</span></div> : <div className="ms"><span className="v num">{weekTss ? Math.round(weekTss) : '–'}</span><span className="l">carga (TSS)</span></div>}
+        {oneDist ? <div className="ms"><span className="v num">{oneDist.value}</span><span className="l">{oneDist.label}</span></div> : <div className="ms"><span className="v num">{weekTss ? Math.round(weekTss) : '–'}</span><span className="l">carga</span></div>}
         <div className="ms"><span className="v num">{weekKcal ? fmt(weekKcal) : '–'}</span><span className="l">kcal</span></div>
       </div>
       {weekDist.length > 1 && (
@@ -231,7 +231,7 @@ export function TrainingTab() {
                 : `trocado${by ? ` por ${by}` : ''}`;
               return (
                 <div key={t.id} className="tday-out-row" data-testid={slot.status === 'pulado' ? 'planned-skipped' : 'planned-replaced'}>
-                  <span className="small">{slot.status === 'pulado' ? <s>{t.name}</s> : <span className="muted">{t.name}</span>}<span className="muted"> · {what}</span></span>
+                  <span className="small">{slot.status === 'pulado' ? <s>{t.name}</s> : <span className="muted">{t.name}</span>}<span className="muted"> - {what}</span></span>
                   <button className="link" onClick={() => slot.movedTo ? undoMove(date, t.id, slot.movedTo) : deleteRecord(`skip:${date}:training:${t.id}`, 'Planejado de volta')}>Desfazer</button>
                 </div>
               );
@@ -265,7 +265,7 @@ export function TrainingTab() {
                 <button className="up-hero" onClick={() => setDate(d)} data-testid="training-next">
                   <ActivityArt kind={activityKind(t.name, modName(t.modalityId))} exercises={isMuscle(t.modalityId) ? programFor(t, history ?? [], d).exercises : undefined} />
                   <span className="uh-in">
-                    <span className="uh-k">{d === addDays(todayKey(), 1) ? 'Amanhã' : `${WEEKDAY_SHORT[isoWeekday(d)]} ${dayNum(d)}`}{t.time ? ` · ${t.time}` : ''}</span>
+                    <span className="uh-k">{d === addDays(todayKey(), 1) ? 'Amanhã' : `${WEEKDAY_SHORT[isoWeekday(d)]} ${dayNum(d)}`}{t.time ? ` - ${t.time}` : ''}</span>
                     <b className="uh-t">{t.name}</b>
                     <span className="uh-chips"><span className="chip">{modName(t.modalityId)}</span><span className="chip">{t.duration} min</span><span className={`chip int-${t.intensity}`}>{t.intensity}</span></span>
                   </span>
@@ -276,7 +276,7 @@ export function TrainingTab() {
               <button key={`${d}-${t.id}`} className="up-row" onClick={() => setDate(d)}>
                 <ActivityArt thumb kind={activityKind(t.name, modName(t.modalityId))} />
                 <span className="up-day"><b>{WEEKDAY_SHORT[isoWeekday(d)]}</b><span className="num">{dayNum(d)}</span></span>
-                <span className="grow"><b>{t.name}</b><span className="small muted">{[t.time, `${t.duration} min`, t.intensity].filter(Boolean).join(' · ')}</span></span>
+                <span className="grow"><b>{t.name}</b><span className="small muted">{[t.time, `${t.duration} min`, t.intensity].filter(Boolean).join(' - ')}</span></span>
                 <ChevronRight size={18} />
               </button>
             ))}
@@ -370,7 +370,7 @@ function TItem({ kind, title, meta, time, open, onToggle, preview, children, tes
 export function WorkoutCard({ w, name, ftp, strength, history = [], open, onToggle }: { w: Workout; name: string; ftp?: number; strength?: { program: StrengthExercise[]; firstGroup?: string; hint?: string }; history?: Workout[]; open: boolean; onToggle: () => void }) {
   const m = w.metrics;
   const cells = metricCells(w);
-  const meta = [w.duration ? `${w.duration} min` : '', ...shortLine(w), w.rpe ? `esforço ${w.rpe}` : ''].filter(Boolean).join(' · ');
+  const meta = [w.duration ? `${w.duration} min` : '', ...shortLine(w), w.rpe ? `esforço ${w.rpe}` : ''].filter(Boolean).join(' - ');
   useAutoCoachRead(w);
   const read = w.aiFeedback?.titulo;
   const time = w.startTime ? new Date(w.startTime).toTimeString().slice(0, 5) : undefined;
@@ -438,7 +438,7 @@ function WorkoutFeedback({ w, forceOpen }: { w: Workout; forceOpen?: boolean }) 
       </div>
       <button type="button" className="ss-fuel-add" onClick={() => nav(`/alimentacao/refeicao?m=${encodeURIComponent(workoutMealType(w.modalityId))}&d=${w.date}`)} data-testid="fuel-add">
         <b>{w.fuel ? 'Comi no treino' : 'Comeu durante o treino?'}</b>
-        <span>{w.fuel ? `${w.fuel}${w.carbsIn != null ? ` · ${w.carbsIn} g de carboidrato` : ''}` : 'Escolher alimentos'}</span>
+        <span>{w.fuel ? `${w.fuel}${w.carbsIn != null ? ` - ${w.carbsIn} g de carboidrato` : ''}` : 'Escolher alimentos'}</span>
       </button>
     </div>
   );

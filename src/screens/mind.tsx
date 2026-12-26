@@ -120,7 +120,7 @@ export function CoffeeSheet({ open, onClose, date }: { open: boolean; onClose: (
         {sorted.map((c) => (
           <div key={c.id} className="row-item cf-row" data-testid={`coffee-row-${c.id}`}>
             <TimeInput value={c.time} onChange={(v) => void update<'caffeine'>(c.id, { time: v })} label={`Horário do ${c.label}`} style={{ width: 72, textAlign: 'center' }} />
-            <span className="grow">{c.label} <span className="muted">· {c.mg} mg</span></span>
+            <span className="grow">{c.label} <span className="muted">- {c.mg} mg</span></span>
             <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, `${c.label} apagado`, 'caffeine')}><Trash2 size={16} /></button>
           </div>
         ))}
@@ -141,7 +141,7 @@ function CoffeeLine({ date }: { date: DateKey }) {
     <>
       <button className="mind-coffee tap" style={{ width: '100%', textAlign: 'left' }} onClick={() => setOpen(true)} data-testid="coffee">
         <Coffee size={18} />
-        <span className="grow"><b>{sorted.length ? `${sorted.length} ${sorted.length === 1 ? 'café' : 'cafés'} · ${mg} mg` : 'Nenhum café hoje'}</b><br />
+        <span className="grow"><b>{sorted.length ? `${sorted.length} ${sorted.length === 1 ? 'café' : 'cafés'} - ${mg} mg` : 'Nenhum café hoje'}</b><br />
           <span className="small">{last ? `Último às ${last.time}` : 'Toque para anotar'}</span></span>
         <ChevronRight size={18} />
       </button>
@@ -174,7 +174,7 @@ function BreathPlayer({ b }: { b: Care['respiracao'] }) {
       <div className={`breath-circle ${run ? kind : ''}`} style={{ transitionDuration: `${ph.segundos}s` }}>
         <span>{run ? <><b>{ph.acao}</b><br /><span className="num">{left}</span></> : <b>{b.nome}</b>}</span>
       </div>
-      <p className="small" style={{ margin: '10px 0 6px' }}>{b.fases.map((f) => `${f.acao.toLowerCase()} ${f.segundos} s`).join(' · ')} · {b.ciclos} vezes{run ? ` · ${Math.floor(i / b.fases.length) + 1} de ${b.ciclos}` : ''}</p>
+      <p className="small" style={{ margin: '10px 0 6px' }}>{b.fases.map((f) => `${f.acao.toLowerCase()} ${f.segundos} s`).join(' - ')} - {b.ciclos} vezes{run ? ` - ${Math.floor(i / b.fases.length) + 1} de ${b.ciclos}` : ''}</p>
       {b.porque && !run && <p className="tiny muted" style={{ margin: '0 0 8px' }}>{b.porque}</p>}
       <button className="pill-act pa-lilac" onClick={() => { setI(0); setRun(!run); }} data-testid="breath-run">{run ? <><Square size={14} /> Parar</> : <><Play size={14} /> Começar</>}</button>
     </div>
@@ -229,7 +229,7 @@ export function CareCard({ data, force, onClose }: { data?: { days: MindDay[]; a
           {care.musicas.map((m) => (
             <div key={m.titulo} className="row-item" style={{ minHeight: 48 }}>
               <a className="grow tap" href={songLink(m)} target="_blank" rel="noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>
-                <span className="t">{m.titulo}</span>{m.artista && <span className="s"> · {m.artista}</span>}
+                <span className="t">{m.titulo}</span>{m.artista && <span className="s"> - {m.artista}</span>}
                 {m.porque && <span className="s" style={{ display: 'block' }}>{m.porque}</span>}
               </a>
               <Thumbs item={`música: ${m.titulo}${m.artista ? ` (${m.artista})` : ''}`} />
@@ -287,7 +287,7 @@ function DosesBlock({ date }: { date: DateKey }) {
               const st = d.log?.status;
               return (
                 <div key={d.item.id + d.slot} className={`dose-row ${st ?? ''}`} data-testid={`dose-${d.item.id}-${d.slot}`}>
-                  <span className="grow"><b>{d.item.name}</b>{d.item.dose ? <span className="muted"> · {d.item.dose}</span> : null}
+                  <span className="grow"><b>{d.item.name}</b>{d.item.dose ? <span className="muted"> - {d.item.dose}</span> : null}
                     {d.item.rule ? <><br /><span className="tiny muted">{d.item.rule}</span></> : null}
                     {st === 'tomei' && d.log?.takenAt ? <><br /><span className="tiny">Tomei às {d.log.takenAt}</span></> : null}
                     {st === 'pulei' ? <><br /><span className="tiny">Não tomei</span></> : null}
@@ -354,7 +354,7 @@ export function CheckinScreen() {
     <div className="screen no-nav" data-testid="checkin-screen">
       <PageHead title={period === 'am' ? 'Como acordou' : 'Fechar o dia'} withDate={false} />
       <>
-        <p className="small muted" style={{ marginTop: -4 }}>{date === todayKey() ? 'Hoje' : shortLabel(date)}{period === 'am' && w?.sleepH ? ` · o relógio marcou ${w.sleepH.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de sono${w.sleepStart ? `, de ${w.sleepStart} a ${w.sleepEnd}` : ''}` : ''}</p>
+        <p className="small muted" style={{ marginTop: -4 }}>{date === todayKey() ? 'Hoje' : shortLabel(date)}{period === 'am' && w?.sleepH ? ` - o relógio marcou ${w.sleepH.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de sono${w.sleepStart ? `, de ${w.sleepStart} a ${w.sleepEnd}` : ''}` : ''}</p>
         {period === 'am' && <>
           <span className="label">Como você acordou?</span>
           <div className="chips">{WAKE_OPTIONS.map((o) => <Chip key={o.id} on={st.wake === o.id} onClick={() => set({ wake: st.wake === o.id ? undefined : o.id })} testId={`wake-${o.id}`}>{o.label}</Chip>)}</div>
@@ -364,7 +364,7 @@ export function CheckinScreen() {
           <span className="h2-k">{period === 'am' ? 'Humor agora' : 'Humor do dia'}</span>
           <div className="arc-wrap">
             <Arc f={st.mood != null ? (st.mood + 3) / 6 : 0.5} from="#7A3352" to="#EDC15A" knob={st.mood != null ? '#FAF6EC' : 'rgba(250,246,236,.25)'} label="Humor de −3 a +3" />
-            <div className="arc-mid"><div className="h2-v num">{st.mood != null ? signed(st.mood) : '?'}</div><div className="ck-word">{st.mood != null ? MOOD_LABEL[String(st.mood)] : 'Toque no número que mais se parece com hoje'}</div></div>
+            <div className="arc-mid"><div className="h2-v num">{st.mood != null ? signed(st.mood) : '?'}</div><div className="ck-word">{st.mood != null ? MOOD_LABEL[String(st.mood)] : 'Escolha um número'}</div></div>
           </div>
           <div className="mood-scale ck-row" role="radiogroup" aria-label="Humor de −3 a +3">
             {[-3, -2, -1, 0, 1, 2, 3].map((n) => (
@@ -674,8 +674,8 @@ export function IntakeScreen() {
             <button key={i.id} className="row-item tap" style={{ width: '100%', textAlign: 'left', opacity: i.active ? 1 : 0.55 }} onClick={() => setEdit(i)} data-testid={`intake-${i.id}`}>
               <Pill size={18} />
               <span className="grow">
-                <span className="t">{i.name}{i.dose ? <span className="muted"> · {i.dose}</span> : null}</span>
-                <span className="s" style={{ display: 'block' }}>{typeLabel(i.type)} · {scheduleLabel(i)}{i.rule ? ` · ${i.rule}` : ''}{left != null ? ` · estoque para ${left} dias` : ''}{!i.active ? ' · pausado' : ''}</span>
+                <span className="t">{i.name}{i.dose ? <span className="muted"> - {i.dose}</span> : null}</span>
+                <span className="s" style={{ display: 'block' }}>{typeLabel(i.type)} - {scheduleLabel(i)}{i.rule ? ` - ${i.rule}` : ''}{left != null ? ` - estoque para ${left} dias` : ''}{!i.active ? ' - pausado' : ''}</span>
               </span>
               <ChevronRight size={18} />
             </button>
@@ -689,7 +689,7 @@ export function IntakeScreen() {
         {(changes ?? []).sort((a, b) => b.date.localeCompare(a.date)).map((c) => (
           <div key={c.id} className="row-item">
             <span className="num small" style={{ width: 70 }}>{shortLabel(c.date)}</span>
-            <span className="grow">{c.text}{c.itemId ? <span className="muted"> · {items?.find((i) => i.id === c.itemId)?.name}</span> : null}</span>
+            <span className="grow">{c.text}{c.itemId ? <span className="muted"> - {items?.find((i) => i.id === c.itemId)?.name}</span> : null}</span>
             <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, 'Mudança apagada', 'change')}><Trash2 size={16} /></button>
           </div>
         ))}
@@ -819,7 +819,7 @@ export function ReportScreen() {
         </div>
         <button className="btn btn-ink btn-block no-print" style={{ marginBottom: 14 }} onClick={() => window.print()} data-testid="print"><FileText size={18} /> Imprimir ou salvar em PDF</button>
         <h1 className="report-title">Humor, sono e medicação</h1>
-        <p className="small">{shortLabel(from)} a {shortLabel(today)} · registrado no app Ritual</p>
+        <p className="small">{shortLabel(from)} a {shortLabel(today)} - registrado no app Ritual</p>
         <MindChart days={days.length > 30 ? days : data.days.slice(-30)} />
         <h2 className="report-h">Resumo</h2>
         <ul className="report-list">

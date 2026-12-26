@@ -48,7 +48,7 @@ test('treino de força aberto mostra capa, como foi e exercícios comparados', a
   // capa e números: duração, exercícios, séries e quilos levantados
   const hero = card.getByTestId('session-hero');
   await expect(hero).toContainText('45');
-  await expect(hero).toContainText('4 exercícios · 15 séries');
+  await expect(hero).toContainText('4 exercícios - 15 séries');
   await expect(hero).toContainText('kg levantados');
   await expect(hero).toContainText('120');
   await expect(hero).toContainText('FC méd/máx');
@@ -67,7 +67,7 @@ test('treino de força aberto mostra capa, como foi e exercícios comparados', a
   await expect(exs.nth(0)).toContainText('Plano: 3×10, 16 kg');
   await expect(exs.nth(1).getByTestId('ex-compare')).toHaveText('Primeira vez');
   await expect(exs.nth(2)).toContainText('Pirâmide');
-  await expect(exs.nth(2)).toContainText('Topo anterior · 02/10');
+  await expect(exs.nth(2)).toContainText('Topo anterior - 02/10');
   await expect(exs.nth(3).getByTestId('ex-compare')).toHaveText('+5 kg desde 14/10');
   for (const i of [0, 1, 2, 3]) {
     const ok = await exs.nth(i).locator('img').evaluate((img: HTMLImageElement) => img.decode().then(() => img.naturalWidth).catch(() => 0));

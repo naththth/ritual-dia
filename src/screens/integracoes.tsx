@@ -35,7 +35,7 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
   const form = (
     <>
       <ol className="small ig-passos">{passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder={campo} aria-label={campo} autoComplete="off" autoCapitalize="none" spellCheck={false} data-testid={`ig-chave-${id}`} />
+      <input value={v} onChange={(e) => setV(e.target.value)} placeholder={campo} aria-label={campo} data-cod autoComplete="off" autoCapitalize="none" spellCheck={false} data-testid={`ig-chave-${id}`} />
       <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || v.trim().length < 10} onClick={() => faz(async () => { await onConectar(v.trim()); setV(''); setOutro(false); })} data-testid={`ig-conectar-${id}`}>{busy ? 'Conferindo…' : 'Conectar'}</button>
     </>
   );

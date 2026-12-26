@@ -287,7 +287,7 @@ export function WorkoutTemplates() {
             <span className="label">Exercícios e como fazer</span>
             <textarea rows={9} value={edit.note ?? ''} onChange={(e) => setEdit({ ...edit, note: e.target.value || undefined })} aria-label="Exercícios e como fazer" data-testid="wt-note"
               placeholder={'1. Agachamento goblet 3x8-12\n2. Remada baixa 3x8-12\n…'} />
-            {edit.steps?.length ? <><span className="label">Blocos do pedal</span><p className="small" style={{ margin: 0 }}>{edit.steps.map((x) => `${x.label} ${x.minutes} min a ${x.pct}% do FTP`).join(' · ')}</p></> : null}
+            {edit.steps?.length ? <><span className="label">Blocos do pedal</span><p className="small" style={{ margin: 0 }}>{edit.steps.map((x) => `${x.label} ${x.minutes} min a ${x.pct}% do FTP`).join(' - ')}</p></> : null}
           </>
         )}
       </Sheet>

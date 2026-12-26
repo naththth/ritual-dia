@@ -39,7 +39,7 @@ test('Pauta: recolhida no Hoje, abre pela seta, notícia completa, arquivo, salv
   await seed(page);
   const card = page.getByTestId('pauta-hoje');
   await expect(card).toContainText('Pauta do dia');
-  await expect(card).toContainText('0 de 5 lidas · 15 min');
+  await expect(card).toContainText('0 de 5 lidas - 15 min');
   await expect(page.getByTestId('pauta-aberta')).toHaveCount(0);
   await shot(page, 'pauta-hoje-recolhida');
 

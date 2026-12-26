@@ -64,7 +64,7 @@ test('ciclo de constância: sem teste nem ioga, prova de LPO na contagem e const
   await seed(page, '2026-12-13T18:00:00-03:00');
   await page.goto('./#/treino');
   const card = page.getByTestId('week-plan');
-  await expect(card).toContainText('Semana 1 de 20 · Constância');
+  await expect(card).toContainText('Semana 1 de 20 - Constância');
   await expect(card).toContainText(/35\s*dias para competição de LPO em Caiobá/);
   await expect(card).toContainText('Powerlifting segunda teste');
   await expect(card).toContainText('Powerlifting sábado teste');

@@ -96,7 +96,7 @@ test('domingo à tarde a treinadora propõe a semana seguinte; aprovar põe no p
   await expect(page.getByTestId('week-nudge')).toContainText('Sua semana de treino está pronta');
   await page.getByTestId('week-nudge').click();
   const card = page.getByTestId('week-plan');
-  await expect(card).toContainText('Semana 2 de 19 · Base');
+  await expect(card).toContainText('Semana 2 de 19 - Base');
   await expect(page.getByTestId('week-why')).toContainText('Base: construir o motor aeróbico');
   await expect(page.getByTestId('week-why')).toContainText('Próxima semana leve: 30/11');
   await expect(card).toContainText('Sua semana de 09/11 a 15/11');

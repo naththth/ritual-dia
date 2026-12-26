@@ -32,7 +32,7 @@ function MealPick({ open, onClose, onPick }: { open: boolean; onClose: () => voi
           return (
             <button key={t.id} className="mp-row tap" onClick={() => onPick(t.id)} data-testid={`pick-${t.id}`}>
               <span className="mp-ic"><Utensils size={18} /></span>
-              <span className="grow"><b>{t.label}</b>{time && <span className="small muted"> · {time}</span>}<span className="small" style={{ display: 'block', color: m ? 'var(--blue-ink)' : 'var(--ink-3)' }}>{m ? `${m.items.length} ${m.items.length === 1 ? 'item anotado' : 'itens anotados'}` : 'nada anotado'}</span></span>
+              <span className="grow"><b>{t.label}</b>{time && <span className="small muted"> - {time}</span>}<span className="small" style={{ display: 'block', color: m ? 'var(--blue-ink)' : 'var(--ink-3)' }}>{m ? `${m.items.length} ${m.items.length === 1 ? 'item anotado' : 'itens anotados'}` : 'nada anotado'}</span></span>
               <span className="mp-go">{m ? 'Editar' : 'Registrar'}</span>
             </button>
           );

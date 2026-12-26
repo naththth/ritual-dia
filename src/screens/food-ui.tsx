@@ -162,7 +162,7 @@ export function FoodSheet({ food, item, mealLabel, onClose, onSave, onRemove }: 
       footer={<>
         {onRemove && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Tirar do prato" onClick={onRemove}><Trash2 size={18} /></button>}
         <button className="btn btn-ink grow" onClick={apply} data-testid="qty-save">
-          {item ? 'Atualizar' : `Adicionar ao ${mealLabel.toLowerCase()}`}{nutr ? ` · ${fmt(nutr.kcal)} kcal` : ''}
+          {item ? 'Atualizar' : `Adicionar ao ${mealLabel.toLowerCase()}`}{nutr ? ` - ${fmt(nutr.kcal)} kcal` : ''}
         </button>
       </>}>
       <div className="fs-photo" data-testid="food-photo">
@@ -197,7 +197,7 @@ export function FoodSheet({ food, item, mealLabel, onClose, onSave, onRemove }: 
           <span className="fs-unit">{u.key === 'g' ? 'g' : n > 1 ? pluralize(u.label) : u.label}</span>
         </div>
       ) : <p style={{ fontWeight: 700, fontSize: 18, margin: '6px 0' }}>{u.label}</p>}
-      {u.grams && u.key !== 'g' && <p className="small" style={{ margin: '2px 0 0' }} data-testid="qty-grams">{grams ? `${u.approx ? '≈ ' : ''}${fmtQ(Math.round(grams))} g` : ''}{u.approx ? ' · medida caseira aproximada' : ''}</p>}
+      {u.grams && u.key !== 'g' && <p className="small" style={{ margin: '2px 0 0' }} data-testid="qty-grams">{grams ? `${u.approx ? '≈ ' : ''}${fmtQ(Math.round(grams))} g` : ''}{u.approx ? ' - medida caseira aproximada' : ''}</p>}
       {u.grams && (
         <div className="fs-quick">
           {quick.map((v) => <button key={v} className={`fs-q ${n === v ? 'on' : ''}`} onClick={() => setQty(fmtQ(v))}>{u.key === 'g' ? `${v} g` : v === 0.5 ? '½' : v === 1.5 ? '1½' : String(v)}</button>)}

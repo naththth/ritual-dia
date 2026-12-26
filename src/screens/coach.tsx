@@ -150,7 +150,7 @@ function CoachSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
           <ul>
             {rules.map((r) => (
               <li key={r.id}>
-                <span><b>Regra.</b> {r.text}{r.weekdays?.length ? ` · ${r.weekdays.map((d) => DAYS[d]).join(', ')}` : ''}{r.from || r.to ? ` · ${r.from ?? '00:00'}–${r.to ?? '23:59'}` : ''}</span>
+                <span><b>Regra.</b> {r.text}{r.weekdays?.length ? ` - ${r.weekdays.map((d) => DAYS[d]).join(', ')}` : ''}{r.from || r.to ? ` - ${r.from ?? '00:00'}–${r.to ?? '23:59'}` : ''}</span>
                 <button className="icon-btn" aria-label="Remover regra" onClick={() => removeRule(r.id)}><X size={16} /></button>
               </li>
             ))}
@@ -253,7 +253,7 @@ function ProposalCard({ p, busy, onApprove, onDiscard }: { p: CoachProposal; bus
   return (
     <div className={`nf coach-proposal${p.status === 'descartado' ? ' struck' : ''}`} data-testid="coach-proposal">
       <b>{p.status === 'aprovado' ? 'Aprovado' : p.status === 'descartado' ? 'Descartado' : 'Proposta de treino'}</b>
-      <span><b>{p.name}</b> · {day}{p.time ? ` às ${p.time}` : ''} · {p.minutes} min</span>
+      <span><b>{p.name}</b> - {day}{p.time ? ` às ${p.time}` : ''} - {p.minutes} min</span>
       {p.steps?.length ? (
         <>
           <div className="cp-bars" aria-hidden="true">
@@ -264,7 +264,7 @@ function ProposalCard({ p, busy, onApprove, onDiscard }: { p: CoachProposal; bus
               <li key={k}>
                 {g.reps > 1 && <span className="cp-reps">{g.reps}×</span>}
                 {g.steps.map((s, j) => (
-                  <span key={j} className={j ? 'cp-sub' : undefined}><span>{s.label}</span><span className="num">{run ? `${dur(s.minutes)}${s.target ? ` · ${s.target}` : ''}` : `${dur(s.minutes)} · ${s.pct}%${ftp ? ` · ${Math.round((ftp * s.pct) / 100)} W` : ''} · ${zone(s.pct)}`}</span></span>
+                  <span key={j} className={j ? 'cp-sub' : undefined}><span>{s.label}</span><span className="num">{run ? `${dur(s.minutes)}${s.target ? ` - ${s.target}` : ''}` : `${dur(s.minutes)} - ${s.pct}%${ftp ? ` - ${Math.round((ftp * s.pct) / 100)} W` : ''} - ${zone(s.pct)}`}</span></span>
                 ))}
               </li>
             ))}

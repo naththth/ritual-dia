@@ -22,7 +22,7 @@ async function comecar(page: Page, mods: string[], antes?: () => Promise<void>) 
   await antes?.();
   await ate(page);
 }
-const shot = async (page: Page, n: string) => { if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `/home/claude/shots/m-${n}.png`, fullPage: true }); } };
+const shot = async (page: Page, n: string) => { if (process.env.SHOTS) { await page.waitForTimeout(1000); await page.screenshot({ path: `/home/claude/shots/m-${n}.png`, fullPage: true }); } };
 
 test('só dieta e notícias: o app se monta em volta disso', async ({ page }) => {
   await comecar(page, ['dieta', 'pauta'], async () => {
@@ -186,8 +186,9 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await expect(page.getByTestId('wz-cidade')).toHaveValue('Recife, PE');
   await ate(page, 'modulos');
   for (const m of ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'pauta', 'carreira', 'leitura', 'ciclo']) await page.getByTestId(`md-${m}`).click();
-  await ate(page, 'corpo');
-  await expect(page.getByTestId('wz-area')).toContainText('Você escolheu Treino e Dieta. Estas respostas valem para as duas.');
+  await shot(page, 'j-modulos'); await ate(page, 'corpo');
+  await expect(page.getByTestId('wz-area')).toContainText('Configurando as áreas');
+  await expect(page.getByTestId('wz-vale')).toHaveText('Vale só para Treino e Dieta.');
   await expect(page.getByLabel('Altura')).toHaveAttribute('type', 'tel');
   await page.getByLabel('Altura').fill('170'); await page.getByLabel('Peso').fill('65,5'); await page.getByLabel('Ano de nascimento').fill('1990');
   await page.getByRole('radio', { name: 'Masculino' }).click(); await page.getByRole('radio', { name: /^Manter/ }).click();
@@ -206,7 +207,7 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await ate(page, 'sono'); await page.getByLabel('Horário de acordar').fill('0630'); await page.getByLabel('Horário de acordar').blur();
   await expect(page.getByTestId('wz-deitar')).toContainText('22:15'); await shot(page, 'j-sono');
   await ate(page, 'habitos'); await page.getByRole('button', { name: 'Meditação' }).click(); await shot(page, 'j-habitos');
-  await ate(page, 'trabalho'); await page.getByTestId('wz-trabalho').fill('Loja Teste'); await shot(page, 'j-trabalho'); await ate(page, 'leitura'); await expect(page.getByTestId('wz-area')).toContainText('Você escolheu Leitura'); await page.getByRole('radio', { name: '12', exact: true }).click(); await shot(page, 'j-leitura');
+  await ate(page, 'trabalho'); await page.getByTestId('wz-trabalho').fill('Loja Teste'); await shot(page, 'j-trabalho'); await ate(page, 'leitura'); await expect(page.getByTestId('wz-vale')).toHaveText('Vale só para Leitura.'); await page.getByRole('radio', { name: '12', exact: true }).click(); await shot(page, 'j-leitura');
   await ate(page, 'pauta'); await page.getByRole('button', { name: 'Ciência' }).click(); await page.getByLabel('Outros temas').fill('vinhos'); await shot(page, 'j-pauta');
   await ate(page, 'pronto');
   const inf = page.getByTestId('informacoes');
