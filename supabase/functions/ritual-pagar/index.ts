@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // Assinatura pela Stripe, só cartão, por mês. Desligada até existir STRIPE_SECRET_KEY e ritual.abertura.venda = true.
 //  - assinar, gerenciar: com a sessão da pessoa; devolvem o endereço da página da Stripe (o cartão nunca passa por aqui)
+//  - cancelar: com a sessão da pessoa; nos 7 dias encerra e devolve o valor, depois só desliga a renovação
 //  - preparar: só com o segredo do agendador; cria preços, portal e o endereço de avisos na Stripe, uma vez
 //  - aviso da Stripe (cabeçalho stripe-signature): confere a assinatura do aviso e relê a assinatura na Stripe antes de gravar
 
@@ -72,9 +73,62 @@ function formulario(o: any, prefixo = ''): [string, string][] {
     return v === undefined || v === null ? [] : typeof v === 'object' ? formulario(v, nome) : [[nome, String(v)]];
   });
 }
+/** Arrependimento (art. 49 do CDC): até o fim do 7º dia depois do dia da contratação, no horário de Brasília. */
+function fimDoPrazo(criada: number): number {
+  return (Math.floor((criada - 3 * 3600) / 86_400) + 8) * 86_400 + 3 * 3600;
+}
+type ChamarStripe = (metodo: 'GET' | 'POST' | 'DELETE', caminho: string, dados?: any, repetir?: string) => Promise<any>;
+/** Cancela o que houver. No prazo: encerra já e devolve tudo o que foi pago (também completa um reembolso que tenha falhado antes).
+ *  Depois: não renova, e o mês pago continua; com pagamento em atraso, encerra já, para não tentar cobrar de novo. */
+async function cancelar(cliente: string, stripe: ChamarStripe, agora = Date.now()): Promise<{ refs: string[]; reembolso: number; ate?: string }> {
+  const subs = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 100 })).data ?? [];
+  const refs: string[] = [];
+  let reembolso = 0, ate: string | undefined, noPrazo = false;
+  for (const s of subs) {
+    const viva = ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status);
+    const prazo = fimDoPrazo(Number(s.created));
+    // Já encerrada vale a data em que foi encerrada: um reembolso que falhou continua devido depois do 7º dia.
+    const devido = viva ? agora / 1000 < prazo : s.status === 'canceled' && Number(s.canceled_at) < prazo;
+    if (devido) {
+      if (viva) await stripe('DELETE', `subscriptions/${s.id}`); // primeiro para a cobrança
+      const faturas = (await stripe('GET', 'invoices', { subscription: s.id, status: 'paid', limit: 100, expand: ['data.payments'] })).data ?? [];
+      let total = 0, novo = false;
+      for (const p of faturas.flatMap((f: any) => f.payments?.data ?? [])) {
+        const pi = p.payment?.payment_intent;
+        if (p.status !== 'paid' || !pi) continue;
+        const todos = (await stripe('GET', 'refunds', { payment_intent: pi, limit: 100 })).data ?? [];
+        const ja = todos.filter((r: any) => !['failed', 'canceled'].includes(r.status)).reduce((t: number, r: any) => t + r.amount, 0), falta = Number(p.amount_paid) - ja;
+        if (falta > 0) {
+          // A chave conta também as tentativas que falharam: nova tentativa não recebe a resposta antiga guardada pela Stripe.
+          const r = await stripe('POST', 'refunds', { payment_intent: pi, amount: falta, reason: 'requested_by_customer' }, `reembolso-${pi}-${ja}-${todos.length}`);
+          if (r.status === 'failed') throw new Aviso('A assinatura foi cancelada, mas o reembolso não passou. Escreva para o e-mail de contato.');
+          novo = true;
+        }
+        total += Math.max(ja, Number(p.amount_paid));
+      }
+      // Assinatura antiga, já devolvida, não entra de novo na conta.
+      if (!viva && !novo && agora / 1000 - Number(s.canceled_at) > 2 * 86_400) continue;
+      reembolso += total; noPrazo = true;
+    } else if (viva) {
+      if (s.status === 'past_due' || s.status === 'unpaid') await stripe('DELETE', `subscriptions/${s.id}`);
+      else {
+        if (!s.cancel_at_period_end) await stripe('POST', `subscriptions/${s.id}`, { cancel_at_period_end: true });
+        const fim = Number(s.items?.data?.[0]?.current_period_end ?? s.current_period_end) || 0;
+        if (fim) ate = new Date(fim * 1000).toISOString();
+      }
+    } else continue;
+    refs.push(String(s.id));
+  }
+  // Troca para um plano mais barato deixa crédito na Stripe: devolvido o valor, o crédito sai junto.
+  if (noPrazo) {
+    const saldo = Number((await stripe('GET', `customers/${cliente}`)).balance) || 0;
+    if (saldo < 0) await stripe('POST', `customers/${cliente}/balance_transactions`, { amount: -saldo, currency: 'brl' }, `credito-${cliente}-${saldo}-${refs.join('-')}`);
+  }
+  return { refs, reembolso, ate };
+}
 /* pagar:fim */
 
-async function stripe(metodo: 'GET' | 'POST', caminho: string, dados: any = {}, repetir?: string): Promise<any> {
+async function stripe(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, dados: any = {}, repetir?: string): Promise<any> {
   const corpo = new URLSearchParams(formulario(dados)).toString();
   const r = await fetch(`https://api.stripe.com/v1/${caminho}${metodo === 'GET' && corpo ? `?${corpo}` : ''}`, {
     method: metodo, signal: AbortSignal.timeout(20_000),
@@ -116,7 +170,7 @@ async function preparar() {
   if (!(await segredo(`stripe_portal${modo()}`))) {
     const portal = await stripe('POST', 'billing_portal/configurations', {
       business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos`,
-      features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } }
+      features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: false }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } }
     });
     await guardarSegredo(`stripe_portal${modo()}`, portal.id);
   }
@@ -154,6 +208,13 @@ Deno.serve(async (req) => {
     if (error) throw new Aviso('Não consegui conferir o seu plano. Tente de novo.');
     const portal = async (customer: string) => (await stripe('POST', 'billing_portal/sessions', { customer, configuration: await segredo(`stripe_portal${modo()}`), return_url: `${APP()}#/planos`, locale: 'pt-BR' })).url;
     if (action === 'gerenciar') return a.cliente ? json({ url: await portal(a.cliente) }) : json({ error: 'Você ainda não tem assinatura.' }, 404);
+    if (action === 'cancelar') {
+      const feito = a.cliente ? await cancelar(a.cliente, stripe) : undefined;
+      if (!feito?.refs.length) return json({ error: 'Não há assinatura ativa para cancelar.' }, 404);
+      // O aviso da Stripe também grava; aqui é só para a tela já mostrar certo. Falha não desfaz o cancelamento.
+      for (const ref of feito.refs) await gravar(ref).catch((e) => console.error('gravar depois de cancelar', String(e?.message ?? e)));
+      return json({ ok: true, reembolso: feito.reembolso, ate: feito.ate });
+    }
     if (action !== 'assinar' || !PRECOS[plano]) return json({ error: 'Pedido desconhecido.' }, 400);
     if (!a.venda) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
     if (['dona', 'convite'].includes(a.plano)) return json({ error: 'A sua conta já tem a IA incluída, sem custo.' }, 409);

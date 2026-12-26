@@ -77,3 +77,15 @@ export async function paginaDePagamento(action: 'assinar' | 'gerenciar', plano?:
   if (!/^https:\/\/[a-z]+\.stripe\.com\//.test(String(data?.url))) throw new Error('Não consegui abrir o pagamento. Tente de novo.');
   return data.url;
 }
+
+/** Cancela a assinatura. Nos 7 dias volta o valor (em centavos); depois, o plano vale até `ate`. */
+export async function cancelarAssinatura(): Promise<{ reembolso: number; ate?: string }> {
+  const f = (window as any).__RITUAL_TEST_CANCELAR as undefined | (() => { reembolso: number; ate?: string });
+  if (f) return f();
+  if (!supabase || !navigator.onLine) throw new Error('Sem conexão agora.');
+  const { data, error } = await supabase.functions.invoke('ritual-pagar', { body: { action: 'cancelar' } });
+  if (error) { const b = await (error as any).context?.json?.().catch(() => null); throw new Error(b?.error ?? 'Não consegui cancelar agora. Tente de novo.'); }
+  if (!data?.ok) throw new Error('Não consegui cancelar agora. Tente de novo.');
+  await atualizarRecursos();
+  return { reembolso: Number(data.reembolso) || 0, ate: data.ate };
+}

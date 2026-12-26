@@ -8,7 +8,7 @@ import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
 import { CATALOGO, MAX_AREAS, SEMPRE, SO_COM_IA, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
-import { atualizarRecursos, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
+import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
 import { afterSheetClose, useConfirm } from '../ui/ui';
 
@@ -99,6 +99,18 @@ export function PlanosScreen() {
     setIndo(plano ?? 'gerenciar');
     try { const url = await paginaDePagamento(acao, plano); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
   };
+  const [cancelada, setCancelada] = useState<string>();
+  const cancelar = async () => {
+    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e o valor volta para o mesmo cartão. Depois disso, não renova, e o plano continua até o fim do mês já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
+    setIndo('cancelar');
+    try {
+      const { reembolso, ate } = await cancelarAssinatura();
+      setCancelada(reembolso ? `Assinatura cancelada. O reembolso de R$ ${(reembolso / 100).toFixed(2).replace('.', ',')} foi pedido e volta para o mesmo cartão. A data na fatura depende do banco.`
+        : ate ? `Assinatura cancelada. Não haverá nova cobrança, e o plano continua até ${new Date(ate).toLocaleDateString('pt-BR')}.`
+          : 'Assinatura cancelada. Não haverá nova cobrança.');
+    } catch (e: any) { toast(e.message, undefined, 'error'); }
+    setIndo(undefined);
+  };
   if (!r.plano) return (
     <div className="screen no-nav" data-testid="planos-screen"><PageHead title="Planos" withDate={false} /><p>Entre com Google, em Ajustes, para ver o seu plano.</p></div>
   );
@@ -107,6 +119,7 @@ export function PlanosScreen() {
     <div className="screen no-nav" data-testid="planos-screen" data-plano={r.plano}>
       <PageHead title="Planos" withDate={false} />
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
+      {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}</p></section>}
       <UsoDaIA />
       {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
@@ -122,16 +135,17 @@ export function PlanosScreen() {
               {c.nota && <p className="pl-nota small muted">{c.nota}</p>}
               {meu ? <span className="pl-meu">Seu plano</span>
                 : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button>
-                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="voltar-gratis">Voltar para o Grátis</button> : null}
+                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void cancelar()} data-testid="voltar-gratis">Voltar para o Grátis</button> : null}
             </section>
           );
         })}
       </div>
       {r.gerencia && !r.paga && <p className="small" data-testid="plano-parado">Sua assinatura está parada. Se o cartão foi recusado, atualize abaixo.</p>}
-      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e cancelamento'}</button>}
+      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão e recibos'}</button>}
+      {r.gerencia && <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => void cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</button>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
-      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Quem cancela continua com o plano até o fim do mês pago e não perde nenhum registro.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, o plano continua até o fim do mês pago. Nos dois casos, nenhum registro se perde.</p>}
       <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
       {confirmEl}
     </div>

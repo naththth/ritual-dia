@@ -180,15 +180,15 @@ export function ArtShoe() {
 /* ----- Confirmação ----- */
 
 
-export function useConfirm(): [ReactNode, (opts: { title: string; text?: string; ok: string; danger?: boolean }) => Promise<boolean>] {
-  const [state, setState] = useState<null | { title: string; text?: string; ok: string; danger?: boolean; resolve: (v: boolean) => void }>(null);
-  const ask = useCallback((opts: { title: string; text?: string; ok: string; danger?: boolean }) =>
+export function useConfirm(): [ReactNode, (opts: { title: string; text?: string; ok: string; voltar?: string; danger?: boolean }) => Promise<boolean>] {
+  const [state, setState] = useState<null | { title: string; text?: string; ok: string; voltar?: string; danger?: boolean; resolve: (v: boolean) => void }>(null);
+  const ask = useCallback((opts: { title: string; text?: string; ok: string; voltar?: string; danger?: boolean }) =>
     new Promise<boolean>((resolve) => setState({ ...opts, resolve })), []);
   const close = (v: boolean) => { state?.resolve(v); setState(null); };
   const el = (
     <Sheet open={!!state} onClose={() => close(false)} title={state?.title ?? ''}
       footer={<>
-        <button className="btn btn-soft" onClick={() => close(false)}>Cancelar</button>
+        <button className="btn btn-soft" onClick={() => close(false)}>{state?.voltar ?? 'Cancelar'}</button>
         <button className={`btn ${state?.danger ? 'btn-wine' : 'btn-ink'}`} onClick={() => close(true)} data-testid="confirm-ok">{state?.ok}</button>
       </>}>
       {state?.text && <p style={{ marginTop: 4 }}>{state.text}</p>}

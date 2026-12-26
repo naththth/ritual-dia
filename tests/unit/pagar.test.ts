@@ -64,4 +64,43 @@ describe('ritual-pagar', () => {
     expect(fez('POST webhook_endpoints')).toBe(true); expect(segredos.stripe_aviso).toBe('whsec_novo');
     pedidos = []; await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' }); expect(fez('POST webhook_endpoints')).toBe(false);
   });
+  it('cancelar nos 7 dias: encerra, devolve o que foi pago e não devolve duas vezes', async () => {
+    conta.cliente = 'cus_1'; const agora = Math.floor(Date.now() / 1000);
+    let status = 'active', devolvidos: any[] = [];
+    stripe = (m, c) => {
+      if (c.startsWith('subscriptions?')) return { data: [{ id: 'sub_1', status, created: agora - 6 * 86_400, canceled_at: agora }] };
+      if (m === 'DELETE') { status = 'canceled'; return { id: 'sub_1' }; }
+      if (c.startsWith('invoices?')) return { data: [{ payments: { data: [{ status: 'paid', amount_paid: 6990, payment: { payment_intent: 'pi_1' } }] } }] };
+      if (c.startsWith('refunds?')) return { data: devolvidos };
+      if (c === 'refunds') { devolvidos = [{ amount: 6990, status: 'succeeded' }]; return { status: 'succeeded' }; }
+      return {};
+    };
+    expect(await pedir({ action: 'cancelar' })).toMatchObject({ st: 200, reembolso: 6990 });
+    expect(fez('DELETE subscriptions/sub_1')).toBe(true); expect(fez('POST refunds')).toBe(true);
+    pedidos = []; expect((await pedir({ action: 'cancelar' })).reembolso).toBe(6990);
+    expect(fez('POST refunds')).toBe(false); expect(fez('DELETE')).toBe(false);
+  });
+  it('cancelar depois do prazo: só desliga a renovação; em atraso, encerra; sem assinatura, avisa', async () => {
+    expect((await pedir({ action: 'cancelar' })).st).toBe(404);
+    conta.cliente = 'cus_1'; const agora = Math.floor(Date.now() / 1000);
+    let status = 'active';
+    stripe = (_m, c) => c.startsWith('subscriptions?') ? { data: [{ id: 'sub_1', status, created: agora - 20 * 86_400, items: { data: [{ current_period_end: agora + 999 }] } }] } : { data: [] };
+    const r = await pedir({ action: 'cancelar' });
+    expect(r).toMatchObject({ st: 200, reembolso: 0, ate: new Date((agora + 999) * 1000).toISOString() });
+    expect(fez('POST subscriptions/sub_1 cancel_at_period_end=true')).toBe(true); expect(fez('POST refunds')).toBe(false); expect(fez('DELETE')).toBe(false);
+    status = 'past_due'; pedidos = []; await pedir({ action: 'cancelar' }); expect(fez('DELETE subscriptions/sub_1')).toBe(true);
+  });
+  it('reembolso que falhou continua devido depois do prazo e o crédito de troca de plano é zerado', async () => {
+    conta.cliente = 'cus_1'; const agora = Math.floor(Date.now() / 1000);
+    stripe = (m, c) => {
+      if (c.startsWith('subscriptions?')) return { data: [{ id: 'sub_1', status: 'canceled', created: agora - 10 * 86_400, canceled_at: agora - 5 * 86_400 }] };
+      if (c.startsWith('invoices?')) return { data: [{ payments: { data: [{ status: 'paid', amount_paid: 19990, payment: { payment_intent: 'pi_1' } }] } }] };
+      if (c.startsWith('refunds?')) return { data: [{ amount: 19990, status: 'failed' }] };
+      if (c === 'refunds') return { status: 'pending' };
+      if (m === 'GET' && c === 'customers/cus_1') return { balance: -16000 };
+      return {};
+    };
+    expect(await pedir({ action: 'cancelar' })).toMatchObject({ st: 200, reembolso: 19990 });
+    expect(fez('POST customers/cus_1/balance_transactions amount=16000')).toBe(true);
+  });
 });
