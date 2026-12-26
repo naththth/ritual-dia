@@ -71,6 +71,12 @@ export interface Settings extends Base {
   place?: { name: string; /** Estado (UF) ou país. */ uf?: string; lat: number; lon: number };
   /** Preferências dela por plano; a IA segue, com ressalva só para combinações claramente danosas. */
   aiPrefs?: { skin?: string; training?: string; food?: string; mind?: string; career?: string };
+  /** IA desligada: nada é enviado aos provedores, nem pela Pauta automática. */
+  semIA?: boolean;
+  /** Consentimento dado na entrada: quando e para qual versão da política. */
+  consent?: { at: number; v: string };
+  /** Tema: claro (padrão), escuro ou conforme o aparelho. */
+  theme?: Tema;
   callMe?: string; // como ela quer ser chamada na saudação do Hoje
   profile?: Profile; // perfil e objetivos: base para nutrição, treino e pele
   targetsNote?: string; // como a IA chegou às metas
@@ -94,6 +100,7 @@ export interface Settings extends Base {
 
 export type ModuleId = 'treino' | 'dieta' | 'pele' | 'mente' | 'habitos' | 'tarefas' | 'pauta' | 'carreira' | 'leitura' | 'ciclo';
 export type AreaAcomp = 'treino' | 'dieta' | 'pele';
+export type Tema = 'claro' | 'escuro' | 'auto';
 export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; at?: number }
 export type PaletaId = 'terra' | 'mar' | 'mata' | 'ameixa' | 'grafite' | 'argila';
 export type TasksApp = 'google' | 'todoist' | 'ritual';
@@ -697,6 +704,8 @@ export interface DevPick extends Base { kind: 'devpick'; week: DateKey; noticia?
 /** Pautas do LinkedIn (marca pessoal). */
 export interface PostMetrics {
   impressoes?: number | null; reacoes?: number | null; comentarios?: number | null; compartilhamentos?: number | null;
+  /** Total de interações, como vem na planilha do LinkedIn. */
+  engajamentos?: number | null;
   usuarios_alcancados?: number | null; impressoes_na_rede_pct?: number | null; impressoes_fora_da_rede_pct?: number | null;
   visualizacoes_do_perfil?: number | null; seguidores_obtidos?: number | null;
   demografia_principal?: Record<string, { valor: string; pct: number }>;

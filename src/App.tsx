@@ -1,5 +1,5 @@
 import { ErrorBoundary } from './ui/ErrorBoundary';
-import { Drawer } from './screens/drawer';
+import { Drawer, Lateral } from './screens/drawer';
 import { CareerWorkPage, CareerBrandPage, CareerGrowPage } from './screens/career';
 import { useEffect, useState, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -9,6 +9,8 @@ import { ensureDefaults } from './domain/defaults';
 import { initSync, useSync } from './sync/sync';
 import { useModulos, useSettings } from './db/hooks';
 import { moduloDaRota } from './domain/modulos';
+import { definirIA } from './domain/ai';
+import { useLargo } from './ui/largura';
 import { aplicarPaleta } from './domain/paletas';
 import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
@@ -107,7 +109,8 @@ function Shell() {
     window.addEventListener('touchmove', move, { passive: true });
     return () => { window.removeEventListener('touchstart', start); window.removeEventListener('touchmove', move); };
   }, []);
-  useEffect(() => { if (settings) aplicarPaleta(settings.palette); }, [settings?.palette, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (settings) aplicarPaleta(settings.palette, settings.theme ?? 'claro'); }, [settings?.palette, settings?.theme, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { definirIA(!settings?.semIA); }, [settings?.semIA]);
   // Fuso do aparelho na conta, para lembretes e Pauta. Só depois da primeira sincronização: gravar antes disso num
   // aparelho novo faria os ajustes vazios daqui passarem por cima dos da nuvem.
   useEffect(() => {
@@ -125,6 +128,7 @@ function Shell() {
     document.addEventListener('visibilitychange', run);
     return () => document.removeEventListener('visibilitychange', run);
   }, [ligadas, !!session, !!lastSync]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largo = useLargo();
   if (!settings) return null;
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');
   if (inOnboarding && !loc.pathname.startsWith('/revisao')) {
@@ -136,7 +140,7 @@ function Shell() {
   const dono = moduloDaRota(p);
   const desligado = dono && !modulos.has(dono) ? dono : undefined;
   return (
-    <div className="app" data-area={area}>
+    <div className={`app ${largo ? 'largo' : ''}`} data-area={area}>
       {/* Erro numa tela fica só nela: a barra de baixo continua e trocar de tela limpa o erro. */}
       <ErrorBoundary key={loc.pathname} inline>
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
@@ -201,6 +205,7 @@ function Shell() {
       </ErrorBoundary>
       <AddButton />
       <RegisterSheet open={reg} onClose={() => setReg(false)} />
+      {largo && <Lateral />}
       <Drawer open={menu} onClose={() => setMenu(false)} />
       <Toasts />
     </div>

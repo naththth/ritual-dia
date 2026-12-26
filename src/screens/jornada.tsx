@@ -6,7 +6,7 @@ import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
 import type { ModuleId, Profile, Settings } from '../db/types';
 import { ACOMP, TODOS, comAcomp, moduloInfo } from '../domain/modulos';
-import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
+import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
 import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
 import { aplicarPaleta } from '../domain/paletas';
 import { IDEIAS, criarIdeia } from '../domain/rastreadores';
@@ -17,6 +17,7 @@ import { toast } from '../state/store';
 import { Wordmark } from '../ui/Brand';
 import { TimeInput } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
+import { Aceite } from '../ui/Aceite';
 import { CampoCidade } from '../ui/CampoCidade';
 import { CampoEsportes } from '../ui/CampoEsportes';
 import { garantirModalidades } from '../domain/esportes';
@@ -24,7 +25,7 @@ import { Anel } from '../ui/Anel';
 import { Cena } from '../ui/cenas';
 import { AREA_COR } from '../domain/anel';
 import { iconeModulo } from './common';
-import { ModulosGrid, OpcoesAcomp, Paletas, Tratamento } from './personalizar';
+import { ModulosGrid, OpcoesAcomp, Paletas, TemaEscolha, Tratamento } from './personalizar';
 import { definirTrabalho } from './career';
 import { setCycleDay } from './cycle';
 import { Conexoes } from './integracoes';
@@ -48,8 +49,8 @@ async function salvar(r: Respostas, base: Settings) {
   const sono = r.acordar && (on.has('mente') || on.has('treino'))
     ? { reminders: { ...DEFAULT_REMINDERS, ...(s.reminders ?? {}), sleep: { ...DEFAULT_SLEEP, alarm: false, ...(s.reminders?.sleep ?? {}), wake: r.acordar, hours: r.horas } } } : {};
   await update<'settings'>('settings', {
-    callMe: r.nome.trim() || s.callMe, tratamento: r.trat, modules: TODOS.filter((m) => on.has(m)), bar: undefined, acomp: s.acomp, profile: s.profile, palette: r.pal,
-    ...(r.place ? { place: r.place } : {}), ...(on.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, setup: { at: Date.now() }
+    callMe: r.nome.trim() || s.callMe, tratamento: r.trat, modules: TODOS.filter((m) => on.has(m)), bar: undefined, acomp: s.acomp, profile: s.profile, palette: r.pal, theme: r.tema,
+    ...(r.place ? { place: r.place } : {}), ...(on.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, setup: { at: Date.now() }, consent: { at: Date.now(), v: POLITICA }
   });
   if (on.has('treino') && r.perfil.training?.sports?.length) await garantirModalidades(r.perfil.training.sports);
   if (on.has('ciclo') && r.cicloInicio) { // sem os dias de fluxo, só o início: nada que ela não tenha dito
@@ -82,7 +83,8 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
   const passos = passosDe(r.mods, !!session);
   // Voltando da autorização do Google, a conta demora um instante: quem já guardou nunca recomeça do zero.
-  const achado = passos.indexOf(d.passo);
+  // Sem o aceite não se passa da primeira tela, nem com um rascunho de antes de ele existir.
+  const achado = r.aceite || d.salvo ? passos.indexOf(d.passo) : 0;
   const pos = achado >= 0 ? achado : d.salvo ? passos.length - 1 : 0;
   const passo = passos[pos];
   const ir = (n: number) => { sentido.current = n < pos; setD((o) => o && { ...o, passo: passos[n] }); };
@@ -103,7 +105,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     }
     ir(pos + 1);
   };
-  const pode = passo !== 'modulos' || r.mods.length > 0;
+  const pode = passo === 'voce' ? !!r.aceite : passo !== 'modulos' || r.mods.length > 0;
   // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.
   const volta = pos > 0 && !d.salvo;
   return (
@@ -120,7 +122,6 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
         {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
         <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
       </div>
-      {passo === 'voce' && <p className="tiny muted" style={{ marginTop: 14 }}>O Ritual é para maiores de 18 anos e não substitui acompanhamento de saúde.</p>}
     </div>
   );
 }
@@ -164,6 +165,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <Tratamento value={r.trat} onChange={(trat) => set({ trat })} />
       <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
       <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
+      <Aceite on={!!r.aceite} onChange={(aceite) => set({ aceite })} />
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
     </>;
     case 'modulos': return <>
@@ -258,7 +260,10 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <Rot>Pronta às</Rot>
       <TimeInput value={r.hora} onChange={(hora) => set({ hora })} label="Horário da Pauta" />
     </>;
-    case 'cores': return <Paletas value={r.pal} onChange={(pal) => { set({ pal }); aplicarPaleta(pal); }} />;
+    case 'cores': return <>
+      <Rot>Tema</Rot><TemaEscolha value={r.tema} onChange={(tema) => { set({ tema }); aplicarPaleta(r.pal, tema); }} />
+      <Rot>Paleta</Rot><Paletas value={r.pal} onChange={(pal) => { set({ pal }); aplicarPaleta(pal, r.tema); }} />
+    </>;
     case 'conexoes': return <><Lead>Pode ser depois. O app funciona sem nenhum.</Lead><Conexoes /></>;
     case 'pronto': return <><Lead>Para mudar ou completar qualquer resposta: Menu, Suas informações.</Lead><div style={{ marginTop: 12 }}><ListaInformacoes /></div></>;
   }

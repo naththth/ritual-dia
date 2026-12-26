@@ -279,7 +279,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
                         {i.detail && <span className="tn-d tl2-detail" style={{ display: 'block' }}>{i.detail}</span>}
                       </button>
                       <div className="tn-foot">
-                        {i.action ? <button className="pill-act pa-ghost" style={{ background: 'rgba(255,255,255,.7)', minHeight: 40 }} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</button> : <span />}
+                        {i.action ? <button className="pill-act pa-ghost" style={{ background: 'color-mix(in srgb, var(--veu) 70%, transparent)', minHeight: 40 }} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</button> : <span />}
                         <button className="tn-go" aria-label={`Abrir ${i.title}`} onClick={() => nav(i.open)}><ArrowUpRight size={18} /></button>
                       </div>
                     </div>
@@ -349,7 +349,7 @@ export function TodayStats({ date }: { date: DateKey }) {
               <span className="bt-v num">{fmt(n.kcal)}</span><span className="small muted">{goal ? `de ${fmt(goal)} kcal` : 'kcal'}</span>
             </span>
           </span>
-          <span className="bt-macros"><span><b style={{ color: MACRO_COLORS.p }}>{fmt(n.p)} g</b>proteína</span><span><b style={{ color: '#86630F' }}>{fmt(n.c)} g</b>carbo</span><span><b style={{ color: '#4A64A3' }}>{fmt(n.f)} g</b>gordura</span></span>
+          <span className="bt-macros"><span><b style={{ color: MACRO_COLORS.p }}>{fmt(n.p)} g</b>proteína</span><span><b style={{ color: 'var(--mac-ct)' }}>{fmt(n.c)} g</b>carbo</span><span><b style={{ color: 'var(--mac-ft)' }}>{fmt(n.f)} g</b>gordura</span></span>
         </button>
       )}
       {comida && <div className="bt bt-water">

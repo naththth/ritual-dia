@@ -217,7 +217,10 @@ async function liberada(id: string) {
   if (!id) return false;
   const { data, error } = await admin().rpc('pode_usar', { p_user: id });
   if (error) console.error(error);
-  return data === true;
+  if (data !== true) return false;
+  // IA desligada em Ajustes vale também aqui: outro aparelho ou versão antiga do app não passa por cima.
+  const st = await admin().from('records').select('sem:data->semIA').eq('user_id', id).eq('id', 'settings').maybeSingle();
+  return (st.data as any)?.sem !== true;
 }
 
 /* guarda:início — o que cada especialista atende e o que o app recusa. Mesmo bloco em ai e mind; testado em tests/unit/guarda.test.ts.

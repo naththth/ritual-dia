@@ -3,7 +3,7 @@
 :root {
   --mola: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
   --sai: cubic-bezier(.2, .8, .2, 1);
-  --sombra: 0 10px 26px color-mix(in srgb, var(--ink) 12%, transparent);
+  --sombra: 0 10px 26px color-mix(in srgb, var(--sombra-cor) 12%, transparent);
 }
 
 /* ---------- Acabamento geral ---------- */
@@ -153,7 +153,7 @@ html, body, #root { overflow-x: clip; }
   .cena-fala { font-size: 29px; }
   .rt-dots button { width: 31px; height: 31px; }
 }
-.pf-opts button.on { animation: salta .4s var(--mola) both; box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--ink) 55%, transparent); }
+.pf-opts button.on { animation: salta .4s var(--mola) both; box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--sombra-cor) 55%, transparent); }
 .composer:focus-within { box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--wine) 55%, transparent); }
 
 /* ---------- Esportes ---------- */
@@ -176,3 +176,17 @@ html, body, #root { overflow-x: clip; }
 .pq-n { font-family: var(--f-display); font-size: 21px; line-height: 1.15; letter-spacing: -.02em; margin: 4px 0 2px; overflow-wrap: anywhere; }
 .pq-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .sheet .li-metric { background: var(--card); }
+.lv-box.cheia { background: var(--wine); border-color: var(--wine); }
+.aj { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.aj li { padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--veu) 45%, transparent); }
+.aj b, .aj .small { display: block; line-height: 1.35; }
+.aj svg { vertical-align: -2px; }
+.lk-url { user-select: all; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; padding: 12px 14px; border-radius: 14px; background: var(--paper); margin: 12px 0 6px; }
+.lk-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 0; border-top: 1px solid var(--line); }
+.lk-dev { width: 100%; margin-top: 8px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--veu) 45%, transparent); }
+.lk-row .lk-dev { background: var(--paper); }
+.lk-txt { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; margin: 6px 0 10px; font-size: 15px; }
+/* Aceite da entrada */
+.aceite { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; margin-top: 22px; padding: 14px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line-2); font-size: 15px; line-height: 1.4; cursor: pointer; }
+.aceite input { flex: 0 0 24px; width: 24px; height: 24px; min-height: 24px; margin: 0; padding: 0; accent-color: var(--wine); }
+.aceite:has(:checked) { border-color: var(--wine); }

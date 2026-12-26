@@ -132,7 +132,7 @@ export function FoodTab() {
         <span className="wc-glass"><WaterGlass level={ml / (settings.waterGoalMl ?? 2500)} /></span>
         <div className="row between" style={{ alignItems: 'center' }}>
           <span className="row" style={{ gap: 8 }}><Droplets size={18} /><b>Água</b></span>
-          <span className="num" style={{ fontWeight: 750 }}>{ml >= 1000 ? (ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' L' : ml + ' mL'}{settings.waterGoalMl ? <span className="small muted"> de {(settings.waterGoalMl / 1000).toLocaleString('pt-BR')} L</span> : null}</span>
+          <span className="num" style={{ fontWeight: 750 }}>{ml >= 1000 ? (ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' L' : ml + ' mL'}{settings.waterGoalMl ? <span className="small"> de {(settings.waterGoalMl / 1000).toLocaleString('pt-BR')} L</span> : null}</span>
         </div>
         {settings.waterGoalMl ? <div className="wbar"><i style={{ width: `${pct(ml, settings.waterGoalMl)}%` }} /></div> : null}
         <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>

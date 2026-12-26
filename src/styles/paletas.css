@@ -1,4 +1,4 @@
-/* Paletas: trocam só as cores; forma, espaço e letra são os mesmos. Contraste conferido em tests/unit/paletas.test.ts. */
+/* Paletas: trocam só as cores; forma, espaço e letra são os mesmos. Contraste conferido em tests/unit/modular.test.ts. */
 :root[data-paleta='mar'] {
   --paper: #E3EBEF;
   --paper-2: #D0DCE3;

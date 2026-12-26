@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src https://bgpnnlumyiqxgkqjicbn.supabase.co; base-uri 'none'; form-action 'none'" />
+<title>Resumo do Ritual</title>
+<link rel="icon" type="image/svg+xml" href="icons/mark.svg" />
+<style>
+:root{--papel:#EFE6D3;--card:#FAF6EC;--tinta:#2A1A10;--tinta2:#6A5444;--barro:#9E4320;--linha:rgba(106,84,68,.3)}
+@media (prefers-color-scheme:dark){:root{--papel:#19110B;--card:#261C15;--tinta:#F0EBDF;--tinta2:#C5BDAB;--barro:#F4A487;--linha:rgba(240,235,223,.25);color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--papel);color:var(--tinta);font:17px/1.55 system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 20px 72px}
+.marca{display:flex;align-items:center;gap:8px;font-weight:700}.marca img{border-radius:8px}
+h1{font-size:34px;line-height:1.08;letter-spacing:-.025em;margin:26px 0 6px;text-wrap:balance}h2{font-size:20px;margin:0 0 8px}
+p{margin:8px 0}.menor{color:var(--tinta2);font-size:15px}
+section{background:var(--card);border-radius:22px;padding:18px 20px;margin:14px 0}ul{margin:0;padding-left:20px}li{margin:6px 0;overflow-wrap:anywhere}
+label{display:block;font-weight:650;margin:14px 0 6px}
+input,textarea{width:100%;font:inherit;color:inherit;background:var(--papel);border:1.5px solid var(--linha);border-radius:14px;padding:12px 14px}textarea{min-height:220px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--barro);outline-offset:1px}
+button{font:inherit;font-weight:700;margin-top:16px;min-height:50px;padding:0 24px;border:0;border-radius:99px;background:var(--tinta);color:var(--papel);cursor:pointer}button:disabled{opacity:.55;cursor:default}
+[hidden]{display:none}@media print{form,.marca{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca"><img src="icons/mark.svg" width="30" height="30" alt="" />Ritual</div>
+  <div id="aviso" role="status"><h1>Abrindo o resumo…</h1></div>
+  <div id="corpo" hidden>
+    <h1 id="titulo"></h1>
+    <p class="menor" id="periodo"></p>
+    <p class="menor">São os registros que a própria pessoa fez no aplicativo e escolheu mostrar. Dado de saúde: use só no atendimento e não repasse.</p>
+    <div id="secoes"></div>
+    <section>
+      <h2 id="envio">Enviar o plano</h2>
+      <form id="form">
+        <p class="menor">Escreva ou cole aqui. Vai direto para o aplicativo, e a pessoa confere antes de usar.</p>
+        <label for="nome">Seu nome</label><input id="nome" maxlength="80" autocomplete="name" />
+        <label for="texto">Plano ou orientações</label><textarea id="texto" maxlength="12000" required></textarea>
+        <button id="enviar" type="submit">Enviar plano</button>
+      </form>
+      <p id="retorno" role="status"></p>
+    </section>
+  </div>
+  <p class="menor"><a href="privacidade.html" style="color:var(--barro)">Privacidade</a></p>
+</main>
+<script src="profissional.js"></script>
+</body>
+</html>

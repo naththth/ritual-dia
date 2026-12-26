@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function entrar(page: Page) { await page.clock.setFixedTime(new Date('2026-12-21T10:00:00-03:00')); await page.goto('./'); await page.getByTestId('start-novo').click(); }
 async function abrir(page: Page, mods: string[]) {
   await entrar(page);
-  await page.getByTestId('wz-nome').fill('Alex');
+  await page.getByTestId('wz-nome').fill('Alex'); await page.getByTestId('wz-aceite').check();
   await expect(page.locator('.cena-fala')).toHaveText('Oi, Alex');
   await page.getByTestId('wz-seguir').click();
   for (const m of mods) await page.getByTestId(`md-${m}`).click();

@@ -7,7 +7,7 @@ import { haptic, toast, useApp, type UndoScope } from '../state/store';
 import { completeTask, moveTask, reopenTask, planSaveTarget, trainingPlanFirstDay } from './rules';
 import { todayKey, shortLabel } from '../lib/dates';
 
-async function snapshot(id: string) {
+export async function snapshot(id: string) {
   return (await db.records.get(id)) as AnyRecord | undefined;
 }
 

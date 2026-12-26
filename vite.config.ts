@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => {
           start_url: base + '?app=1', // marca a janela do app instalado (as notificações abrem nela, não no Chrome)
           scope: base,
           display: 'standalone',
-          orientation: 'portrait',
+          orientation: 'natural',
           background_color: '#F1E8D8',
           theme_color: '#F1E8D8',
           // Clique direito no ícone (PC) ou toque longo (celular): atalho direto para as tarefas.

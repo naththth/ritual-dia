@@ -1,0 +1,3 @@
+/* Ajustes que só o tema escuro pede: peças que são escuras nos dois temas e imagens. */
+[data-tema='escuro'] .bottombar { --ink: color-mix(in srgb, var(--card) 62%, #000); --paper: #F3EDE2; --honey: #EDC15A; box-shadow: 0 -1px 0 var(--line); }
+[data-tema='escuro'] .pthumb:not(.pthumb-empty) { mix-blend-mode: normal; background: #fff; border-radius: 10px; }

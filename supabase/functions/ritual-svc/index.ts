@@ -188,6 +188,9 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>, tz
       .eq('user_id', userId).eq('kind', 'post').eq('deleted', false).gte('data->>date', addDays(now.date, -7)).lte('data->>date', now.date);
     out.push(...lembretesDePosts(ps ?? [], now.date));
   }
+  // O profissional devolveu o plano pelo link: avisa uma vez, quando chega.
+  const { data: chegou } = await admin.from('links_profissional').update({ avisado: true }).eq('user_id', userId).eq('avisado', false).not('devolvido_em', 'is', null).is('cancelado_em', null).select('id, para, devolvido_por');
+  for (const l of chegou ?? []) out.push({ key: `link-${l.id}`, at: now.min, title: 'Seu plano chegou', body: `${l.devolvido_por || l.para || 'O profissional'} respondeu pelo link.`, url: '#/' });
   for (const c of r.custom ?? []) {
     if (c.days?.length && !c.days.includes(now.weekday)) continue;
     const at = toMin(c.time);

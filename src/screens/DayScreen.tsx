@@ -24,6 +24,8 @@ import { RitualBar } from './ritual';
 import { TodayFocus } from './focus';
 import { WeekTeaser } from './week';
 import { TestResultCard, WeekPlanNudge } from './weekplan';
+import { AjusteDaSemana } from './ajuste-semana';
+import { PlanoChegou } from './link-pro';
 import { PostsNoHoje } from './brand';
 import { PautaToday } from './pauta';
 
@@ -36,7 +38,7 @@ export function DayScreen() {
   const leve = date === todayKey() && settings?.diaLeve === date;
   const cheio = !leve;
   return (
-    <div className="screen" data-testid="day-screen">
+    <div className="screen duas" data-testid="day-screen">
       <TopBar />
       <UndoSlot scope="task" />
       <UndoSlot scope="skin" />
@@ -46,12 +48,14 @@ export function DayScreen() {
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}
       {leve && <DiaLeve />}
       {date === todayKey() && cheio && <PrimeirosPassos />}
+      {date === todayKey() && <PlanoChegou />}
       {on.has('mente') && cheio && <RitualBar date={date} />}
       {cheio && <TodayStats date={date} />}
       {on.has('habitos') && cheio && <RastreadoresHoje date={date} />}
       {habitosNoHoje(on) && cheio && <HabitsBlock date={date} soComHabito />}
       {on.has('carreira') && cheio && date === todayKey() && <PostsNoHoje />}
       {on.has('pauta') && cheio && <PautaToday date={date} />}
+      {on.has('treino') && cheio && date === todayKey() && <AjusteDaSemana />}
       {on.has('treino') && cheio && <WeekPlanNudge />}
       {on.has('treino') && cheio && <TestResultCard />}
       {cheio && (on.has('treino') || on.has('dieta') || on.has('mente')) && !(settings?.setup && Date.now() - settings.setup.at < 5 * 864e5) && <WeekTeaser date={date} />}

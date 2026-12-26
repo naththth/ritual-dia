@@ -73,9 +73,27 @@ describe('paletas', () => {
   const C = (a: string, b: string) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   it.each(PALETAS.map((p) => p.id))('%s: completa e legível', (id) => {
     const v = vars(id);
-    expect(Object.keys(v).sort()).toEqual(Object.keys(vars('terra')).sort().filter((k) => k in v || !['alert', 'ok'].includes(k)));
+    expect(Object.keys(v).sort()).toEqual(Object.keys(vars('terra')).sort().filter((k) => k in v || !(['alert', 'ok'].includes(k) || k.startsWith('mac-'))));
     for (const [f, b] of [['ink', 'paper'], ['ink-2', 'paper'], ['ink-2', 'card'], ['wine-ink', 'wine'], ['rose-ink', 'rose'], ['honey-ink', 'honey'], ['blue-ink', 'blue'], ['olive-ink', 'olive'], ['lilac-ink', 'lilac'], ['plum-ink', 'plum'], ['nav-ink', 'ink']]) expect(C(v[f], v[b]), `${f} em ${b}`).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+describe('tema escuro', () => {
+  const css = readFileSync('src/styles/escuro.css', 'utf8');
+  const L = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const C = (a: string, b: string) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  it.each(PALETAS.map((p) => p.id))('%s: legível', (id) => {
+    const i = css.indexOf(`:root${id === 'terra' ? '' : `[data-paleta='${id}']`}[data-tema='escuro'] {`);
+    expect(i).toBeGreaterThanOrEqual(0);
+    const v = Object.fromEntries([...css.slice(i, css.indexOf('}', i)).matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
+    for (const [f, b] of [['ink', 'paper'], ['ink', 'card'], ['ink-2', 'paper'], ['ink-2', 'card'], ['ink-2', 'paper-2'], ['wine', 'paper'], ['wine', 'card'], ['wine-ink', 'wine'], ['paper', 'ink'], ['rose-ink', 'rose'], ['honey-ink', 'honey'], ['blue-ink', 'blue'], ['blue-soft', 'blue-ink'], ['olive-ink', 'olive'], ['lilac-ink', 'lilac'], ['peach-ink', 'peach'], ['plum-ink', 'plum'], ['alert', 'paper']]) expect(C(v[f], v[b]), `${f} em ${b}`).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+it('cada paleta escura tem as próprias cores', () => {
+  const css = readFileSync('src/styles/escuro.css', 'utf8');
+  const wine = PALETAS.map((p) => css.match(new RegExp(`:root${p.id === 'terra' ? '' : `\\[data-paleta='${p.id}'\\]`}\\[data-tema='escuro'\\] \\{[^}]*--wine: (#\\w+)`))?.[1]);
+  expect(new Set(wine).size).toBe(PALETAS.length);
 });
 
 describe('registrar numa frase', () => {

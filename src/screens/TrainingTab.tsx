@@ -30,6 +30,7 @@ import { CardioNumbers, ZoneBars, PlanCardio } from './cardio-ui';
 import { aiAvailable, askAI, applyTrainingResult } from '../domain/ai';
 import { fmt } from '../domain/nutrition';
 import { CoachButton } from './coach';
+import { AjusteDaSemana } from './ajuste-semana';
 import { TestResultCard, WeekPlanCard } from './weekplan';
 import { aiWorkoutFeedback, feedbackBasis } from '../domain/wfeedback';
 import { syncIntervalsNow } from '../sync/services';
@@ -165,6 +166,7 @@ export function TrainingTab() {
       )}
 
       <TestResultCard />
+      <AjusteDaSemana />
       <WeekPlanCard />
       <UndoSlot scope="workout" />
       <section className="block b-blue tday-block" style={{ marginTop: 12 }} data-testid="training-day">

@@ -8,10 +8,10 @@ import { askAI } from './ai';
 /** Medir sempre na mesma idade é o que permite comparar um post com o outro. */
 export const MARCOS = [2, 7] as const;
 export type Marco = (typeof MARCOS)[number];
-type Numeros = Pick<PostMetrics, 'impressoes' | 'usuarios_alcancados' | 'reacoes' | 'comentarios' | 'compartilhamentos' | 'visualizacoes_do_perfil' | 'seguidores_obtidos'>;
+type Numeros = Pick<PostMetrics, 'impressoes' | 'usuarios_alcancados' | 'reacoes' | 'comentarios' | 'compartilhamentos' | 'visualizacoes_do_perfil' | 'seguidores_obtidos' | 'engajamentos'>;
 export const CAMPOS: [keyof Numeros, string][] = [
   ['impressoes', 'Impressões'], ['usuarios_alcancados', 'Pessoas alcançadas'], ['reacoes', 'Reações'], ['comentarios', 'Comentários'],
-  ['compartilhamentos', 'Compartilhamentos'], ['visualizacoes_do_perfil', 'Visitas ao perfil'], ['seguidores_obtidos', 'Seguidores novos']
+  ['compartilhamentos', 'Compartilhamentos'], ['visualizacoes_do_perfil', 'Visitas ao perfil'], ['seguidores_obtidos', 'Seguidores novos'], ['engajamentos', 'Interações no total']
 ];
 
 /** Quantos dias o post tinha na medição, pela data de hoje do post: se ela corrigir a data, a conta acompanha. */

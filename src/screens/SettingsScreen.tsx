@@ -11,11 +11,9 @@ import { buildBackup, backupFileName, restoreBackup, validateBackup } from '../d
 import { applyImport, parseImport } from '../domain/import';
 import { db, setMeta, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
+import { Instalar } from '../ui/Instalar';
 import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
 import { RemindersSection, DevAssistSection } from './settings-extra';
-
-let deferredPrompt: any = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
 
 export function SettingsScreen() {
   const nav = useNavigate();
@@ -202,16 +200,7 @@ export function SettingsScreen() {
         <input ref={importInput} type="file" accept="application/json,.json" hidden onChange={(e) => doImport(e.target.files?.[0])} />
       </Fold>
       <Fold title="Aparelho" icon={<Smartphone size={19} />} summary={installed ? 'Instalado como app' : 'Ainda não instalado'}>
-        {!installed && (
-          <div className="install-banner" style={{ marginTop: 8 }}>
-            <Smartphone size={22} />
-            <span className="grow small">Instale o Ritual na tela inicial para abrir como app e usar sem internet.</span>
-            <button className="btn btn-ink btn-sm" onClick={async () => {
-              if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
-              else toast('No Chrome, toque no menu ⋮ e depois em "Instalar app".', undefined, 'default', { important: true });
-            }}>Instalar</button>
-          </div>
-        )}
+        <div style={{ marginTop: 8 }}><Instalar /></div>
         <button className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="check-update" onClick={async () => {
           const reg = await navigator.serviceWorker?.getRegistration();
           if (!reg) { location.reload(); return; }
@@ -231,6 +220,10 @@ export function SettingsScreen() {
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
         <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
+        <span className="label">Inteligência artificial</span>
+        <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
+        <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>
+        {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
         {session && (
           <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
             if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Faça um backup antes, se quiser guardar.', ok: 'Continuar', danger: true }))) return;

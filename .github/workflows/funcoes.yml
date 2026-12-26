@@ -18,7 +18,7 @@ jobs:
         run: |
           for f in $FUNCOES; do
             case "$f" in
-              ritual-svc|ritual-news) extra=--no-verify-jwt ;;
+              ritual-svc|ritual-news|ritual-link) extra=--no-verify-jwt ;;
               ritual-ai|ritual-mind|ritual-plan|ritual-food|ritual-gtasks|ritual-conexoes) extra= ;;
               *) echo "função desconhecida: $f"; exit 1 ;;
             esac

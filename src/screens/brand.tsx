@@ -7,6 +7,7 @@ import { create, remove, update } from '../db/db';
 import { shortLabel, todayKey, WEEKDAY_SHORT } from '../lib/dates';
 import { brandToday } from '../domain/ritual';
 import { Chip, Sheet } from '../ui/ui';
+import { PlanilhaLinkedin } from './planilha-ui';
 import { LinkDoPost, NumerosDoPost, PostsPendentes } from './marca-hoje';
 import type { LinkedinProfile, Post, PostMetrics } from '../db/types';
 
@@ -47,7 +48,7 @@ const DEMO_LABEL: Record<string, string> = { nivel_de_experiencia: 'Senioridade'
 
 function Metrics({ m }: { m: PostMetrics }) {
   const cells: [string, string | undefined][] = [
-    ['Impressões', fmt(m.impressoes)], ['Pessoas alcançadas', fmt(m.usuarios_alcancados)],
+    ['Impressões', fmt(m.impressoes)], ['Interações no total', fmt(m.engajamentos)], ['Pessoas alcançadas', fmt(m.usuarios_alcancados)],
     ['Reações', fmt(m.reacoes)], ['Comentários', fmt(m.comentarios)], ['Compartilhamentos', fmt(m.compartilhamentos)],
     ['Visitas ao perfil', fmt(m.visualizacoes_do_perfil)], ['Seguidores novos', fmt(m.seguidores_obtidos)],
     ['Na sua rede', m.impressoes_na_rede_pct != null ? `${m.impressoes_na_rede_pct}%` : undefined]
@@ -161,6 +162,7 @@ export function BrandPosts() {
         <span className="rt-label">Dias de lembrar no ritual da manhã</span>
         <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((n) => <Chip key={n} on={(br.days ?? []).includes(n)} onClick={() => void saveBrand({ days: (br.days ?? []).includes(n) ? (br.days ?? []).filter((x) => x !== n) : [...(br.days ?? []), n].sort() })}>{WEEKDAY_SHORT[n]}</Chip>)}</div>
       </section>
+      <PlanilhaLinkedin posts={live} />
       <PostSheet posts={live} foco={foco} post={live.find((x) => x.id === openId)} onClose={() => { setOpenId(undefined); setFoco(false); }} />
     </div>
   );
