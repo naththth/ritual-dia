@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { cycleInfo, cycleStats } from '../../src/domain/cycle';
 import { addDays } from '../../src/lib/dates';
 
-// Conversões entre o Rittu e o intervals.icu moram na função ritual-svc (arquivo único no servidor).
+// Conversões entre o Ritual e o intervals.icu moram na função ritual-svc (arquivo único no servidor).
 // O teste lê o trecho marcado, transpila e testa exatamente o código que vai ao servidor.
 const src = readFileSync('supabase/functions/ritual-svc/index.ts', 'utf8');
 const body = src.slice(src.indexOf('/* icuMap:início'), src.indexOf('/* icuMap:fim */'));
 const js = ts.transpileModule(body, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const mod = new Function(`${js}; return { moodToIcu, wellnessExtras, activityExtras, bestPower, activityComment, activityFor, dayWeight, fuelComment, cycleEstimate };`)() as Record<string, (...a: any[]) => any>;
 
-describe('Rittu e intervals.icu', () => {
+describe('Ritual e intervals.icu', () => {
   it('fase do ciclo estimada é a mesma conta do app, sem inventar menstruação', () => {
     const run = (first: string) => [0, 1, 2, 3, 4].map((n) => addDays(first, n));
     const bleed = [...run('2026-01-05'), ...run('2026-02-02'), ...run('2026-03-02')];
@@ -54,7 +54,7 @@ describe('Rittu e intervals.icu', () => {
     expect(mod.dayWeight(undefined, {}, undefined)).toEqual({});
   });
   it('comida do treino vira mensagem própria, com o carboidrato', () => {
-    expect(mod.fuelComment({ fuel: ' banana ', carbsIn: 27 })).toBe('Rittu, no treino: banana (27 g de carboidrato)');
+    expect(mod.fuelComment({ fuel: ' banana ', carbsIn: 27 })).toBe('Ritual, no treino: banana (27 g de carboidrato)');
     expect(mod.fuelComment({ carbsIn: 30 })).toBeUndefined();
   });
   it('wellness traz só os campos que vieram', () => {
@@ -76,8 +76,8 @@ describe('Rittu e intervals.icu', () => {
   it('melhores potências pelos tempos-chave', () => {
     expect(mod.bestPower({ secs: [1, 5, 60, 300, 1200], values: [600, 550.4, 320, 240, 205.6] })).toEqual({ '5s': 550, '1min': 320, '5min': 240, '20min': 206 });
   });
-  it('comentário do treino leva a marca do Rittu e junta sensação e nota', () => {
-    expect(mod.activityComment({ feeling: 'Pernas pesadas', note: ' agachamento travou ' })).toBe('Rittu: Pernas pesadas - agachamento travou');
+  it('comentário do treino leva a marca do Ritual e junta sensação e nota', () => {
+    expect(mod.activityComment({ feeling: 'Pernas pesadas', note: ' agachamento travou ' })).toBe('Ritual: Pernas pesadas - agachamento travou');
     expect(mod.activityComment({ feeling: '  ' })).toBeUndefined();
   });
 });

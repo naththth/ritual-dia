@@ -109,7 +109,9 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     // O que a IA já aprendeu e o jeito de falar que a pessoa escolheu valem em todas as conversas e leituras.
     const { masculina, nomeDaIA, sabeSobre, tomDaIA } = await import('./iapessoal');
     if (task !== 'ia_pessoal' && task !== 'ia_aprender') { const sabe = await sabeSobre(st, SABE_MENTE.has(task)); if (sabe) extra.o_que_ja_sabe_dela = { como_usar: 'Leve em conta quando mudar a resposta. Não recite nem diga que lembra.', itens: sabe }; }
-    if (task === 'ia_pessoal') { extra.seu_nome = nomeDaIA(st); extra.seu_genero = masculina(st) ? 'masculino' : 'feminino'; }
+    if (task === 'ia_pessoal') { extra.seu_nome = nomeDaIA(st); extra.como_falar_de_si = masculina(st) ? 'Ao falar de si, use o masculino.' : 'Ao falar de si, use o feminino.'; }
+    // O nome do app vai no contexto para a resposta não usar o antigo.
+    extra.nome_do_app = 'Rittu';
     if (st?.ia?.tom) extra.jeito_de_falar = tomDaIA(st).regra;
     const escrita = regrasDeEscrita(task);
     ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };

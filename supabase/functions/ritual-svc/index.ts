@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
-// Serviços do Rittu que precisam rodar no servidor:
+// Serviços do Ritual que precisam rodar no servidor:
 //  - cron: a cada 5 min envia lembretes (inclui alarme de acordar e aviso de deitar)
 //  - intervals_sync / cron de hora em hora: envia pedais planejados ao intervals.icu (que repassa ao MyWhoosh)
 //    e corridas planejadas com alvo de FC (que o intervals manda ao Garmin, sem passar pelo MyWhoosh)
@@ -422,14 +422,14 @@ async function enviarCafeina(call: (path: string, init?: any) => Promise<any>, d
   try {
     const itens: any[] = (await call('custom-item')) ?? [];
     if (!itens.some((i) => i?.type === 'INPUT_FIELD' && i?.content?.code === NW_CAFFEINE_FIELD)) {
-      await call('custom-item', { method: 'POST', body: JSON.stringify({ type: 'INPUT_FIELD', visibility: 'PRIVATE', name: 'Cafeína', description: 'Cafeína do dia em mg, enviada pelo Rittu', content: { code: NW_CAFFEINE_FIELD, type: 'numeric', units: 'mg' } }) });
+      await call('custom-item', { method: 'POST', body: JSON.stringify({ type: 'INPUT_FIELD', visibility: 'PRIVATE', name: 'Cafeína', description: 'Cafeína do dia em mg, enviada pelo Ritual', content: { code: NW_CAFFEINE_FIELD, type: 'numeric', units: 'mg' } }) });
     }
     await enviar();
   } catch (e) { throw new Error(`${NW_SEM_CAMPO}: ${String(e)}`); }
 }
 /* nutriWellness:fim */
 
-/* icuMap:início — conversões entre o Rittu e o intervals.icu. Bloco puro, testado em tests/unit/icuMap.test.ts (o teste lê este trecho).
+/* icuMap:início — conversões entre o Ritual e o intervals.icu. Bloco puro, testado em tests/unit/icuMap.test.ts (o teste lê este trecho).
    Escalas subjetivas do intervals.icu: 1 a 4, sempre 1 = melhor e 4 = pior (fadiga, estresse, humor, motivação, dor). */
 /** Check-in da manhã (ou, sem ele, o da noite do mesmo dia) vira fadiga, estresse e humor no wellness.
    Humor só do lado de baixo: a escala dela vai de depressão a euforia, e euforia não é "ótimo" na escala do intervals. */
@@ -518,15 +518,15 @@ function dayWeight(my: any, have: any, last: number | undefined, sent: number[] 
   if (last != null && (theirs == null || sent.includes(theirs))) return { kg: last, carried: true };
   return {};
 }
-/** Comentário do treino como mensagem na atividade: o que ela escreveu, com a marca do Rittu. */
+/** Comentário do treino como mensagem na atividade: o que ela escreveu, com a marca do Ritual. */
 function activityComment(w: any): string | undefined {
   const parts = [w.feeling, w.note].map((x: any) => String(x ?? '').trim()).filter(Boolean);
-  return parts.length ? `Rittu: ${parts.join(' - ')}` : undefined;
+  return parts.length ? `Ritual: ${parts.join(' - ')}` : undefined;
 }
 /** O que ela comeu no treino vai numa mensagem própria: pode ser anotado depois do comentário. */
 function fuelComment(w: any): string | undefined {
   const t = String(w.fuel ?? '').trim();
-  return t ? `Rittu, no treino: ${t}${Number(w.carbsIn) > 0 ? ` (${Math.round(w.carbsIn)} g de carboidrato)` : ''}` : undefined;
+  return t ? `Ritual, no treino: ${t}${Number(w.carbsIn) > 0 ? ` (${Math.round(w.carbsIn)} g de carboidrato)` : ''}` : undefined;
 }
 /** Atividade do intervals.icu de um treino: pelo id ou, numa aula que recebeu os dados do relógio, pelo horário (5 min). */
 function activityFor(id: string, data: any, activities: any[]): any {
@@ -565,7 +565,7 @@ async function syncIntervals(userId: string, days = 14) {
     return txt ? JSON.parse(txt) : null;
   };
 
-  // 0) O FTP do Rittu é a referência: os blocos em % viram watts no MyWhoosh a partir do FTP do intervals.
+  // 0) O FTP do Ritual é a referência: os blocos em % viram watts no MyWhoosh a partir do FTP do intervals.
   const recs0 = await userRecords(userId, ['settings']);
   const ftp = Number(recs0.find((x) => x.kind === 'settings')?.ftp) || 0;
   let ftpSynced: number | undefined;
@@ -606,14 +606,14 @@ async function syncIntervals(userId: string, days = 14) {
     }
   }
   if (events.length) await call('events/bulk?upsert=true', { method: 'POST', body: JSON.stringify(events) });
-  // remove do calendário o que o Rittu tinha enviado e saiu do plano
+  // remove do calendário o que o Ritual tinha enviado e saiu do plano
   const keep = new Set(events.map((e) => e.external_id));
   const existingEv: any[] = (await call(`events?oldest=${today}&newest=${addDays(today, 7)}&category=WORKOUT`)) ?? [];
   for (const ev of existingEv) if (String(ev.external_id ?? '').startsWith('ritual:') && !keep.has(ev.external_id)) await call(`events/${ev.id}`, { method: 'DELETE' }).catch(() => null);
 
   // 2) Traz sono, VFC, FC de repouso e passos; preserva o que foi digitado à mão quando o intervals não tem o dado.
   const [wellness, activities] = await Promise.all([call(`wellness?oldest=${oldest}&newest=${today}`), call(`activities?oldest=${oldest}&newest=${today}`)]);
-  // 2a) Leva alimentação, água e café registrados no Rittu ao wellness do intervals.icu (de onde o Aura lê).
+  // 2a) Leva alimentação, água e café registrados no Ritual ao wellness do intervals.icu (de onde o Aura lê).
   // Uma falha aqui nunca derruba a sincronização: o resto segue e o erro volta no resultado.
   let nutriPushed = 0;
   let nutriError: string | undefined;
@@ -634,7 +634,7 @@ async function syncIntervals(userId: string, days = 14) {
       } catch (e) { nutriError = String(e); console.error('nutrição', d, nutriError); }
     }
   } catch (e) { nutriError = String(e); console.error('nutrição', nutriError); }
-  // 2b) Check-in (fadiga, estresse e humor baixo) e peso digitado no Rittu também vão ao wellness, para o treinador ver pelo Aura.
+  // 2b) Check-in (fadiga, estresse e humor baixo) e peso digitado no Ritual também vão ao wellness, para o treinador ver pelo Aura.
   let wellPushed = 0;
   let wellError: string | undefined;
   // Pesos repetidos já enviados, por dia. Ficam na chave (o app não escreve aqui), e nunca entram como pesagem.
@@ -806,16 +806,16 @@ async function syncIntervals(userId: string, days = 14) {
         const carbs = Math.round(Number(r.data?.carbsIn));
         if (carbs > 0 && a.carbs_ingested !== carbs) { await call(`/activity/${aid}`, { method: 'PUT', body: JSON.stringify({ carbs_ingested: carbs }) }); carbsPushed++; }
         // Uma mensagem de cada tipo por atividade: texto editado depois não vira mensagem repetida.
-        const texts = [['Rittu:', activityComment(r.data ?? {})], ['Rittu, no treino:', fuelComment(r.data ?? {})]].filter((x) => x[1]) as [string, string][];
+        const texts = [['Ritual:', activityComment(r.data ?? {})], ['Ritual, no treino:', fuelComment(r.data ?? {})]].filter((x) => x[1]) as [string, string][];
         if (texts.length) {
           const msgs: any[] = (await call(`/activity/${aid}/messages`)) ?? [];
-          for (const [mark, content] of texts) if (!msgs.some((m: any) => [mark, mark.replace('Rittu', 'Ritual')].some((x) => String(m.content ?? '').trim().startsWith(x)))) { await call(`/activity/${aid}/messages`, { method: 'POST', body: JSON.stringify({ content }) }); commentsPushed++; }
+          for (const [mark, content] of texts) if (!msgs.some((m: any) => String(m.content ?? '').trim().startsWith(mark))) { await call(`/activity/${aid}/messages`, { method: 'POST', body: JSON.stringify({ content }) }); commentsPushed++; }
         }
       } catch (e) { actError = String(e); console.error('atividade', aid, actError); }
     }
   } catch (e) { actError = String(e); console.error('atividade', actError); }
 
-  // 4) Do intervals.icu para o Rittu: FTP estimado, melhores potências dos últimos 90 dias e provas e notas do calendário.
+  // 4) Do intervals.icu para o Ritual: FTP estimado, melhores potências dos últimos 90 dias e provas e notas do calendário.
   let statsError: string | undefined;
   try {
     const stats: any = { updatedAt: ts };
@@ -930,7 +930,7 @@ Deno.serve(async (req: Request) => {
       const r = await fetch(sec.meta.url, {
         method: 'POST',
         headers: { authorization: `Bearer ${sec.secret}`, 'anthropic-version': '2026-10-21', 'content-type': 'application/json' },
-        body: JSON.stringify({ text: `Sessão de ajuste ${id} finalizada no Rittu (tela: ${rec.data?.screen ?? '?'}). Comece por ela e depois pegue as outras finalizadas que estiverem na fila.` })
+        body: JSON.stringify({ text: `Sessão de ajuste ${id} finalizada no Ritual (tela: ${rec.data?.screen ?? '?'}). Comece por ela e depois pegue as outras finalizadas que estiverem na fila.` })
       });
       const out = await r.json().catch(() => ({}));
       if (!r.ok) return json({ error: r.status === 401 ? 'A chave do Claude não vale mais. Gere outra e conecte de novo em Ajustes.' : r.status === 429 ? 'Muitos ajustes nesta hora; o Claude pega este no próximo.' : `O Claude respondeu ${r.status}.` }, 502);
@@ -942,7 +942,7 @@ Deno.serve(async (req: Request) => {
       const { data: subs } = await admin.from('push_subs').select('*').eq('user_id', user.id);
       let ok = 0;
       for (const s of subs ?? []) {
-        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Rittu', body: 'Lembretes ligados neste aparelho.', url: APP_URL, tag: 'test' })); ok++; }
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title: 'Ritual', body: 'Lembretes ligados neste aparelho.', url: APP_URL, tag: 'test' })); ok++; }
         catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint); }
       }
       return json({ sent: ok });

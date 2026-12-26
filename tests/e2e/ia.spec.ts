@@ -63,7 +63,7 @@ test('conversa pelo Hoje: guarda o que ouviu, confere antes de registrar e leva 
   await expect(page.getByTestId('spec-done')).toContainText('Prefere treinar antes do trabalho');
   const ctx = await page.evaluate(() => (window as any).__ctx.ia_pessoal);
   expect(ctx.seu_nome).toBe('Luma');
-  expect(ctx.seu_genero).toBe('masculino');
+  expect(ctx.como_falar_de_si).toContain('masculino');
   expect(ctx.jeito_de_falar).toContain('Animada');
   expect(ctx.ja_sabe.map((x: any) => x.texto)).toContain('Dorme pior depois de café à noite');
   expect(ctx.ultimos_28_dias).toBeTruthy(); expect(ctx.panorama_do_app).toBeTruthy();
