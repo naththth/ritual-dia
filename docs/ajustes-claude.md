@@ -1,4 +1,6 @@
-# Ajustes do Ritual pelo Claude
+# Ajustes do Rittu pelo Claude
+
+O app se chama **Rittu** desde 26/12/2026 (antes, Ritual). Só mudou o que a pessoa vê: repositório, endereço, banco (`ritual`), funções `ritual-*`, chaves locais e o formato do backup continuam com o nome antigo, para ninguém perder dados nem a instalação. "Ritual da manhã" e "Ritual da noite" são nomes das rotinas e ficam.
 
 Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa com o Claude (no claude.ai ou no Claude Code), com texto e prints. As sessões de ajuste dentro do app foram encerradas: a aba lateral com a chave saiu. O que sobrou delas (registros `devreq`, ações `dev_ping` e `dev_finish` da `ritual-svc` e a seção de assistente em Ajustes) é legado e não faz parte do fluxo.
 

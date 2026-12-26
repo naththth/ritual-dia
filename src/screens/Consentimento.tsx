@@ -26,7 +26,7 @@ export function Consentimento({ retirado }: { retirado: boolean }) {
       </div>
       <div className="stack">
         <Aceite on={ok} onChange={setOk} />
-        <button className="btn btn-ink btn-block" disabled={!ok} data-testid="aceitar" onClick={() => void aceitar().catch(erro)}>Continuar no Ritual</button>
+        <button className="btn btn-ink btn-block" disabled={!ok} data-testid="aceitar" onClick={() => void aceitar().catch(erro)}>Continuar no Rittu</button>
         <button className="btn btn-line btn-block" data-testid="levar-dados" onClick={() => void levarDados(false).catch(erro)}><Download size={17} />Baixar meus dados</button>
         {session && (
           <button className="btn btn-ghost btn-block" onClick={async () => {

@@ -1,8 +1,8 @@
-// Google Tasks: é onde as tarefas dela vivem, para ver e anotar também no PC. O Ritual guarda uma cópia de cada tarefa
+// Google Tasks: é onde as tarefas dela vivem, para ver e anotar também no PC. O Rittu guarda uma cópia de cada tarefa
 // (o resto do app continua lendo as tarefas daqui, inclusive sem internet) e concilia nos dois sentidos:
 // - lista DBC <-> categoria de trabalho da Carreira; lista Pessoal <-> todo o resto;
 // - título, descrição (nota), dia (data), situação e subtarefas vão e voltam;
-// - prioridade, lembrete com horário, etiquetas e o resto ficam só no Ritual (o Google não tem esses campos).
+// - prioridade, lembrete com horário, etiquetas e o resto ficam só no Rittu (o Google não tem esses campos).
 // Quem mudou por último ganha quando os dois lados mudaram a mesma tarefa.
 import { create as createStore } from 'zustand';
 import { db, get, notifyWrite, update } from '../db/db';
@@ -39,7 +39,7 @@ const fake = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TES
 export const gtasksTesting = () => !!fake();
 
 /** App de tarefas da conta. Sem escolha, o Google Tasks, como sempre foi. */
-export const NOME_APP: Record<TasksApp, string> = { google: 'Google Tasks', todoist: 'Todoist', ritual: 'Ritual' };
+export const NOME_APP: Record<TasksApp, string> = { google: 'Google Tasks', todoist: 'Todoist', ritual: 'Rittu' };
 let app: TasksApp = 'google';
 let conta = '';
 /** Vínculo da tarefa com o app em uso. De outra conta do Todoist não vale. */
@@ -150,7 +150,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
   const now = opts.now ?? Date.now;
   if (running) return 0;
   app = (await get<'settings'>('settings'))?.tasksApp ?? 'google';
-  // Só no Ritual: nada sai daqui.
+  // Só no Rittu: nada sai daqui.
   if (app === 'ritual') { useGTasks.setState({ state: 'local', error: undefined }); return 0; }
   const nome = NOME_APP[app];
   const daLa = (id: string) => id.startsWith(pre());

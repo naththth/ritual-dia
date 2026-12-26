@@ -63,7 +63,7 @@ export interface Settings extends Base {
   rastreadoresVistos?: boolean;
   /** Dia em que a pessoa pediu só o essencial: o Hoje encolhe e os lembretes não essenciais calam. */
   diaLeve?: DateKey;
-  /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Ritual. */
+  /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Rittu. */
   tasksApp?: TasksApp;
   /** Integrações por conta (a chave fica só no servidor). */
   conexoes?: { hevy?: Conexao; agenda?: Conexao; todoist?: Conexao };
@@ -102,7 +102,7 @@ export interface Settings extends Base {
 
 export type ModuleId = 'treino' | 'dieta' | 'pele' | 'mente' | 'habitos' | 'tarefas' | 'pauta' | 'carreira' | 'leitura' | 'ciclo';
 export type IaTom = 'direta' | 'acolhedora' | 'animada' | 'tecnica';
-export interface IaPessoal { nome?: string; tom?: IaTom; /** Desligado, ela não tira conclusões novas dos registros. */ naoAprende?: boolean; aprendeuEm?: number }
+export interface IaPessoal { nome?: string; /** Como a IA fala de si: feminino (padrão) ou masculino. */ genero?: 'f' | 'm'; tom?: IaTom; /** Desligado, ela não tira conclusões novas dos registros. */ naoAprende?: boolean; aprendeuEm?: number }
 /** Uma coisa que a IA sabe sobre a pessoa. origem: 'contou' (ela disse ou escreveu) ou 'percebeu' (veio dos registros). */
 export interface IaFato extends Base { kind: 'iafato'; area: ModuleId | 'geral'; texto: string; origem: 'contou' | 'percebeu'; base?: string; /** Textos que a pessoa corrigiu, para a leitura não trazer de volta. */ antes?: string[] }
 export type AreaAcomp = 'treino' | 'dieta' | 'pele';
@@ -577,9 +577,9 @@ export interface Wellness extends Base {
   sleepManualH?: number;
   /** Deitar e acordar confirmados por ela no ritual da manhã (o relógio só manda a duração). */
   timesConfirmed?: boolean;
-  /** Peso digitado no Ritual: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
+  /** Peso digitado no Rittu: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
   weightManual?: boolean;
-  /** Gordura corporal digitada no Ritual (vale sobre a do relógio) e medida do abdômen. */
+  /** Gordura corporal digitada no Rittu (vale sobre a do relógio) e medida do abdômen. */
   bodyFatManual?: boolean; abdomen?: number;
   /** Do relógio, pelo intervals.icu. Escalas subjetivas (dor, motivação, lesão, qualidade do sono) de 1 = melhor a 4 = pior. */
   spO2?: number; sleepingHR?: number; respiration?: number; vo2max?: number; bodyFat?: number; systolic?: number; diastolic?: number; glucose?: number;

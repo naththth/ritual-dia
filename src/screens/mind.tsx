@@ -819,7 +819,7 @@ export function ReportScreen() {
         </div>
         <button className="btn btn-ink btn-block no-print" style={{ marginBottom: 14 }} onClick={() => window.print()} data-testid="print"><FileText size={18} /> Imprimir ou salvar em PDF</button>
         <h1 className="report-title">Humor, sono e medicação</h1>
-        <p className="small">{shortLabel(from)} a {shortLabel(today)} - registrado no app Ritual</p>
+        <p className="small">{shortLabel(from)} a {shortLabel(today)} - registrado no app Rittu</p>
         <MindChart days={days.length > 30 ? days : data.days.slice(-30)} />
         <h2 className="report-h">Resumo</h2>
         <ul className="report-list">

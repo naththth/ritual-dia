@@ -36,7 +36,7 @@ import { DEFAULT_REMINDERS } from './settings-extra';
 
 const TITULO: Record<PassoId, string> = {
   voce: 'Quem é você?', modulos: 'O que quer acompanhar?', corpo: 'Seu corpo e objetivo', treino: 'Como você treina?', dieta: 'Como você come?', pele: 'Como é sua pele?', ciclo: 'Como é seu ciclo?', sono: 'Como você dorme?',
-  habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Seu Ritual está pronto'
+  habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Seu Rittu está pronto'
 };
 /** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
 const META = 'jornada';
@@ -130,7 +130,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
       </div>
       <div className="wz-foot">
         {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
-        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Ritual' : 'Continuar'}</button>
+        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</button>
       </div>
     </div>
   );
@@ -182,7 +182,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
       <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
       <Aceite on={!!r.aceite} onChange={(aceite) => set({ aceite })} />
-      <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
+      <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Rittu para importar</button>
     </>;
     case 'modulos': return <>
       <Lead>{plano === 'gratis' ? `No plano Grátis, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>

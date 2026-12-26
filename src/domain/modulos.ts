@@ -57,9 +57,9 @@ export const habitosNoHoje = (on: Set<ModuleId>) => on.has('habitos') && !on.has
 
 /* ---------- Quem define o plano ---------- */
 export const ACOMP: Record<AreaAcomp, { titulo: string; pro: string; proCurto: string; ia: string; iaSub: string; livreSub: string; rota: string; colar: string }> = {
-  treino: { titulo: 'Treino', pro: 'Tenho treinador ou assessoria', proCurto: 'Com treinador', ia: 'Quero que o app monte', iaSub: 'A treinadora do Ritual cria a semana com você', livreSub: 'Sem plano, só o que você fez', rota: '/treino/plano', colar: 'Ex.: Segunda: agachamento 4x6, supino 4x8. Terça: corrida leve de 40 min…' },
-  dieta: { titulo: 'Dieta', pro: 'Tenho nutricionista', proCurto: 'Com nutricionista', ia: 'Quero que o app monte', iaSub: 'A nutricionista do Ritual cria o plano com você', livreSub: 'Sem plano, só o que você comeu', rota: '/alimentacao/plano', colar: 'Ex.: Café da manhã: 2 ovos, 1 fatia de pão integral. Almoço: 120 g de frango…' },
-  pele: { titulo: 'Cuidados', pro: 'Tenho dermatologista', proCurto: 'Com dermatologista', ia: 'Quero que o app monte', iaSub: 'A dermatologista do Ritual cria a rotina com seus produtos', livreSub: 'Sem plano, só o que você usou', rota: '/cuidados/rotina', colar: 'Ex.: Manhã: limpeza, vitamina C, protetor. Noite: limpeza, adapaleno em dias alternados…' }
+  treino: { titulo: 'Treino', pro: 'Tenho treinador ou assessoria', proCurto: 'Com treinador', ia: 'Quero que o app monte', iaSub: 'A treinadora do Rittu cria a semana com você', livreSub: 'Sem plano, só o que você fez', rota: '/treino/plano', colar: 'Ex.: Segunda: agachamento 4x6, supino 4x8. Terça: corrida leve de 40 min…' },
+  dieta: { titulo: 'Dieta', pro: 'Tenho nutricionista', proCurto: 'Com nutricionista', ia: 'Quero que o app monte', iaSub: 'A nutricionista do Rittu cria o plano com você', livreSub: 'Sem plano, só o que você comeu', rota: '/alimentacao/plano', colar: 'Ex.: Café da manhã: 2 ovos, 1 fatia de pão integral. Almoço: 120 g de frango…' },
+  pele: { titulo: 'Cuidados', pro: 'Tenho dermatologista', proCurto: 'Com dermatologista', ia: 'Quero que o app monte', iaSub: 'A dermatologista do Rittu cria a rotina com seus produtos', livreSub: 'Sem plano, só o que você usou', rota: '/cuidados/rotina', colar: 'Ex.: Manhã: limpeza, vitamina C, protetor. Noite: limpeza, adapaleno em dias alternados…' }
 };
 export const AREAS_ACOMP: AreaAcomp[] = ['treino', 'dieta', 'pele'];
 export const AREA_DO_DOMINIO = { training: 'treino', food: 'dieta', skin: 'pele' } as const;

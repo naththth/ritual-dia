@@ -5,14 +5,15 @@ import type { IaFato, IaPessoal, IaTom, ModuleId, Settings } from '../db/types';
 import { WEEKDAY_LONG, addDays, isoWeekday, todayKey } from '../lib/dates';
 import { MODULOS, modulosDe, TODOS } from './modulos';
 
-export const NOME_PADRAO = 'Rit';
-export const TONS: { id: IaTom; nome: string; exemplo: string; regra: string }[] = [
-  { id: 'direta', nome: 'Direta', exemplo: 'Hoje pede treino leve. Você dormiu 5 horas.', regra: 'Direta: vá ao ponto na primeira frase, sem rodeio nem elogio.' },
-  { id: 'acolhedora', nome: 'Acolhedora', exemplo: 'A noite foi curta, tudo bem ir com calma. Que tal um treino leve?', regra: 'Acolhedora: reconheça como a pessoa está antes de sugerir, sem dramatizar.' },
-  { id: 'animada', nome: 'Animada', exemplo: 'Dormiu pouco, mas dá jogo! Bora de treino leve hoje.', regra: 'Animada: energia e leveza, sem frase de efeito, sem emoji e sem cobrar.' },
-  { id: 'tecnica', nome: 'Técnica', exemplo: 'Sono de 5 h reduz a recuperação. Prefira zona 2 por 30 min.', regra: 'Técnica: traga o número e o porquê, com o termo certo explicado em poucas palavras.' }
+export const NOME_PADRAO = 'Rittu';
+export const TONS: { id: IaTom; nome: string; nomeM: string; exemplo: string; regra: string }[] = [
+  { id: 'direta', nome: 'Direta', nomeM: 'Direto', exemplo: 'Hoje pede treino leve. Você dormiu 5 horas.', regra: 'Direta: vá ao ponto na primeira frase, sem rodeio nem elogio.' },
+  { id: 'acolhedora', nome: 'Acolhedora', nomeM: 'Acolhedor', exemplo: 'A noite foi curta, tudo bem ir com calma. Que tal um treino leve?', regra: 'Acolhedora: reconheça como a pessoa está antes de sugerir, sem dramatizar.' },
+  { id: 'animada', nome: 'Animada', nomeM: 'Animado', exemplo: 'Dormiu pouco, mas dá jogo! Bora de treino leve hoje.', regra: 'Animada: energia e leveza, sem frase de efeito, sem emoji e sem cobrar.' },
+  { id: 'tecnica', nome: 'Técnica', nomeM: 'Técnico', exemplo: 'Sono de 5 h reduz a recuperação. Prefira zona 2 por 30 min.', regra: 'Técnica: traga o número e o porquê, com o termo certo explicado em poucas palavras.' }
 ];
 export const nomeDaIA = (s?: Pick<Settings, 'ia'> | null) => s?.ia?.nome?.trim() || NOME_PADRAO;
+export const masculina = (s?: Pick<Settings, 'ia'> | null) => s?.ia?.genero === 'm';
 export const tomDaIA = (s?: Pick<Settings, 'ia'> | null) => TONS.find((t) => t.id === s?.ia?.tom) ?? TONS[0];
 
 export const MAX_FATOS = 80;

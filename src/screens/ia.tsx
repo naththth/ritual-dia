@@ -6,7 +6,7 @@ import { UsoDaIA } from './planos';
 import { PageHead } from './common';
 import { useAll, useModulos, useSettings } from '../db/hooks';
 import { remove, update } from '../db/db';
-import { AREAS_FATO, MAX_FATOS, NOME_PADRAO, TONS, aprender, esquecerTudo, guardarFato, mudarIA, nomeDaIA, tomDaIA } from '../domain/iapessoal';
+import { AREAS_FATO, MAX_FATOS, NOME_PADRAO, TONS, aprender, esquecerTudo, guardarFato, masculina, mudarIA, nomeDaIA, tomDaIA } from '../domain/iapessoal';
 import { aiAvailable } from '../domain/ai';
 import { useAutoSave } from '../ui/autosave';
 import { Chip, useConfirm } from '../ui/ui';
@@ -30,14 +30,15 @@ function Conteudo({ s }: { s: Settings }) {
   const [confirmEl, ask] = useConfirm();
   useAutoSave(nome, (v) => mudarIA({ nome: v.trim().slice(0, 24) || undefined }), { ready: true, delay: 500 });
   const tom = tomDaIA(s), chamada = nomeDaIA(s);
+  const m = masculina(s), ela = m ? 'ele' : 'ela', Ela = m ? 'Ele' : 'Ela';
   const grupos = AREAS_FATO.map((a) => ({ ...a, itens: fatos.filter((f) => f.area === a.id && (a.id === 'geral' || on.has(a.id as any))) })).filter((g) => g.itens.length);
   const anotar = async () => {
-    if (fatos.length >= MAX_FATOS) { toast(`Ela guarda até ${MAX_FATOS} coisas. Apague alguma para abrir espaço.`, undefined, 'error'); return; }
+    if (fatos.length >= MAX_FATOS) { toast(`${Ela} guarda até ${MAX_FATOS} coisas. Apague alguma para abrir espaço.`, undefined, 'error'); return; }
     await guardarFato('geral', novo, 'contou'); setNovo('');
   };
   const ler = async () => {
     setLendo(true);
-    try { const r = await aprender(true); if (r && !r.novos && !r.mudou) toast('Nada novo por enquanto. Ela precisa de mais dias de registro.', undefined, 'default', { important: true }); }
+    try { const r = await aprender(true); if (r && !r.novos && !r.mudou) toast(`Nada novo por enquanto. ${Ela} precisa de mais dias de registro.`, undefined, 'default', { important: true }); }
     catch (e: any) { toast(e.message, undefined, 'error'); } finally { setLendo(false); }
   };
   return (
@@ -50,13 +51,15 @@ function Conteudo({ s }: { s: Settings }) {
 
       <label className="label" htmlFor="ia-nome">Nome</label>
       <input id="ia-nome" value={nome} maxLength={24} autoComplete="off" onChange={(e) => setNome(e.target.value)} placeholder={NOME_PADRAO} data-testid="ia-nome" />
+      <span className="label">Feminino ou masculino</span>
+      <div className="chips" role="group" aria-label="Feminino ou masculino"><Chip on={!m} onClick={() => void mudarIA({ genero: 'f' })} testId="ia-genero-f">A {chamada}</Chip><Chip on={m} onClick={() => void mudarIA({ genero: 'm' })} testId="ia-genero-m">O {chamada}</Chip></div>
       <span className="label">Jeito de falar</span>
-      <div className="chips" role="group" aria-label="Jeito de falar">{TONS.map((t) => <Chip key={t.id} on={tom.id === t.id} onClick={() => void mudarIA({ tom: t.id })} testId={`ia-tom-${t.id}`}>{t.nome}</Chip>)}</div>
+      <div className="chips" role="group" aria-label="Jeito de falar">{TONS.map((t) => <Chip key={t.id} on={tom.id === t.id} onClick={() => void mudarIA({ tom: t.id })} testId={`ia-tom-${t.id}`}>{m ? t.nomeM : t.nome}</Chip>)}</div>
       <p className="field-hint">Vale também para a treinadora, a nutricionista e as outras especialistas.</p>
 
-      <h2 className="set-group">O que ela sabe sobre você</h2>
-      <p className="small muted">É daqui que ela parte para conversar e sugerir. Corrija ou apague o que quiser.</p>
-      {!fatos.length && <p className="small" data-testid="ia-vazia">Ainda nada. Conte algo abaixo ou use o app por alguns dias, e ela começa a perceber seus padrões.</p>}
+      <h2 className="set-group">O que {ela} sabe sobre você</h2>
+      <p className="small muted">É daqui que {ela} parte para conversar e sugerir. Corrija ou apague o que quiser.</p>
+      {!fatos.length && <p className="small" data-testid="ia-vazia">Ainda nada. Conte algo abaixo ou use o app por alguns dias, e {ela} começa a perceber seus padrões.</p>}
       {grupos.map((g) => (
         <section key={g.id} className="ia-grupo" aria-label={g.nome}>
           <h3>{g.nome}</h3>
@@ -64,17 +67,17 @@ function Conteudo({ s }: { s: Settings }) {
         </section>
       ))}
       <form className="ia-novo" onSubmit={(e) => { e.preventDefault(); if (novo.trim().length > 3) void anotar(); }}>
-        <label className="label" htmlFor="ia-novo">Contar algo para ela</label>
+        <label className="label" htmlFor="ia-novo">Contar algo para {ela}</label>
         <textarea id="ia-novo" rows={2} maxLength={240} value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Ex.: às sextas eu saio tarde do trabalho" data-testid="ia-novo" />
         <button type="submit" className="btn btn-soft btn-sm" disabled={novo.trim().length < 4} data-testid="ia-guardar">Guardar</button>
       </form>
 
       <span className="label">Aprender com os meus registros</span>
       <div className="chips"><Chip on={!s.ia?.naoAprende} onClick={() => void mudarIA({ naoAprende: false })} testId="ia-aprende">Ligado</Chip><Chip on={!!s.ia?.naoAprende} onClick={() => void mudarIA({ naoAprende: true })} testId="ia-nao-aprende">Desligado</Chip></div>
-      <p className="field-hint">Ligado, a cada poucos dias ela lê o que você registrou e anota o que se repete. Não faz diagnóstico.</p>
+      <p className="field-hint">Ligado, a cada poucos dias {ela} lê o que você registrou e anota o que se repete. Não faz diagnóstico.</p>
       <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
         {!s.ia?.naoAprende && <button className="btn btn-soft btn-sm" disabled={lendo || !aiAvailable()} onClick={() => void ler()} data-testid="ia-ler">{lendo ? 'Lendo seus registros…' : 'Ler agora'}</button>}
-        {fatos.length > 0 && <button className="btn btn-danger btn-sm" data-testid="ia-esquecer" onClick={async () => { if (await ask({ title: 'Apagar tudo o que ela sabe?', text: 'Seus registros continuam. Ela recomeça do zero.', ok: 'Apagar', danger: true })) await esquecerTudo(); }}>Apagar tudo</button>}
+        {fatos.length > 0 && <button className="btn btn-danger btn-sm" data-testid="ia-esquecer" onClick={async () => { if (await ask({ title: `Apagar tudo o que ${ela} sabe?`, text: `Seus registros continuam. ${Ela} recomeça do zero.`, ok: 'Apagar', danger: true })) await esquecerTudo(); }}>Apagar tudo</button>}
       </div>
 
       {plano && <>

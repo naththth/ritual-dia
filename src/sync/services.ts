@@ -38,7 +38,7 @@ export async function enablePush() {
   if (!pushSupported()) throw new Error('Este navegador não aceita notificações. No Android, instale o app pela tela inicial.');
   try { localStorage.removeItem('push-off'); } catch { /* */ }
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Permissão de notificação negada. Libere nas configurações do Android para o Ritual.');
+  if (perm !== 'granted') throw new Error('Permissão de notificação negada. Libere nas configurações do Android para o Rittu.');
   const reg = await navigator.serviceWorker.ready;
   const { key } = await svc<{ key: string }>('vapid');
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(key) }));

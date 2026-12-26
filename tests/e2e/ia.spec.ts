@@ -49,6 +49,10 @@ test('conversa pelo Hoje: guarda o que ouviu, confere antes de registrar e leva 
   await semear(page, { links: false, convites: false, plano: 'convite' });
   await page.goto('./#/ia');
   await page.getByTestId('ia-nome').fill('Luma');
+  await expect(page.getByTestId('ia-nome')).toHaveAttribute('placeholder', 'Rittu');
+  await page.getByTestId('ia-genero-m').click();
+  await expect(page.getByTestId('ia-tom-animada')).toHaveText('Animado');
+  await expect(page.getByTestId('ia-screen')).toContainText('O que ele sabe sobre você');
   await page.getByTestId('ia-tom-animada').click();
   await page.waitForTimeout(700);
   await page.goto('./#/');
@@ -59,6 +63,7 @@ test('conversa pelo Hoje: guarda o que ouviu, confere antes de registrar e leva 
   await expect(page.getByTestId('spec-done')).toContainText('Prefere treinar antes do trabalho');
   const ctx = await page.evaluate(() => (window as any).__ctx.ia_pessoal);
   expect(ctx.seu_nome).toBe('Luma');
+  expect(ctx.seu_genero).toBe('masculino');
   expect(ctx.jeito_de_falar).toContain('Animada');
   expect(ctx.ja_sabe.map((x: any) => x.texto)).toContain('Dorme pior depois de café à noite');
   expect(ctx.ultimos_28_dias).toBeTruthy(); expect(ctx.panorama_do_app).toBeTruthy();

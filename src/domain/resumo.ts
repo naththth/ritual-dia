@@ -58,4 +58,4 @@ export async function montarResumo(area: AreaAcomp, dias: number, hoje: DateKey 
   add('Produtos usados (vezes)', [...uso].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`));
   return { titulo: 'Resumo dos cuidados', periodo: `${shortLabel(de)} a ${shortLabel(hoje)}`, secoes };
 }
-export const resumoTexto = (r: Resumo) => [`${r.titulo}, ${r.periodo}`, ...r.secoes.map((s) => `\n${s.titulo}\n${s.linhas.map((l) => `- ${l}`).join('\n')}`), '\nRegistrado no app Ritual.'].join('\n');
+export const resumoTexto = (r: Resumo) => [`${r.titulo}, ${r.periodo}`, ...r.secoes.map((s) => `\n${s.titulo}\n${s.linhas.map((l) => `- ${l}`).join('\n')}`), '\nRegistrado no app Rittu.'].join('\n');

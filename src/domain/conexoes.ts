@@ -1,4 +1,4 @@
-// Traduções dos serviços externos para o formato do Ritual. Puro, sem rede: testado em tests/unit/conexoes.test.ts.
+// Traduções dos serviços externos para o formato do Rittu. Puro, sem rede: testado em tests/unit/conexoes.test.ts.
 import { addDays, toKey, type DateKey } from '../lib/dates';
 import { norm } from './nutrition';
 import type { AgendaEvento, Intensity, Nutr, StrengthExercise, Workout } from '../db/types';

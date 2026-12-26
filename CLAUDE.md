@@ -1,4 +1,4 @@
-# Ritual - instruções do projeto
+# Rittu - instruções do projeto
 
 Modelo padrão da sessão: Sonnet (`.claude/settings.json`). O Opus entra só pelo `especialista-opus`, a pedido dela.
 

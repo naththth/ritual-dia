@@ -17,4 +17,4 @@ export const listarConvites = async (): Promise<Convite[]> => (await rpc('convit
 export const convidar = (email: string) => rpc('convidar', { p_email: email });
 export const desconvidar = (email: string) => rpc('desconvidar', { p_email: email });
 export const textoDoConvite = (email: string) =>
-  `Te convidei para usar o Ritual. Abra ${location.href.split('#')[0].split('?')[0]} e toque em entrar com Google usando o e-mail ${email}. Dá para instalar pelo próprio navegador.`;
+  `Te convidei para usar o Rittu. Abra ${location.href.split('#')[0].split('?')[0]} e toque em entrar com Google usando o e-mail ${email}. Dá para instalar pelo próprio navegador.`;

@@ -17,7 +17,7 @@ export async function pedirInstalacao() { const c = convite; if (!c) return; con
 export function Instalar({ compacto }: { compacto?: boolean }) {
   const c = useConvite();
   if (instalado()) return null;
-  if (c) return <button className={`btn ${compacto ? 'btn-soft btn-sm' : 'btn-line'} btn-block`} onClick={() => void pedirInstalacao()} data-testid="instalar"><Download size={18} />Instalar o Ritual</button>;
+  if (c) return <button className={`btn ${compacto ? 'btn-soft btn-sm' : 'btn-line'} btn-block`} onClick={() => void pedirInstalacao()} data-testid="instalar"><Download size={18} />Instalar o Rittu</button>;
   if (iphone() && !compacto) return <p className="small muted inst" data-testid="instalar-ios"><Share size={17} aria-hidden />No iPhone, abra no Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>;
   return compacto ? null : <p className="small muted inst" data-testid="instalar-menu"><Download size={17} aria-hidden />Para instalar, abra o menu do navegador e escolha Instalar app ou Adicionar à tela inicial.</p>;
 }

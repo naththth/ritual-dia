@@ -67,7 +67,7 @@ export function App() {
       setBooted(true);
       initSync().catch((e) => console.error(e));
     })();
-    // Primeira vez que o Ritual aparece na tela de manhã: reserva para o "Acordei" do ritual da manhã.
+    // Primeira vez que o Rittu aparece na tela de manhã: reserva para o "Acordei" do ritual da manhã.
     const seen = () => { if (document.visibilityState === 'visible') void import('./lib/wakeSignals').then((m) => m.noteSignal('open')); };
     seen();
     document.addEventListener('visibilitychange', seen);
@@ -76,7 +76,7 @@ export function App() {
     const unsub = useSync.subscribe((st) => { const id = st.session?.user.id; if (id && id !== last) { last = id; import('./sync/services').then((m) => m.healPush()); } });
     const update = registerSW({
       // Se a versão nova chegar enquanto o app ainda abre, troca na hora; depois de aberto, pergunta.
-      onNeedRefresh() { if (!bootedRef.current) update(true); else toast('Versão nova do Ritual pronta', () => update(true), 'default', { label: 'Atualizar', sticky: true }); },
+      onNeedRefresh() { if (!bootedRef.current) update(true); else toast('Versão nova do Rittu pronta', () => update(true), 'default', { label: 'Atualizar', sticky: true }); },
       // O navegador só procura versão nova quando o app é aberto do zero. Como ela deixa o app aberto em segundo plano,
       // procura também ao voltar para a tela e a cada 30 minutos.
       onRegisteredSW(_url, reg) {

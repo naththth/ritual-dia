@@ -18,7 +18,7 @@ export function MicButton({ onText, label = 'Falar', compact = false }: { onText
     r.onresult = (e: any) => {
       for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onText(e.results[i][0].transcript.trim());
     };
-    r.onerror = (e: any) => { if (e.error === 'not-allowed') toast('Libere o microfone para o Ritual nas permissões do site.', undefined, 'error'); setOn(false); };
+    r.onerror = (e: any) => { if (e.error === 'not-allowed') toast('Libere o microfone para o Rittu nas permissões do site.', undefined, 'error'); setOn(false); };
     r.onend = () => setOn(false);
     rec.current = r; r.start(); setOn(true);
   };

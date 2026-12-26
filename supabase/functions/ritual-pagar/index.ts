@@ -164,7 +164,7 @@ async function preparar() {
   const produtos: { product: string; prices: string[] }[] = [];
   for (const [plano, p] of Object.entries(PRECOS)) {
     let preco = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
-    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: p.centavos, recurring: { interval: 'month' }, lookup_key: p.chave, metadata: { plano }, product_data: { name: `Ritual ${p.nome}` } }, `preco-${p.chave}`);
+    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: p.centavos, recurring: { interval: 'month' }, lookup_key: p.chave, metadata: { plano }, product_data: { name: `Rittu ${p.nome}` } }, `preco-${p.chave}`);
     produtos.push({ product: preco.product, prices: [preco.id] });
   }
   if (!(await segredo(`stripe_portal${modo()}`))) {

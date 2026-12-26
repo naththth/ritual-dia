@@ -13,7 +13,7 @@ import { toast } from '../state/store';
 import { afterSheetClose, useConfirm } from '../ui/ui';
 
 const DE_FORA: Partial<Record<Plano, [string, string]>> = {
-  dona: ['Você administra o Ritual', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
+  dona: ['Você administra o Rittu', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
   convite: ['Convite', 'Todas as áreas e a IA estão incluídas no seu convite, sem custo.']
 };
 
@@ -145,7 +145,7 @@ export function PlanosScreen() {
       {r.gerencia && <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => void cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</button>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
-      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, o plano continua até o fim do mês pago. Nos dois casos, nenhum registro se perde.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, o plano continua até o fim do mês pago. Nos dois casos, nenhum registro se perde.</p>}
       <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
       {confirmEl}
     </div>

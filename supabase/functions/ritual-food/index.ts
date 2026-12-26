@@ -34,7 +34,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 const J = { ...CORS, 'Content-Type': 'application/json' };
-const UA = { 'user-agent': 'Ritual/1.0 (app pessoal; contato via github.com/naththth/ritual-dia)' };
+const UA = { 'user-agent': 'Rittu/1.0 (app pessoal; contato via github.com/naththth/ritual-dia)' };
 
 function claims(req: Request): { role?: string; sub?: string } {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');

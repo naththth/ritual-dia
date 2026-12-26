@@ -29,7 +29,7 @@ test('retirar a autorização trava o app; aceitar de novo libera', async ({ pag
 });
 
 test('termos e política abrem', async ({ page }) => {
-  for (const [arq, titulo] of [['termos.html', 'Termos de uso do Ritual'], ['privacidade.html', 'Privacidade no Ritual'], ['faq.html', 'Perguntas frequentes']]) {
+  for (const [arq, titulo] of [['termos.html', 'Termos de uso do Rittu'], ['privacidade.html', 'Privacidade no Rittu'], ['faq.html', 'Perguntas frequentes']]) {
     await page.goto(`./${arq}`);
     await expect(page.locator('h1')).toHaveText(titulo);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

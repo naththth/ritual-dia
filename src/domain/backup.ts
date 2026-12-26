@@ -36,7 +36,7 @@ export async function buildBackup(withPhotos: boolean): Promise<Backup> {
 
 export function validateBackup(raw: unknown): Backup {
   const b = raw as Backup;
-  if (!b || b.app !== 'ritual' || !Array.isArray(b.records)) throw new Error('Este arquivo não é um backup do Ritual.');
+  if (!b || b.app !== 'ritual' || !Array.isArray(b.records)) throw new Error('Este arquivo não é um backup do Rittu.');
   if (typeof b.version !== 'number' || b.version > BACKUP_VERSION) throw new Error('Backup de uma versão mais nova do app. Atualize o app antes de restaurar.');
   for (const r of b.records) {
     if (!r || typeof r.id !== 'string' || typeof r.kind !== 'string' || typeof r.updatedAt !== 'number') throw new Error('Backup corrompido: há registros sem identificação.');
@@ -64,5 +64,5 @@ export async function restoreBackup(b: Backup): Promise<{ applied: number; kept:
 
 export function backupFileName(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `ritual-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+  return `rittu-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
 }

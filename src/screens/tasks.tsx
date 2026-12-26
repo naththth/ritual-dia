@@ -148,7 +148,7 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
           {cat.subcategories.map((s) => <Chip key={s} on={d.subcategory === s} onClick={() => set({ subcategory: d.subcategory === s ? undefined : s })}>{s}</Chip>)}
         </div>
       )}
-      <span className="label">Prioridade <span className="muted small">(só no Ritual)</span></span>
+      <span className="label">Prioridade <span className="muted small">(só no Rittu)</span></span>
       <Seg value={d.priority ?? 'media'} onChange={(v) => set({ priority: v })} options={PRIORITIES.map((p) => ({ id: p, label: cat?.labels[p] ?? p }))} label="Prioridade" />
       <span className="label">Dia em que pretendo fazer</span>
       <div className="chips">
@@ -161,7 +161,7 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
       </div>
       {d.plannedDate && (
         <>
-          <span className="label">Lembrar às <span className="muted small">(opcional, só no Ritual)</span></span>
+          <span className="label">Lembrar às <span className="muted small">(opcional, só no Rittu)</span></span>
           <input type="time" value={d.remindAt ?? ''} onChange={(e) => set({ remindAt: e.target.value || undefined })} aria-label="Lembrar às" data-testid="task-remind" />
         </>
       )}

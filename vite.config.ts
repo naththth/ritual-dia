@@ -29,8 +29,8 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icons/*.png', 'icons/*.svg'],
         manifest: {
           id: base,
-          name: 'Ritual',
-          short_name: 'Ritual',
+          name: 'Rittu',
+          short_name: 'Rittu',
           description: 'Seu dia, registrado com poucos toques.',
           lang: 'pt-BR',
           start_url: base + '?app=1', // marca a janela do app instalado (as notificações abrem nela, não no Chrome)

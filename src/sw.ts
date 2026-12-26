@@ -14,8 +14,8 @@ self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') s
 // Lembretes
 self.addEventListener('push', (event) => {
   let d: any = {};
-  try { d = event.data?.json() ?? {}; } catch { d = { title: 'Ritual', body: event.data?.text() }; }
-  event.waitUntil(self.registration.showNotification(d.title ?? 'Ritual', {
+  try { d = event.data?.json() ?? {}; } catch { d = { title: 'Rittu', body: event.data?.text() }; }
+  event.waitUntil(self.registration.showNotification(d.title ?? 'Rittu', {
     body: d.body ?? '',
     tag: d.tag,
     icon: 'icons/icon-192.png',

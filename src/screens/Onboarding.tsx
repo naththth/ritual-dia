@@ -24,7 +24,7 @@ export function Onboarding() {
   // Até saber se há login, não mostra a entrada: gravar antes disso passaria à frente da conta.
   if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark size={34} /></div>;
   if (step === 'import') return <ImportStep />;
-  // Com conta, espera a primeira leitura da nuvem: se já houver um Ritual lá, ele abre pronto; e gravar aqui antes
+  // Com conta, espera a primeira leitura da nuvem: se já houver um Rittu lá, ele abre pronto; e gravar aqui antes
   // disso passaria por cima dos ajustes de quem só trocou de aparelho.
   if (session && !lastSync) return (
     <div className="screen no-nav" data-testid="onb-espera"><div className="hero"><Wordmark size={32} /><h1 style={{ marginTop: 36 }}>Buscando<b>seus dados</b></h1>

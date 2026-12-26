@@ -46,7 +46,7 @@ export function typeFromTacoCat(cat: string): string {
 
 /* ---------- Open Food Facts (produtos de marca) ---------- */
 export interface OffFood { code: string; name: string; brand?: string; n: Nutr | null; serving?: Measure }
-/** Busca de marcas: pelo servidor do Ritual (sem bloqueio do navegador, Brasil primeiro); sem login, direto no Open Food Facts. */
+/** Busca de marcas: pelo servidor do Rittu (sem bloqueio do navegador, Brasil primeiro); sem login, direto no Open Food Facts. */
 export async function searchOFF(q: string, signal?: AbortSignal): Promise<OffFood[]> {
   const { supabase, useSync } = await import('../sync/sync');
   if (supabase && useSync.getState().session) {

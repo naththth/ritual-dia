@@ -244,7 +244,7 @@ export function SettingsScreen() {
       {administra && (
         <Fold title="Convites" icon={<Users size={19} />} summary="Quem pode entrar" testId="convites-fold"><Convites /></Fold>
       )}
-      <p className="tiny muted" style={{ textAlign: 'center' }}>Ritual 1.0</p>
+      <p className="tiny muted" style={{ textAlign: 'center' }}>Rittu 1.0</p>
       {confirmEl}
     </div>
   );

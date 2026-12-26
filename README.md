@@ -1,4 +1,4 @@
-# Ritual
+# Rittu
 
 Aplicativo pessoal (PWA) que organiza o dia em uma única data: tarefas, pele (manhã, noite e corpo), alimentação, água, treino, hábitos e metas. Planos semanais de pele, treino e alimentação geram a sugestão de cada dia; você confirma, troca ou dispensa.
 

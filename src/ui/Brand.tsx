@@ -1,4 +1,4 @@
-/** Marca do Ritual: um anel aberto no topo (o dia em ciclo) com um ponto na abertura (o agora). */
+/** Marca do Rittu: um anel aberto no topo (o dia em ciclo) com um ponto na abertura (o agora). */
 export function RitualMark({ size = 26, ring = 'var(--wine)', dot = 'var(--honey-2)' }: { size?: number; ring?: string; dot?: string }) {
   return (
     <svg className="rmark" width={size} height={size} viewBox="0 0 48 48" aria-hidden focusable="false">
@@ -11,9 +11,9 @@ export function RitualMark({ size = 26, ring = 'var(--wine)', dot = 'var(--honey
 /** Símbolo + nome em minúsculas. O ponto da marca já faz o papel do ponto final antigo. */
 export function Wordmark({ size = 26, className = '' }: { size?: number; className?: string }) {
   return (
-    <span className={`brand ${className}`.trim()} aria-label="Ritual" role="img">
+    <span className={`brand ${className}`.trim()} aria-label="Rittu" role="img">
       <RitualMark size={size} />
-      <span className="wordmark" aria-hidden>ritual</span>
+      <span className="wordmark" aria-hidden>rittu</span>
     </span>
   );
 }

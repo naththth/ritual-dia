@@ -185,7 +185,7 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
             <label><span>Deitei</span><TimeInput value={bed} onChange={setBed} label="Deitei às" /></label>
             <label><span>Acordei</span><TimeInput value={wake} onChange={(v) => { setWake(v); setWakeFrom(undefined); }} label="Acordei às" /></label>
           </div>
-          {wakeFrom && <span className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu o Ritual hoje.'}</span>}
+          {wakeFrom && <span className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu o Rittu hoje.'}</span>}
           {!w?.sleepH && bedToWakeH(bed, wake) ? <span className="rt-hint" style={{ textAlign: 'left' }}>Sem dado do relógio ainda: {bedToWakeH(bed, wake)!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h na cama.</span> : null}
         </div>
       )}

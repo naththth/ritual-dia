@@ -47,7 +47,7 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
         <div className="row wrap" style={{ gap: 8 }}>
           {acao && <button className="btn btn-ink btn-sm" disabled={busy} onClick={() => faz(async () => toast(await acao.run(), undefined, 'default', { important: true }))}>{busy ? 'Atualizando…' : acao.label}</button>}
           {mais && <button className="btn btn-soft btn-sm" onClick={() => setOutro(!outro)}>{mais}</button>}
-          <button className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou no Ritual continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</button>
+          <button className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou no Rittu continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</button>
         </div>
         {outro && <div style={{ marginTop: 12 }}>{form}</div>}
       </> : form}
@@ -158,7 +158,7 @@ export function IntegracoesScreen() {
 
       <h2 className="set-group">Ainda não dá para conectar</h2>
       <Fold title="Strava, Health Connect, Fitbit e Apple Saúde" icon={<Hourglass size={19} />} summary="Por que, e o que fazer no lugar" testId="ig-ainda">
-        <p className="small" style={{ marginTop: 4 }}><b>Strava:</b> as regras deles não permitem usar os dados com IA, e o Ritual depende dela. Conecte a origem do treino (Garmin, Zwift, Wahoo, Polar, Suunto, Coros) no intervals.icu.</p>
+        <p className="small" style={{ marginTop: 4 }}><b>Strava:</b> as regras deles não permitem usar os dados com IA, e o Rittu depende dela. Conecte a origem do treino (Garmin, Zwift, Wahoo, Polar, Suunto, Coros) no intervals.icu.</p>
         <p className="small"><b>Health Connect e Apple Saúde:</b> só aplicativos instalados pela loja têm acesso. Entra em estudo com a versão para Android.</p>
         <p className="small" style={{ marginBottom: 0 }}><b>Fitbit e Google Saúde:</b> o Google exige uma revisão de segurança do aplicativo antes de liberar.</p>
       </Fold>
