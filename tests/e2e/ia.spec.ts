@@ -207,7 +207,7 @@ test('planos: sem venda não há botão; com venda, confirma e vai à página de
 test('convite vê o uso do mês, sem botão de compra', async ({ page }) => {
   await semear(page, { links: false, convites: false, plano: 'convite', teto: 200, usos: 37, venda: true });
   await page.goto('./#/planos');
-  await expect(page.getByTestId('uso-ia')).toContainText('37 de 200');
+  await expect(page.getByTestId('uso-ia')).toContainText('19%');
   await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
   if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/planos-convite.png', fullPage: true });
 });

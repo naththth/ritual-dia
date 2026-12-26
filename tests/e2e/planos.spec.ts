@@ -21,10 +21,11 @@ async function abrirPlanos(page: Page, recursos: Record<string, unknown>) {
 }
 const shot = async (page: Page, n: string) => { if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `/home/claude/shots/pl-${n}.png`, fullPage: true }); } };
 
-test('quem está no grátis vê o mês em exemplos e assina qualquer plano', async ({ page }) => {
+test('quem está no grátis vê o que cada plano inclui e assina qualquer plano', async ({ page }) => {
   await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
-  await expect(page.getByTestId('pl-ia')).toContainText('Num mês, dá para');
-  for (const p of ['completo', 'ia', 'ia_mais']) await expect(page.getByTestId(`assinar-${p}`)).toContainText('Assinar o');
+  await expect(page.getByTestId('pl-ia')).toContainText('Com esse valor, você acessa');
+  await expect(page.getByTestId('planos-screen')).not.toContainText(/\d usos|usos de IA/i);
+  for (const p of ['completo', 'ia', 'ia_mais', 'ilimitado']) await expect(page.getByTestId(`assinar-${p}`)).toContainText('Assinar o');
   await expect(page.getByTestId('voltar-gratis')).toHaveCount(0);
   await shot(page, 'gratis');
 });
@@ -32,7 +33,7 @@ test('quem está no grátis vê o mês em exemplos e assina qualquer plano', asy
 test('quem já assina troca de plano ou volta para o grátis', async ({ page }) => {
   await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });
   await expect(page.getByTestId('pl-ia')).toContainText('Seu plano');
-  for (const p of ['completo', 'ia_mais']) await expect(page.getByTestId(`assinar-${p}`)).toHaveText('Mudar para este');
+  for (const p of ['completo', 'ia_mais', 'ilimitado']) await expect(page.getByTestId(`assinar-${p}`)).toHaveText('Mudar para este');
   await expect(page.getByTestId('voltar-gratis')).toBeVisible();
   await expect(page.getByTestId('gerenciar')).toBeVisible();
   await shot(page, 'assinante');

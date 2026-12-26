@@ -13,7 +13,7 @@ const U = '00000000-0000-0000-0000-000000000003', AGORA = Date.parse('2027-01-10
 describe('áreas por plano', () => {
   afterEach(() => definirLimite());
   it('com IA, convite, dona ou plano desconhecido: tudo o que a pessoa ligou', () => {
-    for (const p of [undefined, 'dona', 'convite', 'ia', 'ia_mais'] as const) expect(areasDoPlano(TODOS, p)).toEqual(TODOS);
+    for (const p of [undefined, 'dona', 'convite', 'ia', 'ia_mais', 'ilimitado'] as const) expect(areasDoPlano(TODOS, p)).toEqual(TODOS);
   });
   it('completo tira só a Pauta; grátis deixa as escolhidas e hábitos', () => {
     expect(areasDoPlano(TODOS, 'completo')).toEqual(TODOS.filter((m) => m !== 'pauta'));

@@ -255,10 +255,8 @@ html, body, #root { overflow-x: clip; }
 .pl-preco { white-space: nowrap; } .pl-preco b { font-size: 20px; font-variant-numeric: tabular-nums; } .pl-preco small { margin-left: 5px; color: var(--ink-2); }
 .pl ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
 .pl li { display: flex; gap: 9px; align-items: flex-start; font-size: 15px; line-height: 1.35; } .pl li span { min-width: 0; overflow-wrap: anywhere; } .pl li svg { flex: 0 0 15px; margin-top: 3px; color: var(--wine); }
-.pl-mes { padding: 14px; border-radius: 16px; background: var(--paper-2); }
-.pl-mes > b { display: block; margin-bottom: 8px; font-size: 15px; }
-.pl-mes li::before { content: ''; flex: 0 0 6px; height: 6px; margin: 7px 4px 0; border-radius: 50%; background: var(--wine); }
-.pl-mes p { margin: 10px 0 0; font-weight: 500; }
+.pl-acesso { margin: 0; font-weight: 700; font-size: 15px; }
+.pl-nota { margin: 0; font-weight: 500; }
 .pl .btn, .pl-meu { margin-top: auto; }
 .pl .btn-soft { background: var(--paper-2); }
 .pl-meu { font-weight: 700; color: var(--wine); }

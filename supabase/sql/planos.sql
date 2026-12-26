@@ -1,10 +1,10 @@
--- Planos: grátis (2 áreas + hábitos e metas), completo (todas as áreas, sem IA), ia (200 usos) e ia_mais (400 usos). Depende de liberar.sql e limites.sql.
+-- Planos: grátis (2 áreas + hábitos e metas), completo (todas as áreas, sem IA), ia (200 usos), ia_mais (400 usos) e ilimitado (trava de 1.200 contra abuso). Depende de liberar.sql e limites.sql.
 -- Nada aqui abre o cadastro nem liga a venda: update ritual.abertura set aberto = true / set venda = true.
 alter table ritual.assinaturas add column if not exists plano text not null default 'ia';
 alter table ritual.assinaturas add column if not exists cliente text;
 alter table ritual.assinaturas add column if not exists evento_em timestamptz;
 alter table ritual.assinaturas drop constraint if exists assinaturas_plano;
-alter table ritual.assinaturas add constraint assinaturas_plano check (plano in ('completo', 'ia', 'ia_mais'));
+alter table ritual.assinaturas add constraint assinaturas_plano check (plano in ('completo', 'ia', 'ia_mais', 'ilimitado'));
 alter table ritual.abertura add column if not exists venda boolean not null default false;
 
 -- As 2 áreas de quem está no grátis. A escolha fica no banco para valer em todos os aparelhos.
@@ -22,13 +22,13 @@ $$;
 revoke all on function ritual.plano(uuid) from public, anon, authenticated;
 
 create or replace function public.pode_usar(p_user uuid) returns boolean language sql security definer set search_path = '' as $$
-  select coalesce(ritual.plano(p_user) in ('dona', 'convite', 'ia', 'ia_mais'), false)
+  select coalesce(ritual.plano(p_user) in ('dona', 'convite', 'ia', 'ia_mais', 'ilimitado'), false)
 $$;
 revoke all on function public.pode_usar(uuid) from public, anon, authenticated;
 grant execute on function public.pode_usar(uuid) to service_role;
 
 create or replace function ritual.teto_mes(p_plano text) returns int language sql immutable set search_path = '' as $$
-  select case p_plano when 'dona' then null when 'convite' then 200 when 'ia' then 200 when 'ia_mais' then 400 else 0 end
+  select case p_plano when 'dona' then null when 'convite' then 200 when 'ia' then 200 when 'ia_mais' then 400 when 'ilimitado' then 1200 else 0 end
 $$;
 revoke all on function ritual.teto_mes(text) from public, anon, authenticated;
 

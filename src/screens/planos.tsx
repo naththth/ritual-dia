@@ -18,13 +18,14 @@ const DE_FORA: Partial<Record<Plano, [string, string]>> = {
 };
 
 export function UsoDaIA() {
-  const { teto, usos = 0 } = useRecursos();
-  if (!teto) return null;
+  const { teto, usos = 0, plano } = useRecursos();
+  // No Ilimitado o teto é só uma trava contra abuso: não há o que acompanhar.
+  if (!teto || plano === 'ilimitado') return null;
   const n = Math.min(usos, teto);
   return (
     <div className="uso" data-testid="uso-ia">
-      <div className="uso-barra" role="progressbar" aria-label="Usos de IA neste mês" aria-valuemin={0} aria-valuemax={teto} aria-valuenow={n}><i style={{ width: `${(n / teto) * 100}%` }} /></div>
-      <span className="small muted">{n} de {teto} usos neste mês. Renova no dia 1º.</span>
+      <div className="uso-barra" role="progressbar" aria-label="Quanto do plano foi usado neste mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((n / teto) * 100)}><i style={{ width: `${(n / teto) * 100}%` }} /></div>
+      <span className="small muted">Você já usou {Math.round((n / teto) * 100)}% da IA incluída neste mês. Renova no dia 1º.</span>
     </div>
   );
 }
@@ -116,14 +117,9 @@ export function PlanosScreen() {
           return (
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
               <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
+              <p className="pl-acesso">{c.id === 'gratis' ? 'Sem pagar, você acessa:' : 'Com esse valor, você acessa:'}</p>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
-              {c.mes && (
-                <div className="pl-mes">
-                  <b>Num mês, dá para:</b>
-                  <ul>{c.mes.map((t) => <li key={t}><span>{t}</span></li>)}</ul>
-                  <p className="small muted">{c.conta}</p>
-                </div>
-              )}
+              {c.nota && <p className="pl-nota small muted">{c.nota}</p>}
               {meu ? <span className="pl-meu">Seu plano</span>
                 : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button>
                 : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="voltar-gratis">Voltar para o Grátis</button> : null}
@@ -134,7 +130,7 @@ export function PlanosScreen() {
       {r.gerencia && !r.paga && <p className="small" data-testid="plano-parado">Sua assinatura está parada. Se o cartão foi recusado, atualize abaixo.</p>}
       {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e cancelamento'}</button>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
-      {!fora && <p className="small muted">Um uso é uma mensagem, uma leitura ou um plano feito pela IA.</p>}
+      {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
       {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Quem cancela continua com o plano até o fim do mês pago e não perde nenhum registro.</p>}
       {confirmEl}
     </div>

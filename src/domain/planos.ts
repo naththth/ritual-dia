@@ -1,29 +1,29 @@
 // Os quatro planos, como a pessoa vê. Quem decide e confere é o banco (supabase/sql/planos.sql); a cobrança, a função ritual-pagar.
 import type { ModuleId } from '../db/types';
 
-export type PlanoPago = 'completo' | 'ia' | 'ia_mais';
+export type PlanoPago = 'completo' | 'ia' | 'ia_mais' | 'ilimitado';
 /** dona: administra; convite: IA liberada; gratis: 2 áreas e hábitos, sem IA. Sem resposta do banco, quem decide é o servidor. */
 export type Plano = 'dona' | 'convite' | 'gratis' | PlanoPago;
-export const PLANOS_VALIDOS: Plano[] = ['dona', 'convite', 'gratis', 'completo', 'ia', 'ia_mais'];
+export const PLANOS_VALIDOS: Plano[] = ['dona', 'convite', 'gratis', 'completo', 'ia', 'ia_mais', 'ilimitado'];
 
 export const MAX_AREAS = 2;
 /** Fora da conta das 2 áreas: hábitos e metas vêm sempre; a Pauta é escrita pela IA e só existe nos planos com IA. */
 export const SEMPRE: ModuleId = 'habitos';
 export const SO_COM_IA: ModuleId = 'pauta';
 
-/** Nos planos com IA, o mês em exemplos: quem não conhece IA não sabe medir "usos". Cada pedido é 1 uso; a conta das
- *  quantidades abaixo (mais o que o app faz sozinho) precisa caber no teto do plano, que está em ritual.teto_mes. */
-export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco: string; tem: string[]; mes?: string[]; conta?: string }
+/** Cada card diz o máximo que o plano inclui no mês, sem falar em "usos": quem não conhece IA não sabe medir.
+ *  Por trás, cada pedido à IA conta 1 e o teto está em ritual.teto_mes; as quantidades de cada card (mais o que o app
+ *  faz sozinho) precisam caber nele. */
+export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco: string; tem: string[]; nota?: string }
+
+const DIVIDE = 'Outras respostas da IA, como as dos rituais, saem destas mesmas quantidades.';
 
 export const CATALOGO: ItemDoCatalogo[] = [
   { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês'] },
-  { id: 'completo', nome: 'Completo', preco: 'R$ 19,90', tem: ['Todas as 9 áreas de registro', 'Ligue e desligue quando quiser', 'Sem IA'] },
-  { id: 'ia', nome: 'IA', preco: 'R$ 49,90', tem: ['Tudo do Completo', 'Sua IA, as especialistas e a Pauta'],
-    mes: ['Receber as notícias do dia, todos os dias', 'Fotografar 2 refeições por dia e ter a conta feita', 'Mandar 2 mensagens por dia à sua IA ou às especialistas', 'Ter 3 treinos por semana comentados', 'Montar e ajustar planos de treino, dieta e pele'],
-    conta: 'São 200 usos por mês, e cada foto, mensagem ou leitura conta um. Os exemplos acima, juntos, gastam perto de 180.' },
-  { id: 'ia_mais', nome: 'IA Mais', preco: 'R$ 79,90', tem: ['Tudo do plano IA, com o dobro de folga'],
-    mes: ['Receber as notícias do dia, todos os dias', 'Fotografar até 4 refeições por dia', 'Mandar 5 mensagens por dia', 'Ter um treino comentado todo dia', 'Refazer os planos sempre que a rotina mudar'],
-    conta: 'São 400 usos por mês. Os exemplos acima, juntos, gastam perto de 360.' }
+  { id: 'completo', nome: 'Completo', preco: 'R$ 19,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Sem recursos de IA'] },
+  { id: 'ia', nome: 'IA', preco: 'R$ 49,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ia_mais', nome: 'IA Mais', preco: 'R$ 79,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ilimitado', nome: 'Ilimitado', preco: 'R$ 149,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
 ];
 export const semIANoPlano = (p?: Plano) => p === 'gratis' || p === 'completo';
 
