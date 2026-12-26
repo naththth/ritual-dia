@@ -269,3 +269,19 @@ test('pedido barrado ao montar o plano não cria rascunho vazio', async ({ page 
   await expect(page.getByTestId('chat-log')).toContainText('Receita com modo de preparo eu não faço');
   await expect(page.getByTestId('chat-draft')).toHaveCount(0);
 });
+
+test('plano grátis na entrada: 2 áreas mais hábitos, sem Pauta e sem o app prometer montar plano', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0 }; });
+  await comecar(page, ['dieta', 'leitura', 'habitos'], async () => {
+    await expect(page.getByTestId('md-pauta')).toHaveCount(0);
+    await page.getByTestId('md-treino').click();
+    await expect(page.getByTestId('md-treino')).toHaveAttribute('aria-pressed', 'false');
+    await shot(page, 'wz-gratis');
+    await ate(page, 'dieta');
+    await expect(page.getByTestId('ac-dieta-ia')).toHaveCount(0);
+    await expect(page.getByTestId('ac-dieta-livre')).toHaveAttribute('aria-checked', 'true');
+  });
+  await page.evaluate(() => { window.location.hash = '#/personalizar'; });
+  await expect(page.getByTestId('ag-dieta')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('ag-leitura')).toHaveAttribute('aria-pressed', 'true');
+});

@@ -25,15 +25,14 @@ function claims(req: Request): { role?: string; sub?: string } {
     return JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
   } catch { return {}; }
 }
-const authed = async (req: Request) => claims(req).role === 'authenticated' && await liberada(String(claims(req).sub ?? ''));
-const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-/** Quem pode usar: a dona da instalação ou quem foi convidado (supabase/sql/pessoas.sql). */
-async function liberada(id: string) {
-  if (!id) return false;
-  const { data, error } = await admin().rpc('pode_usar', { p_user: id });
-  if (error) console.error(error);
-  return data === true;
+/** Busca de alimento não usa IA: vale para toda conta, em qualquer plano, com teto diário. O JWT já foi validado pelo gateway. */
+async function authed(req: Request) {
+  const c = claims(req);
+  if (c.role !== 'authenticated' || !c.sub) return false;
+  const { data, error } = await admin().rpc('pode_buscar', { p_user: c.sub });
+  return !!error || data !== false;
 }
+const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 /* ---------- Fotos de produtos de cuidados ---------- */
 const BROWSER = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' };

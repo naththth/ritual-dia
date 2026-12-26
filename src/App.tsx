@@ -16,6 +16,8 @@ import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
 import { IaScreen } from './screens/ia';
 import { useRecursos } from './sync/recursos';
+import { semIANoPlano } from './domain/planos';
+import { PlanosScreen } from './screens/planos';
 import { IntegracoesScreen } from './screens/integracoes';
 import { ComprasScreen, ResumoScreen } from './screens/levar';
 import { Toasts } from './ui/ui';
@@ -114,7 +116,7 @@ function Shell() {
   useEffect(() => { if (settings) aplicarPaleta(settings.palette, settings.theme ?? 'claro'); }, [settings?.palette, settings?.theme, !!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { definirIA(!settings?.semIA); }, [settings?.semIA]);
   const plano = useRecursos((r) => r.plano);
-  definirPlano(plano === 'gratis'); // antes de desenhar as telas, que perguntam se há IA
+  definirPlano(semIANoPlano(plano)); // antes de desenhar as telas, que perguntam se há IA
   // A IA pessoal lê os registros de tempos em tempos, sem atrapalhar a abertura.
   useEffect(() => {
     if (!settings?.onboarded || settings.semIA || (session && !lastSync)) return;
@@ -156,6 +158,7 @@ function Shell() {
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
         <Route path="/personalizar" element={<PersonalizarScreen />} />
         <Route path="/ia" element={<IaScreen />} />
+        <Route path="/planos" element={<PlanosScreen />} />
         <Route path="/integracoes" element={<IntegracoesScreen />} />
         <Route path="/informacoes" element={<InformacoesScreen />} />
         <Route path="/compras" element={<ComprasScreen />} />

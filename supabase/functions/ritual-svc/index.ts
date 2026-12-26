@@ -76,7 +76,11 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>, tz
   const r = { enabled: true, meals: true, skin: true, classes: true, water: false, morning: '06:45', evening: '21:45', custom: [] as any[], ...(settings.reminders ?? {}) };
   if (!r.enabled) return [];
   // Módulo desligado não manda lembrete; no dia leve, só remédio, sono, aula, tarefa com hora e o que ela mesma criou.
-  const tem = (m: string) => !Array.isArray(settings.modules) || settings.modules.includes(m);
+  // No plano Grátis, só as áreas escolhidas (supabase/sql/planos.sql); sem resposta do banco, valem as ligadas.
+  let abertas = (await admin.rpc('areas_abertas', { p_user: userId })).data as string[] | null;
+  // Sem escolha feita, as 2 primeiras que ela já usava, como em areasDoPlano (src/domain/planos.ts).
+  if (abertas && !abertas.length) abertas = (Array.isArray(settings.modules) ? settings.modules : ['treino', 'dieta']).filter((m: string) => m !== 'habitos' && m !== 'pauta').slice(0, 2);
+  const tem = (m: string) => (abertas ? m === 'habitos' || abertas.includes(m) : !Array.isArray(settings.modules) || settings.modules.includes(m));
   const leve = settings.diaLeve === now.date;
   const out: (Due & { at: number })[] = [];
   const mealTimes = { cafe: '07:30', almoco: '12:30', lanche: '16:00', jantar: '20:00', ceia: '22:00', ...(settings.mealTimes ?? {}) };
@@ -864,6 +868,15 @@ Deno.serve(async (req: Request) => {
       const primeira = await admin.rpc('e_a_primeira_conta', { p_user: user.id });
       if (primeira.error) throw new Error('Não consegui conferir a conta. Tente de novo.');
       if (primeira.data) return json({ error: 'Esta é a conta que administra o app e não pode ser apagada por aqui.' }, 403);
+      // Assinatura ativa é cancelada antes: ninguém continua pagando por uma conta que não existe.
+      const ass = await admin.rpc('assinatura_de', { p_user: user.id });
+      if (ass.error) throw new Error('Não consegui conferir a assinatura. Tente de novo.');
+      if (ass.data?.cliente) {
+        const chave = { authorization: `Bearer ${Deno.env.get('STRIPE_SECRET_KEY')}` };
+        // Apagar o cliente na Stripe encerra na hora todas as assinaturas dele. 404 = já não existe.
+        const r = await fetch(`https://api.stripe.com/v1/customers/${encodeURIComponent(ass.data.cliente)}`, { method: 'DELETE', headers: chave, signal: AbortSignal.timeout(20_000) });
+        if (!r.ok && r.status !== 404) throw new Error('Não consegui cancelar a assinatura agora, então nada foi apagado. Tente de novo em instantes.');
+      }
       for (const bucket of ['skin-photos', 'health-docs']) await apagarPasta(bucket, user.id);
       const sobras = await admin.rpc('apagar_sobras', { p_user: user.id });
       if (sobras.error) throw new Error('Não consegui apagar. Tente de novo.');

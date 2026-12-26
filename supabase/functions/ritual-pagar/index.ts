@@ -1,0 +1,160 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+// Assinatura pela Stripe, só cartão, por mês. Desligada até existir STRIPE_SECRET_KEY e ritual.abertura.venda = true.
+//  - assinar, gerenciar: com a sessão da pessoa; devolvem o endereço da página da Stripe (o cartão nunca passa por aqui)
+//  - preparar: só com o segredo do agendador; cria preços, portal e o endereço de avisos na Stripe, uma vez
+//  - aviso da Stripe (cabeçalho stripe-signature): confere a assinatura do aviso e relê a assinatura na Stripe antes de gravar
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS'
+};
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+/** Teste e produção da Stripe têm portal e avisos próprios: cada chave guarda os seus. */
+const modo = () => (/^(sk|rk)_test_/.test(Deno.env.get('STRIPE_SECRET_KEY') ?? '') ? '_teste' : '');
+const APP = () => Deno.env.get('APP_URL') ?? 'https://naththth.github.io/ritual-dia/';
+
+/* pagar:início — testado em tests/unit/planos.test.ts. Os valores também aparecem em src/domain/planos.ts. */
+const PRECOS: Record<string, { chave: string; nome: string; centavos: number }> = {
+  completo: { chave: 'ritual_completo_1990', nome: 'Completo', centavos: 1990 },
+  ia: { chave: 'ritual_ia_4990', nome: 'IA', centavos: 4990 },
+  ia_mais: { chave: 'ritual_ia_mais_7990', nome: 'IA Mais', centavos: 7990 }
+};
+/** Dias a mais depois do vencimento, para o cartão ser cobrado de novo sem cortar a pessoa. */
+const FOLGA = 3 * 86_400;
+/** Confere a assinatura do aviso (HMAC-SHA256 de "t.corpo") e recusa aviso com mais de 5 minutos. */
+async function avisoValido(corpo: string, cabecalho: string, segredo: string, agora = Date.now()): Promise<boolean> {
+  const partes = cabecalho.split(',').map((p) => p.trim().split('='));
+  const t = partes.find(([k]) => k === 't')?.[1] ?? '';
+  if (!/^\d+$/.test(t) || !segredo || Math.abs(agora / 1000 - Number(t)) > 300) return false;
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const certo = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${t}.${corpo}`)))).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return partes.some(([n, v]) => { if (n !== 'v1' || v?.length !== certo.length) return false; let d = 0; for (let i = 0; i < certo.length; i++) d |= v.charCodeAt(i) ^ certo.charCodeAt(i); return d === 0; });
+}
+/** O que gravar a partir da assinatura da Stripe. null = não é nossa ou ainda não foi paga. */
+function lerAssinatura(s: any, agora = Date.now()): { user: string; plano: string; ate: string; ref: string; cliente: string } | null {
+  const item = s?.items?.data?.[0], user = String(s?.metadata?.user_id ?? '');
+  const plano = Object.keys(PRECOS).find((p) => PRECOS[p].chave === item?.price?.lookup_key) ?? (PRECOS[item?.price?.metadata?.plano] ? item.price.metadata.plano : undefined);
+  if (!plano || !/^[0-9a-f-]{36}$/i.test(user) || s.status === 'incomplete') return null;
+  const fim = Number(item?.current_period_end ?? s.current_period_end) || 0;
+  const vale = ['active', 'trialing', 'past_due'].includes(s.status);
+  // Em atraso, a folga conta do começo do período não pago: a Stripe já virou o mês.
+  const inicio = Number(item?.current_period_start ?? s.current_period_start) || 0;
+  const ate = !vale ? Math.floor(agora / 1000) : s.status === 'past_due' ? inicio + FOLGA : fim + (s.cancel_at_period_end ? 0 : FOLGA);
+  return { user, plano, ate: new Date(ate * 1000).toISOString(), ref: String(s.id), cliente: String(s.customer?.id ?? s.customer) };
+}
+/** Campos aninhados no formato que a Stripe lê: a[b][0]=c. */
+function formulario(o: any, prefixo = ''): [string, string][] {
+  return Object.entries(o).flatMap(([k, v]): [string, string][] => {
+    const nome = prefixo ? `${prefixo}[${k}]` : k;
+    return v === undefined || v === null ? [] : typeof v === 'object' ? formulario(v, nome) : [[nome, String(v)]];
+  });
+}
+/* pagar:fim */
+
+async function stripe(metodo: 'GET' | 'POST', caminho: string, dados: any = {}, repetir?: string): Promise<any> {
+  const corpo = new URLSearchParams(formulario(dados)).toString();
+  const r = await fetch(`https://api.stripe.com/v1/${caminho}${metodo === 'GET' && corpo ? `?${corpo}` : ''}`, {
+    method: metodo, signal: AbortSignal.timeout(20_000),
+    headers: { authorization: `Bearer ${Deno.env.get('STRIPE_SECRET_KEY')}`, 'Stripe-Version': '2025-03-31.basil', 'content-type': 'application/x-www-form-urlencoded', ...(repetir ? { 'Idempotency-Key': repetir } : {}) },
+    body: metodo === 'POST' ? corpo : undefined
+  });
+  const b = await r.json();
+  if (!r.ok) { console.error('stripe', caminho, r.status, String(b?.error?.message ?? '').slice(0, 200)); throw new Error('A Stripe não respondeu como esperado. Tente de novo em instantes.'); }
+  return b;
+}
+const segredo = async (key: string) => (await admin.from('app_secrets').select('value').eq('key', key).maybeSingle()).data?.value as string | undefined;
+async function guardarSegredo(key: string, value: string) { const { error } = await admin.from('app_secrets').upsert({ key, value }); if (error) throw new Error('Não consegui guardar a configuração.'); }
+async function precoDe(plano: string): Promise<string> {
+  const p = PRECOS[plano];
+  const achado = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
+  if (achado?.unit_amount === p.centavos && achado.currency === 'brl') return achado.id;
+  throw new Error('Este plano ainda não está à venda.');
+}
+async function usuario(req: Request) {
+  const { data } = await admin.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''));
+  return data.user ?? null;
+}
+/** Relê na Stripe em vez de confiar no conteúdo do aviso: aviso repetido ou fora de ordem grava sempre o estado atual. */
+async function gravar(ref: string) {
+  const em = new Date().toISOString();
+  const s = lerAssinatura(await stripe('GET', `subscriptions/${encodeURIComponent(ref)}`));
+  if (!s) return;
+  const { error } = await admin.rpc('assinatura_gravar', { p_user: s.user, p_plano: s.plano, p_ate: s.ate, p_ref: s.ref, p_cliente: s.cliente, p_em: em });
+  if (error) throw error;
+}
+
+async function preparar() {
+  const produtos: { product: string; prices: string[] }[] = [];
+  for (const [plano, p] of Object.entries(PRECOS)) {
+    let preco = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
+    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: p.centavos, recurring: { interval: 'month' }, lookup_key: p.chave, metadata: { plano }, product_data: { name: `Ritual ${p.nome}` } }, `preco-${p.chave}`);
+    produtos.push({ product: preco.product, prices: [preco.id] });
+  }
+  if (!(await segredo(`stripe_portal${modo()}`))) {
+    const portal = await stripe('POST', 'billing_portal/configurations', {
+      business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos`,
+      features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } }
+    });
+    await guardarSegredo(`stripe_portal${modo()}`, portal.id);
+  }
+  if (!(await segredo(`stripe_aviso${modo()}`))) {
+    const w = await stripe('POST', 'webhook_endpoints', { url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/ritual-pagar`, api_version: '2025-03-31.basil', enabled_events: ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'] });
+    await guardarSegredo(`stripe_aviso${modo()}`, w.secret);
+  }
+  return { ok: true, precos: produtos.length };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
+  try {
+    const corpo = await req.text();
+    if (corpo.length > 500_000) return json({ error: 'Pedido grande demais.' }, 413);
+    const assinado = req.headers.get('stripe-signature');
+    if (assinado) {
+      if (!(await avisoValido(corpo, assinado, (await segredo(`stripe_aviso${modo()}`)) ?? ''))) return json({ error: 'Aviso não reconhecido.' }, 400);
+      const e = JSON.parse(corpo), o = e.data?.object ?? {};
+      const ref = e.type === 'checkout.session.completed' ? o.subscription : String(e.type).startsWith('customer.subscription.') ? o.id : undefined;
+      if (typeof ref === 'string') await gravar(ref);
+      return json({ ok: true });
+    }
+    const { action, plano } = JSON.parse(corpo || '{}');
+    if (!Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
+    if (action === 'preparar') {
+      const certo = await segredo('cron_secret');
+      if (!certo || req.headers.get('x-cron-secret') !== certo) return json({ error: 'forbidden' }, 403);
+      return json(await preparar());
+    }
+    const user = await usuario(req);
+    if (!user) return json({ error: 'Entre com Google para assinar.' }, 401);
+    const { data: a, error } = await admin.rpc('assinatura_de', { p_user: user.id });
+    if (error) throw new Error('Não consegui conferir o seu plano. Tente de novo.');
+    const portal = async (customer: string) => (await stripe('POST', 'billing_portal/sessions', { customer, configuration: await segredo(`stripe_portal${modo()}`), return_url: `${APP()}#/planos`, locale: 'pt-BR' })).url;
+    if (action === 'gerenciar') return a.cliente ? json({ url: await portal(a.cliente) }) : json({ error: 'Você ainda não tem assinatura.' }, 404);
+    if (action !== 'assinar' || !PRECOS[plano]) return json({ error: 'Pedido desconhecido.' }, 400);
+    if (!a.venda) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
+    if (['dona', 'convite'].includes(a.plano)) return json({ error: 'A sua conta já tem a IA incluída, sem custo.' }, 409);
+    // Quem já assina troca de plano no portal: abrir outra compra criaria duas cobranças.
+    // O cliente nasce antes da compra e com chave repetível: duas abas abertas caem no mesmo, e a segunda compra é barrada aqui.
+    // Vai para o banco na hora: quem apagar a conta no meio da compra também tem a cobrança encerrada.
+    const cliente: string = a.cliente ?? (await stripe('POST', 'customers', { email: user.email, metadata: { user_id: user.id } }, `cliente-${user.id}`)).id;
+    if (!a.cliente) { const g = await admin.rpc('assinatura_cliente', { p_user: user.id, p_cliente: cliente }); if (g.error) throw new Error('Não consegui preparar a compra. Tente de novo.'); }
+    const abertas = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 20 })).data ?? [];
+    if (abertas.some((s: any) => ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status))) return json({ url: await portal(cliente) });
+    // Compra aberta em outra aba é encerrada: só uma pode ser paga.
+    for (const s of (await stripe('GET', 'checkout/sessions', { customer: cliente, status: 'open', limit: 20 })).data ?? []) await stripe('POST', `checkout/sessions/${s.id}/expire`);
+    const sessao = await stripe('POST', 'checkout/sessions', {
+      mode: 'subscription', locale: 'pt-BR', payment_method_types: ['card'], line_items: [{ price: await precoDe(plano), quantity: 1 }],
+      customer: cliente, client_reference_id: user.id, subscription_data: { metadata: { user_id: user.id } },
+      success_url: `${APP()}#/planos?ok=1`, cancel_url: `${APP()}#/planos`
+    });
+    return json({ url: sessao.url });
+  } catch (e) {
+    console.error(e);
+    return json({ error: e instanceof Error ? e.message : 'Não consegui agora. Tente de novo.' }, 502);
+  }
+});

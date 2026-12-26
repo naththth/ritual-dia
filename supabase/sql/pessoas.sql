@@ -14,6 +14,7 @@ begin
 end $$;
 
 -- Pode usar as funções pagas: a conta mais antiga (dona) ou quem está na lista de convites.
+-- Primeira versão; a que vale é a de planos.sql. Rodou este arquivo de novo? Rode planos.sql em seguida.
 create or replace function public.pode_usar(p_user uuid) returns boolean language sql security definer set search_path = '' as $$
   select exists (
     select 1 from auth.users u where u.id = p_user and (

@@ -9,16 +9,19 @@ import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, com
 import { AREA_COR } from '../domain/anel';
 import { PALETAS } from '../domain/paletas';
 import { aiAvailable, askAI } from '../domain/ai';
+import { SO_COM_IA, semIANoPlano } from '../domain/planos';
+import { useRecursos } from '../sync/recursos';
+import { AreasDoGratis } from './planos';
 import { shrinkImage } from '../lib/image';
 import { useAutoSave } from '../ui/autosave';
 import { toast } from '../state/store';
 import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, Settings, Tema } from '../db/types';
 import { ChatButton, type Domain } from './specialist';
 
-export function ModulosGrid({ on, onToggle }: { on: Set<ModuleId>; onToggle: (id: ModuleId) => void }) {
+export function ModulosGrid({ on, onToggle, semPauta }: { on: Set<ModuleId>; onToggle: (id: ModuleId) => void; /** Plano sem IA: a Pauta não é oferecida. */ semPauta?: boolean }) {
   return (
     <div className="md-grid" role="group" aria-label="O que você quer acompanhar">
-      {MODULOS.map((m) => (
+      {MODULOS.filter((m) => !semPauta || m.id !== SO_COM_IA).map((m) => (
         <button key={m.id} className={`md ${on.has(m.id) ? 'on' : ''}`} aria-pressed={on.has(m.id)} style={{ ['--mc-a' as string]: AREA_COR[m.id].fundo, ['--mc-b' as string]: AREA_COR[m.id].tinta, ['--mc-c' as string]: AREA_COR[m.id].forte }} onClick={() => onToggle(m.id)} data-testid={`md-${m.id}`}>
           <span className="md-ic">{iconeModulo(m.id, 20)}</span>
           <span className="md-ok" aria-hidden>{on.has(m.id) && <Check size={14} strokeWidth={3.2} />}</span>
@@ -62,7 +65,8 @@ export function Tratamento({ value, onChange }: { value?: Settings['tratamento']
 /** As três opções de uma área. Usada aqui, na primeira abertura e no alto da tela de plano. */
 export function OpcoesAcomp({ area, value, onChange }: { area: AreaAcomp; value?: Acompanhamento['modo']; onChange: (m: Acompanhamento['modo']) => void }) {
   const t = ACOMP[area];
-  const ops: [Acompanhamento['modo'], string, string][] = [['pro', t.pro, 'O plano é o que essa pessoa definiu'], ['ia', t.ia, t.iaSub], ['livre', 'Só quero registrar', t.livreSub]];
+  const semIA = useRecursos((r) => semIANoPlano(r.plano)); // sem IA no plano, o app não promete montar
+  const ops = ([['pro', t.pro, 'O plano é o que essa pessoa definiu'], ['ia', t.ia, t.iaSub], ['livre', 'Só quero registrar', t.livreSub]] as [Acompanhamento['modo'], string, string][]).filter(([k]) => !semIA || k !== 'ia');
   return (
     <div className="pf-opts" role="radiogroup" aria-label={`Quem define: ${t.titulo}`} style={{ gridTemplateColumns: '1fr' }}>
       {ops.map(([k, l, d]) => <button key={k} role="radio" aria-checked={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)} data-testid={`ac-${area}-${k}`}><b>{l}</b><small>{d}</small></button>)}
@@ -136,12 +140,14 @@ function PlanoDoPro({ area, plano }: { area: AreaAcomp; plano?: string }) {
 export function ModuloDesligado({ id }: { id: ModuleId }) {
   const s = useSettings();
   const m = moduloInfo(id);
+  const plano = useRecursos((r) => r.plano);
+  const fora = plano === 'gratis' || (plano === 'completo' && id === SO_COM_IA);
   return (
     <div className="screen" data-testid="modulo-desligado">
       <PageHead title={m.nome} withDate={false} />
       <section className="block b-paper">
-        <p style={{ marginTop: 0 }}>Esta área está desligada. O que você já registrou continua guardado.</p>
-        <button className="btn btn-ink" onClick={() => update<'settings'>('settings', alternar(s, id))} data-testid="modulo-ligar">Ligar {m.nome}</button>
+        <p style={{ marginTop: 0 }}>{fora ? 'Esta área está fora do seu plano.' : 'Esta área está desligada.'} O que você já registrou continua guardado.</p>
+        {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <button className="btn btn-ink" onClick={() => update<'settings'>('settings', alternar(s, id))} data-testid="modulo-ligar">Ligar {m.nome}</button>}
       </section>
     </div>
   );
@@ -157,20 +163,21 @@ export function DiaLeve() {
 }
 
 export function PersonalizarScreen() {
+  const plano = useRecursos((r) => r.plano);
   const s = useSettings();
   const on = useModulos();
   if (!s) return null;
   const barra = barraDe(s);
   const naBarra = (id: ModuleId) => {
     const n = barra.includes(id) ? barra.filter((x) => x !== id) : [...barra, id].slice(-MAX_BARRA);
-    if (n.length) void update<'settings'>('settings', { bar: n });
+    if (n.length) void update<'settings'>('settings', { bar: [...n, ...(s.bar ?? []).filter((x) => !on.has(x))] }); // atalho de área fora do plano volta com ela
   };
   return (
     <div className="screen no-nav" data-testid="personalizar-screen">
       <PageHead title="Personalizar" withDate={false} />
       <h2 className="set-group" style={{ marginTop: 0 }}>O que você acompanha</h2>
       <p className="small muted">Desligar esconde a área no app todo, inclusive nos lembretes e na IA. Nada é apagado.</p>
-      <ModulosGrid on={on} onToggle={(id) => update<'settings'>('settings', alternar(s, id))} />
+      {plano === 'gratis' ? <AreasDoGratis /> : <ModulosGrid on={on} onToggle={(id) => update<'settings'>('settings', alternar(s, id))} semPauta={plano === 'completo'} />}
 
       <h2 className="set-group">Atalhos da barra</h2>
       <p className="small muted">Até {MAX_BARRA}. Hoje e Registrar ficam sempre lá.</p>

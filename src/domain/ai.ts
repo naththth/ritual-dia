@@ -28,9 +28,9 @@ const CARE_AWARE = new Set<AITask>(['skin_plan', 'skin_coach', 'food_plan', 'foo
 /** Quem prefere não usar IA desliga em Ajustes, Privacidade: nenhum pedido sai do aparelho. */
 let desligada = false;
 export const definirIA = (ligada: boolean) => { desligada = !ligada; };
-/** Plano gratuito: o app inteiro, sem IA. O servidor confere de novo a cada pedido. */
+/** Plano Grátis ou Completo: sem IA. O servidor confere de novo a cada pedido. */
 let semPlano = false;
-export const definirPlano = (gratis: boolean) => { semPlano = gratis; };
+export const definirPlano = (semIA: boolean) => { semPlano = semIA; };
 
 export function aiAvailable() {
   if (desligada || semPlano) return false;
@@ -51,7 +51,7 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
-  if (semPlano) throw new Error('A IA faz parte do plano pago. Veja em Sua IA, no menu.');
+  if (semPlano) throw new Error('A IA faz parte dos planos IA e IA Mais. Veja em Planos, no menu.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');

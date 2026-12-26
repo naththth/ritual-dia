@@ -25,6 +25,8 @@ import { Anel } from '../ui/Anel';
 import { Cena } from '../ui/cenas';
 import { AREA_COR } from '../domain/anel';
 import { iconeModulo } from './common';
+import { MAX_AREAS, SEMPRE, areasDoPlano, semIANoPlano } from '../domain/planos';
+import { escolherAreas, useRecursos } from '../sync/recursos';
 import { ModulosGrid, OpcoesAcomp, Paletas, TemaEscolha, Tratamento } from './personalizar';
 import { definirTrabalho } from './career';
 import { setCycleDay } from './cycle';
@@ -70,6 +72,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const nav = useNavigate();
   const settings = useSettings();
   const session = useSync((x) => x.session);
+  const plano = useRecursos((x) => x.plano);
   const [d, setD] = useState<Rascunho | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const sentido = useRef(false); // voltando? a tela entra pelo outro lado
@@ -78,7 +81,10 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
   if (!d || !settings) return null;
-  const { r } = d;
+  // O plano limita a escolha: no grátis, 2 áreas além de hábitos; sem IA, nada de Pauta nem de plano montado pelo app.
+  const semIA = semIANoPlano(plano);
+  const ac = semIA ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, d.r.ac[a] === 'pro' ? 'pro' : 'livre'])) as Respostas['ac'] : d.r.ac;
+  const r: Respostas = { ...d.r, mods: areasDoPlano(d.r.mods, plano), ac };
   const set = (x: Partial<Respostas>) => setD((o) => o && { ...o, r: { ...o.r, ...x } });
   const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
   const passos = passosDe(r.mods, !!session);
@@ -98,14 +104,18 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     if (passo === 'pronto') { await abrir(); return; }
     if (passo === 'cores' && !d.salvo) {
       setOcupado(true);
-      try { await salvar(r, settings); setD({ ...d, salvo: true, passo: passos[pos + 1] }); }
+      try {
+        await salvar(r, settings);
+        // Se o banco não responder agora, o app abre com as mesmas áreas e a escolha é refeita em Planos.
+        if (plano === 'gratis') await escolherAreas(r.mods.filter((m) => m !== SEMPRE)).catch((e) => console.error(e));
+        setD({ ...d, salvo: true, passo: passos[pos + 1] }); }
       catch (e: any) { toast(`Não consegui guardar as respostas: ${e?.message ?? 'erro'}. Tente de novo.`, undefined, 'error'); }
       finally { setOcupado(false); }
       return;
     }
     ir(pos + 1);
   };
-  const pode = passo === 'voce' ? !!r.aceite : passo !== 'modulos' || r.mods.length > 0;
+  const pode = passo === 'voce' ? !!r.aceite : passo !== 'modulos' || r.mods.some((m) => plano !== 'gratis' || m !== SEMPRE); // no grátis, hábitos já vêm
   // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.
   const volta = pos > 0 && !d.salvo;
   return (
@@ -151,6 +161,12 @@ const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) =
 
 function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
   const p = r.perfil;
+  const plano = useRecursos((x) => x.plano);
+  const marcar = (id: ModuleId) => {
+    if (r.mods.includes(id)) { set({ mods: r.mods.filter((x) => x !== id) }); return; }
+    if (plano === 'gratis' && id !== SEMPRE && r.mods.filter((x) => x !== SEMPRE).length >= MAX_AREAS) { toast(`O plano Grátis tem ${MAX_AREAS} áreas. Desmarque uma para escolher outra.`, undefined, 'default', { important: true }); return; }
+    set({ mods: [...r.mods, id] });
+  };
   const tr = p.training ?? {}, diet = p.diet ?? { restrictions: [] }, skin = p.skin ?? { concerns: [] }, cyc = p.cycle ?? {};
   const quem = (a: 'treino' | 'dieta' | 'pele') => <>
     <Rot>Quem define o plano</Rot>
@@ -169,8 +185,8 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Ritual para importar</button>
     </>;
     case 'modulos': return <>
-      <Lead>Só o que vai usar. Cada área tem uma tela curta de perguntas.</Lead>
-      <ModulosGrid on={new Set(r.mods)} onToggle={(id) => set({ mods: r.mods.includes(id) ? r.mods.filter((x) => x !== id) : [...r.mods, id] })} />
+      <Lead>{plano === 'gratis' ? `No plano Grátis, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>
+      <ModulosGrid on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
     </>;
     case 'corpo': return <>
       <Lead>Define suas calorias e seus planos. Não sabe? Deixe em branco.</Lead>

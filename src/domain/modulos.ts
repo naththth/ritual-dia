@@ -1,5 +1,6 @@
 // Módulos: cada pessoa escolhe o que acompanha. Sem escolha gravada, tudo fica ligado (como sempre foi).
 // Desligar esconde a área no app inteiro (menu, barra, Hoje, lembretes, IA), mas nunca apaga o que já foi registrado.
+import { areasDoPlano, type Plano } from './planos';
 import type { Acompanhamento, AreaAcomp, ModuleId, Settings } from '../db/types';
 
 export interface ModuloInfo { id: ModuleId; nome: string; curto: string; oque: string; rota: string; rotas: string[] }
@@ -19,8 +20,14 @@ export const TODOS: ModuleId[] = MODULOS.map((m) => m.id);
 export const moduloInfo = (id: ModuleId) => MODULOS.find((m) => m.id === id)!;
 
 type S = Pick<Settings, 'modules' | 'bar'> | undefined | null;
+/** O que a pessoa ligou, sem olhar o plano. É isto que se grava. */
+export const ligadosPor = (s: S): ModuleId[] => (Array.isArray(s?.modules) ? s!.modules.filter((m) => TODOS.includes(m)) : TODOS);
+/** Plano e áreas do grátis, vindos do banco (src/sync/recursos.ts). */
+let limite: { plano?: Plano; areas?: ModuleId[] } = {};
+export const definirLimite = (plano?: Plano, areas?: ModuleId[]) => { limite = { plano, areas }; };
+/** O que aparece no app: o que ela ligou e o plano permite. */
 export function modulosDe(s: S): Set<ModuleId> {
-  return new Set(Array.isArray(s?.modules) ? s!.modules.filter((m) => TODOS.includes(m)) : TODOS);
+  return new Set(areasDoPlano(ligadosPor(s), limite.plano, limite.areas));
 }
 
 /** Módulo dono da rota, quando há um. Serve para um link ou notificação antiga não abrir uma área desligada. */
@@ -39,7 +46,7 @@ export function barraDe(s: S): ModuleId[] {
 
 /** Liga ou desliga um módulo, mantendo a ordem do catálogo e limpando a barra de atalhos. */
 export function alternar(s: S, id: ModuleId): Pick<Settings, 'modules' | 'bar'> {
-  const on = modulosDe(s);
+  const on = new Set(ligadosPor(s));
   if (on.has(id)) on.delete(id); else on.add(id);
   const modules = TODOS.filter((m) => on.has(m));
   return { modules, bar: s?.bar?.filter((m) => on.has(m)) };

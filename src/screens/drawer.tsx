@@ -1,7 +1,8 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Bot, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
+import { Activity, BookOpen, Bot, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, CreditCard } from 'lucide-react';
+import { useRecursos } from '../sync/recursos';
 import { useModulos, useRecord } from '../db/hooks';
 import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
@@ -36,7 +37,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { to: '/informacoes', label: 'Suas informações', icon: <ClipboardList size={20} /> },
     { to: '/perfil', label: 'Perfil e objetivos', icon: <UserRound size={20} /> },
     { to: '/personalizar', label: 'Personalizar', icon: <Palette size={20} /> },
-    { to: '/integracoes', label: 'Integrações', icon: <Link2 size={20} /> }
+    { to: '/integracoes', label: 'Integrações', icon: <Link2 size={20} /> },
+    { to: '/planos', label: 'Planos', icon: <CreditCard size={20} /> }
   ] }
 ];
 
@@ -46,7 +48,8 @@ function Itens() {
   const loc = useLocation();
   const base = useRecord<'careerbase'>('careerbase');
   const modulos = useModulos();
-  const visivel = (i: Item) => { const m = moduloDaRota(i.to); return !m || modulos.has(m); };
+  const comPlano = useRecursos((r) => !!r.plano);
+  const visivel = (i: Item) => { if (i.to === '/planos') return comPlano; const m = moduloDaRota(i.to); return !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
   const on = (i: Item) => (i.to === '/indicadores' ? ['/indicadores', '/semana', '/evolucao', '/peso'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);

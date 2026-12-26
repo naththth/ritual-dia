@@ -1,0 +1,134 @@
+// Planos: o que cada um traz, o uso da IA no mês, as 2 áreas do grátis e a porta para a página da Stripe.
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Check } from 'lucide-react';
+import { PageHead, iconeModulo } from './common';
+import { useModulos, useSettings } from '../db/hooks';
+import { update } from '../db/db';
+import type { ModuleId } from '../db/types';
+import { CATALOGO, MAX_AREAS, SEMPRE, SO_COM_IA, type Plano, type PlanoPago } from '../domain/planos';
+import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
+import { atualizarRecursos, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
+import { toast } from '../state/store';
+import { afterSheetClose, useConfirm } from '../ui/ui';
+
+const DE_FORA: Partial<Record<Plano, [string, string]>> = {
+  dona: ['Você administra o Ritual', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
+  convite: ['Convite', 'Todas as áreas e a IA estão incluídas no seu convite, sem custo.']
+};
+
+export function UsoDaIA() {
+  const { teto, usos = 0 } = useRecursos();
+  if (!teto) return null;
+  const n = Math.min(usos, teto);
+  return (
+    <div className="uso" data-testid="uso-ia">
+      <div className="uso-barra" role="progressbar" aria-label="Usos de IA neste mês" aria-valuemin={0} aria-valuemax={teto} aria-valuenow={n}><i style={{ width: `${(n / teto) * 100}%` }} /></div>
+      <span className="small muted">{n} de {teto} usos neste mês. Renova no dia 1º.</span>
+    </div>
+  );
+}
+
+/** As 2 áreas do grátis. Preencher é livre; com as 2 ocupadas, tocar em outra pergunta qual sai. */
+export function AreasDoGratis() {
+  const s = useSettings();
+  const vistas = useModulos();
+  const { areas, trocou } = useRecursos();
+  const [nova, setNova] = useState<ModuleId>();
+  const [busy, setBusy] = useState(false);
+  if (!s) return null;
+  const minhas = areas ?? [];
+  const usar = async (l: ModuleId[]) => {
+    setBusy(true);
+    try {
+      await escolherAreas(l);
+      const on = new Set([...ligadosPor(s), ...l]);
+      await update<'settings'>('settings', { modules: TODOS.filter((m) => on.has(m)) });
+      setNova(undefined);
+    } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
+  };
+  const tocar = (id: ModuleId) => {
+    if (minhas.includes(id)) return;
+    if (minhas.length < MAX_AREAS) { void usar([...minhas, id]); return; }
+    if (trocou) { toast('Você já trocou uma área neste mês. A próxima troca abre no dia 1º.', undefined, 'default', { important: true }); return; }
+    setNova(id);
+  };
+  return (
+    <section data-testid="areas-gratis">
+      <p className="small muted">{!minhas.length ? `Escolha ${MAX_AREAS} áreas. ${vistas.size > 1 ? 'Enquanto isso, ficam abertas as que você já usava.' : ''}` : minhas.length < MAX_AREAS ? 'Falta escolher mais uma.' : trocou ? 'Você já fez a troca deste mês. A próxima abre no dia 1º.' : 'Dá para trocar uma por mês. O que você registrou fica guardado.'}</p>
+      <div className="ag-grid" role="group" aria-label="Áreas do plano Grátis">
+        <span className="ag on fixa"><span aria-hidden>{iconeModulo(SEMPRE, 18)}</span><b>{moduloInfo(SEMPRE).nome}</b><small>Sempre incluído</small></span>
+        {MODULOS.filter((m) => m.id !== SEMPRE && m.id !== SO_COM_IA).map((m) => (
+          <button key={m.id} className={`ag ${minhas.includes(m.id) ? 'on' : ''}`} aria-pressed={minhas.includes(m.id)} disabled={busy} onClick={() => tocar(m.id)} data-testid={`ag-${m.id}`}><span aria-hidden>{iconeModulo(m.id, 18)}</span><b>{m.nome}</b></button>
+        ))}
+      </div>
+      {nova && (
+        <div className="block b-paper" data-testid="ag-troca">
+          <b>Qual sai para {moduloInfo(nova).nome} entrar?</b>
+          <p className="small muted" style={{ margin: '4px 0 10px' }}>A área que sai some do app, e os registros dela ficam guardados.</p>
+          <div className="row wrap" style={{ gap: 8 }}>
+            {minhas.map((a) => <button key={a} className="btn btn-ink btn-sm" disabled={busy} onClick={() => void usar([...minhas.filter((x) => x !== a), nova])} data-testid={`ag-sai-${a}`}>{moduloInfo(a).nome}</button>)}
+            <button className="link small" onClick={() => setNova(undefined)}>Deixar como está</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function PlanosScreen() {
+  const r = useRecursos();
+  const [params] = useSearchParams();
+  const [indo, setIndo] = useState<string>();
+  const [confirmEl, ask] = useConfirm();
+  const voltou = params.get('ok') === '1';
+  // Depois do pagamento, o aviso da Stripe leva alguns segundos para chegar ao banco.
+  useEffect(() => {
+    void atualizarRecursos();
+    if (!voltou) return;
+    let n = 0;
+    const t = setInterval(() => { if (useRecursos.getState().paga || ++n > 10) clearInterval(t); else void atualizarRecursos(); }, 3000);
+    return () => clearInterval(t);
+  }, [voltou]);
+  const abrir = async (acao: 'assinar' | 'gerenciar', plano?: PlanoPago) => {
+    if (acao === 'assinar') {
+      const c = CATALOGO.find((x) => x.id === plano)!;
+      if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${c.preco} por mês no cartão, com renovação automática. Cancele quando quiser. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
+    }
+    setIndo(plano ?? 'gerenciar');
+    try { const url = await paginaDePagamento(acao, plano); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
+  };
+  if (!r.plano) return (
+    <div className="screen no-nav" data-testid="planos-screen"><PageHead title="Planos" withDate={false} /><p>Entre com Google, em Ajustes, para ver o seu plano.</p></div>
+  );
+  const fora = DE_FORA[r.plano];
+  return (
+    <div className="screen no-nav" data-testid="planos-screen" data-plano={r.plano}>
+      <PageHead title="Planos" withDate={false} />
+      {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
+      {fora && <section className="block b-paper" data-testid="plano-fora"><b>{fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}</p></section>}
+      <UsoDaIA />
+      {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
+      <h2 className="set-group">{fora ? 'Para quem entra sem convite' : 'Escolha o seu'}</h2>
+      <div className="pl-lista">
+        {CATALOGO.map((c) => {
+          const meu = r.plano === c.id;
+          return (
+            <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
+              <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
+              <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
+              {meu ? <span className="pl-meu">Seu plano</span>
+                : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button> : null}
+            </section>
+          );
+        })}
+      </div>
+      {r.gerencia && !r.paga && <p className="small" data-testid="plano-parado">Sua assinatura está parada. Se o cartão foi recusado, atualize abaixo.</p>}
+      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e cancelamento'}</button>}
+      {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
+      {!fora && <p className="small muted">Um uso é uma mensagem, uma leitura ou um plano feito pela IA.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Quem cancela continua com o plano até o fim do mês pago e não perde nenhum registro.</p>}
+      {confirmEl}
+    </div>
+  );
+}

@@ -5,7 +5,7 @@ import { medirEncaixe } from './fixtures/encaixe';
 // Todas as telas em tamanhos reais de aparelho: nada sai da tela, nada é cortado.
 const ROTAS = ['#/', '#/treino', '#/treino/plano', '#/treino/sessoes', '#/treino/registrar', '#/cuidados', '#/cuidados/rotina', '#/cuidados/produtos', '#/pele?p=am', '#/alimentacao', '#/alimentacao/plano', '#/alimentacao/alimentos', '#/alimentacao/refeicoes', '#/alimentacao/refeicao?m=almoco',
   '#/mente', '#/mente/checkin', '#/mente/tomo', '#/mente/ajustes', '#/ritual/pm', '#/ritual/am', '#/indicadores', '#/evolucao', '#/peso', '#/ciclo', '#/habitos', '#/rastreadores', '#/listas', '#/diario', '#/notas', '#/leitura', '#/calendario', '#/semana',
-  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/ia', '#/integracoes', '#/informacoes', '#/mais', '#/resumo/treino', '#/compras', '#/resumo/dieta', '#/plano/training'];
+  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/ia', '#/planos', '#/integracoes', '#/informacoes', '#/mais', '#/resumo/treino', '#/compras', '#/resumo/dieta', '#/plano/training'];
 
 async function semear(page: Page, tema: string) {
   await page.clock.setFixedTime(new Date('2026-12-21T20:10:00-03:00'));

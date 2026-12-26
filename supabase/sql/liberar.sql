@@ -58,21 +58,7 @@ begin
   return new;
 end $$;
 
-create or replace function ritual.plano(p_user uuid) returns text language sql stable security definer set search_path = '' as $$
-  select case
-    when u.id = (select id from auth.users order by created_at limit 1) then 'dona'
-    when exists (select 1 from ritual.convites c where c.email = lower(u.email)) then 'convite'
-    when exists (select 1 from ritual.assinaturas s where s.user_id = u.id and s.ate > now()) then 'assinante'
-    else 'gratis' end
-  from auth.users u where u.id = p_user
-$$;
-revoke all on function ritual.plano(uuid) from public, anon, authenticated;
-
-create or replace function public.pode_usar(p_user uuid) returns boolean language sql security definer set search_path = '' as $$
-  select coalesce(ritual.plano(p_user) <> 'gratis', false)
-$$;
-revoke all on function public.pode_usar(uuid) from public, anon, authenticated;
-grant execute on function public.pode_usar(uuid) to service_role;
+-- ritual.plano, pode_usar e recursos ficam em planos.sql, que roda depois deste.
 
 -- Quanto a IA consome por dia e modelo (só números), base para o preço do plano.
 create table if not exists ritual.ai_gasto (day date not null, fn text not null, modelo text not null, n int not null default 0, entrada bigint not null default 0, saida bigint not null default 0, primary key (day, fn, modelo));
@@ -123,9 +109,4 @@ revoke all on public.records, public.user_secrets, public.push_subs, public.app_
 revoke execute on all functions in schema ritual from public, anon, authenticated;
 create index if not exists push_subs_user on public.push_subs (user_id);
 
-create or replace function public.recursos() returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('links', true, 'convites', ritual.dona(), 'plano', ritual.plano(auth.uid()))
-$$;
-revoke all on function public.recursos() from public, anon, authenticated;
-grant execute on function public.recursos() to authenticated;
-select 'Pronto: convites, plano e link ligados.' as resultado;
+select 'Pronto: convites e link. Em instalação nova, rode agora limites.sql e planos.sql.' as resultado;

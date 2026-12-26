@@ -1,20 +1,29 @@
-// O que o banco já tem ligado (convites e link para o profissional). Quem responde é a função recursos() de supabase/sql/liberar.sql:
-// sem ela, ou sem sessão, nada disso aparece no app.
+// O que o banco já tem ligado (convites e link para o profissional), o plano e o uso da IA. Quem responde é a função recursos()
+// (supabase/sql/planos.sql): sem ela, ou sem sessão, nada disso aparece no app.
 import { create } from 'zustand';
+import type { ModuleId } from '../db/types';
+import { PLANOS_VALIDOS, type Plano, type PlanoPago } from '../domain/planos';
 import { supabase, useSync } from './sync';
 
-/** dona: administra; convite: IA liberada; assinante: paga; gratis: o app sem IA. Sem resposta do banco, quem decide é o servidor. */
-export type Plano = 'dona' | 'convite' | 'assinante' | 'gratis';
-export interface Recursos { links: boolean; convites: boolean; plano?: Plano }
-const NADA: Recursos = { links: false, convites: false, plano: undefined };
-const PLANOS = ['dona', 'convite', 'assinante', 'gratis'];
-const ler = (d: any): Recursos => ({ links: !!d?.links, convites: !!d?.convites, plano: PLANOS.includes(d?.plano) ? d.plano : undefined });
+export type { Plano };
+export interface Recursos {
+  links: boolean; convites: boolean; plano?: Plano;
+  /** Usos de IA por mês; ausente = sem teto. */ teto?: number; usos?: number;
+  /** Só no grátis: as áreas escolhidas e se a troca do mês já foi usada. */ areas?: ModuleId[]; trocou?: boolean;
+  /** A venda está aberta; a assinatura está em dia; já houve assinatura (mostra recibos e cartão, mesmo em atraso). */ venda?: boolean; paga?: boolean; gerencia?: boolean;
+}
+const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined };
+const ler = (d: any): Recursos => ({
+  links: !!d?.links, convites: !!d?.convites, plano: PLANOS_VALIDOS.includes(d?.plano) ? d.plano : undefined,
+  teto: typeof d?.teto === 'number' ? d.teto : undefined, usos: Number(d?.usos) || 0, areas: Array.isArray(d?.areas) ? d.areas : undefined,
+  trocou: !!d?.trocou, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
+});
 const CHAVE = 'ritual:recursos';
 const teste = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_RECURSOS as Recursos | undefined : undefined);
 function guardado(uid?: string): Recursos {
   try { const g = JSON.parse(localStorage.getItem(CHAVE) ?? 'null'); return uid && g?.uid === uid ? ler(g) : NADA; } catch { return NADA; }
 }
-export const useRecursos = create<Recursos>(() => teste() ?? NADA);
+export const useRecursos = create<Recursos>(() => ({ ...NADA, ...teste() }));
 
 let pedido = '';
 async function carregar(uid?: string) {
@@ -23,6 +32,10 @@ async function carregar(uid?: string) {
   if (pedido === uid) return;
   pedido = uid;
   useRecursos.setState(guardado(uid)); // abre sem rede com o que já se sabia
+  await perguntar(uid);
+}
+async function perguntar(uid: string) {
+  if (!supabase) return;
   const { data, error } = await supabase.rpc('recursos');
   if (pedido !== uid) return;
   if (error || !data) { pedido = ''; return; } // tenta de novo na próxima mudança da sessão
@@ -31,3 +44,36 @@ async function carregar(uid?: string) {
   try { localStorage.setItem(CHAVE, JSON.stringify({ uid, ...r })); } catch { /* */ }
 }
 useSync.subscribe((s) => { setTimeout(() => void carregar(s.session?.user.id), 0); });
+
+/** Lê de novo: ao abrir Planos, ao voltar do pagamento e depois de escolher áreas. */
+export async function atualizarRecursos() {
+  const uid = useSync.getState().session?.user.id;
+  if (teste() || !uid) return;
+  pedido = uid;
+  await perguntar(uid);
+}
+
+const erroDe = (e: any) => new Error(e?.code === 'P0001' ? e.message : 'Não consegui agora. Tente de novo.');
+export async function escolherAreas(areas: ModuleId[]) {
+  if (teste()) {
+    const antes = useRecursos.getState(), sai = (antes.areas ?? []).some((a) => !areas.includes(a));
+    if (sai && antes.trocou) throw new Error('Você já trocou uma área neste mês. A próxima troca abre no dia 1º.');
+    useRecursos.setState({ areas, trocou: antes.trocou || sai }); return;
+  }
+  if (!supabase || !navigator.onLine) throw new Error('Sem conexão agora.');
+  const { error } = await supabase.rpc('escolher_areas', { p_areas: areas });
+  if (error) throw erroDe(error);
+  useRecursos.setState({ areas });
+  await atualizarRecursos();
+}
+
+/** Endereço da página da Stripe, para assinar ou para trocar, cancelar e ver recibos. */
+export async function paginaDePagamento(action: 'assinar' | 'gerenciar', plano?: PlanoPago): Promise<string> {
+  const f = (window as any).__RITUAL_TEST_PAGAR as undefined | ((a: string, p?: string) => string);
+  if (f) return f(action, plano);
+  if (!supabase || !navigator.onLine) throw new Error('Sem conexão agora.');
+  const { data, error } = await supabase.functions.invoke('ritual-pagar', { body: { action, plano } });
+  if (error) { const b = await (error as any).context?.json?.().catch(() => null); throw new Error(b?.error ?? 'Não consegui abrir o pagamento. Tente de novo.'); }
+  if (!/^https:\/\/[a-z]+\.stripe\.com\//.test(String(data?.url))) throw new Error('Não consegui abrir o pagamento. Tente de novo.');
+  return data.url;
+}

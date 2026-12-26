@@ -1,6 +1,8 @@
 // Sua IA: nome, jeito de falar, o que ela sabe (tudo visível, corrigível e apagável) e o plano.
 import { useState } from 'react';
-import { Check, MessageCircle, Pencil, Trash2, X } from 'lucide-react';
+import { Check, MessageCircle, Pencil, Trash2, X, CreditCard } from 'lucide-react';
+import { semIANoPlano } from '../domain/planos';
+import { UsoDaIA } from './planos';
 import { PageHead } from './common';
 import { useAll, useModulos, useSettings } from '../db/hooks';
 import { remove, update } from '../db/db';
@@ -11,13 +13,6 @@ import { Chip, useConfirm } from '../ui/ui';
 import { toast } from '../state/store';
 import { useRecursos } from '../sync/recursos';
 import type { IaFato, Settings } from '../db/types';
-
-const PLANO: Record<string, [string, string]> = {
-  dona: ['Você administra o Ritual', 'A IA está liberada para você.'],
-  convite: ['Convite', 'A IA está incluída no seu convite, sem custo.'],
-  assinante: ['Plano com IA', 'Sua assinatura está ativa.'],
-  gratis: ['Plano gratuito', 'Você usa todas as áreas e registros, sem a IA. O plano com IA ainda não está à venda: quando abrir, aparece aqui.']
-};
 
 export function IaScreen() {
   const s = useSettings();
@@ -84,7 +79,9 @@ function Conteudo({ s }: { s: Settings }) {
 
       {plano && <>
         <h2 className="set-group">Plano</h2>
-        <section className="block b-paper lv" data-testid="ia-plano"><b>{PLANO[plano][0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{PLANO[plano][1]}</p></section>
+        {semIANoPlano(plano) && <p className="small" data-testid="ia-sem-plano">A IA faz parte dos planos IA e IA Mais.</p>}
+        <UsoDaIA />
+        <a className="lib-item" href="#/planos" data-testid="ia-plano"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Ver planos</b></span></a>
       </>}
       {confirmEl}
     </div>

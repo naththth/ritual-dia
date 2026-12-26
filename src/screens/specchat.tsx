@@ -119,7 +119,7 @@ export function SpecialistLink({ domain, label }: { domain: ChatDomain; label: s
   );
 }
 
-/** No Hoje: a porta de entrada para a IA pessoal. No plano gratuito, leva à tela que explica. */
+/** No Hoje: a porta de entrada para a IA pessoal. Sem IA no plano, leva à tela dos planos. */
 export function FalarComIA() {
   const settings = useSettings();
   const [open, setOpen] = useState(false);

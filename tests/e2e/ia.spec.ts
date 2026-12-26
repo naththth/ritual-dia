@@ -131,11 +131,14 @@ test('plano gratuito: o app funciona, a IA não é chamada e a tela explica', as
   await semear(page, { links: false, convites: false, plano: 'gratis' });
   await expect(page.getByTestId('timeline')).toBeVisible();
   await page.getByTestId('ia-hoje').click();
-  await expect(page.getByTestId('ia-plano')).toContainText('Plano gratuito');
+  await expect(page).toHaveURL(/#\/planos$/);
+  await expect(page.getByTestId('pl-gratis')).toContainText('Seu plano');
+  await page.goto('./#/ia');
+  await expect(page.getByTestId('ia-sem-plano')).toBeVisible();
   await expect(page.getByTestId('ia-ler')).toBeDisabled();
-  await page.goto('./#/cuidados');
-  await page.getByTestId('spec-open-skin').click();
-  await expect(page).toHaveURL(/#\/ia$/); // em vez de pedir um login que ela já fez
+  await page.goto('./#/treino');
+  await page.getByRole('button', { name: 'Falar com a treinadora' }).first().click();
+  await expect(page).toHaveURL(/#\/planos$/); // em vez de pedir um login que ela já fez
   expect(await page.evaluate(() => Object.keys((window as any).__ctx))).toEqual([]);
 });
 
@@ -158,4 +161,60 @@ test('quem administra convida e retira; quem não administra não vê', async ({
   await page.getByRole('button', { name: 'Retirar', exact: true }).click();
   await page.locator('.sheet, [role=dialog]').getByRole('button', { name: 'Retirar' }).last().click();
   await expect(page.getByTestId('convite-linha')).toHaveCount(0);
+});
+
+test('plano grátis: escolhe 2 áreas, troca uma e o resto fica guardado', async ({ page }) => {
+  await semear(page, { links: false, convites: false, plano: 'gratis', teto: 0 });
+  const alvo = page.getByTestId('areas-gratis');
+  await page.goto('./#/planos');
+  await expect(alvo).toContainText('Escolha 2 áreas');
+  await page.getByTestId('ag-pele').click();
+  await expect(alvo).toContainText('mais uma');
+  await page.getByTestId('ag-mente').click();
+  await expect(alvo).toContainText('Dá para trocar uma por mês');
+  await page.getByTestId('ag-ciclo').click(); // estava desligada em Personalizar
+  if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/planos-gratis.png', fullPage: true });
+  await page.getByTestId('ag-sai-mente').click();
+  await expect(alvo).toContainText('Você já fez a troca deste mês');
+  await expect(page.getByTestId('ag-ciclo')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('ag-leitura').click();
+  await expect(page.getByTestId('ag-troca')).toHaveCount(0);
+  await page.evaluate(() => { window.location.hash = '#/mente'; });
+  await expect(page.getByTestId('modulo-desligado')).toContainText('fora do seu plano');
+  await page.evaluate(() => { window.location.hash = '#/cuidados'; });
+  await expect(page.getByTestId('modulo-desligado')).toHaveCount(0);
+  await expect.poll(async () => (await ler(page, 'settings'))[0].modules).toEqual(['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'carreira', 'ciclo']);
+});
+
+test('planos: sem venda não há botão; com venda, confirma e vai à página de pagamento', async ({ page }) => {
+  await semear(page, { links: false, convites: false, plano: 'completo', teto: 0, venda: false });
+  await page.goto('./#/planos');
+  await expect(page.getByTestId('pl-completo')).toContainText('Seu plano');
+  await expect(page.getByTestId('sem-venda')).toBeVisible();
+  await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
+  await page.addInitScript(() => {
+    (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0, venda: true };
+    (window as any).__RITUAL_TEST_PAGAR = (a: string, p: string) => `${location.pathname}#/pago-${a}-${p}`;
+  });
+  await page.reload();
+  await page.getByTestId('assinar-ia').click();
+  await expect(page.getByText('renovação automática')).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/planos-assinar.png' });
+  await page.getByTestId('confirm-ok').click();
+  await expect(page).toHaveURL(/pago-assinar-ia$/);
+});
+
+test('convite vê o uso do mês, sem botão de compra', async ({ page }) => {
+  await semear(page, { links: false, convites: false, plano: 'convite', teto: 200, usos: 37, venda: true });
+  await page.goto('./#/planos');
+  await expect(page.getByTestId('uso-ia')).toContainText('37 de 200');
+  await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/planos-convite.png', fullPage: true });
+});
+
+test('assinatura parada: continua dando para arrumar o cartão', async ({ page }) => {
+  await semear(page, { links: false, convites: false, plano: 'gratis', teto: 0, venda: false, paga: false, gerencia: true });
+  await page.goto('./#/planos');
+  await expect(page.getByTestId('plano-parado')).toBeVisible();
+  await expect(page.getByTestId('gerenciar')).toBeVisible();
 });
