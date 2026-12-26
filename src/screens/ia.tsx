@@ -1,6 +1,6 @@
 // Sua IA: nome, jeito de falar, o que ela sabe (tudo visível, corrigível e apagável) e o plano.
 import { useState } from 'react';
-import { Check, MessageCircle, Pencil, Trash2, X, CreditCard } from 'lucide-react';
+import { Check, MessageCircle, Pencil, Trash2, X, CreditCard, ChevronRight } from 'lucide-react';
 import { semIANoPlano } from '../domain/planos';
 import { UsoDaIA } from './planos';
 import { PageHead } from './common';
@@ -81,7 +81,7 @@ function Conteudo({ s }: { s: Settings }) {
         <h2 className="set-group">Plano</h2>
         {semIANoPlano(plano) && <p className="small" data-testid="ia-sem-plano">A IA faz parte dos planos IA e IA Mais.</p>}
         <UsoDaIA />
-        <a className="lib-item" href="#/planos" data-testid="ia-plano"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Ver planos</b></span></a>
+        <a className="lib-item" href="#/planos" data-testid="ia-plano"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Ver planos</b><br /><span className="small muted">O que cada um inclui e como trocar</span></span><ChevronRight size={18} aria-hidden /></a>
       </>}
       {confirmEl}
     </div>

@@ -117,8 +117,16 @@ export function PlanosScreen() {
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
               <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
+              {c.mes && (
+                <div className="pl-mes">
+                  <b>Num mês, dá para:</b>
+                  <ul>{c.mes.map((t) => <li key={t}><span>{t}</span></li>)}</ul>
+                  <p className="small muted">{c.conta}</p>
+                </div>
+              )}
               {meu ? <span className="pl-meu">Seu plano</span>
-                : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button> : null}
+                : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button>
+                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="voltar-gratis">Voltar para o Grátis</button> : null}
             </section>
           );
         })}

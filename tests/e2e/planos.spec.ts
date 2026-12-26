@@ -1,0 +1,49 @@
+// Tela de Planos como a vê quem não é a dona: o mês em exemplos e os botões de assinar e trocar.
+import { test, expect, type Page } from '@playwright/test';
+import path from 'node:path';
+
+async function abrirPlanos(page: Page, recursos: Record<string, unknown>) {
+  await page.addInitScript((r) => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, ...r }; }, recursos);
+  await page.goto('./');
+  await page.getByTestId('start-local').click();
+  await page.getByTestId('file-input').setInputFiles(path.resolve('tests/e2e/fixtures/sample.json'));
+  await page.getByTestId('do-import').click();
+  await page.waitForTimeout(800);
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
+    const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
+    const g = st.get('settings'); await new Promise((r) => { g.onsuccess = r; });
+    st.put({ ...g.result, onboarded: true, reviewDone: true, callMe: 'Alex' });
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.goto('./#/planos'); await page.reload();
+  await expect(page.getByTestId('pl-ia')).toBeVisible();
+}
+const shot = async (page: Page, n: string) => { if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: `/home/claude/shots/pl-${n}.png`, fullPage: true }); } };
+
+test('quem está no grátis vê o mês em exemplos e assina qualquer plano', async ({ page }) => {
+  await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
+  await expect(page.getByTestId('pl-ia')).toContainText('Num mês, dá para');
+  for (const p of ['completo', 'ia', 'ia_mais']) await expect(page.getByTestId(`assinar-${p}`)).toContainText('Assinar o');
+  await expect(page.getByTestId('voltar-gratis')).toHaveCount(0);
+  await shot(page, 'gratis');
+});
+
+test('quem já assina troca de plano ou volta para o grátis', async ({ page }) => {
+  await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });
+  await expect(page.getByTestId('pl-ia')).toContainText('Seu plano');
+  for (const p of ['completo', 'ia_mais']) await expect(page.getByTestId(`assinar-${p}`)).toHaveText('Mudar para este');
+  await expect(page.getByTestId('voltar-gratis')).toBeVisible();
+  await expect(page.getByTestId('gerenciar')).toBeVisible();
+  await shot(page, 'assinante');
+});
+
+test('o atalho para os planos na tela da IA não parece link cru do navegador', async ({ page }) => {
+  await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
+  await page.goto('./#/ia');
+  const atalho = page.getByTestId('ia-plano');
+  await expect(atalho).toHaveCSS('text-decoration-line', 'none');
+  expect(await atalho.evaluate((e) => getComputedStyle(e).color === getComputedStyle(e.parentElement!).color)).toBe(true);
+  await atalho.scrollIntoViewIfNeeded();
+  if (process.env.SHOTS) { await page.waitForTimeout(800); await page.screenshot({ path: '/home/claude/shots/pl-atalho.png' }); }
+});
