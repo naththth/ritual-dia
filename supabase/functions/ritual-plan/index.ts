@@ -41,12 +41,22 @@ Formato: {"mensagem":"","esqueleto_ajustado":[{"dia":1,"sessoes":[{"chave":"stre
 
 type Call = (system: string, user: string, signal: AbortSignal) => Promise<string>;
 
+/* json:início — testado em tests/unit/guarda.test.ts. */
+/** O primeiro objeto JSON completo do texto. A IA às vezes acrescenta um comentário ou repete o objeto depois. */
 function extractJson(text: string) {
   const s = text.indexOf('{');
-  const e = text.lastIndexOf('}');
-  if (s < 0 || e < 0) throw new Error('A IA respondeu sem JSON');
-  return JSON.parse(text.slice(s, e + 1));
+  if (s < 0) throw new Error('A IA respondeu sem JSON');
+  let nivel = 0, texto = false;
+  for (let i = s; i < text.length; i++) {
+    const c = text[i];
+    if (texto) { if (c === '\\') i++; else if (c === '"') texto = false; continue; }
+    if (c === '"') texto = true;
+    else if (c === '{') nivel++;
+    else if (c === '}' && --nivel === 0) return JSON.parse(text.slice(s, i + 1));
+  }
+  throw new Error('A resposta da IA veio cortada, sem JSON completo');
 }
+/* json:fim */
 
 /** Claude com raciocínio curto (o esqueleto já vem decidido pelo app; a IA só preenche as sessões); se o modelo não aceitar o raciocínio, repete sem. */
 const anthropic = (key: string): Call => async (system, user, signal) => {

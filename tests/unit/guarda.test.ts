@@ -52,3 +52,15 @@ describe('duas IAs', () => {
     await expect(primeira([erra('principal'), erra('outra')], 10)).rejects.toThrow('principal');
   });
 });
+
+describe('leitura da resposta', () => {
+  const f = (t: string) => t.slice(t.indexOf('/* json:início'), t.indexOf('/* json:fim */'));
+  const ex = new Function(`${ts.transpileModule(f(ler('ai')), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return extractJson;`)() as any;
+  it('mesmo bloco nas três funções', () => { for (const n of ['mind', 'plan']) expect(f(ler(n))).toBe(f(ler('ai'))); });
+  it('ignora o que vem antes e depois, sem se perder em chaves dentro de texto', () => {
+    expect(ex('Claro: {"a":"x } {","b":{"c":[1]}}\n{"a":"de novo"}')).toEqual({ a: 'x } {', b: { c: [1] } });
+    expect(ex('```json\n{"a":"aspas \\" }"}\n``` Nota: {ok}')).toEqual({ a: 'aspas " }' });
+    expect(() => ex('nada')).toThrow('sem JSON');
+    expect(() => ex('{"a":')).toThrow('sem JSON');
+  });
+});
