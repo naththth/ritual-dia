@@ -290,9 +290,9 @@ function pickProvider(): { name: string; call: Call } | null {
     if (!r.ok) throw new Error(`OpenAI: ${b?.error?.message ?? r.status}`);
     return b.choices?.[0]?.message?.content ?? '';
   };
-  const anthropic: Call = async (system, user, images = []) => {
+  const anthropic: Call = async (system, user, images = [], opts = {}) => {
     user += '\n\nResponda só com o objeto JSON pedido, começando em { e terminando em }.';
-    const model = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
+    const model = opts.modelo ?? Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': a!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -309,7 +309,8 @@ function pickProvider(): { name: string; call: Call } | null {
   // Se o primeiro cair ou demorar, entra o próximo que tiver chave.
   const escolhido = { name: todos[0].name, call: (async (...args) => {
     // Tarefa que pede busca na web não passa para quem não busca: melhor falhar do que responder de memória.
-    const fila = args[3]?.search && g ? todos.filter((p) => p.name === 'gemini') : todos;
+    const pedido = args[3]?.modelo;
+    const fila = pedido ? todos.filter((p) => p.name === (pedido.startsWith('claude-') ? 'anthropic' : 'gemini')) : args[3]?.search && g ? todos.filter((p) => p.name === 'gemini') : todos;
     const { r, i } = await primeiraQueResponder(fila.map((p) => () => p.call(...args)), args[3]?.espera ?? (args[2]?.length ? 30_000 : 15_000));
     escolhido.name = fila[i].name;
     console.log(`respondeu: ${fila[i].name}`);
@@ -508,7 +509,7 @@ Deno.serve(async (req: Request) => {
     if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
     const provider = pickProvider();
     if (!provider) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
-    const { task, context, images, files, medir } = await req.json();
+    const { task, context, images, files, medir, medirTriagem } = await req.json();
     const chat = task === 'plan_chat';
     const dom = chat ? String(context?.dominio ?? '') : TASK_DOMAIN[task];
     if (chat ? !DOMAIN_TASK[dom] || !CHAT[String(context?.etapa)] : !TASKS[task]) return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
@@ -519,9 +520,11 @@ Deno.serve(async (req: Request) => {
     if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
     const system = [BASE, LIMITES, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
-    // Medição interna (só com o segredo do agendador): um modelo do Gemini sozinho, sem triagem nem segunda IA.
+    // Medição interna (só com o segredo do agendador): um modelo sozinho (Gemini ou Claude), sem segunda IA. Com medirTriagem, mede só a triagem.
     if (user === 'cron' && typeof medir === 'string') {
       const t0 = Date.now();
+      const so: Call = (s, u, i, o) => provider.call(s, u, i, { ...o, modelo: medir, espera: 600_000 });
+      if (medirTriagem) { const f = falaParaTriagem(String(task), context); return new Response(JSON.stringify({ medido: medir, ms: Date.now() - t0, barrou: f ? await triar(so, f, false) : 'sem fala' }), { headers: J }); }
       const texto = await provider.call(system, userMsg, [], { level: 'low', modelo: medir, espera: 600_000 });
       return new Response(JSON.stringify({ medido: medir, ms: Date.now() - t0, via: provider.name, result: extractJson(texto) }), { headers: J });
     }
