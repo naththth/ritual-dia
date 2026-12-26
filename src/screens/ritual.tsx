@@ -105,11 +105,11 @@ export function RitualScreen() {
     <div className={`ritual r-${p}`} data-testid={`ritual-${p}`}>
       <div className="rt-top">
         <button className="icon-btn" aria-label="Fechar" onClick={close}><X size={22} /></button>
-        <span className="rt-kicker">{p === 'am' ? <><Sunrise size={16} /> Ritual da manhã</> : <><Moon size={16} /> Ritual da noite</>}</span>
+        <span className="rt-kicker">{p === 'am' ? <><Sunrise size={16} /> Rittu da manhã</> : <><Moon size={16} /> Rittu da noite</>}</span>
         <span className="rt-tally num">{d.count}/{d.steps.length}</span>
       </div>
       {/* Cada passo é um botão: dá para voltar e mexer no que já registrou. */}
-      <div className="rt-progress" role="tablist" aria-label="Passos do ritual">
+      <div className="rt-progress" role="tablist" aria-label="Passos do Rittu">
         {d.steps.map((s, k) => (
           <button key={s} role="tab" aria-selected={k === idx} className={`${d.done[s] ? 'on' : ''} ${k === idx ? 'cur' : ''}`} onClick={() => go(k)} data-testid={`rt-tab-${s}`}>
             <i /><span>{LABEL[s]}</span>
@@ -463,7 +463,7 @@ export function RitualBar({ date }: { date: DateKey }) {
       <SkyScene period={active} />
       <span className="rh-in">
         <span className="rh-kicker">{active === 'am' ? 'Começar o dia' : 'Fechar o dia'}</span>
-        <b className="rh-title">{active === 'am' ? 'Ritual da manhã' : 'Ritual da noite'}</b>
+        <b className="rh-title">{active === 'am' ? 'Rittu da manhã' : 'Rittu da noite'}</b>
         <span className="rh-sub">{active === 'am' ? 'Como acordou, o básico e o foco do dia.' : 'Como foi, o resumo e o que leva para amanhã.'}</span>
         <span className="rh-foot">
           <span className="rh-start">{r.count ? 'Continuar' : 'Começar'} <ChevronRight size={18} /></span>

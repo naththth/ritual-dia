@@ -50,7 +50,7 @@ test('só dieta e notícias: o app se monta em volta disso', async ({ page }) =>
   await page.getByRole('button', { name: 'Fechar menu' }).click();
   await page.getByTestId('fab').click();
   await expect(page.getByTestId('reg-meal')).toBeVisible();
-  await expect(page.getByTestId('register-sheet')).not.toContainText('Ritual da manhã');
+  await expect(page.getByTestId('register-sheet')).not.toContainText('Rittu da manhã');
   await shot(page, 'registrar-dieta');
   // Link antigo para uma área desligada explica e deixa ligar; a cor continua depois de recarregar.
   await page.goto('./#/treino');

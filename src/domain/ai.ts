@@ -1,5 +1,6 @@
 import { regrasDeEscrita } from './escrita';
 // Ponte com o assistente (função privada no Supabase). O app manda só o contexto necessário.
+import { comNomeNovo } from '../lib/nomeAntigo';
 import { nightAdjust } from './skinAdapt';
 import { supabase, useSync } from '../sync/sync';
 import { trainingLoad } from './load';
@@ -129,7 +130,7 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     throw new Error(friendly(msg));
   }
   if (data?.error) throw new Error(friendly(data.error));
-  return data.result as T;
+  return comNomeNovo(data.result) as T;
 }
 
 /** Fase estimada, dias até a próxima menstruação e sintomas recentes, para treino, pele e alimentação. */

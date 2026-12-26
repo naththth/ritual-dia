@@ -2,6 +2,7 @@
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { noteSignal } from './lib/wakeSignals';
+import { comNomeNovo } from './lib/nomeAntigo';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: any };
 
@@ -15,6 +16,7 @@ self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') s
 self.addEventListener('push', (event) => {
   let d: any = {};
   try { d = event.data?.json() ?? {}; } catch { d = { title: 'Rittu', body: event.data?.text() }; }
+  d = comNomeNovo(d);
   event.waitUntil(self.registration.showNotification(d.title ?? 'Rittu', {
     body: d.body ?? '',
     tag: d.tag,

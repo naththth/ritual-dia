@@ -16,7 +16,7 @@ export const SO_COM_IA: ModuleId = 'pauta';
  *  faz sozinho) precisam caber nele. */
 export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco: string; tem: string[]; nota?: string }
 
-const DIVIDE = 'Outras respostas da IA, como as dos rituais, saem destas mesmas quantidades.';
+const DIVIDE = 'Outras respostas da IA, como as do Rittu da manhã e da noite, saem destas mesmas quantidades.';
 
 export const CATALOGO: ItemDoCatalogo[] = [
   { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês'] },

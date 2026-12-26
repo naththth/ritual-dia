@@ -156,7 +156,7 @@ export function ModuloDesligado({ id }: { id: ModuleId }) {
 export function DiaLeve() {
   return (
     <section className="block b-olive dl" data-testid="dia-leve">
-      <span><b><Feather size={18} />Dia leve</b><span className="small">Só o essencial. Lembretes de refeição, água, pele e rituais ficam em silêncio.</span></span>
+      <span><b><Feather size={18} />Dia leve</b><span className="small">Só o essencial. Lembretes de refeição, água, pele e os do Rittu da manhã e da noite ficam em silêncio.</span></span>
       <button className="pill-act pa-ghost" onClick={() => update<'settings'>('settings', { diaLeve: undefined })}>Voltar ao normal</button>
     </section>
   );

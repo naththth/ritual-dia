@@ -91,7 +91,7 @@ export async function ritualForAI(date: DateKey = todayKey()) {
     hoje_a_noite: pack(pm)
   };
   if (!out.ontem_a_noite && !out.hoje_de_manha?.resposta && !out.hoje_de_manha?.foco_do_dia && !out.hoje_a_noite) return undefined;
-  return { ...out, como_usar: 'Escrito por ela nos rituais. A manhã vale para o dia de hoje; a noite de ontem, para hoje. Leve em conta com naturalidade quando ajudar (ex.: o foco que ela escolheu, o que pesou ontem); não repita o texto de volta e não comente o que não tem relação com a pergunta.' };
+  return { ...out, como_usar: 'Escrito por ela no Rittu da manhã e da noite. A manhã vale para o dia de hoje; a noite de ontem, para hoje. Leve em conta com naturalidade quando ajudar (ex.: o foco que ela escolheu, o que pesou ontem); não repita o texto de volta e não comente o que não tem relação com a pergunta.' };
 }
 
 export async function lastNight(date: DateKey) { return get<'ritual'>(ritualId(addDays(date, -1), 'pm')); }

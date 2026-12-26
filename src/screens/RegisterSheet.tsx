@@ -54,8 +54,8 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
   const go = (path: string) => { onClose(); afterSheetClose(() => nav(path)); };
   // Os rituais ficam aqui para rever ou preencher fora de hora; no Hoje só aparece o que está aberto agora.
   const todos: { mod?: ModuleId; icon: JSX.Element; label: string; color: string; on: () => void; testId?: string }[] = [
-    { mod: 'mente', icon: <Sun size={22} />, label: 'Ritual da manhã', color: '#F3D7A6', on: () => go('/ritual/am'), testId: 'reg-ritual-am' },
-    { mod: 'mente', icon: <MoonStar size={22} />, label: 'Ritual da noite', color: '#DCD0E8', on: () => go('/ritual/pm'), testId: 'reg-ritual-pm' },
+    { mod: 'mente', icon: <Sun size={22} />, label: 'Rittu da manhã', color: '#F3D7A6', on: () => go('/ritual/am'), testId: 'reg-ritual-am' },
+    { mod: 'mente', icon: <MoonStar size={22} />, label: 'Rittu da noite', color: '#DCD0E8', on: () => go('/ritual/pm'), testId: 'reg-ritual-pm' },
     { mod: 'pele', icon: <Sunrise size={22} />, label: 'Rotina da manhã', color: 'var(--rose)', on: () => go('/pele?p=am') },
     { mod: 'pele', icon: <Moon size={22} />, label: 'Rotina da noite', color: 'var(--rose)', on: () => go('/pele?p=pm') },
     { mod: 'dieta', icon: <Utensils size={22} />, label: 'Refeição', color: 'var(--honey)', on: () => { onClose(); afterSheetClose(() => setPick('meal')); }, testId: 'reg-meal' },
@@ -72,7 +72,7 @@ export function RegisterSheet({ open, onClose }: { open: boolean; onClose: () =>
   const items = todos.filter((i) => !i.mod || on.has(i.mod));
   // Manhã, meio do dia e noite pedem coisas diferentes.
   const h = new Date().getHours();
-  const first = h < 11 ? ['Ritual da manhã', 'Rotina da manhã', 'Refeição', 'Remédios e vitaminas'] : h < 17 ? ['Refeição', 'Água', 'Café', 'Nova tarefa'] : ['Refeição', 'Arquivo do relógio', 'Rotina da noite', 'Ritual da noite'];
+  const first = h < 11 ? ['Rittu da manhã', 'Rotina da manhã', 'Refeição', 'Remédios e vitaminas'] : h < 17 ? ['Refeição', 'Água', 'Café', 'Nova tarefa'] : ['Refeição', 'Arquivo do relógio', 'Rotina da noite', 'Rittu da noite'];
   // Os quatro de destaque vêm do que a pessoa usa; faltando algum da hora, entra o próximo da lista.
   const daHora = first.map((l) => items.find((i) => i.label === l)).filter((i): i is (typeof items)[number] => !!i);
   const top = [...daHora, ...items.filter((i) => !daHora.includes(i) && i.label !== 'Dia leve' && i.label !== 'Voltar ao dia normal')].slice(0, 4);
