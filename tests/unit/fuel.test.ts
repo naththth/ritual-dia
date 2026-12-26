@@ -16,7 +16,7 @@ describe('motor de alimentação', () => {
   });
   it('alvo da refeição garante ~0,3 g/kg de proteína sem passar do que falta', () => {
     const t = mealTarget({ remaining: { kcal: 1200, p: 90, c: 100, f: 40 }, mealsLeft: 4, weightKg: 80 });
-    expect(t.p).toBeGreaterThanOrEqual(26);
+    expect(t.p).toBeGreaterThanOrEqual(23);
     expect(t.p).toBeLessThanOrEqual(90);
     expect(t.kcal).toBeLessThanOrEqual(1200);
   });

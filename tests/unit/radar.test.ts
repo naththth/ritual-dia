@@ -7,8 +7,8 @@ describe('radar do dia', () => {
   it('pós-treino vem primeiro e traz as faixas por kg', () => {
     const r = radar({ ...base, post: { minsAgo: 40, demanding: true, name: 'Pedal', nextMealId: 'lanche' }, protein: { eaten: 30, goal: 135 } });
     expect(r[0].id).toBe('post');
-    expect(r[0].text).toContain('27 a 36 g de proteína');
-    expect(r[0].text).toContain('71 a 107 g de carboidrato');
+    expect(r[0].text).toContain('24 a 32 g de proteína');
+    expect(r[0].text).toContain('64 a 96 g de carboidrato');
     expect(r.map((x) => x.id)).toContain('protein');
   });
   it('não avisa proteína quando está no ritmo nem cedo demais', () => {

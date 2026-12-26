@@ -562,8 +562,8 @@ test('peso: objetivo, ritmo e previsão calculados das pesagens', async ({ page 
   await page.getByTestId('weight-add').click();
   await page.getByTestId('weight-input').fill('84,0');
   await page.getByTestId('weight-sheet').getByLabel('Dia da pesagem').fill('2026-09-14');
-  await page.getByTestId('weight-fat').fill('31,5');
-  await page.getByTestId('weight-abdomen').fill('94');
+  await page.getByTestId('weight-fat').fill('28,0');
+  await page.getByTestId('weight-abdomen').fill('85');
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/shots/peso.png' });
   await page.getByTestId('weight-save').click();
   await expect(page.getByTestId('weight-sheet')).toBeHidden();
@@ -574,7 +574,7 @@ test('peso: objetivo, ritmo e previsão calculados das pesagens', async ({ page 
   await expect(page.getByTestId('weight-current')).toHaveText('81,0 kg');
   await page.getByTestId('weight-goal').click();
   await page.getByTestId('weight-target').fill('73');
-  await page.getByTestId('weight-goal-sheet').getByLabel('Peso de partida').fill('91');
+  await page.getByTestId('weight-goal-sheet').getByLabel('Peso de partida').fill('83');
   await page.getByTestId('weight-goal-sheet').getByLabel('Data de partida').fill('2026-09-21');
   await page.getByTestId('weight-goal-save').click();
   await expect(page.getByTestId('weight-progress')).toContainText('Faltam 8,0 kg');
