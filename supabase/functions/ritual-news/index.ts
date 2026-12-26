@@ -212,18 +212,98 @@ async function viaClaude(system: string, user: string): Promise<string> {
   throw new Error('Claude: a busca não terminou');
 }
 
-/** Teste interno (só com o segredo do agendador): monta uma edição pelo Gemini sem gravar a Pauta. */
-async function testarGemini(userId: string) {
-  const t0 = Date.now();
-  let saida: unknown;
+/* ---------------- Teste interno: coleta por feeds, sem busca da IA ---------------- */
+// Só com o segredo do agendador. Não grava a Pauta: guarda o resultado para comparar qualidade e custo.
+const limpo = (t: string) => t.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+type Achado = { titulo: string; url: string; fonte: string; data: string; trecho: string };
+
+async function lerFeed(endereco: string): Promise<Achado[]> {
   try {
-    fontesDaBusca = [];
+    const r = await fetch(endereco, { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0 (Ritual Pauta)' } });
+    if (!r.ok) return [];
+    const xml = await r.text();
+    return [...xml.matchAll(/<item[\s>][\s\S]*?<\/item>/g)].slice(0, 25).map((m) => {
+      const campo = (n: string) => limpo(m[0].match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)</${n}>`, 'i'))?.[1] ?? '');
+      let url = campo('link');
+      try { url = new URL(url).searchParams.get('url') ?? url; } catch { /* fica como veio */ }
+      let fonte = campo('News:Source') || campo('source');
+      try { fonte = fonte || new URL(url).hostname.replace(/^www\./, ''); } catch { /* */ }
+      const quando = new Date(campo('pubDate'));
+      return { titulo: campo('title'), url, fonte, data: Number.isNaN(quando.getTime()) ? '' : quando.toISOString().slice(0, 10), trecho: campo('description').slice(0, 220) };
+    }).filter((i) => i.titulo && /^https?:\/\//.test(i.url));
+  } catch { return []; }
+}
+
+async function coletar(lentes: any[], hoje: string) {
+  const temas = [...lentes.map((l) => String(l.nome)), 'inteligência artificial empresas', 'transformação digital Brasil', 'juros inflação Brasil', 'Curitiba Paraná economia'];
+  const feeds = [
+    ...temas.map((t) => `https://www.bing.com/news/search?q=${encodeURIComponent(t)}&format=rss&setmkt=pt-BR&setlang=pt-BR`),
+    'https://g1.globo.com/rss/g1/tecnologia/', 'https://g1.globo.com/rss/g1/economia/', 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml',
+    'https://rss.uol.com.br/feed/tecnologia.xml', 'https://feeds.folha.uol.com.br/mercado/rss091.xml', 'https://www.infomoney.com.br/feed/'
+  ];
+  const lidos = await Promise.all(feeds.map(lerFeed));
+  const desde = addDays(hoje, -3), vistos = new Set<string>(), out: Achado[] = [];
+  // Um de cada feed por vez, para nenhum tema tomar o lugar dos outros.
+  for (let k = 0; k < 25 && out.length < 220; k++) for (const f of lidos) {
+    const i = f[k];
+    if (!i || (i.data && i.data < desde)) continue;
+    const chave = i.titulo.toLowerCase().slice(0, 60);
+    if (vistos.has(chave)) continue;
+    vistos.add(chave); out.push(i);
+  }
+  return { achados: out, feedsComResposta: lidos.filter((f) => f.length).length, feeds: feeds.length };
+}
+
+async function textoDaPagina(url: string) {
+  try {
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile Safari/537.36', accept: 'text/html' } });
+    if (!r.ok) return '';
+    const html = (await r.text()).slice(0, 600000).replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
+    return [...html.matchAll(/<p[\s>][\s\S]*?<\/p>/gi)].map((m) => limpo(m[0])).filter((t) => t.length > 60).join('\n').slice(0, 4000);
+  } catch { return ''; }
+}
+
+async function perguntar(modelo: string, user: string, uso: { entrada: number; saida: number }) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', signal: AbortSignal.timeout(120000),
+    headers: { 'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: modelo, max_tokens: 12000, system: SYSTEM, messages: [{ role: 'user', content: user }] })
+  });
+  const b = await r.json();
+  if (!r.ok) throw new Error(`Claude: ${b?.error?.message ?? r.status}`);
+  const entrada = b.usage?.input_tokens ?? 0, saida = b.usage?.output_tokens ?? 0;
+  uso.entrada += entrada; uso.saida += saida;
+  await admin.rpc('ai_gasto', { p_fn: 'news', p_modelo: modelo, p_entrada: entrada, p_saida: saida });
+  return (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
+}
+
+async function testarFeeds(userId: string) {
+  const t0 = Date.now();
+  const res: any = {};
+  const gravar = () => admin.from('app_secrets').upsert({ key: 'teste_pauta_feeds', value: JSON.stringify({ ms: Date.now() - t0, ...res }) });
+  try {
     const now = nowParts(TZ);
     const { prefs, lentes, context } = await buildContext(userId, now.date, now.weekday);
-    const { itens } = normalize(extractJson(await viaGemini(SYSTEM, `${taskPrompt(prefs.resumo, false)}\n\nContexto (JSON):\n${JSON.stringify(context)}`)), lentes, now.date);
-    saida = (await checkItems(itens)).map((i: any) => ({ titulo: i.titulo, fonte: i.fonte, data: i.data, verificado: i.verificado, resumo: i.resumo }));
-  } catch (e) { saida = { erro: String((e as Error)?.message ?? e).slice(0, 300) }; }
-  await admin.from('app_secrets').upsert({ key: 'teste_pauta_gemini', value: JSON.stringify({ ms: Date.now() - t0, saida }) });
+    const { achados, feedsComResposta, feeds } = await coletar(lentes, now.date);
+    Object.assign(res, { manchetes: achados.length, feedsComResposta, feeds, veiculos: new Set(achados.map((a) => a.fonte)).size });
+    const escolha = { entrada: 0, saida: 0 };
+    const lista = achados.map((a, k) => `${k}. [${a.fonte}, ${a.data}] ${a.titulo} - ${a.trecho}`).join('\n');
+    const pedido = `Escolha, na lista de manchetes, as 8 notícias mais importantes para ela hoje, da mais para a menos importante, sem repetir assunto. Critérios: o que muda decisões dela (trabalho, dinheiro, saúde, vida); o que vai ser assunto no mercado dela; o que é novo de verdade. Prefira veículos sérios. Responda SOMENTE com um JSON: {"indices":[números]}.\n\nContexto (JSON):\n${JSON.stringify(context)}\n\nManchetes:\n${lista}`;
+    const indices: number[] = (extractJson(await perguntar('claude-haiku-5-5', pedido, escolha)).indices ?? []).map(Number).filter((n: number) => achados[n]);
+    const paginas = await Promise.all(indices.slice(0, 8).map(async (n) => ({ ...achados[n], texto: await textoDaPagina(achados[n].url) })));
+    const material = [...paginas.filter((p) => p.texto.length > 500), ...paginas.filter((p) => p.texto.length <= 500)].slice(0, 7);
+    res.escolha = escolha;
+    const escrever = `Nesta edição não há busca na web: use somente as matérias em 'material', e em 'url', 'fonte' e 'data' copie os dados da matéria usada. Onde a instrução abaixo falar em busca, entenda como o material.\n\n${taskPrompt(prefs.resumo, false)}\n\nContexto (JSON):\n${JSON.stringify(context)}\n\nmaterial (JSON):\n${JSON.stringify(material)}`;
+    for (const modelo of ['claude-haiku-5-5', 'claude-sonnet-5-5']) {
+      const uso = { entrada: 0, saida: 0 };
+      try {
+        const { itens } = normalize(extractJson(await perguntar(modelo, escrever, uso)), lentes, now.date);
+        res[modelo] = { uso, itens: itens.map((i: any) => ({ titulo: i.titulo, fonte: i.fonte, url: i.url, resumo: i.resumo, porque: i.porque, impactos: i.impactos, acao: i.acao })) };
+      } catch (e) { res[modelo] = { uso, erro: String((e as Error)?.message ?? e).slice(0, 300) }; }
+      await gravar();
+    }
+  } catch (e) { res.erro = String((e as Error)?.message ?? e).slice(0, 300); }
+  await gravar();
 }
 
 /** Endereços que a busca do Gemini consultou (chegam como links de redirecionamento do Google). */
@@ -464,9 +544,9 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, out });
     }
 
-    if (action === 'testar_gemini') {
+    if (action === 'testar_feeds') {
       if (req.headers.get('x-cron-secret') !== (await secret('cron_secret'))) return json({ error: 'forbidden' }, 403);
-      runLater(testarGemini(String(body.user_id)));
+      runLater(testarFeeds(String(body.user_id)));
       return json({ testando: true });
     }
 
