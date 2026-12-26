@@ -19,10 +19,10 @@ const APP = () => Deno.env.get('APP_URL') ?? 'https://naththth.github.io/ritual-
 
 /* pagar:início — testado em tests/unit/planos.test.ts. Os valores também aparecem em src/domain/planos.ts. */
 const PRECOS: Record<string, { chave: string; nome: string; centavos: number }> = {
-  completo: { chave: 'ritual_completo_1990', nome: 'Completo', centavos: 1990 },
-  ia: { chave: 'ritual_ia_4990', nome: 'IA', centavos: 4990 },
-  ia_mais: { chave: 'ritual_ia_mais_7990', nome: 'IA Mais', centavos: 7990 },
-  ilimitado: { chave: 'ritual_ilimitado_14990', nome: 'Ilimitado', centavos: 14990 }
+  completo: { chave: 'ritual_completo_3990', nome: 'Completo', centavos: 3990 },
+  ia: { chave: 'ritual_ia_6990', nome: 'IA', centavos: 6990 },
+  ia_mais: { chave: 'ritual_ia_mais_10990', nome: 'IA Mais', centavos: 10990 },
+  ilimitado: { chave: 'ritual_ilimitado_19990', nome: 'Ilimitado', centavos: 19990 }
 };
 /** Dias a mais depois do vencimento, para o cartão ser cobrado de novo sem cortar a pessoa. */
 const FOLGA = 3 * 86_400;

@@ -18,7 +18,7 @@ beforeAll(() => {
 beforeEach(() => {
   env = { SUPABASE_URL: 'https://x.supabase.co', STRIPE_SECRET_KEY: 'sk_live_x' }; segredos = { cron_secret: 'c', stripe_portal: 'bpc_1', stripe_aviso: 'whsec_1' }; pedidos = []; rpcs = [];
   conta = { plano: 'gratis', venda: true, cliente: null, ref: null };
-  stripe = (_m, c) => c.startsWith('prices') ? { data: [{ id: 'price_1', product: 'prod_1', unit_amount: 4990, currency: 'brl' }] } : c === 'customers' ? { id: 'cus_1' } : c === 'checkout/sessions' ? { url: 'https://checkout.stripe.com/x' } : c === 'billing_portal/sessions' ? { url: 'https://billing.stripe.com/x' } : { data: [], id: 'id_1', secret: 'whsec_novo' };
+  stripe = (_m, c) => c.startsWith('prices') ? { data: [{ id: 'price_1', product: 'prod_1', unit_amount: 6990, currency: 'brl' }] } : c === 'customers' ? { id: 'cus_1' } : c === 'checkout/sessions' ? { url: 'https://checkout.stripe.com/x' } : c === 'billing_portal/sessions' ? { url: 'https://billing.stripe.com/x' } : { data: [], id: 'id_1', secret: 'whsec_novo' };
   vi.stubGlobal('fetch', async (u: string, o: any) => { const c = u.replace('https://api.stripe.com/v1/', ''); pedidos.push(`${o.method} ${c} ${o.body ?? ''}`); return new Response(JSON.stringify(stripe(o.method, c))); });
 });
 const pedir = async (b: any, h: Record<string, string> = { authorization: 'Bearer ela' }) => { const r = await fn(new Request('https://x/f', { method: 'POST', headers: h, body: typeof b === 'string' ? b : JSON.stringify(b) })); return { st: r.status, ...(await r.json()) }; };
@@ -51,7 +51,7 @@ describe('ritual-pagar', () => {
     const corpo = JSON.stringify({ type: 'customer.subscription.updated', data: { object: { id: 'sub_1', status: 'active' } } });
     const t = Math.floor(Date.now() / 1000), sig = (s: string) => ({ 'stripe-signature': `t=${t},v1=${crypto.createHmac('sha256', s).update(`${t}.${corpo}`).digest('hex')}` });
     expect((await pedir(corpo, sig('errado'))).st).toBe(400); expect(pedidos).toEqual([]);
-    stripe = () => ({ id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_4990' }, current_period_end: t + 9999 }] } });
+    stripe = () => ({ id: 'sub_1', customer: 'cus_1', status: 'canceled', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_6990' }, current_period_end: t + 9999 }] } });
     expect((await pedir(corpo, sig('whsec_1'))).st).toBe(200);
     expect(rpcs[0][0]).toBe('assinatura_gravar'); expect(Date.parse(rpcs[0][1].p_ate)).toBeLessThanOrEqual(Date.now() + 1000); // vale o estado de lá, não o do aviso
   });

@@ -1,4 +1,4 @@
--- Planos: grátis (2 áreas + hábitos e metas), completo (todas as áreas, sem IA), ia (200 usos), ia_mais (400 usos) e ilimitado (trava de 1.200 contra abuso). Depende de liberar.sql e limites.sql.
+-- Planos: grátis (2 áreas + hábitos e metas), completo (todas as áreas, sem IA), ia (200 usos), ia_mais (400 usos) e ilimitado (trava de 900 contra abuso). Depende de liberar.sql e limites.sql.
 -- Nada aqui abre o cadastro nem liga a venda: update ritual.abertura set aberto = true / set venda = true.
 alter table ritual.assinaturas add column if not exists plano text not null default 'ia';
 alter table ritual.assinaturas add column if not exists cliente text;
@@ -28,7 +28,7 @@ revoke all on function public.pode_usar(uuid) from public, anon, authenticated;
 grant execute on function public.pode_usar(uuid) to service_role;
 
 create or replace function ritual.teto_mes(p_plano text) returns int language sql immutable set search_path = '' as $$
-  select case p_plano when 'dona' then null when 'convite' then 200 when 'ia' then 200 when 'ia_mais' then 400 when 'ilimitado' then 1200 else 0 end
+  select case p_plano when 'dona' then null when 'convite' then 200 when 'ia' then 200 when 'ia_mais' then 400 when 'ilimitado' then 900 else 0 end
 $$;
 revoke all on function ritual.teto_mes(text) from public, anon, authenticated;
 

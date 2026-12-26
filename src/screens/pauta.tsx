@@ -1,4 +1,6 @@
 // Pauta: o card recolhível no Hoje, a seção do menu (edição do dia, arquivo e salvas), a notícia aberta e os ajustes.
+import { PAUTA_NO_PLANO } from '../domain/planos';
+import { useRecursos } from '../sync/recursos';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -37,6 +39,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
   const prefs = useRecord<'newsprefs'>('newsprefs');
   const pedido = usePedidoPauta((s) => s.em);
   const [enviando, setBusy] = useState(false);
+  const dias = PAUTA_NO_PLANO[useRecursos((r) => r.plano) ?? 'dona'];
   const busy = enviando || (!!pedido && date === todayKey() && (!p || p.updatedAt < pedido));
   useEffect(() => { if (p?.status === 'gerando' && logged) void follow(); }, [p?.status, logged]);
   const ask = async (force: boolean) => {
@@ -69,7 +72,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
   if (!today) return compact ? null : <p className="small muted" style={{ margin: '8px 0' }}>Não houve Pauta neste dia.</p>;
   return (
     <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-vazia">
-      <span className="grow"><b>A Pauta de hoje ainda não chegou</b><br /><span className="small muted">{logged ? 'Ela sai sozinha no horário dos ajustes.' : 'Entre com Google para receber a Pauta.'}</span></span>
+      <span className="grow"><b>{dias ? `No seu plano, a Pauta sai ${dias}` : 'A Pauta de hoje ainda não chegou'}</b><br /><span className="small muted">{!logged ? 'Entre com Google para receber a Pauta.' : dias ? 'Se a edição desta semana ainda não saiu, dá para montar agora.' : 'Ela sai sozinha no horário dos ajustes.'}</span></span>
       {logged && <button className="btn btn-ink btn-sm" onClick={() => void ask(false)} data-testid="pauta-montar">Montar agora</button>}
     </div>
   );
@@ -81,13 +84,15 @@ export function PautaToday({ date }: { date: DateKey }) {
   const p = useRecord<'pauta'>(pautaId(date));
   const prefsRec = useRecord<'newsprefs'>('newsprefs');
   const pedido = usePedidoPauta((s) => s.em);
+  const plano = useRecursos((r) => r.plano);
   const [open, setOpen] = useState(false);
   if (p === undefined || prefsRec === undefined) return null;
   const prefs = prefsOf(prefsRec);
   const today = date === todayKey();
   if (!p || p.status !== 'pronta') {
     // Antes do horário, ou num dia passado sem edição, o Hoje fica como estava.
-    if (!today || (!p && !pedido && prefsRec && nowMin() < hourMin(prefs.hora))) return null;
+    // Plano sem edição diária: o Hoje só mostra a Pauta quando há uma.
+    if (!today || (!p && !pedido && (PAUTA_NO_PLANO[plano ?? 'dona'] || (prefsRec && nowMin() < hourMin(prefs.hora))))) return null;
     return <section className="pt-card" aria-label="Pauta do dia"><PautaStatus p={p} date={date} compact /></section>;
   }
   const itens = itensOf(p);
@@ -407,6 +412,7 @@ function ChipEditor({ label, items, onChange, tone, testId }: { label: string; i
 }
 
 export function PautaSettingsScreen() {
+  const pago = ['ia', 'ia_mais', 'ilimitado'].includes(useRecursos((r) => r.plano) ?? ''); // plano pago não refaz a de hoje
   const rec = useRecord<'newsprefs'>('newsprefs');
   const logged = !!useSync((s) => s.session);
   const [d, setD] = useState<Draft | undefined>();
@@ -477,7 +483,7 @@ export function PautaSettingsScreen() {
 
       <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {savedAt && <span className="small" style={{ color: 'var(--ok)', textAlign: 'center', fontWeight: 600 }} data-testid="pauta-salvo">Salvo às {savedAt} - vale a partir da próxima edição</span>}
-        {savedAt && logged && <button className="link small" style={{ alignSelf: 'center' }} onClick={() => void redo()}>Refazer a de hoje com estes ajustes</button>}
+        {savedAt && logged && !pago && <button className="link small" style={{ alignSelf: 'center' }} onClick={() => void redo()}>Refazer a de hoje com estes ajustes</button>}
       </div>
     </div>
   );

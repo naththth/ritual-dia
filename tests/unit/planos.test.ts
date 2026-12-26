@@ -28,6 +28,28 @@ describe('áreas por plano', () => {
   });
 });
 
+const news = fs.readFileSync('supabase/functions/ritual-news/index.ts', 'utf8');
+const cotaSrc = news.slice(news.indexOf('/* cota:início'), news.indexOf('/* cota:fim */'));
+const n = new Function(`${ts.transpileModule(cotaSrc, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { foraDaCota };`)() as any;
+
+describe('Pauta por plano', () => {
+  it('dona e convite não têm cota', () => {
+    for (const p of ['dona', 'convite']) expect(n.foraDaCota(p, 7, 6, true, true)).toBeUndefined();
+  });
+  it('IA na segunda, IA Mais três vezes e Ilimitado todo dia', () => {
+    expect(n.foraDaCota('ia', 1, 0, false, true)).toBeUndefined();
+    expect(n.foraDaCota('ia', 2, 0, false, true)).toContain('não é dia');
+    expect(n.foraDaCota('ia', 4, 0, false, false)).toBeUndefined(); // quem assinou no meio da semana pode pedir a sua
+    expect(n.foraDaCota('ia', 4, 1, false, false)).toContain('próxima sai na segunda');
+    expect(n.foraDaCota('ia_mais', 3, 1, false, true)).toBeUndefined();
+    expect(n.foraDaCota('ia_mais', 5, 3, false, false)).toContain('já saíram');
+    expect(n.foraDaCota('ilimitado', 7, 6, false, true)).toBeUndefined();
+  });
+  it('plano pago não refaz a de hoje', () => {
+    expect(n.foraDaCota('ilimitado', 2, 2, true, false)).toContain('não é refeita');
+  });
+});
+
 describe('pagamento', () => {
   it('o preço da tela é o cobrado', () => {
     for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(c.preco).toBe(`R$ ${(g.PRECOS[c.id].centavos / 100).toFixed(2).replace('.', ',')}`);
@@ -41,7 +63,7 @@ describe('pagamento', () => {
     expect(await g.avisoValido(corpo, `t=${t},v1=${sig}`, '', AGORA)).toBe(false);
     expect(await g.avisoValido(corpo, '', 'whsec_x', AGORA)).toBe(false);
   });
-  const sub = (x: any = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_4990' }, current_period_start: S - 100, current_period_end: S + 1000 }] }, ...x });
+  const sub = (x: any = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_6990' }, current_period_start: S - 100, current_period_end: S + 1000 }] }, ...x });
   const dias = (r: any) => Math.round((Date.parse(r.ate) - AGORA) / 1000);
   it('lê plano e validade em cada situação', () => {
     expect(g.lerAssinatura(sub(), AGORA)).toMatchObject({ user: U, plano: 'ia', ref: 'sub_1', cliente: 'cus_1' });
