@@ -5,6 +5,24 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 // Fica numa função própria para os prompts de saúde mental evoluírem sem mexer no assistente das outras áreas (ritual-ai).
 // O provedor de IA e a checagem de login são os mesmos do ritual-ai.
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -418,6 +436,6 @@ Deno.serve(async (req: Request) => {
     }
     return new Response(JSON.stringify({ result, provider: provider.name }), { headers: J });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String((e as Error)?.message ?? e) }), { status: 502, headers: J });
+    return new Response(JSON.stringify({ error: paraTela(e) }), { status: 502, headers: J });
   }
 });

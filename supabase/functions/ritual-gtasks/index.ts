@@ -7,6 +7,24 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 // O refresh token fica em user_secrets (provider google_tasks), gravado pelo app logo depois do login com a permissão de tarefas.
 // GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET são os mesmos do login Google do Supabase, guardados como segredos da função.
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -72,7 +90,7 @@ const LIST_NAMES = { dbc: 'Trabalho', pessoal: 'Pessoal' };
 
 async function workListName(uid: string) {
   const { data, error } = await admin().from('records').select('data').eq('user_id', uid).eq('id', 'careerbase').eq('deleted', false).maybeSingle();
-  if (error) throw new Error('Não consegui ler o nome da lista de trabalho.');
+  if (error) throw new Aviso('Não consegui ler o nome da lista de trabalho.');
   return String((data?.data as any)?.workName ?? '').trim() || LIST_NAMES.dbc;
 }
 
@@ -149,7 +167,7 @@ Deno.serve(async (req: Request) => {
             const r = await g(`/lists/${list}/tasks/${op.id}`, { method: 'DELETE' });
             results.push(r.ok || r.status === 404 || r.status === 410 ? { ok: true } : { error: `Google Tasks ${r.status}` });
           } else results.push({ error: 'operação desconhecida' });
-        } catch (e) { results.push({ error: String((e as Error)?.message ?? e) }); }
+        } catch (e) { results.push({ error: paraTela(e) }); }
       }
       return json({ status: 'ok', results });
     }
@@ -191,6 +209,6 @@ Deno.serve(async (req: Request) => {
     }
     return json({ status: 'ok', tasks: out });
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 502);
+    return json({ error: paraTela(e) }, 502);
   }
 });

@@ -6,6 +6,24 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 //  - preparar: só com o segredo do agendador; cria preços, portal e o endereço de avisos na Stripe, uma vez
 //  - aviso da Stripe (cabeçalho stripe-signature): confere a assinatura do aviso e relê a assinatura na Stripe antes de gravar
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -64,16 +82,16 @@ async function stripe(metodo: 'GET' | 'POST', caminho: string, dados: any = {}, 
     body: metodo === 'POST' ? corpo : undefined
   });
   const b = await r.json();
-  if (!r.ok) { console.error('stripe', caminho, r.status, String(b?.error?.message ?? '').slice(0, 200)); throw new Error('A Stripe não respondeu como esperado. Tente de novo em instantes.'); }
+  if (!r.ok) { console.error('stripe', caminho, r.status, String(b?.error?.message ?? '').slice(0, 200)); throw new Aviso('A Stripe não respondeu como esperado. Tente de novo em instantes.'); }
   return b;
 }
 const segredo = async (key: string) => (await admin.from('app_secrets').select('value').eq('key', key).maybeSingle()).data?.value as string | undefined;
-async function guardarSegredo(key: string, value: string) { const { error } = await admin.from('app_secrets').upsert({ key, value }); if (error) throw new Error('Não consegui guardar a configuração.'); }
+async function guardarSegredo(key: string, value: string) { const { error } = await admin.from('app_secrets').upsert({ key, value }); if (error) throw new Aviso('Não consegui guardar a configuração.'); }
 async function precoDe(plano: string): Promise<string> {
   const p = PRECOS[plano];
   const achado = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
   if (achado?.unit_amount === p.centavos && achado.currency === 'brl') return achado.id;
-  throw new Error('Este plano ainda não está à venda.');
+  throw new Aviso('Este plano ainda não está à venda.');
 }
 async function usuario(req: Request) {
   const { data } = await admin.auth.getUser((req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, ''));
@@ -133,7 +151,7 @@ Deno.serve(async (req) => {
     const user = await usuario(req);
     if (!user) return json({ error: 'Entre com Google para assinar.' }, 401);
     const { data: a, error } = await admin.rpc('assinatura_de', { p_user: user.id });
-    if (error) throw new Error('Não consegui conferir o seu plano. Tente de novo.');
+    if (error) throw new Aviso('Não consegui conferir o seu plano. Tente de novo.');
     const portal = async (customer: string) => (await stripe('POST', 'billing_portal/sessions', { customer, configuration: await segredo(`stripe_portal${modo()}`), return_url: `${APP()}#/planos`, locale: 'pt-BR' })).url;
     if (action === 'gerenciar') return a.cliente ? json({ url: await portal(a.cliente) }) : json({ error: 'Você ainda não tem assinatura.' }, 404);
     if (action !== 'assinar' || !PRECOS[plano]) return json({ error: 'Pedido desconhecido.' }, 400);
@@ -143,7 +161,7 @@ Deno.serve(async (req) => {
     // O cliente nasce antes da compra e com chave repetível: duas abas abertas caem no mesmo, e a segunda compra é barrada aqui.
     // Vai para o banco na hora: quem apagar a conta no meio da compra também tem a cobrança encerrada.
     const cliente: string = a.cliente ?? (await stripe('POST', 'customers', { email: user.email, metadata: { user_id: user.id } }, `cliente-${user.id}`)).id;
-    if (!a.cliente) { const g = await admin.rpc('assinatura_cliente', { p_user: user.id, p_cliente: cliente }); if (g.error) throw new Error('Não consegui preparar a compra. Tente de novo.'); }
+    if (!a.cliente) { const g = await admin.rpc('assinatura_cliente', { p_user: user.id, p_cliente: cliente }); if (g.error) throw new Aviso('Não consegui preparar a compra. Tente de novo.'); }
     const abertas = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 20 })).data ?? [];
     if (abertas.some((s: any) => ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status))) return json({ url: await portal(cliente) });
     // Compra aberta em outra aba é encerrada: só uma pode ser paga.
@@ -156,6 +174,6 @@ Deno.serve(async (req) => {
     return json({ url: sessao.url });
   } catch (e) {
     console.error(e);
-    return json({ error: e instanceof Error ? e.message : 'Não consegui agora. Tente de novo.' }, 502);
+    return json({ error: paraTela(e) }, 502);
   }
 });

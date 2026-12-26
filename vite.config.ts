@@ -2,6 +2,13 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Só no app publicado: o navegador recusa script de fora, script solto na página e eval. O dev do Vite precisa deles. */
+const travaDeScripts = {
+  name: 'trava-de-scripts',
+  apply: 'build' as const,
+  transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: "script-src 'self'; object-src 'none'; base-uri 'self'" }, injectTo: 'head-prepend' as const }]
+};
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const base = env.VITE_BASE || '/';
@@ -9,6 +16,7 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [
       react(),
+      travaDeScripts,
       VitePWA({
         registerType: 'prompt',
         strategies: 'injectManifest',

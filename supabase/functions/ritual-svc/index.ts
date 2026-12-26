@@ -10,6 +10,24 @@ import webpush from "npm:web-push@3.6.7";
 //  - push_test: notificação de teste (usuária logada)
 //  - vapid: chave pública para assinar notificações
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -541,7 +559,7 @@ async function syncIntervals(userId: string, days = 14) {
   const oldest = addDays(today, -days);
   const call = async (path: string, init: RequestInit = {}) => {
     const r = await fetch(path.startsWith('/') ? `https://intervals.icu/api/v1${path}` : `https://intervals.icu/api/v1/athlete/${athlete}/${path}`, { ...init, headers: { authorization: auth, accept: 'application/json', 'content-type': 'application/json', ...(init.headers ?? {}) } });
-    if (r.status === 401 || r.status === 403) throw new Error('O intervals.icu recusou a chave. Confira a chave e o ID de atleta.');
+    if (r.status === 401 || r.status === 403) throw new Aviso('O intervals.icu recusou a chave. Confira a chave e o ID de atleta.');
     if (!r.ok) throw new Error(`intervals.icu respondeu ${r.status}: ${(await r.text()).slice(0, 160)}`);
     const txt = await r.text();
     return txt ? JSON.parse(txt) : null;
@@ -817,20 +835,20 @@ async function syncIntervals(userId: string, days = 14) {
   } catch (e) { statsError = String(e); console.error('resumo', statsError); }
 
   await admin.from('user_secrets').update({ meta: { ...(sec.meta ?? {}), carried, lastSync: nowIso } }).eq('user_id', userId).eq('provider', 'intervals');
-  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError, wellPushed, wellError, rpePushed, carbsPushed, commentsPushed, actError, statsError };
+  return { wellness: (wellness ?? []).length, activities: acts, pushed: events.length, runs: events.filter((e) => e.type === 'Run').length, ftpSynced, nutriPushed, nutriError: nutriError && paraTela(nutriError), wellPushed, wellError: wellError && paraTela(wellError), rpePushed, carbsPushed, commentsPushed, actError: actError && paraTela(actError), statsError: statsError && paraTela(statsError) };
 }
 
 /** Remove todos os arquivos da pessoa num armazenamento (as pastas são listadas uma a uma). */
 async function apagarPasta(bucket: string, prefixo: string) {
   for (;;) {
     const { data, error } = await admin.storage.from(bucket).list(prefixo, { limit: 100 });
-    if (error) throw new Error('Não consegui apagar os arquivos. Tente de novo.');
+    if (error) throw new Aviso('Não consegui apagar os arquivos. Tente de novo.');
     if (!data?.length) return;
     const arquivos = data.filter((i: any) => i.id).map((i: any) => `${prefixo}/${i.name}`);
     for (const pasta of data.filter((i: any) => !i.id)) await apagarPasta(bucket, `${prefixo}/${pasta.name}`);
     if (arquivos.length) {
       const r = await admin.storage.from(bucket).remove(arquivos);
-      if (r.error) throw new Error('Não consegui apagar os arquivos. Tente de novo.');
+      if (r.error) throw new Aviso('Não consegui apagar os arquivos. Tente de novo.');
     } else return;
   }
 }
@@ -866,22 +884,22 @@ Deno.serve(async (req: Request) => {
       if (body.confirmo !== 'APAGAR') return json({ error: 'Confirmação ausente.' }, 400);
       // A conta que administra o app não se apaga por aqui: levaria junto o histórico inteiro num toque.
       const primeira = await admin.rpc('e_a_primeira_conta', { p_user: user.id });
-      if (primeira.error) throw new Error('Não consegui conferir a conta. Tente de novo.');
+      if (primeira.error) throw new Aviso('Não consegui conferir a conta. Tente de novo.');
       if (primeira.data) return json({ error: 'Esta é a conta que administra o app e não pode ser apagada por aqui.' }, 403);
       // Assinatura ativa é cancelada antes: ninguém continua pagando por uma conta que não existe.
       const ass = await admin.rpc('assinatura_de', { p_user: user.id });
-      if (ass.error) throw new Error('Não consegui conferir a assinatura. Tente de novo.');
+      if (ass.error) throw new Aviso('Não consegui conferir a assinatura. Tente de novo.');
       if (ass.data?.cliente) {
         const chave = { authorization: `Bearer ${Deno.env.get('STRIPE_SECRET_KEY')}` };
         // Apagar o cliente na Stripe encerra na hora todas as assinaturas dele. 404 = já não existe.
         const r = await fetch(`https://api.stripe.com/v1/customers/${encodeURIComponent(ass.data.cliente)}`, { method: 'DELETE', headers: chave, signal: AbortSignal.timeout(20_000) });
-        if (!r.ok && r.status !== 404) throw new Error('Não consegui cancelar a assinatura agora, então nada foi apagado. Tente de novo em instantes.');
+        if (!r.ok && r.status !== 404) throw new Aviso('Não consegui cancelar a assinatura agora, então nada foi apagado. Tente de novo em instantes.');
       }
       for (const bucket of ['skin-photos', 'health-docs']) await apagarPasta(bucket, user.id);
       const sobras = await admin.rpc('apagar_sobras', { p_user: user.id });
-      if (sobras.error) throw new Error('Não consegui apagar. Tente de novo.');
+      if (sobras.error) throw new Aviso('Não consegui apagar. Tente de novo.');
       const fim = await admin.auth.admin.deleteUser(user.id);
-      if (fim.error) throw new Error('Não consegui apagar a conta. Tente de novo.');
+      if (fim.error) throw new Aviso('Não consegui apagar a conta. Tente de novo.');
       return json({ ok: true });
     }
 
@@ -915,7 +933,7 @@ Deno.serve(async (req: Request) => {
         body: JSON.stringify({ text: `Sessão de ajuste ${id} finalizada no Ritual (tela: ${rec.data?.screen ?? '?'}). Comece por ela e depois pegue as outras finalizadas que estiverem na fila.` })
       });
       const out = await r.json().catch(() => ({}));
-      if (!r.ok) return json({ error: r.status === 401 ? 'A chave do Claude não vale mais. Gere outra e conecte de novo em Ajustes.' : r.status === 429 ? 'Muitos ajustes nesta hora; o Claude pega este no próximo.' : `O Claude respondeu ${r.status}: ${String(out?.error?.message ?? '').slice(0, 140)}` }, 502);
+      if (!r.ok) return json({ error: r.status === 401 ? 'A chave do Claude não vale mais. Gere outra e conecte de novo em Ajustes.' : r.status === 429 ? 'Muitos ajustes nesta hora; o Claude pega este no próximo.' : `O Claude respondeu ${r.status}.` }, 502);
       return json({ url: out.claude_code_session_url });
     }
     if (action === 'push_test') {
@@ -931,6 +949,6 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: 'Ação desconhecida' }, 400);
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    return json({ error: paraTela(e) }, 500);
   }
 });

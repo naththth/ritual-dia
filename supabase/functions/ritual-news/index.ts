@@ -8,6 +8,24 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 // A montagem roda em segundo plano (EdgeRuntime.waitUntil) e grava o registro pauta:AAAA-MM-DD em public.records;
 // o app recebe pela sincronização. Busca na web: Gemini com a busca do Google; se falhar, Claude com a ferramenta de busca.
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -347,7 +365,7 @@ function normalize(raw: any, lentes: any[], date: string) {
     acao: s(i?.acao, 200) || undefined,
     tambem: (Array.isArray(i?.tambem) ? i.tambem : []).map((x: any) => s(x, 60)).filter(Boolean).slice(0, 3)
   })).filter((i: any) => i.titulo && i.resumo);
-  if (itens.length < 3) throw new Error('A IA trouxe menos de 3 notícias');
+  if (itens.length < 3) throw new Aviso('A IA trouxe menos de 3 notícias');
   const fio = raw?.fio && s(raw.fio.titulo) ? { titulo: s(raw.fio.titulo, 140), texto: s(raw.fio.texto, 700) } : undefined;
   return { itens, fio };
 }
@@ -374,7 +392,7 @@ async function generate(userId: string, now: ReturnType<typeof nowParts>, prev: 
     const checked = await checkItems(itens);
     await putPauta(userId, date, { status: 'pronta', itens: checked, fio, motor, geradaEm: Date.now(), tentativas, lidas: [], salvas: [], votos: {}, createdAt: prev?.createdAt });
   } catch (e) {
-    await putPauta(userId, date, { status: 'erro', erro: String((e as Error)?.message ?? e).slice(0, 400), tentativas, createdAt: prev?.createdAt });
+    await putPauta(userId, date, { status: 'erro', erro: paraTela(e), tentativas, createdAt: prev?.createdAt });
   }
 }
 function runLater(p: Promise<unknown>) {
@@ -469,6 +487,6 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: 'Ação desconhecida' }, 400);
   } catch (e) {
-    return json({ error: String((e as Error)?.message ?? e) }, 500);
+    return json({ error: paraTela(e) }, 500);
   }
 });

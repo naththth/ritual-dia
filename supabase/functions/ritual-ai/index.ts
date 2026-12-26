@@ -5,6 +5,24 @@ import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 // Assistente do Ritual. Funciona com Google Gemini, OpenAI ou Anthropic; a chave fica num segredo do Supabase.
 // Ordem: AI_PROVIDER (se definido) ou a primeira chave encontrada: GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY.
 
+/* erro:início — igual em todas as funções (tests/unit/errosServidor.test.ts). */
+/** Recado escrito por nós para a pessoa ler. Qualquer outro erro é técnico: fica só no log. */
+class Aviso extends Error {}
+/** O que vai para a tela quando algo falha: nunca a mensagem crua do banco ou dos provedores. */
+function paraTela(e: unknown): string {
+  const m = String((e as Error)?.message ?? e);
+  if (e instanceof Aviso) return m;
+  console.error('erro', m.slice(0, 600));
+  if (/402|credits are depleted|prepayment|billing|quota/i.test(m)) return 'Os créditos da IA acabaram. Recarregue no Google AI Studio (Faturamento) ou troque a chave no Supabase.';
+  if (/429|rate limit|RESOURCE_EXHAUSTED/i.test(m)) return 'A IA atingiu o limite de uso por agora. Tente de novo em alguns minutos.';
+  if (/503|overloaded|high demand/i.test(m)) return 'A IA está sobrecarregada agora. Tente de novo em instantes.';
+  if (/cortada|MAX_TOKENS|sem JSON/i.test(m)) return 'A resposta da IA veio incompleta. Tente de novo; se repetir, me avise.';
+  if (/API key not valid|invalid (x-)?api[- ]key|401/i.test(m)) return 'A chave da IA não foi aceita. Confira o segredo no Supabase.';
+  const icu = m.match(/intervals\.icu respondeu \d+/);
+  return icu ? `${icu[0]}. Tente de novo em instantes.` : 'Não consegui agora. Tente de novo em instantes.';
+}
+/* erro:fim */
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
@@ -490,10 +508,10 @@ async function storageFiles(user: string, files: unknown): Promise<Img[]> {
   const out: Img[] = [];
   for (const f of files.slice(0, 2)) {
     const bucket = String((f as any)?.bucket ?? ''), path = String((f as any)?.path ?? ''), mime = String((f as any)?.mime ?? '');
-    if (!['health-docs', 'skin-photos'].includes(bucket) || !path.startsWith(`${user}/`) || path.includes('..')) throw new Error('Arquivo fora da sua pasta.');
-    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(mime)) throw new Error('Tipo de arquivo não aceito.');
+    if (!['health-docs', 'skin-photos'].includes(bucket) || !path.startsWith(`${user}/`) || path.includes('..')) throw new Aviso('Arquivo fora da sua pasta.');
+    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(mime)) throw new Aviso('Tipo de arquivo não aceito.');
     const { data, error } = await admin().storage.from(bucket).download(path);
-    if (error || !data) throw new Error(`Não consegui abrir o arquivo guardado: ${error?.message ?? 'vazio'}`);
+    if (error || !data) { console.error('arquivo', error?.message ?? 'vazio'); throw new Aviso('Não consegui abrir o arquivo guardado.'); };
     out.push({ mime, data: encodeBase64(new Uint8Array(await data.arrayBuffer())) });
   }
   return out;
@@ -553,6 +571,6 @@ Deno.serve(async (req: Request) => {
     const nao = await barrado;
     return new Response(JSON.stringify({ result: nao ? respostaDaGuarda(nao) : await resposta, provider: provider.name }), { headers: J });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String((e as Error)?.message ?? e) }), { status: 502, headers: J });
+    return new Response(JSON.stringify({ error: paraTela(e) }), { status: 502, headers: J });
   }
 });
