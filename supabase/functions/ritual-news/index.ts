@@ -135,10 +135,9 @@ Sua resposta final é SOMENTE um objeto JSON válido, sem texto antes ou depois 
 
 /* ---------------- Plano ---------------- */
 /* cota:início — testado em tests/unit/planos.test.ts. Os dias também aparecem em src/domain/planos.ts. */
-// Cada edição custa caro (a busca na web pesa): nos planos pagos ela sai em dias certos, com menos buscas e sem refazer.
-// Dona e convite ficam de fora: todo dia, como sempre.
+// Cada edição custa caro (a busca na web pesa): nos planos pagos ela sai em dias certos e sem refazer.
+// Dona e convite ficam de fora dessa cota: todo dia, como sempre.
 const DIAS_DA_PAUTA: Record<string, number[]> = { ia: [1], ia_mais: [1, 3, 5], ilimitado: [1, 2, 3, 4, 5, 6, 7] };
-const BUSCAS_NO_PLANO = 5;
 /** Por que a edição não pode ser montada agora neste plano; undefined = pode. */
 function foraDaCota(plano: string, weekday: number, prontasNaSemana: number, prontaHoje: boolean, automatica: boolean): string | undefined {
   const dias = DIAS_DA_PAUTA[plano];
@@ -166,11 +165,13 @@ async function cota(userId: string, plano: string, now: ReturnType<typeof nowPar
 }
 
 /* ---------------- IA com busca ---------------- */
-async function viaClaude(system: string, user: string, maxBuscas = 12): Promise<string> {
+// Buscas por edição, para todo mundo: é o que mais pesa no custo.
+const MAX_BUSCAS = 5;
+async function viaClaude(system: string, user: string): Promise<string> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('sem chave da Anthropic');
   const model = Deno.env.get('PAUTA_MODEL') ?? Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
-  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: maxBuscas, user_location: { type: 'approximate', country: 'BR', timezone: TZ } }];
+  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: MAX_BUSCAS, user_location: { type: 'approximate', country: 'BR', timezone: TZ } }];
   const messages: any[] = [{ role: 'user', content: user }];
   // A busca pode pausar a resposta (pause_turn): devolve o que veio e pede para continuar.
   for (let turn = 0; turn < 4; turn++) {
@@ -191,6 +192,20 @@ async function viaClaude(system: string, user: string, maxBuscas = 12): Promise<
     return (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
   }
   throw new Error('Claude: a busca não terminou');
+}
+
+/** Teste interno (só com o segredo do agendador): monta uma edição pelo Gemini sem gravar a Pauta. */
+async function testarGemini(userId: string) {
+  const t0 = Date.now();
+  let saida: unknown;
+  try {
+    fontesDaBusca = [];
+    const now = nowParts(TZ);
+    const { prefs, lentes, context } = await buildContext(userId, now.date, now.weekday);
+    const { itens } = normalize(extractJson(await viaGemini(SYSTEM, `${taskPrompt(prefs.resumo, false)}\n\nContexto (JSON):\n${JSON.stringify(context)}`)), lentes, now.date);
+    saida = (await checkItems(itens)).map((i: any) => ({ titulo: i.titulo, fonte: i.fonte, data: i.data, verificado: i.verificado, resumo: i.resumo }));
+  } catch (e) { saida = { erro: String((e as Error)?.message ?? e).slice(0, 300) }; }
+  await admin.from('app_secrets').upsert({ key: 'teste_pauta_gemini', value: JSON.stringify({ ms: Date.now() - t0, saida }) });
 }
 
 /** Endereços que a busca do Gemini consultou (chegam como links de redirecionamento do Google). */
@@ -214,6 +229,11 @@ async function viaGemini(system: string, user: string): Promise<string> {
     const b = await r.json();
     console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
     if (r.ok) {
+      // Consumo (só números), para comparar com o do Claude.
+      const u = b.usageMetadata ?? {};
+      await admin.rpc('ai_gasto', { p_fn: 'news', p_modelo: model, p_entrada: (u.promptTokenCount ?? 0) + (u.toolUsePromptTokenCount ?? 0), p_saida: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0) });
+      const buscas = b.candidates?.[0]?.groundingMetadata?.webSearchQueries?.length ?? 0;
+      if (buscas) await admin.rpc('ai_gasto', { p_fn: 'news', p_modelo: 'google_search', p_entrada: buscas, p_saida: 0 });
       const text = (b.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
       fontesDaBusca = (b.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).map((c: any) => c?.web?.uri).filter((u: any) => typeof u === 'string').slice(0, 40);
       if (text.trim()) return text;
@@ -333,7 +353,7 @@ function normalize(raw: any, lentes: any[], date: string) {
 }
 
 /* ---------------- Montagem ---------------- */
-async function generate(userId: string, now: ReturnType<typeof nowParts>, prev: any, plano: string) {
+async function generate(userId: string, now: ReturnType<typeof nowParts>, prev: any) {
   const date = now.date;
   const t0 = Date.now();
   fontesDaBusca = [];
@@ -346,7 +366,7 @@ async function generate(userId: string, now: ReturnType<typeof nowParts>, prev: 
     const order = tentativas % 2 === 1 ? [viaClaude, viaGemini] : [viaGemini, viaClaude];
     let raw: any; let motor = ''; const erros: string[] = [];
     for (const f of order) {
-      try { raw = extractJson(f === viaClaude ? await viaClaude(SYSTEM, user, DIAS_DA_PAUTA[plano] ? BUSCAS_NO_PLANO : 12) : await f(SYSTEM, user)); motor = f === viaClaude ? 'claude' : 'gemini'; break; }
+      try { raw = extractJson(await f(SYSTEM, user)); motor = f === viaClaude ? 'claude' : 'gemini'; break; }
       catch (e) { erros.push(String((e as Error)?.message ?? e).slice(0, 200)); if (Date.now() - t0 > 150000) break; }
     }
     if (!raw) throw new Error(erros.join(' | '));
@@ -420,10 +440,16 @@ Deno.serve(async (req: Request) => {
         const plano = await planoDe(u.user_id);
         if (await cota(u.user_id, plano, now, prev, true)) { out.push({ skip: 'fora dos dias do plano' }); continue; }
         if (!(await dentroDoTeto(u.user_id))) { out.push({ skip: 'teto do dia' }); continue; }
-        runLater(generate(u.user_id, now, prev, plano));
+        runLater(generate(u.user_id, now, prev));
         out.push({ started: now.date });
       }
       return json({ ok: true, out });
+    }
+
+    if (action === 'testar_gemini') {
+      if (req.headers.get('x-cron-secret') !== (await secret('cron_secret'))) return json({ error: 'forbidden' }, 403);
+      runLater(testarGemini(String(body.user_id)));
+      return json({ testando: true });
     }
 
     const user = await userFrom(req);
@@ -438,7 +464,7 @@ Deno.serve(async (req: Request) => {
       const fora = await cota(user.id, plano, now, prev, false);
       if (fora) return json({ error: fora }, 429);
       if (!(await dentroDoTeto(user.id))) return json({ error: 'O limite de uso da Pauta foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }, 429);
-      runLater(generate(user.id, now, force ? undefined : prev, plano));
+      runLater(generate(user.id, now, force ? undefined : prev));
       return json({ status: 'gerando' });
     }
     return json({ error: 'Ação desconhecida' }, 400);
