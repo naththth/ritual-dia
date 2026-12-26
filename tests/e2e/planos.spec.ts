@@ -56,6 +56,15 @@ test('os planos continuam ao alcance por dentro de Ajustes', async ({ page }) =>
   await expect(page.getByTestId('planos-screen')).toBeVisible();
 });
 
+test('quem já tinha assinado cancela e recebe o e-mail pronto para o reembolso', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__RITUAL_TEST_CANCELAR = () => ({ reembolso: 0, pendente: 6990 }); });
+  await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });
+  await page.getByTestId('cancelar-assinatura').click();
+  await page.getByTestId('confirm-ok').click();
+  await expect(page.getByTestId('plano-cancelado')).toContainText('R$ 69,90');
+  await expect(page.getByTestId('pedir-reembolso')).toHaveAttribute('href', /^mailto:/);
+});
+
 test('cancela a assinatura pelo app e a tela confirma o reembolso', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__RITUAL_TEST_CANCELAR = () => ({ reembolso: 6990 }); });
   await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });

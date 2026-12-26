@@ -90,6 +90,17 @@ describe('ritual-pagar', () => {
     expect(fez('POST subscriptions/sub_1 cancel_at_period_end=true')).toBe(true); expect(fez('POST refunds')).toBe(false); expect(fez('DELETE')).toBe(false);
     status = 'past_due'; pedidos = []; await pedir({ action: 'cancelar' }); expect(fez('DELETE subscriptions/sub_1')).toBe(true);
   });
+  it('da segunda assinatura em diante, encerra e marca o pedido, sem estornar sozinho', async () => {
+    conta.cliente = 'cus_1'; const agora = Math.floor(Date.now() / 1000);
+    stripe = (_m, c) => {
+      if (c.startsWith('subscriptions?')) return { data: [{ id: 'sub_2', status: 'active', created: agora - 86_400 }, { id: 'sub_1', status: 'canceled', created: agora - 90 * 86_400, canceled_at: agora - 60 * 86_400 }] };
+      if (c.startsWith('invoices?')) return { data: [{ payments: { data: [{ status: 'paid', amount_paid: 6990, payment: { payment_intent: 'pi_2' } }] } }] };
+      return { data: [] };
+    };
+    expect(await pedir({ action: 'cancelar' })).toMatchObject({ st: 200, reembolso: 0, pendente: 6990 });
+    expect(pedidos.findIndex((p) => p.startsWith('POST subscriptions/sub_2 metadata'))).toBeLessThan(pedidos.findIndex((p) => p.startsWith('DELETE subscriptions/sub_2')));
+    expect(fez('POST refunds')).toBe(false);
+  });
   it('reembolso que falhou continua devido depois do prazo e o crédito de troca de plano é zerado', async () => {
     conta.cliente = 'cus_1'; const agora = Math.floor(Date.now() / 1000);
     stripe = (m, c) => {

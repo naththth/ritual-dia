@@ -100,12 +100,16 @@ export function PlanosScreen() {
     try { const url = await paginaDePagamento(acao, plano); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
   };
   const [cancelada, setCancelada] = useState<string>();
+  const [porEmail, setPorEmail] = useState(false);
+  const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
   const cancelar = async () => {
-    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e o valor volta para o mesmo cartão. Depois disso, não renova, e o plano continua até o fim do mês já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
+    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e você recebe o valor de volta: na primeira assinatura o reembolso é pedido na hora, nas seguintes ele é feito em até 5 dias. Depois disso, não renova, e o plano continua até o fim do mês já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
     setIndo('cancelar');
     try {
-      const { reembolso, ate } = await cancelarAssinatura();
-      setCancelada(reembolso ? `Assinatura cancelada. O reembolso de R$ ${(reembolso / 100).toFixed(2).replace('.', ',')} foi pedido e volta para o mesmo cartão. A data na fatura depende do banco.`
+      const { reembolso, pendente, ate } = await cancelarAssinatura();
+      setPorEmail(!!pendente);
+      setCancelada(pendente ? `Assinatura cancelada e pedido de reembolso de ${reais(pendente)} registrado. Envie também o e-mail abaixo: a resposta sai em até 5 dias.`
+        : reembolso ? `Assinatura cancelada. O reembolso de ${reais(reembolso)} foi pedido e volta para o mesmo cartão. A data na fatura depende do banco.`
         : ate ? `Assinatura cancelada. Não haverá nova cobrança, e o plano continua até ${new Date(ate).toLocaleDateString('pt-BR')}.`
           : 'Assinatura cancelada. Não haverá nova cobrança.');
     } catch (e: any) { toast(e.message, undefined, 'error'); }
@@ -120,6 +124,7 @@ export function PlanosScreen() {
       <PageHead title="Planos" withDate={false} />
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
+      {porEmail && <a className="btn btn-ink btn-block" href="mailto:nath@autherahub.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}</p></section>}
       <UsoDaIA />
       {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
