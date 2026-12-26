@@ -7,6 +7,7 @@ import { create, remove, update } from '../db/db';
 import { shortLabel, todayKey, WEEKDAY_SHORT } from '../lib/dates';
 import { brandToday } from '../domain/ritual';
 import { Chip, Sheet } from '../ui/ui';
+import { LinkDoPost, NumerosDoPost, PostsPendentes } from './marca-hoje';
 import type { LinkedinProfile, Post, PostMetrics } from '../db/types';
 
 const STATUS: { id: Post['status']; label: string }[] = [
@@ -71,7 +72,7 @@ function Metrics({ m }: { m: PostMetrics }) {
   );
 }
 
-function PostSheet({ post, onClose }: { post?: Post; onClose: () => void }) {
+export function PostSheet({ post, posts, foco, onClose }: { post?: Post; posts: Post[]; foco?: boolean; onClose: () => void }) {
   const today = todayKey();
   const [i, setI] = useState(0);
   const x = post;
@@ -94,6 +95,7 @@ function PostSheet({ post, onClose }: { post?: Post; onClose: () => void }) {
           {STATUS.map((s) => <Chip key={s.id} on={x.status === s.id} onClick={() => void update<'post'>(x.id, { status: s.id, date: s.id === 'agendado' || s.id === 'publicado' ? x.date ?? today : x.date })}>{s.label}</Chip>)}
         </div>
         {(x.status === 'agendado' || x.status === 'publicado') && <input type="date" value={x.date ?? today} onChange={(e) => void update<'post'>(x.id, { date: e.target.value })} style={{ marginTop: 8 }} />}
+        {x.status === 'publicado' && <><LinkDoPost key={`l${x.id}`} post={x} /><NumerosDoPost key={x.id} post={x} posts={posts} foco={foco} /></>}
         <button className="link small" style={{ marginTop: 14, color: 'var(--wine)', display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => { void remove(x.id); onClose(); }}><Trash2 size={14} /> Apagar</button>
       </>}
     </Sheet>
@@ -106,6 +108,7 @@ export function BrandPosts() {
   const [title, setTitle] = useState('');
   const [tab, setTab] = useState<Tab>('agendado');
   const [openId, setOpenId] = useState<string>();
+  const [foco, setFoco] = useState(false);
   if (!settings || !posts) return null;
   const today = todayKey();
   const b = brandToday(settings, posts, today);
@@ -120,8 +123,9 @@ export function BrandPosts() {
   const next = sched[0];
   return (
     <div data-testid="brand-posts">
+      <PostsPendentes onAbrir={(i, n) => { setFoco(!!n); setOpenId(i); }} />
       <section className="block b-paper">
-        <div className="row between"><b><Linkedin size={16} style={{ verticalAlign: '-3px' }} /> LinkedIn</b><span className="small num">{b.publishedWeek} de {b.perWeek || '–'} na semana</span></div>
+        <div className="row between"><b><Linkedin size={16} style={{ verticalAlign: '-3px' }} /> LinkedIn</b>{b.configured ? <span className="small num">{b.publishedWeek} de {b.perWeek} na semana</span> : b.publishedWeek > 0 && <span className="small num">{b.publishedWeek} na semana</span>}</div>
         {br.profile && <ProfileSnapshot p={br.profile} />}
         {next && <button className="li-next tap" onClick={() => setOpenId(next.id)} data-testid="post-next">
           <span className="small muted">Próximo post - {next.date ? shortLabel(next.date) : 'sem data'}</span>
@@ -157,7 +161,16 @@ export function BrandPosts() {
         <span className="rt-label">Dias de lembrar no ritual da manhã</span>
         <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((n) => <Chip key={n} on={(br.days ?? []).includes(n)} onClick={() => void saveBrand({ days: (br.days ?? []).includes(n) ? (br.days ?? []).filter((x) => x !== n) : [...(br.days ?? []), n].sort() })}>{WEEKDAY_SHORT[n]}</Chip>)}</div>
       </section>
-      <PostSheet post={live.find((x) => x.id === openId)} onClose={() => setOpenId(undefined)} />
+      <PostSheet posts={live} foco={foco} post={live.find((x) => x.id === openId)} onClose={() => { setOpenId(undefined); setFoco(false); }} />
     </div>
   );
+}
+
+/** No Hoje: só quando há post para confirmar ou medir. */
+export function PostsNoHoje() {
+  const posts = useAll('post');
+  const [id, setId] = useState<string>();
+  const [foco, setFoco] = useState(false);
+  if (!posts) return null;
+  return <><PostsPendentes onAbrir={(i, n) => { setFoco(!!n); setId(i); }} /><PostSheet posts={posts} foco={foco} post={posts.find((x) => x.id === id)} onClose={() => setId(undefined)} /></>;
 }

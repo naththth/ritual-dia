@@ -55,6 +55,19 @@ function planFor(plans: any[], domain: string, date: string) {
 }
 
 /* ---------------- Lembretes ---------------- */
+/* posts:início */
+/** Posts do LinkedIn: no dia, às 18h, se saiu; com 2 e 7 dias, ao meio-dia, os números. Mesma regra de src/domain/marca.ts. */
+function lembretesDePosts(posts: any[], hoje: string): { key: string; at: number; title: string; body: string; url: string }[] {
+  const dias = (d: string) => Math.round((Date.parse(`${hoje}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`)) / 86400000);
+  return posts.filter((p) => p.date).flatMap((p) => {
+    const d = dias(p.date);
+    if (p.status === 'agendado' && d === 0) return [{ key: `post-${p.id}`, at: 18 * 60, title: 'O post de hoje saiu?', body: p.title, url: '#/' }];
+    if (p.status !== 'publicado' || (d !== 2 && d !== 7) || (p.semMedir ?? []).includes(d)) return [];
+    if ((p.metrics && !p.medidas) || (p.medidas ?? []).some((m: any) => Date.parse(`${m.date}T12:00:00Z`) - Date.parse(`${p.date}T12:00:00Z`) >= d * 86400000)) return [];
+    return [{ key: `post-${p.id}-${d}`, at: 12 * 60, title: `Post com ${d} dias no ar`, body: `${p.title}. Mande o print dos números.`, url: '#/' }];
+  });
+}
+/* posts:fim */
 interface Due { key: string; title: string; body: string; url: string; alarm?: boolean }
 
 async function dueReminders(userId: string, now: ReturnType<typeof nowParts>, tz: string): Promise<Due[]> {
@@ -169,6 +182,12 @@ async function dueReminders(userId: string, now: ReturnType<typeof nowParts>, tz
     const at = toMin(t.remindAt);
     if (at != null) out.push({ key: `task-${t.id}`, at, title: t.title, body: t.nextStep ? `Próximo passo: ${t.nextStep}` : `Marcado para ${t.remindAt}.`, url: '#/listas' });
   }
+  if (r.posts !== false && tem('carreira') && !leve) {
+    // Sem as imagens: elas pesam e o lembrete não usa.
+    const { data: ps } = await admin.from('records').select('id, title:data->title, status:data->status, date:data->date, metrics:data->metrics, medidas:data->medidas, semMedir:data->semMedir')
+      .eq('user_id', userId).eq('kind', 'post').eq('deleted', false).gte('data->>date', addDays(now.date, -7)).lte('data->>date', now.date);
+    out.push(...lembretesDePosts(ps ?? [], now.date));
+  }
   for (const c of r.custom ?? []) {
     if (c.days?.length && !c.days.includes(now.weekday)) continue;
     const at = toMin(c.time);
@@ -213,6 +232,22 @@ const SPORT: Record<string, string> = {
   Run: 'mod:corrida', VirtualRun: 'mod:corrida', TrailRun: 'mod:corrida', Walk: 'mod:caminhada', Hike: 'mod:caminhada',
   Swim: 'mod:natacao', OpenWaterSwim: 'mod:natacao', WeightTraining: 'mod:musculacao', Workout: 'mod:musculacao', Yoga: 'mod:yoga'
 };
+/* esportes:início (mesma tabela de src/domain/esportes.ts) */
+const DO_RELOGIO: Record<string, string> = {
+  tennis: 'Tênis', tabletennis: 'Tênis de mesa', padel: 'Padel', pickleball: 'Pickleball', squash: 'Squash', badminton: 'Badminton', golf: 'Golfe',
+  soccer: 'Futebol', football: 'Futebol', basketball: 'Basquete', volleyball: 'Vôlei', handball: 'Handebol', rugby: 'Rugby', americanfootball: 'Futebol americano', baseball: 'Beisebol',
+  rowing: 'Remo', virtualrow: 'Remo', kayaking: 'Canoagem', canoeing: 'Canoagem', standuppaddling: 'Stand up paddle', standuppaddleboarding: 'Stand up paddle', surfing: 'Surfe', kitesurf: 'Kitesurf', kitesurfing: 'Kitesurf',
+  rockclimbing: 'Escalada', boxing: 'Boxe', mixedmartialarts: 'MMA', crossfit: 'CrossFit', pilates: 'Pilates', highintensityintervaltraining: 'HIIT', hiit: 'HIIT', dance: 'Dança',
+  skateboard: 'Skate', inlineskate: 'Patinação', inlineskating: 'Patinação', iceskate: 'Patinação', iceskating: 'Patinação', horsebackriding: 'Hipismo', alpineski: 'Esqui e snowboard', alpineskiing: 'Esqui e snowboard', snowboard: 'Esqui e snowboard', snowboarding: 'Esqui e snowboard',
+  trailrun: 'Corrida de trilha', hike: 'Trilha', hiking: 'Trilha'
+};
+const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Só usa um esporte que a pessoa já tem na lista dela; senão, vale o padrão de SPORT. */
+function modalidadeDoRelogio(tipo: string | undefined, mods: { id: string; name?: string; archived?: boolean }[]): string | undefined {
+  const nome = DO_RELOGIO[String(tipo ?? '').toLowerCase().replace(/[^a-z]/g, '')];
+  return nome && mods.find((m) => !m.archived && semAcento(m.name ?? '') === semAcento(nome))?.id;
+}
+/* esportes:fim */
 const num = (...v: any[]) => { for (const x of v) if (typeof x === 'number' && !Number.isNaN(x)) return x; return undefined; };
 const round1 = (x?: number) => (x == null ? undefined : Math.round(x * 10) / 10);
 
@@ -675,6 +710,7 @@ async function syncIntervals(userId: string, days = 14) {
   // Removidos por ela ou juntados a uma aula: não voltam.
   const { data: gone } = await admin.from('records').select('id').eq('user_id', userId).eq('kind', 'workout').eq('deleted', true).like('id', 'workout:icu:%');
   const goneIds = new Set((gone ?? []).map((r: any) => r.id));
+  const minhas = await userRecords(userId, ['modality']);
   const taken: number[] = [];
   for (const a of sorted) {
     if (!a?.id || !a.start_date_local) continue;
@@ -690,7 +726,8 @@ async function syncIntervals(userId: string, days = 14) {
     const np = num(a.icu_weighted_avg_watts, a.weighted_average_watts);
     const ftp = num(a.icu_ftp);
     const date = String(a.start_date_local).slice(0, 10);
-    let modalityId = SPORT[a.type] ?? 'mod:musculacao';
+    const doRelogio = modalidadeDoRelogio(a.type, minhas) ?? SPORT[a.type] ?? 'mod:musculacao';
+    let modalityId = doRelogio;
     const dayTpls = dayIds(date).map((id: string) => recs.find((x) => x.kind === 'wtemplate' && x.id === id)).filter(Boolean);
     // O relógio não tem LPO: musculação perto do horário de uma aula planejada é a aula.
     let reclassifiedFrom: string | undefined;
@@ -707,7 +744,7 @@ async function syncIntervals(userId: string, days = 14) {
     // 'locked' traz os campos que ela corrigiu (à mão ou conversando com a treinadora): esses também ficam.
     const keepKeys = ['rpe', 'feeling', 'fuel', 'carbsIn', 'muscles', 'exercises', 'note', 'combo', 'restType', 'classChecked', 'reclassifiedFrom', 'reclassifiedBy', 'locked', 'createdAt', ...(Array.isArray(prev.locked) ? prev.locked : [])];
     const keep = Object.fromEntries(keepKeys.filter((k) => prev[k] !== undefined).map((k) => [k, prev[k]]));
-    if (prev.classChecked || prev.modalityId && prev.modalityId !== (SPORT[a.type] ?? 'mod:musculacao')) { modalityId = prev.modalityId; }
+    if (prev.classChecked || prev.modalityId && prev.modalityId !== doRelogio) { modalityId = prev.modalityId; }
     rows.push({ id: `workout:icu:${a.id}`, user_id: userId, kind: 'workout', deleted: false, client_updated_at: nowIso, data: {
       date, createdAt: ts, updatedAt: ts, startTime: a.start_date ?? a.start_date_local, reclassifiedFrom, classChecked: reclassifiedFrom ? true : undefined,
       modalityId, duration: Math.round(moving / 60), templateId: prev.templateId ?? planned?.id, fromPlan: prev.fromPlan ?? !!planned,

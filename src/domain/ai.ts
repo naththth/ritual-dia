@@ -9,7 +9,7 @@ import type { Plan, Product, WorkoutStep } from '../db/types';
 import { addDays, isoWeekday, todayKey, type DateKey } from '../lib/dates';
 import { planFor, plannedSkin, plannedTraining } from './rules';
 
-export type AITask = 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week';
+export type AITask = 'post_read' | 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week';
 
 /** Só nos testes automáticos: uma IA simulada injetada pela página de teste. */
 const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_AI as ((task: string, ctx: any) => any) | undefined : undefined);
@@ -49,7 +49,7 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
   // Todo pedido leva o perfil e os objetivos dela, para a IA responder como especialista que a conhece.
   let ctx = context;
   // Registrar uma frase e ler um plano não precisam de perfil, exames nem ciclo: vai só o necessário.
-  if (task !== 'captura' && task !== 'plano_ler' && ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
+  if (task !== 'captura' && task !== 'plano_ler' && task !== 'post_read' && ctx && typeof ctx === 'object' && !Array.isArray(ctx)) {
     const st = await get<'settings'>('settings');
     const pf = st?.profile;
     const docs = task === 'doc_read' ? [] : (await all('healthdoc'));

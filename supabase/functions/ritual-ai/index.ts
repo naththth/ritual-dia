@@ -109,6 +109,13 @@ Formato: {"texto":"","destaques":[""],"foco":[""]}.`,
 - body_battery: valor ao acordar (ou o maior do dia se só houver esse). passos: total de passos do dia mostrado. estresse: nível médio de estresse.
 - observacao: uma frase curta só se algo for ambíguo (ex.: os passos são parciais do dia).
 Formato: {"data":null,"sono_h":null,"sono_score":null,"dormiu":null,"acordou":null,"vfc":null,"fc_repouso":null,"body_battery":null,"passos":null,"estresse":null,"observacao":""}.`,
+  post_read: `Você recebe prints da análise de um post do LinkedIn (contexto.titulo e publicado_em dizem qual). Extraia SOMENTE números que aparecem na imagem; nunca estime, some nem complete.
+- impressoes: impressões ou visualizações do post. usuarios_alcancados: membros ou pessoas alcançadas. reacoes, comentarios, compartilhamentos (inclui "republicações" e "reposts").
+- visualizacoes_do_perfil: visitas ao perfil vindas deste post. seguidores_obtidos: seguidores ganhos com este post.
+- Número abreviado vira inteiro ("1,2 mil" = 1200; "3.4K" = 3400). Em português o ponto separa milhar ("1.204" = 1204). O que não aparecer fica null; zero só se o print mostrar zero.
+- Se o print for do perfil inteiro, de vários posts somados ou de outro assunto, devolva tudo null e explique em observacao.
+- observacao: uma frase curta só se algo for ambíguo.
+Formato: {"impressoes":null,"usuarios_alcancados":null,"reacoes":null,"comentarios":null,"compartilhamentos":null,"visualizacoes_do_perfil":null,"seguidores_obtidos":null,"observacao":""}.`,
   targets: `Calcule as metas diárias de energia e macronutrientes dela.
 Método: gasto de repouso pela taxa metabólica medida em bioimpedância recente, se houver em exames_e_documentos; senão por Katch-McArdle se houver massa magra ou % de gordura; senão Mifflin-St Jeor (perfil_dela: sexo, idade, altura, peso). Diga qual usou. Prefira o peso da bioimpedância mais recente se for mais novo que o do perfil. Esse gasto de repouso é multiplicado pelo fator de atividade fora do treino, somado ao gasto médio diário dos treinos (contexto.treino_media_semanal_4_semanas, dividido por 7). Aplique o objetivo: perder gordura com déficit de 10 a 20% (ritmo leve = 10-15%), recomposição com déficit de 5-10%, ganhar massa com superávit de 5-10%, performance e manter sem déficit.
 Proteína em g/kg conforme objetivo (1,6 a 2,2; mais alto em déficit), gordura não abaixo de 0,8 g/kg, carboidrato com o restante. Água: cerca de 35 mL/kg mais a reposição do treino, arredondado.

@@ -1,5 +1,6 @@
 // Carreira: trabalho atual, marca pessoal, conquistas, oportunidades e desenvolvimento.
 // A especialista lê tudo junto, mais o estado dela (sono, humor e energia) para dosar o esforço da semana.
+import { paraIA } from './marca';
 import { all, byDateRange, create, get, getKind, update } from '../db/db';
 import { completeTask, moveTask } from './rules';
 import { addDays, todayKey, weekStart, type DateKey } from '../lib/dates';
@@ -37,7 +38,7 @@ export async function careerContext(today: DateKey = todayKey()) {
       ritmo: undefined as unknown,
       publicados_na_semana: posts.filter((p) => p.status === 'publicado' && p.date && p.date >= ws).length,
       pautas: posts.filter((p) => p.status !== 'publicado').map((p) => ({ titulo: p.title, status: p.status, data: p.date, nota: p.note })),
-      ultimos_publicados: posts.filter((p) => p.status === 'publicado').sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 8).map((p) => ({ titulo: p.title, data: p.date }))
+      ultimos_publicados: posts.filter((p) => p.status === 'publicado').sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 20).map(paraIA)
     },
     conquistas: wins.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((w) => ({ data: w.date, o_que: w.title, impacto: w.impact, onde: w.where })),
     oportunidades: opps.filter((o) => o.stage !== 'encerrada').map((o) => ({ o_que: o.title, onde: o.org, tipo: o.type, etapa: o.stage, proximo_passo: o.next, ate: o.nextDate })),
