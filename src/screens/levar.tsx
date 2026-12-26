@@ -12,7 +12,7 @@ import { ACOMP } from '../domain/modulos';
 import { montarResumo, resumoTexto } from '../domain/resumo';
 import { comprasTexto, listaDeCompras, quantidade } from '../domain/compras';
 import { LinkProfissional } from './link-pro';
-import { linkLigado } from '../sync/links';
+import { useLinkLigado } from '../sync/links';
 import { toast } from '../state/store';
 import type { AreaAcomp } from '../db/types';
 
@@ -29,6 +29,7 @@ export function ResumoScreen() {
   const { area = 'treino' } = useParams();
   const a = (area in ACOMP ? area : 'treino') as AreaAcomp;
   const [dias, setDias] = useState<'14' | '28' | '56'>('28');
+  const comLink = useLinkLigado();
   const r = useLiveQuery(() => montarResumo(a, Number(dias)), [a, dias]);
   return (
     <div className="screen no-nav" data-testid="resumo-screen">
@@ -42,7 +43,7 @@ export function ResumoScreen() {
           <button className="btn btn-soft btn-sm" onClick={() => window.print()}><Printer size={16} />Imprimir</button>
         </div>
         <p className="small"><b>{r.periodo}</b></p>
-        {linkLigado() && <LinkProfissional area={a} resumo={r} />}
+        {comLink && <LinkProfissional area={a} resumo={r} />}
         {r.secoes.map((s) => <section key={s.titulo} className="block b-paper lv"><h2>{s.titulo}</h2><ul>{s.linhas.map((l, i) => <li key={i}>{l}</li>)}</ul></section>)}
       </>}
     </div>

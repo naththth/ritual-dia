@@ -1,16 +1,16 @@
 // Links para o profissional: o servidor guarda um resumo congelado; o endereço completo só existe na hora de criar.
 import { supabase, useSync } from './sync';
 import { get, getMeta, setMeta, update } from '../db/db';
+import { useRecursos } from './recursos';
 import { comAcomp } from '../domain/modulos';
 import type { Resumo } from '../domain/resumo';
 import type { AreaAcomp } from '../db/types';
 
 export interface LinkPro { id: string; area: AreaAcomp; para: string; criado_em: string; expira_em: string; cancelado: boolean; visto_em?: string | null; visitas: number; devolucao?: string | null; devolvido_por?: string | null; devolvido_em?: string | null; usado_em?: string | null }
 const fake = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_LINKS : undefined) as undefined | ((corpo: any) => any);
-/** Falta criar a tabela em supabase/sql/links.sql e publicar a função ritual-link. Enquanto isso, nada do link aparece no app. */
-const NO_AR = false;
-export const linkLigado = () => NO_AR || !!fake();
-export const linksDisponiveis = () => !!fake() || (NO_AR && !!supabase && !!useSync.getState().session);
+/** Só aparece quando o banco responde que já tem a tabela (supabase/sql/liberar.sql). */
+export const useLinkLigado = () => useRecursos((r) => r.links) || !!fake();
+export const linksDisponiveis = () => !!fake() || (useRecursos.getState().links && !!supabase && !!useSync.getState().session);
 
 async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
   const f = fake();

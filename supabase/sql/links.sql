@@ -35,6 +35,4 @@ revoke all on public.app_secrets, public.garmin_import, public.push_sent from an
 revoke all on public.records, public.user_secrets, public.push_subs, public.app_errors from anon;
 revoke execute on all functions in schema ritual from public, anon, authenticated;
 create index if not exists push_subs_user on public.push_subs (user_id);
-
--- Ao ligar (NO_AR em src/sync/links.ts), acrescentar em public/privacidade.html, em 'Quem recebe':
--- <p><b>Quem te acompanha,</b> só se você criar um link: quem tiver o endereço vê o resumo que você escolheu, até a data que você marcou. Dá para cancelar a qualquer momento, e o resumo sai do servidor. Vencido, sai no dia seguinte. O que a pessoa escrever de volta fica na sua conta.</p>
+-- Para ligar tudo de uma vez (convites e link), use liberar.sql.

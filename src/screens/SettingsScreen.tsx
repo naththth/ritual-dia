@@ -3,7 +3,7 @@ import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, ChevronRight } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -13,11 +13,14 @@ import { db, setMeta, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
 import { Instalar } from '../ui/Instalar';
 import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
+import { useRecursos } from '../sync/recursos';
+import { Convites } from './convites-ui';
 import { RemindersSection, DevAssistSection } from './settings-extra';
 
 export function SettingsScreen() {
   const nav = useNavigate();
   const settings = useSettings();
+  const administra = useRecursos((r) => r.convites);
   const { session, state, lastSync, error } = useSync();
   const dirty = useDirtyCount();
   const restoreInput = useRef<HTMLInputElement>(null);
@@ -237,6 +240,9 @@ export function SettingsScreen() {
           }}>Excluir minha conta</button>
         )}
       </Fold>
+      {administra && (
+        <Fold title="Convites" icon={<Users size={19} />} summary="Quem pode entrar" testId="convites-fold"><Convites /></Fold>
+      )}
       <p className="tiny muted" style={{ textAlign: 'center' }}>Ritual 1.0</p>
       {confirmEl}
     </div>

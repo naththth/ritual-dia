@@ -17,7 +17,7 @@ export type Kind =
   | 'modality' | 'wtemplate' | 'workout'
   | 'plan' | 'skip' | 'extra' | 'brief' | 'devreq'
   | 'wellness' | 'journal' | 'note' | 'book' | 'readlog' | 'review' | 'healthdoc' | 'cycle'
-  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats' | 'agenda' | 'tracker' | 'tlog';
+  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats' | 'agenda' | 'tracker' | 'tlog' | 'iafato';
 
 export type Priority = 'alta' | 'media' | 'baixa';
 export const PRIORITIES: Priority[] = ['alta', 'media', 'baixa'];
@@ -73,6 +73,8 @@ export interface Settings extends Base {
   aiPrefs?: { skin?: string; training?: string; food?: string; mind?: string; career?: string };
   /** IA desligada: nada é enviado aos provedores, nem pela Pauta automática. */
   semIA?: boolean;
+  /** A IA de cada pessoa: nome, jeito de falar e se aprende com os registros. */
+  ia?: IaPessoal;
   /** Consentimento dado na entrada: quando e para qual versão da política. */
   consent?: { at: number; v: string };
   /** Tema: claro (padrão), escuro ou conforme o aparelho. */
@@ -99,6 +101,10 @@ export interface Settings extends Base {
 }
 
 export type ModuleId = 'treino' | 'dieta' | 'pele' | 'mente' | 'habitos' | 'tarefas' | 'pauta' | 'carreira' | 'leitura' | 'ciclo';
+export type IaTom = 'direta' | 'acolhedora' | 'animada' | 'tecnica';
+export interface IaPessoal { nome?: string; tom?: IaTom; /** Desligado, ela não tira conclusões novas dos registros. */ naoAprende?: boolean; aprendeuEm?: number }
+/** Uma coisa que a IA sabe sobre a pessoa. origem: 'contou' (ela disse ou escreveu) ou 'percebeu' (veio dos registros). */
+export interface IaFato extends Base { kind: 'iafato'; area: ModuleId | 'geral'; texto: string; origem: 'contou' | 'percebeu'; base?: string; /** Textos que a pessoa corrigiu, para a leitura não trazer de volta. */ antes?: string[] }
 export type AreaAcomp = 'treino' | 'dieta' | 'pele';
 export type Tema = 'claro' | 'escuro' | 'auto';
 export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; at?: number }
@@ -763,7 +769,7 @@ export type KindMap = {
   modality: Modality; wtemplate: WorkoutTemplate; workout: Workout;
   plan: Plan; skip: Skip; extra: PlanExtra; brief: DayBrief; devreq: DevRequest;
   wellness: Wellness; journal: Journal; note: Note; book: Book; readlog: ReadLog; review: Review; healthdoc: HealthDoc; cycle: CycleDay;
-  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress; icustats: IcuStats; agenda: AgendaDia; tracker: Tracker; tlog: TrackerLog;
+  intake: Intake; intakelog: IntakeLog; mood: MoodCheckin; caffeine: Caffeine; medchange: MedChange; chatstore: ChatStore; ritual: RitualDay; post: Post; careerbase: CareerBase; win: Win; opp: Opp; devitem: DevItem; devpick: DevPick; macro: MacroCycle; tweek: TrainingWeek; pauta: Pauta; newsprefs: NewsPrefs; wprog: StrengthProgress; icustats: IcuStats; agenda: AgendaDia; tracker: Tracker; tlog: TrackerLog; iafato: IaFato;
 };
 
 /** Perfil e objetivos. Tudo opcional: a IA usa o que houver e diz o que falta. */

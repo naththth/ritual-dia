@@ -15,6 +15,12 @@ import { askDerm, approveDerm, describeChange } from '../domain/derm';
 import { askNutri, approveNutri } from '../domain/nutri';
 import { askMind } from '../domain/mindchat';
 import { askCareer } from '../domain/career';
+import { askPessoal } from '../domain/pessoalchat';
+import { gravar } from '../domain/captura';
+import { nomeDaIA } from '../domain/iapessoal';
+import { linha } from './captura-ui';
+import { useNavigate } from 'react-router-dom';
+import { avisarSemIA } from '../ui/semia';
 import { fmt, portionText, totals } from '../domain/nutrition';
 import { MacroLine } from './food-ui';
 import { PlanChat } from './specialist';
@@ -22,7 +28,18 @@ import { PlanChat } from './specialist';
 const DAYS = ['', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
 const when = (t: number) => { const d = new Date(t); return `${DAYS[d.getDay() || 7]} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}, ${d.toTimeString().slice(0, 5)}`; };
 
+const ROTA_ESPECIALISTA = { training: '/treino', food: '/alimentacao', skin: '/cuidados', mind: '/mente' } as const;
+const NOME_ESPECIALISTA = { training: 'a treinadora', food: 'a nutricionista', skin: 'a dermatologista', mind: 'a especialista da Mente' } as const;
+
 const CONF: Record<ChatDomain, { title: string; sub: string; aria: string; placeholder: string; busy: string; intro: string; examples: string[]; who: string }> = {
+  // O título é o nome que a pessoa deu, definido em SpecSheet.
+  pessoal: {
+    title: 'Sua IA', who: 'sua IA', aria: 'Conversar com a sua IA',
+    sub: 'Conhece todas as suas áreas e aprende com o que você registra',
+    placeholder: 'Pergunte ou conte algo…', busy: 'Juntando seus registros…',
+    intro: 'Eu olho o app inteiro e ligo uma área à outra. Pergunte sobre o seu dia, conte o que fez para eu separar o registro ou me diga algo que eu deva lembrar.',
+    examples: ['Como foi a minha semana?', 'O que mais mexe com o meu sono?', 'O que você já sabe sobre mim?', 'Planeja o meu dia de hoje']
+  },
   skin: {
     title: 'Dermatologista', who: 'a dermatologista', aria: 'Falar com a dermatologista',
     sub: 'Conte como a pele está e o que mudou; eu ajusto a rotina',
@@ -81,8 +98,8 @@ export function SpecialistButton({ domain }: { domain: ChatDomain }) {
   const c = CONF[domain];
   return (
     <>
-      <button className="coach-btn" aria-label={c.aria} onClick={() => (aiAvailable() ? setOpen(true) : toast(`Entre com Google e conecte-se para falar com ${c.who}.`, undefined, 'error'))} data-testid={`spec-open-${domain}`}>
-        <Sparkles size={17} /><span>{{ skin: 'Dermato', food: 'Nutri', mind: 'Conversar', career: 'Mentora', training: 'Treinadora' }[domain]}</span>
+      <button className="coach-btn" aria-label={c.aria} onClick={() => (aiAvailable() ? setOpen(true) : avisarSemIA(c.who))} data-testid={`spec-open-${domain}`}>
+        <Sparkles size={17} /><span>{{ skin: 'Dermato', food: 'Nutri', mind: 'Conversar', career: 'Mentora', training: 'Treinadora', pessoal: 'Conversar' }[domain]}</span>
       </button>
       <SpecSheet domain={domain} open={open} onClose={() => setOpen(false)} />
     </>
@@ -94,10 +111,31 @@ export function SpecialistLink({ domain, label }: { domain: ChatDomain; label: s
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="pill-act pa-rose spec-link" onClick={() => (aiAvailable() ? setOpen(true) : toast(`Entre com Google e conecte-se para falar com ${CONF[domain].who}.`, undefined, 'error'))} data-testid={`spec-link-${domain}`}>
+      <button className="pill-act pa-rose spec-link" onClick={() => (aiAvailable() ? setOpen(true) : avisarSemIA(CONF[domain].who))} data-testid={`spec-link-${domain}`}>
         <Sparkles size={15} /> {label}
       </button>
       <SpecSheet domain={domain} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** No Hoje: a porta de entrada para a IA pessoal. No plano gratuito, leva à tela que explica. */
+export function FalarComIA() {
+  const settings = useSettings();
+  const [open, setOpen] = useState(false);
+  if (!settings || settings.semIA) return null;
+  const nome = nomeDaIA(settings);
+  const abrir = () => {
+    if (aiAvailable()) setOpen(true); else avisarSemIA(nome);
+  };
+  return (
+    <>
+      <button className="ia-hoje" onClick={abrir} data-testid="ia-hoje">
+        <span className="ia-selo" aria-hidden><Sparkles size={18} /></span>
+        <span className="grow"><b>Falar com {nome}</b><span className="small">Pergunte ou conte o que fez</span></span>
+        <Send size={18} aria-hidden />
+      </button>
+      <SpecSheet domain="pessoal" open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
@@ -106,8 +144,9 @@ interface Pending { file: File; thumb: string }
 const thumbOf = async (f: File) => { const s = await shrinkImage(f, 240); return `data:${s.mime};base64,${s.data}`; };
 
 function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolean; onClose: () => void }) {
-  const c = CONF[domain];
   const settings = useSettings();
+  const c = domain === 'pessoal' ? { ...CONF.pessoal, title: nomeDaIA(settings), who: nomeDaIA(settings) } : CONF[domain];
+  const nav = useNavigate();
   const [msgs, setMsgs] = useState<SpecMsg[]>([]);
   const [input, setInput] = useState('');
   const [pics, setPics] = useState<Pending[]>([]);
@@ -140,7 +179,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
     if (!open) { opened.current = false; setViewing(null); setShowPast(false); return; }
     const ask = useApp.getState().ask;
     if (ask?.domain === domain) { setInput(ask.text); useApp.getState().setAsk(undefined); }
-    void (async () => { const m = await openSpecChat(domain); setPast(await loadSpecSessions(domain)); setMsgs(m); })();
+    void (async () => { const m = await openSpecChat(domain); setPast(await loadSpecSessions(domain)); agora.current = m; setMsgs(m); })();
   }, [open]);
   useEffect(() => {
     if (!open || viewing) return;
@@ -149,11 +188,13 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
   }, [msgs.length, busy, open, viewing]);
   useEffect(() => { if (viewing) logRef.current?.closest('.sh-body')?.scrollTo({ top: 0 }); }, [viewing]);
 
-  const commit = (list: SpecMsg[]) => { setMsgs(list); void saveSpecChat(domain, list); };
+  // A lista mais recente, para uma resposta que chega não apagar o que foi tocado enquanto isso.
+  const agora = useRef<SpecMsg[]>([]);
+  const commit = (list: SpecMsg[]) => { agora.current = list; setMsgs(list); void saveSpecChat(domain, list); };
   const newChat = async () => {
     if (busy) return;
     await archiveSpecChat(domain, msgs);
-    setMsgs([]); setPast(await loadSpecSessions(domain)); setShowPast(false); setViewing(null);
+    agora.current = []; setMsgs([]); setPast(await loadSpecSessions(domain)); setShowPast(false); setViewing(null);
     inputRef.current?.focus();
   };
 
@@ -166,10 +207,10 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
     if (inputRef.current) inputRef.current.style.height = '';
     try {
       const imgs = files.length ? await Promise.all(files.map((p) => shrinkImage(p.file, 1280))) : undefined;
-      const reply = domain === 'mind' ? await askMind(t, msgs) : domain === 'career' ? await askCareer(t, msgs) : await (domain === 'skin' ? askDerm : askNutri)(t, msgs, imgs);
-      commit([...list, reply]);
+      const reply = domain === 'pessoal' ? await askPessoal(t, msgs) : domain === 'mind' ? await askMind(t, msgs) : domain === 'career' ? await askCareer(t, msgs) : await (domain === 'skin' ? askDerm : askNutri)(t, msgs, imgs);
+      commit([...agora.current, reply]);
     } catch (e: any) {
-      commit([...list, { from: 'ai', text: `Não consegui responder agora: ${e.message}`, at: Date.now() }]);
+      commit([...agora.current, { from: 'ai', text: `Não consegui responder agora: ${e.message}`, at: Date.now() }]);
     } finally { setBusy(false); }
   };
 
@@ -179,19 +220,30 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
     setApproving(i);
     try {
       const r = m.proposal.kind === 'skin' ? await approveDerm(m.proposal) : await approveNutri(m.proposal);
-      commit(msgs.map((x, k) => (k === i ? { ...x, proposal: { ...m.proposal!, status: 'aprovado' } as typeof m.proposal, done: [...(x.done ?? []), ...r.done], undo: [...(x.undo ?? []), ...r.undo], undone: false } : x)));
+      commit(agora.current.map((x, k) => (k === i ? { ...x, proposal: { ...m.proposal!, status: 'aprovado' } as typeof m.proposal, done: [...(x.done ?? []), ...r.done], undo: [...(x.undo ?? []), ...r.undo], undone: false } : x)));
       toast(m.proposal.kind === 'skin' ? 'Rotina ajustada' : 'Refeições trocadas no dia');
     } catch (e: any) { toast(`Não consegui aplicar: ${e.message}`, undefined, 'error'); }
     finally { setApproving(null); }
   };
-  const discard = (i: number) => commit(msgs.map((x, k) => (k === i && x.proposal ? { ...x, proposal: { ...x.proposal, status: 'descartado' } as typeof x.proposal } : x)));
+  const discard = (i: number) => commit(agora.current.map((x, k) => (k === i && x.proposal ? { ...x, proposal: { ...x.proposal, status: 'descartado' } as typeof x.proposal } : x)));
   const undo = async (i: number) => {
     await undoSpec(msgs[i]);
-    commit(msgs.map((m, k) => (k === i ? { ...m, undone: true } : m)));
+    commit(agora.current.map((m, k) => (k === i ? { ...m, undone: true } : m)));
     toast('Desfeito');
   };
 
-  const prefs = (settings?.aiPrefs?.[domain] ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const [gravando, setGravando] = useState(false);
+  const registrar = async (i: number) => {
+    const rs = msgs[i].registros;
+    if (!rs || gravando) return;
+    setGravando(true);
+    try { await gravar(rs); commit(agora.current.map((x, k) => (k === i ? { ...x, gravado: true } : x))); }
+    catch (e: any) { toast(e?.message ?? 'Não consegui registrar.', undefined, 'error'); } finally { setGravando(false); }
+  };
+  const tirarRegistro = (i: number, j: number) => commit(agora.current.map((x, k) => { if (k !== i) return x; const registros = x.registros?.filter((_, n) => n !== j); return { ...x, registros: registros?.length ? registros : undefined }; }));
+  const encaminhar = (e: NonNullable<SpecMsg['encaminhar']>) => { onClose(); useApp.getState().setAsk({ domain: e.domain, text: e.text }); nav(ROTA_ESPECIALISTA[e.domain]); };
+
+  const prefs = (domain === 'pessoal' ? '' : settings?.aiPrefs?.[domain] ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
   const removePref = (p: string) => update<'settings'>('settings', { aiPrefs: { ...(settings?.aiPrefs ?? {}), [domain]: prefs.filter((x) => x !== p).join('\n') || undefined } } as any);
   const lastWithUndo = msgs.map((m) => !!m.undo?.length && !m.undone).lastIndexOf(true);
 
@@ -213,7 +265,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
               onChange={(e) => { setInput(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
               onFocus={() => setTimeout(() => toBottom(true), 250)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); void send(); } }} />
-            {domain !== 'mind' && domain !== 'career' && <button className="composer-icon" aria-label="Mandar foto" onClick={picker.open} disabled={busy || pics.length >= 3} data-testid="spec-photo"><Camera size={20} /></button>}
+            {(domain === 'skin' || domain === 'food') && <button className="composer-icon" aria-label="Mandar foto" onClick={picker.open} disabled={busy || pics.length >= 3} data-testid="spec-photo"><Camera size={20} /></button>}
             <MicButton compact label="Falar" onText={(t) => setInput((x) => appendText(x, t))} />
             <button className="composer-send" onClick={() => void send()} disabled={(!input.trim() && !pics.length) || busy} aria-label="Enviar" data-testid="spec-send"><Send size={18} /></button>
           </div>
@@ -222,6 +274,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
       )}>
       <div className="coach-bar">
         {prefs.length > 0 && !viewing && <button className="link" onClick={() => setShowKnown(!showKnown)}>{showKnown ? 'Ocultar' : 'O que eu já sei'} ({prefs.length})</button>}
+        {domain === 'pessoal' && !viewing && <button className="link" onClick={() => { onClose(); nav('/ia'); }} data-testid="ia-sabe-link">O que eu sei de você</button>}
         <span className="grow" />
         {past.length > 0 && !viewing && <button className="link" onClick={() => setShowPast(!showPast)} data-testid="spec-past"><History size={14} style={{ verticalAlign: '-2px' }} /> Anteriores</button>}
         {msgs.some((m) => m.from === 'me') && !viewing && <button className="link" onClick={() => void newChat()} disabled={busy} data-testid="spec-new"><Plus size={14} style={{ verticalAlign: '-2px' }} /> Nova conversa</button>}
@@ -271,6 +324,14 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
               ) : null}
               {m.proposal?.kind === 'skin' ? <SkinProposalCard p={m.proposal} busy={approving === i} onApprove={() => void approve(i)} onDiscard={() => discard(i)} /> : null}
               {m.proposal?.kind === 'food' ? <FoodProposalCard p={m.proposal} busy={approving === i} onApprove={() => void approve(i)} onDiscard={() => discard(i)} /> : null}
+              {m.registros?.length ? (
+                <div className="nf cap-lista" data-testid="ia-registros">
+                  <b>{m.gravado ? 'Registrado' : 'Confira antes de registrar'}</b>
+                  {m.registros.map((r, k) => { const l = linha(r); return <div key={k} className="cap-item"><span className="grow"><b>{l.t}</b>{l.s && <span className="small">{l.s}</span>}</span>{!m.gravado && <button className="icon-btn" aria-label={`Tirar ${l.t}`} onClick={() => tirarRegistro(i, k)}><X size={18} /></button>}</div>; })}
+                  {!m.gravado && <button className="btn btn-ink btn-block" disabled={gravando} onClick={() => void registrar(i)} data-testid="ia-registrar">{gravando ? 'Registrando…' : 'Registrar'}</button>}
+                </div>
+              ) : null}
+              {m.encaminhar ? <button className="pill-act pa-blue" style={{ alignSelf: 'flex-start', marginTop: 8 }} onClick={() => encaminhar(m.encaminhar!)} data-testid="ia-encaminhar">Levar para {NOME_ESPECIALISTA[m.encaminhar.domain]}</button> : null}
               {m.failed?.length ? <div className="nf"><b>Não consegui</b><ul>{m.failed.map((d, k) => <li key={k}>{d}</li>)}</ul></div> : null}
               {m.suggestion && domain === 'career' ? (
                 <div className="nf" data-testid="career-draft"><b>Rascunho</b><span style={{ whiteSpace: 'pre-line' }}>{m.suggestion}</span>
@@ -288,7 +349,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
           {busy && <div className="bubble ai typing"><Sparkles size={15} /> {c.busy}</div>}
         </div>
       )}
-      {domain !== 'mind' && domain !== 'career' && <PlanChat domain={domain} open={planOpen} onClose={() => setPlanOpen(false)} />}
+      {(domain === 'skin' || domain === 'food') && <PlanChat domain={domain} open={planOpen} onClose={() => setPlanOpen(false)} />}
     </Sheet>
   );
 }

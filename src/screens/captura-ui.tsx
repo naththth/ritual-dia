@@ -10,7 +10,7 @@ import { haptic, toast } from '../state/store';
 import { useModulos } from '../db/hooks';
 
 const n1 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-function linha(r: Registro): { t: string; s: string } {
+export function linha(r: Registro): { t: string; s: string } {
   const dia = 'data' in r && r.data && r.data !== todayKey() ? shortLabel(r.data) : '';
   const j = (...x: (string | number | false | undefined)[]) => x.filter(Boolean).join(', ');
   switch (r.tipo) {

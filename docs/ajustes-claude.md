@@ -79,5 +79,17 @@ Não há conexão direta: a permissão de ler posts de uma pessoa está fechada 
 ## Privacidade
 Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado em `settings.consent` com a versão da política (`POLITICA`, em `jornada.ts`). Mudou o que é guardado ou quem recebe: atualizar `public/privacidade.html` e a versão. `settings.semIA` desliga a IA no app e nas funções (`liberada`).
 
-## Link do profissional (pronto, desligado)
-Para ligar: 1) aplicar `supabase/sql/links.sql`; 2) publicar `ritual-link` e conferir por diff; 3) `NO_AR = true` em `src/sync/links.ts`; 4) pôr na política o parágrafo que está no fim do `links.sql`; 5) testar com um link de verdade. O mesmo SQL tira permissões que sobravam em tabelas internas.
+## Convites, plano e link do profissional
+- Tudo se liga rodando `supabase/sql/liberar.sql` no SQL Editor (é `convites.sql` + `links.sql` + a função `recursos()`; ao mudar um dos dois, refaça o `liberar.sql`). O app pergunta `recursos()` ao entrar (`src/sync/recursos.ts`): sem a função, convites, plano e link simplesmente não aparecem.
+- Convites: Ajustes, Convites, só para a conta mais antiga. É preciso também permitir novos cadastros no painel (Authentication, Sign In / Providers); quem barra quem não foi convidado é o gatilho `ritual.uma_conta`.
+- Plano: `ritual.plano(user)` devolve dona, convite, assinante ou gratis. `pode_usar` recusa a IA só para gratis. No app, `definirPlano` faz `aiAvailable()` ser falso, então o plano gratuito é o app inteiro sem IA.
+- Abrir o cadastro a todos: `update ritual.abertura set aberto = true;`. Cobrança ainda não existe: falta escolher o meio de pagamento e uma função que grave `ritual.assinaturas` quando ele confirmar.
+
+## IA pessoal
+- Tela `/ia` (`src/screens/ia.tsx`), botão no Hoje (`FalarComIA` em `specchat.tsx`), regras em `src/domain/iapessoal.ts`, conversa em `src/domain/pessoalchat.ts`, tarefas `ia_pessoal` e `ia_aprender` em `ritual-ai`.
+- O que ela sabe são registros `iafato`, visíveis e apagáveis. `aprender()` roda no máximo a cada 3 dias e só com 3 dias novos de registro. Fato que a pessoa contou ou corrigiu (`origem: contou`) nunca é mexido pela leitura; o que ela apagou não volta.
+- `askAI` manda o que ela sabe e o jeito de falar a todas as especialistas. Fato da Mente só vai à Mente e à IA pessoal.
+- Ela não muda plano: encaminha à especialista. Registro só entra depois de conferido.
+
+## Encaixe nas telas
+`tests/e2e/responsivo.spec.ts` abre todas as telas em sete tamanhos (320 a 844 px) e acusa texto cortado, sobreposto ou fora da tela (`fixtures/encaixe.ts`). Tela nova entra na lista `ROTAS`.

@@ -2,6 +2,7 @@ import { createClient, type Session, type SupabaseClient } from '@supabase/supab
 import { db, getMeta, onLocalWrite, putClean, setMeta } from '../db/db';
 import type { AnyRecord, Photo, Settings } from '../db/types';
 import { create as createStore } from 'zustand';
+import { toast } from '../state/store';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_KEY as string | undefined;
@@ -217,7 +218,21 @@ export async function signOut() {
   useSync.setState({ session: null, state: 'local' });
 }
 
+/** Volta do login recusada: diz o motivo em português e limpa o endereço. */
+export function erroDeEntrada(busca: string, hash: string): string | undefined {
+  const q = new URLSearchParams(busca), h = new URLSearchParams(hash.replace(/^#\/?/, ''));
+  const d = q.get('error_description') ?? h.get('error_description');
+  if (!d && !q.get('error') && !h.get('error')) return undefined;
+  if (/signups? not allowed|database error saving new user|cadastro fechado/i.test(d ?? '')) return 'Esse e-mail ainda não foi convidado. Peça o convite a quem te indicou o Ritual e entre de novo.';
+  return 'Não consegui entrar com Google. Tente de novo.';
+}
+
 export async function initSync() {
+  const recusa = erroDeEntrada(window.location.search, window.location.hash);
+  if (recusa) {
+    window.history.replaceState(window.history.state, '', window.location.pathname + '#/');
+    toast(recusa, undefined, 'error', { sticky: true });
+  }
   if (!supabase) { useSync.setState({ ready: true, state: 'local' }); return; }
   // getSession pode demorar (renovação do login sem rede); não deixa a sincronização travar por isso.
   const { data } = await Promise.race([

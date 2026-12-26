@@ -9,26 +9,31 @@ import type { Plan, Product, WorkoutStep } from '../db/types';
 import { addDays, isoWeekday, todayKey, type DateKey } from '../lib/dates';
 import { planFor, plannedSkin, plannedTraining } from './rules';
 
-export type AITask = 'post_read' | 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week';
+export type AITask = 'post_read' | 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week' | 'ia_pessoal' | 'ia_aprender';
 
 /** Só nos testes automáticos: uma IA simulada injetada pela página de teste. */
 const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_AI as ((task: string, ctx: any) => any) | undefined : undefined);
 
 /** Vai junto com estado_mente: as regras que valem para todas as especialistas quando há dados da área Mente. */
 const MIND_RULES = 'Ela acompanha humor, sono e remédios na área Mente. Nunca sugira iniciar, parar, trocar ou mudar dose de remédio, nem compensar dose esquecida; padrão preocupante = falar com o psiquiatra. Não diagnostique fase. Se houver aviso importante em avisos_ativos, mencione esse ponto primeiro, em 1 frase. Com humor instável (|humor| >= 2), sono curto ou aviso importante, não proponha déficit maior, treino mais pesado nem nada que encurte a noite: a prioridade é estabilidade. Use com naturalidade, sem dramatizar.';
-const MIND_AWARE = new Set<AITask>(['workout_feedback', 'meal_advice', 'skin_plan', 'training_plan', 'food_plan', 'day_brief', 'training_review', 'week_review', 'wellness_read', 'plan_chat', 'training_coach', 'training_week', 'skin_coach', 'food_coach', 'targets', 'ritual_am', 'ritual_pm', 'career_coach']);
+const MIND_AWARE = new Set<AITask>(['workout_feedback', 'meal_advice', 'skin_plan', 'training_plan', 'food_plan', 'day_brief', 'training_review', 'week_review', 'wellness_read', 'plan_chat', 'training_coach', 'training_week', 'skin_coach', 'food_coach', 'targets', 'ritual_am', 'ritual_pm', 'career_coach', 'ia_pessoal', 'ia_aprender']);
 /** Recebem o que ela escreveu nos rituais (manhã vale para o dia; noite, para o dia seguinte). */
-const RITUAL_AWARE = new Set<AITask>(['day_brief', 'training_coach', 'skin_coach', 'food_coach', 'mind_coach', 'meal_advice', 'workout_feedback', 'plan_chat', 'wellness_read', 'mind_care', 'career_coach']);
+const RITUAL_AWARE = new Set<AITask>(['day_brief', 'training_coach', 'skin_coach', 'food_coach', 'mind_coach', 'meal_advice', 'workout_feedback', 'plan_chat', 'wellness_read', 'mind_care', 'career_coach', 'ia_pessoal']);
 /** Conversas com as especialistas: todas enxergam o app inteiro (panorama_do_app). */
-const PANORAMA_WHO: Partial<Record<AITask, import('./panorama').PanoramaWho>> = { training_coach: 'treinadora', food_coach: 'nutricionista', skin_coach: 'dermatologista', mind_coach: 'mente', career_coach: 'carreira', day_brief: 'mente' };
+const PANORAMA_WHO: Partial<Record<AITask, import('./panorama').PanoramaWho>> = { training_coach: 'treinadora', food_coach: 'nutricionista', skin_coach: 'dermatologista', mind_coach: 'mente', career_coach: 'carreira', day_brief: 'mente', ia_pessoal: 'pessoal', ia_aprender: 'pessoal' };
+/** Podem ler o que a IA aprendeu na Mente; as outras recebem o resto. */
+const SABE_MENTE = new Set<AITask>(['mind_coach', 'mind_care', 'ritual_am', 'ritual_pm']);
 const CARE_AWARE = new Set<AITask>(['skin_plan', 'skin_coach', 'food_plan', 'food_coach', 'meal_advice', 'targets', 'plan_chat']);
 
 /** Quem prefere não usar IA desliga em Ajustes, Privacidade: nenhum pedido sai do aparelho. */
 let desligada = false;
 export const definirIA = (ligada: boolean) => { desligada = !ligada; };
+/** Plano gratuito: o app inteiro, sem IA. O servidor confere de novo a cada pedido. */
+let semPlano = false;
+export const definirPlano = (gratis: boolean) => { semPlano = gratis; };
 
 export function aiAvailable() {
-  if (desligada) return false;
+  if (desligada || semPlano) return false;
   if (testAI()) return true;
   return !!supabase && !!useSync.getState().session && navigator.onLine;
 }
@@ -46,6 +51,7 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
+  if (semPlano) throw new Error('A IA faz parte do plano pago. Veja em Sua IA, no menu.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');
@@ -99,6 +105,11 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     if (who) {
       try { const { panoramaForAI } = await import('./panorama'); extra.panorama_do_app = await panoramaForAI(who); } catch (e) { console.error(e); }
     }
+    // O que a IA já aprendeu e o jeito de falar que a pessoa escolheu valem em todas as conversas e leituras.
+    const { nomeDaIA, sabeSobre, tomDaIA } = await import('./iapessoal');
+    if (task !== 'ia_pessoal' && task !== 'ia_aprender') { const sabe = await sabeSobre(st, SABE_MENTE.has(task)); if (sabe) extra.o_que_ja_sabe_dela = { como_usar: 'Leve em conta quando mudar a resposta. Não recite nem diga que lembra.', itens: sabe }; }
+    if (task === 'ia_pessoal') extra.seu_nome = nomeDaIA(st);
+    if (st?.ia?.tom) extra.jeito_de_falar = tomDaIA(st).regra;
     const escrita = regrasDeEscrita(task);
     ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };
   }

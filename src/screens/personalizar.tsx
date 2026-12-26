@@ -1,7 +1,7 @@
 // Personalizar: o que acompanhar, atalhos da barra, quem define cada plano, cores e como a IA fala com a pessoa.
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, FileUp, Feather, ShieldCheck, Share2 } from 'lucide-react';
+import { Bot, Check, FileUp, Feather, ShieldCheck, Share2 } from 'lucide-react';
 import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { get, update } from '../db/db';
@@ -186,6 +186,7 @@ export function PersonalizarScreen() {
 
       <h2 className="set-group">Como a IA fala com você</h2>
       <Tratamento value={s.tratamento} onChange={(v) => update<'settings'>('settings', { tratamento: v })} />
+      <a className="lib-item" href="#/ia" style={{ marginTop: 14 }}><span className="lib-icon"><Bot size={20} /></span><span className="grow"><b>Sua IA</b><br /><span className="small muted">Nome, jeito de falar e o que ela sabe</span></span></a>
       <a className="lib-item" href="#/perfil?s=sobre" style={{ marginTop: 14 }}><span className="lib-icon"><ShieldCheck size={20} /></span><span className="grow"><b>Contar mais sobre você</b><br /><span className="small muted">História, objetivos e saúde, no Perfil</span></span></a>
     </div>
   );
