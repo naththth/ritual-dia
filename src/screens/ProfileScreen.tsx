@@ -3,7 +3,7 @@ import { useAutoSave } from '../ui/autosave';
 import { CampoEsportes } from '../ui/CampoEsportes';
 import { garantirModalidades } from '../domain/esportes';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Droplet, Dumbbell, Ruler, ClipboardList, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
 import { PageHead, useBack } from './common';
 import { ListaInformacoes, useInformacoes } from './informacoes';
@@ -75,9 +75,15 @@ export function ProfileScreen() {
   // Vindo da rotina de cuidados (?s=cabelo ou ?s=corpo): abre direto na seção.
   const [params] = useSearchParams();
   const sec = params.get('s');
+  // Cada toque num atalho conta (mesmo repetido): reabre a seção, se ela fechou, e rola até lá.
+  const { key } = useLocation();
   useEffect(() => {
-    if (loaded && sec) setTimeout(() => document.getElementById(sec)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-  }, [loaded, sec]);
+    if (loaded && sec) setTimeout(() => {
+      const el = document.getElementById(sec);
+      el?.querySelector<HTMLButtonElement>(':scope > .fold-head[aria-expanded="false"]')?.click();
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }, [loaded, sec, key]);
   // salva sozinho enquanto ela preenche
   // Ao sair da tela antes do salvamento automático, grava o que ficou pendente.
   const pending = useRef<Profile | null>(null);

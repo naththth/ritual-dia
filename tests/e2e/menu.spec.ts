@@ -64,4 +64,8 @@ test('o que saiu do menu continua em Ajustes e o resumo mora no Perfil', async (
     await expect(page.locator(`#${secao} > .fold-head`)).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`#${secao}`)).toBeInViewport();
   }
+  // Segundo toque no mesmo atalho, depois de fechar a seção: abre de novo.
+  await page.locator('#pele > .fold-head').click();
+  await page.getByTestId('inf-pele').click();
+  await expect(page.locator('#pele > .fold-head')).toHaveAttribute('aria-expanded', 'true');
 });
