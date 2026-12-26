@@ -82,7 +82,7 @@ export function CycleCard({ date }: { date: DateKey }) {
     );
   }
 
-  const title = info ? `Dia ${info.day} do ciclo${info.phase ? ` · fase ${PHASE_LABEL[info.phase]}` : ''}` : 'Ciclo';
+  const title = info ? `Dia ${info.day} do ciclo${info.phase ? ` - fase ${PHASE_LABEL[info.phase]}` : ''}` : 'Ciclo';
   let sub = info?.phase ? PHASE_HINT[info.phase] : '';
   if (info?.late) sub = `Menstruação atrasada ${info.day - (stats.avgLength ?? 28)} dias em relação à média.`;
   else if (info && info.daysToNext > 0 && info.daysToNext <= 3 && !today?.flow) sub = `Menstruação prevista em ${info.daysToNext === 1 ? '1 dia' : `${info.daysToNext} dias`}.`;
@@ -318,7 +318,7 @@ export function CycleScreen() {
             <button key={h.s} className="lib-item" onClick={() => setPeriod({ start: h.s, days: h.p })} aria-label={`Corrigir ciclo de ${shortLabel(h.s)}`}>
               <span className="grow" style={{ textAlign: 'left' }}>
                 <span style={{ fontWeight: 700 }}>{shortLabel(h.s)}{h.s.slice(0, 4) !== today.slice(0, 4) ? ` de ${h.s.slice(0, 4)}` : ''}</span><br />
-                <span className="small muted">{h.p ? `${h.p} ${h.p === 1 ? 'dia' : 'dias'} de fluxo` : 'sem fluxo marcado'}{h.len ? ` · ciclo de ${h.len} dias` : ' · ciclo atual'}</span>
+                <span className="small muted">{h.p ? `${h.p} ${h.p === 1 ? 'dia' : 'dias'} de fluxo` : 'sem fluxo marcado'}{h.len ? ` - ciclo de ${h.len} dias` : ' - ciclo atual'}</span>
               </span>
               <Pencil size={15} />
             </button>

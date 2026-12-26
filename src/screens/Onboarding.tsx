@@ -17,7 +17,7 @@ export function Onboarding() {
   // Quem já tinha começado (fechou o app no meio) volta direto para onde parou.
   useEffect(() => { void getMeta<{ passo?: string }>('jornada').then((x) => { if (x?.passo && x.passo !== 'voce') setStep((a) => (a === 'start' ? 'wizard' : a)); }); }, []);
   // Até saber se há login, não mostra a entrada: gravar antes disso passaria à frente da conta.
-  if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}><Wordmark size={34} /></div>;
+  if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark size={34} /></div>;
   if (step === 'import') return <ImportStep />;
   // Com conta, espera a primeira leitura da nuvem: se já houver um Ritual lá, ele abre pronto; e gravar aqui antes
   // disso passaria por cima dos ajustes de quem só trocou de aparelho.

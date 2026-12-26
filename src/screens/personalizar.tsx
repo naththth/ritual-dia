@@ -6,6 +6,7 @@ import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { get, update } from '../db/db';
 import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, comAcomp, moduloInfo } from '../domain/modulos';
+import { AREA_COR } from '../domain/anel';
 import { PALETAS } from '../domain/paletas';
 import { aiAvailable, askAI } from '../domain/ai';
 import { shrinkImage } from '../lib/image';
@@ -18,7 +19,7 @@ export function ModulosGrid({ on, onToggle }: { on: Set<ModuleId>; onToggle: (id
   return (
     <div className="md-grid" role="group" aria-label="O que você quer acompanhar">
       {MODULOS.map((m) => (
-        <button key={m.id} className={`md ${on.has(m.id) ? 'on' : ''}`} aria-pressed={on.has(m.id)} onClick={() => onToggle(m.id)} data-testid={`md-${m.id}`}>
+        <button key={m.id} className={`md ${on.has(m.id) ? 'on' : ''}`} aria-pressed={on.has(m.id)} style={{ ['--mc-a' as string]: AREA_COR[m.id].fundo, ['--mc-b' as string]: AREA_COR[m.id].tinta, ['--mc-c' as string]: AREA_COR[m.id].forte }} onClick={() => onToggle(m.id)} data-testid={`md-${m.id}`}>
           <span className="md-ic">{iconeModulo(m.id, 20)}</span>
           <span className="md-ok" aria-hidden>{on.has(m.id) && <Check size={14} strokeWidth={3.2} />}</span>
           <b>{m.nome}</b><small>{m.oque}</small>

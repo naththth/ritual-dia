@@ -104,7 +104,7 @@ export function CareTodayPage() {
     const log = logs?.find((l) => l.period === p);
     const n = log?.productIds.length ?? 0;
     const planned = products ? plannedSkin(plan, date, p, products, false, { skips: skips ?? [], extras: extras ?? [] }).length : 0;
-    const status = log ? (log.skipped ? 'Pulada' : `Feita · ${n} ${n === 1 ? 'produto' : 'produtos'}`) : planned ? `${planned} ${planned === 1 ? 'produto' : 'produtos'} no plano` : 'Ainda não registrada';
+    const status = log ? (log.skipped ? 'Pulada' : `Feita - ${n} ${n === 1 ? 'produto' : 'produtos'}`) : planned ? `${planned} ${planned === 1 ? 'produto' : 'produtos'} no plano` : 'Ainda não registrada';
     return (
       <button key={p} className={`care-card ${p === 'am' ? 'cc-am' : 'cc-pm'} ${log && !log.skipped ? 'done' : ''} ${hero === p ? 'cc-hero' : ''}`} onClick={() => nav(`/pele?p=${p}`)} data-testid={`care-${p}`}>
         {hero === p && <SkyScene period={p} />}

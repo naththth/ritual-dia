@@ -31,7 +31,7 @@ for (const width of [360, 393]) {
     await page.reload();
     await page.goto('./#/cuidados');
     const am = page.getByTestId('care-am');
-    await expect(am).toContainText('Feita · 17 produtos');
+    await expect(am).toContainText('Feita - 17 produtos');
     await expect(page.getByTestId('care-pm')).toHaveClass(/cc-hero/);
     if (process.env.SHOTS) await page.locator('.care-cards').screenshot({ path: `/tmp/shots/care-check-${width}.png` });
 

@@ -118,7 +118,7 @@ export function SettingsScreen() {
       {settings && (
         <>
           <Fold title="Metas do dia" icon={<Target size={19} />} testId="set-targets"
-            summary={[settings.targets?.kcal ? `${settings.targets.kcal} kcal` : 'Pelo plano alimentar', settings.targets?.p ? `${settings.targets.p} g de proteína` : '', settings.waterGoalMl ? `${(settings.waterGoalMl / 1000).toLocaleString('pt-BR')} L de água` : '', settings.ftp ? `FTP ${settings.ftp} W` : ''].filter(Boolean).join(' · ')}>
+            summary={[settings.targets?.kcal ? `${settings.targets.kcal} kcal` : 'Pelo plano alimentar', settings.targets?.p ? `${settings.targets.p} g de proteína` : '', settings.waterGoalMl ? `${(settings.waterGoalMl / 1000).toLocaleString('pt-BR')} L de água` : '', settings.ftp ? `FTP ${settings.ftp} W` : ''].filter(Boolean).join(' - ')}>
           <span className="label" style={{ marginTop: 0 }}>Calorias e macros</span>
           <div className="chips">
             <Chip on={settings.showNutrition !== false} onClick={() => update<'settings'>('settings', { showNutrition: true })}>Mostrar</Chip>
@@ -140,10 +140,10 @@ export function SettingsScreen() {
           <p className="field-hint">Os treinos de pedal mostram cada bloco em watts a partir deste valor.</p>
           <span className="label">Limiar na corrida (FC, bpm)</span>
           <NumberInput value={settings.runLthr} int optional min={0} max={230} onChange={(n) => update<'settings'>('settings', { runLthr: n, runLthrAt: n ? todayKey() : undefined })} label="Limiar na corrida" />
-          <p className="field-hint">{settings.runLthr ? `Zonas: ${Object.entries(runZones(settings.runLthr)).map(([z, r]) => `${z} ${r}`).join(' · ')}.` : 'Vem do teste de 30 min da periodização. Define as zonas de FC das corridas.'}</p>
+          <p className="field-hint">{settings.runLthr ? `Zonas: ${Object.entries(runZones(settings.runLthr)).map(([z, r]) => `${z} ${r}`).join(' - ')}.` : 'Vem do teste de 30 min da periodização. Define as zonas de FC das corridas.'}</p>
           </Fold>
           <Fold title="Refeições e água" icon={<Utensils size={19} />} testId="set-meals"
-            summary={`${settings.mealTypes.length} refeições · botões de ${settings.waterPresets.join(', ')} mL`}>
+            summary={`${settings.mealTypes.length} refeições - botões de ${settings.waterPresets.join(', ')} mL`}>
           <span className="label" style={{ marginTop: 0 }}>Refeições do dia</span>
           <div className="chips" style={{ marginBottom: 8 }}>
             {settings.mealTypes.map((m) => <Chip key={m.id} on onClick={async () => { if (settings.mealTypes.length > 1 && await ask({ title: `Remover "${m.label}"?`, text: 'Registros antigos continuam guardados.', ok: 'Remover' })) update<'settings'>('settings', { mealTypes: settings.mealTypes.filter((x) => x.id !== m.id) }); }}>{m.label} <span className="x">✕</span></Chip>)}
@@ -159,7 +159,7 @@ export function SettingsScreen() {
           </div>
           </Fold>
           <Fold title="IA e tarefas" icon={<Sparkles size={19} />} testId="set-ai"
-            summary={[settings.autoBrief === false ? 'Prepara o dia quando você pede' : 'Prepara o dia ao abrir', settings.aiContext ? 'com contexto seu' : ''].filter(Boolean).join(' · ')}>
+            summary={[settings.autoBrief === false ? 'Prepara o dia quando você pede' : 'Prepara o dia ao abrir', settings.aiContext ? 'com contexto seu' : ''].filter(Boolean).join(' - ')}>
           <span className="label" style={{ marginTop: 0 }}>O que a IA deve saber sobre você</span>
           <textarea defaultValue={settings.aiContext ?? ''} onBlur={(e) => update<'settings'>('settings', { aiContext: e.target.value })} placeholder="Ex.: treino às 6h nos dias de semana; pele piora perto da menstruação; prefiro rotinas curtas de manhã." aria-label="Contexto para a IA" />
           <span className="label">Preparar o dia sozinho ao abrir o app</span>

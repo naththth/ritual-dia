@@ -49,7 +49,7 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
   return (
     <Sheet open onClose={onClose} title="Foto do prato" sub={mealLabel} testId="plate-sheet"
       footer={rows
-        ? <button className="btn btn-ink grow" disabled={!chosen.length || busy} onClick={async () => { setBusy(true); try { await onConfirm(chosen); } finally { setBusy(false); } }} data-testid="plate-confirm">Adicionar ao {mealLabel.toLowerCase()} · {fmt(total.kcal)} kcal</button>
+        ? <button className="btn btn-ink grow" disabled={!chosen.length || busy} onClick={async () => { setBusy(true); try { await onConfirm(chosen); } finally { setBusy(false); } }} data-testid="plate-confirm">Adicionar ao {mealLabel.toLowerCase()} - {fmt(total.kcal)} kcal</button>
         : <button className="btn btn-ink grow" disabled={busy} onClick={analyze} data-testid="plate-analyze">{busy ? 'Analisando o prato…' : 'Calcular'}</button>}>
       {!rows ? (
         <>
@@ -76,8 +76,8 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
               return (
                 <div key={r.key} className={`plate-guess ${r.on ? '' : 'off'}`}>
                   <div className="grow" style={{ minWidth: 0 }}>
-                    <div className="plate-name">{r.name}{r.confidence === 'baixa' ? <span className="muted small"> · confira</span> : null}</div>
-                    <div className="plate-sub">{!n ? 'Sem valores nutricionais: refaça com outra explicação ou tire este item' : r.taco ? `TACO: ${r.taco.name}` : 'Valores de referência (sem item na TACO)'}{r.household ? ` · ${r.household}` : ''}</div>
+                    <div className="plate-name">{r.name}{r.confidence === 'baixa' ? <span className="muted small"> - confira</span> : null}</div>
+                    <div className="plate-sub">{!n ? 'Sem valores nutricionais: refaça com outra explicação ou tire este item' : r.taco ? `TACO: ${r.taco.name}` : 'Valores de referência (sem item na TACO)'}{r.household ? ` - ${r.household}` : ''}</div>
                     {n && r.on && <MacroLine n={n} className="tiny" />}
                   </div>
                   <label className="pg-g">

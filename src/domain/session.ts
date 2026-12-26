@@ -107,8 +107,8 @@ export function coverExercise(exs: StrengthExercise[]): StrengthExercise | undef
   return [...exs].sort((a, b) => (topLoad(b) ?? 0) - (topLoad(a) ?? 0))[0];
 }
 
-/** Grupos trabalhados, na ordem em que aparecem: "Pernas · LPO". */
-export const sessionGroups = (exs: StrengthExercise[]) => [...new Set(exs.map((e) => e.group).filter(Boolean))].join(' · ');
+/** Grupos trabalhados, na ordem em que aparecem: "Pernas - LPO". */
+export const sessionGroups = (exs: StrengthExercise[]) => [...new Set(exs.map((e) => e.group).filter(Boolean))].join(' - ');
 
 // ── Musculação planejada: o roteiro do texto lido exercício por exercício ──
 

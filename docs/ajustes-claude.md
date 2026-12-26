@@ -49,3 +49,12 @@ O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar co
 - Conversa nova com texto livre entra em `AREA_DA_TAREFA`.
 - Duas IAs: a principal responde; se demorar 15 s (30 s com foto, 5 s na triagem), a outra é chamada em paralelo e vale a primeira resposta.
 - Modelo do Gemini: `gemini-4-hydrogen` primeiro (pedido dela em 25/12/2026, para ganhar velocidade); se falhar, `GEMINI_MODEL` ou `gemini-flash-latest` e depois as versões Flash. O log das funções traz modelo, status e tempo de cada chamada. Para medir um modelo sozinho: `ritual-ai` com o segredo do agendador e `medir: "<modelo>"`.
+  Resultado medido em 25/12/2026: não ficou mais rápido. O Google devolveu 503 (sobrecarga) em todas as versões testadas, e o Hydrogen levou cerca de 30 s nas duas respostas que chegaram.
+
+## Desenho e movimento
+Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
+- O movimento responde a um toque e mostra o que mudou. Só transform, opacity e traço; as curvas são `--mola` e `--sai`. A regra de "reduzir movimento" vale para tudo.
+- Anel do dia: `src/domain/anel.ts` diz quais áreas entram (só o que faz sentido naquele dia) e `AREA_COR` é a cor de cada área no app. Área nova entra nos dois.
+- Entrada: cada tela tem um desenho em `src/ui/cenas.tsx` que muda com a resposta. Tela nova precisa do seu.
+- Acabamento: sombra e transparência saem dos tokens (`color-mix`), nunca de um rgba fixo, para seguir a paleta; nada abaixo de 12 px e letra pequena com peso 500 ou mais; botão curto numa linha só; tela cheia em `svh`; hífen em vez de ponto médio; chave e código com `data-cod` (zero cortado); campo sempre com anel de foco.
+- A prévia do link é `public/icons/previa.png`.

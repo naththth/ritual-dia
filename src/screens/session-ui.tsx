@@ -32,7 +32,7 @@ export function SessionHero({ w }: { w: Workout }) {
         <div className="ss-top">
           <div>
             {w.duration ? <span className="ss-big"><b className="num">{w.duration}</b><span>min</span></span> : null}
-            <span className="ss-sub">{t.exercises} {t.exercises === 1 ? 'exercício' : 'exercícios'} · {t.sets} {t.sets === 1 ? 'série' : 'séries'}</span>
+            <span className="ss-sub">{t.exercises} {t.exercises === 1 ? 'exercício' : 'exercícios'} - {t.sets} {t.sets === 1 ? 'série' : 'séries'}</span>
           </div>
           {t.volume > 0 && <div className="ss-vol"><b className="num">{num(t.volume)}</b><span>kg levantados</span></div>}
         </div>
@@ -67,7 +67,7 @@ export function FeelCard({ w, editor }: { w: Workout; editor: ReactNode }) {
     <section className="ss-feel" data-testid="feel-card">
       <div className="ss-feel-h">
         <span className="ss-k">Como foi</span>
-        {w.rpe ? <span className="ss-rpe-v">Esforço <b className="num">{w.rpe}</b>/10 · {RPE_WORD[w.rpe]}</span> : null}
+        {w.rpe ? <span className="ss-rpe-v">Esforço <b className="num">{w.rpe}</b>/10 - {RPE_WORD[w.rpe]}</span> : null}
       </div>
       {w.rpe ? <div className="ss-rpe" role="img" aria-label={`Esforço ${w.rpe} de 10`}>{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < w.rpe! ? rpeTone(i + 1) : ''} />)}</div> : null}
       {w.feeling ? <p className="ss-quote">“{w.feeling.trim()}”</p> : null}
@@ -142,7 +142,7 @@ function ExerciseCard({ e, history, date }: { e: StrengthExercise; history: Work
       {trail.length > 1 && (
         <div className="ss-trail" style={{ gridTemplateColumns: `repeat(${trail.length}, minmax(0, 1fr))` }}>
           {trail.map((x, i) => (
-            <div key={i}><i className={x.today ? 'today' : i === trail.length - 2 ? 'prev' : ''} style={{ height: Math.max(8, Math.round((x.v / tMax) * 40)) }} /><span className={x.today ? 'today' : ''}>{x.d} · {kgs(x.v)}</span></div>
+            <div key={i}><i className={x.today ? 'today' : i === trail.length - 2 ? 'prev' : ''} style={{ height: Math.max(8, Math.round((x.v / tMax) * 40)) }} /><span className={x.today ? 'today' : ''}>{x.d} - {kgs(x.v)}</span></div>
           ))}
         </div>
       )}
@@ -157,7 +157,7 @@ function ExerciseCard({ e, history, date }: { e: StrengthExercise; history: Work
       {pyr && (vol || last) ? (
         <div className="ss-foot">
           {vol ? <div><span>Volume</span><b className="num">{num(vol)} kg</b></div> : null}
-          {last?.top ? <div><span>Topo anterior · {ddmm(last.date)}</span><b className="num">{kgs(last.top)} kg <small>×{repsPerSet(last.ex)[loadsPerSet(last.ex).lastIndexOf(last.top)] ?? ''}</small></b></div> : null}
+          {last?.top ? <div><span>Topo anterior - {ddmm(last.date)}</span><b className="num">{kgs(last.top)} kg <small>×{repsPerSet(last.ex)[loadsPerSet(last.ex).lastIndexOf(last.top)] ?? ''}</small></b></div> : null}
         </div>
       ) : null}
 
@@ -185,7 +185,7 @@ function ExerciseCard({ e, history, date }: { e: StrengthExercise; history: Work
               </div>
             </div>
           )}
-          {!pyr && past.length > 0 && <p className="ss-note">{past.map((p) => `${ddmm(p.date)}: ${p.ex.sets}×${p.ex.setReps?.length ? repsPerSet(p.ex).join('/') : p.ex.reps}, ${kgs(p.top)} kg`).join(' · ')}</p>}
+          {!pyr && past.length > 0 && <p className="ss-note">{past.map((p) => `${ddmm(p.date)}: ${p.ex.sets}×${p.ex.setReps?.length ? repsPerSet(p.ex).join('/') : p.ex.reps}, ${kgs(p.top)} kg`).join(' - ')}</p>}
         </div>
       )}
     </article>

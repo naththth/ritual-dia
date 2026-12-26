@@ -115,7 +115,7 @@ export function WeightScreen() {
           const d = prev ? w.kg - prev.kg : undefined;
           return (
             <button key={w.date} className="lib-item" onClick={() => setEntry({ date: w.date, kg: w.kg })} aria-label={`Corrigir pesagem de ${shortLabel(w.date)}`}>
-              <span className="grow" style={{ textAlign: 'left' }}><b className="num">{kg(w.kg)} kg</b><br /><span className="small muted">{shortLabel(w.date)}{w.date.slice(0, 4) !== today.slice(0, 4) ? ` de ${w.date.slice(0, 4)}` : ''}{w.source && w.source !== 'manual' ? ` · ${w.source === 'garmin' ? 'Garmin' : w.source === 'intervals' ? 'Garmin via intervals' : w.source}` : ''}</span></span>
+              <span className="grow" style={{ textAlign: 'left' }}><b className="num">{kg(w.kg)} kg</b><br /><span className="small muted">{shortLabel(w.date)}{w.date.slice(0, 4) !== today.slice(0, 4) ? ` de ${w.date.slice(0, 4)}` : ''}{w.source && w.source !== 'manual' ? ` - ${w.source === 'garmin' ? 'Garmin' : w.source === 'intervals' ? 'Garmin via intervals' : w.source}` : ''}</span></span>
               {d != null && Math.abs(d) >= 0.05 && <span className="small num">{d > 0 ? '+' : '−'}{kg(Math.abs(d))}</span>}
               <Pencil size={14} />
             </button>

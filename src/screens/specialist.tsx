@@ -54,7 +54,7 @@ export function SpecialistCard({ domain }: { domain: Domain }) {
   return (
     <section className="block b-paper spec-card" data-testid={`spec-${domain}`}>
       <button className="row between tap" style={{ width: '100%', textAlign: 'left' }} onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span><b>{s.who}</b><br /><span className="small muted">{s.role} · como ela trabalha</span></span>
+        <span><b>{s.who}</b><br /><span className="small muted">{s.role} - como ela trabalha</span></span>
         {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
       </button>
       {open && <ul className="spec-list">{s.how.map((h) => <li key={h}>{h}</li>)}</ul>}
@@ -102,15 +102,15 @@ async function adapter(domain: Domain, herText: string) {
           const groups: Group[] = [];
           for (const per of ['am', 'pm'] as const) {
             const day = dayOf(r[per], d);
-            const add = byArea(day.add ?? [], 'add').map((g) => ({ ...g, label: `${per === 'am' ? 'Manhã' : 'Noite'} · ${g.label} · entra` }));
-            const rem = byArea(day.remove ?? [], 'remove').map((g) => ({ ...g, label: `${per === 'am' ? 'Manhã' : 'Noite'} · ${g.label} · sai` }));
+            const add = byArea(day.add ?? [], 'add').map((g) => ({ ...g, label: `${per === 'am' ? 'Manhã' : 'Noite'} - ${g.label} - entra` }));
+            const rem = byArea(day.remove ?? [], 'remove').map((g) => ({ ...g, label: `${per === 'am' ? 'Manhã' : 'Noite'} - ${g.label} - sai` }));
             groups.push(...add, ...rem);
           }
           const n = groups.reduce((a, g) => a + g.items.length, 0);
           out.push({ title: DAYS[d], sub: n ? `${n} ${n === 1 ? 'mudança' : 'mudanças'} em relação a todos os dias` : 'Igual a todos os dias', groups });
         }
         const rec = [...(r.recovery?.am ?? []), ...(r.recovery?.pm ?? [])];
-        if (rec.length) out.push({ title: 'Recuperação (quando a pele pedir)', groups: [...byArea(r.recovery?.am ?? []).map((g) => ({ ...g, label: `Manhã · ${g.label}` })), ...byArea(r.recovery?.pm ?? []).map((g) => ({ ...g, label: `Noite · ${g.label}` }))] });
+        if (rec.length) out.push({ title: 'Recuperação (quando a pele pedir)', groups: [...byArea(r.recovery?.am ?? []).map((g) => ({ ...g, label: `Manhã - ${g.label}` })), ...byArea(r.recovery?.pm ?? []).map((g) => ({ ...g, label: `Noite - ${g.label}` }))] });
         if (r.observacoes) out.push({ title: 'Observações', groups: [], text: String(r.observacoes) });
         return out;
       },
@@ -135,7 +135,7 @@ async function adapter(domain: Domain, herText: string) {
         const tpl = (k: string) => (r.templates ?? []).find((t: any) => t.key === k);
         const days: Section[] = [1, 2, 3, 4, 5, 6, 7].map((d) => {
           const ts = (r.week?.[String(d)] ?? []).map(tpl).filter(Boolean);
-          return { title: DAYS[d], sub: ts.length ? ts.map((t: any) => t.name).join(' + ') : 'Descanso', groups: ts.map((t: any) => ({ label: `${t.name} · ${t.duration} min${t.time ? ` · ${t.time}` : ''}`, items: Array.isArray(t.exercicios) && t.exercicios.length ? t.exercicios : (t.steps ?? []).map((st: any) => `${st.label}: ${st.minutes} min a ${st.pct}% do FTP`) })) };
+          return { title: DAYS[d], sub: ts.length ? ts.map((t: any) => t.name).join(' + ') : 'Descanso', groups: ts.map((t: any) => ({ label: `${t.name} - ${t.duration} min${t.time ? ` - ${t.time}` : ''}`, items: Array.isArray(t.exercicios) && t.exercicios.length ? t.exercicios : (t.steps ?? []).map((st: any) => `${st.label}: ${st.minutes} min a ${st.pct}% do FTP`) })) };
         });
         return [{ title: 'Semana', open: true, groups: [{ label: 'Resumo', items: days.map((d) => `${d.title}: ${d.sub}`) }] }, ...days, ...(r.resumo ? [{ title: 'Lógica da semana', groups: [], text: String(r.resumo) }] : [])];
       },
@@ -153,7 +153,7 @@ async function adapter(domain: Domain, herText: string) {
     describe: (r: any): Section[] => {
       const meal = (k: string) => (r.refeicoes ?? []).find((m: any) => m.key === k);
       const MT: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar', ceia: 'Ceia' };
-      const meals: Section = { title: 'Refeições do plano', open: true, groups: (r.refeicoes ?? []).map((m: any) => ({ label: `${MT[m.mealType] ?? m.mealType} · ${m.name}`, items: (m.items ?? []).map((i: any) => `${String(i.foodId).replace(/^novo:/, '')} · ${i.portion}`) })) };
+      const meals: Section = { title: 'Refeições do plano', open: true, groups: (r.refeicoes ?? []).map((m: any) => ({ label: `${MT[m.mealType] ?? m.mealType} - ${m.name}`, items: (m.items ?? []).map((i: any) => `${String(i.foodId).replace(/^novo:/, '')} - ${i.portion}`) })) };
       const days: Section[] = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ title: DAYS[d], groups: [{ label: 'Refeições', items: Object.entries(r.week?.[String(d)] ?? {}).map(([mt, k]) => `${MT[mt] ?? mt}: ${meal(String(k))?.name ?? '—'}`) }] }));
       return [meals, ...days, ...(r.resumo ? [{ title: 'Lógica do plano', groups: [], text: String(r.resumo) }] : [])];
     },

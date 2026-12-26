@@ -126,9 +126,9 @@ export function WeekScreen() {
         <SleepBars days={s.days} />
         <div className="wk-grid">
           <Tile k={0} icon={<Moon size={16} />} v={s.sleep != null ? `${f1(s.sleep)} h` : '–'} l="sono médio" delta={<Delta now={s.sleep} prev={s.sleepPrev} unit=" h" />} />
-          <Tile k={1} icon={<Sun size={16} />} v={s.mood != null ? (s.mood > 0 ? '+' : '') + f1(s.mood) : '–'} l={`humor médio · ${s.checkins} noites`} delta={<Delta now={s.mood} prev={s.moodPrev} good="none" />} />
+          <Tile k={1} icon={<Sun size={16} />} v={s.mood != null ? (s.mood > 0 ? '+' : '') + f1(s.mood) : '–'} l={`humor médio - ${s.checkins} noites`} delta={<Delta now={s.mood} prev={s.moodPrev} good="none" />} />
           <Tile k={2} icon={<Dumbbell size={16} />} v={`${s.trainMin} min`} l={s.plannedMin ? `de ${s.plannedMin} planejados` : 'de treino'} delta={<Delta now={s.trainMin} prev={s.trainPrev} unit=" min" />} />
-          <Tile k={3} icon={<Utensils size={16} />} v={s.protein != null ? `${Math.round(s.protein)} g` : '–'} l={s.kcal != null ? `proteína · ${Math.round(s.kcal)} kcal` : 'proteína por dia'} />
+          <Tile k={3} icon={<Utensils size={16} />} v={s.protein != null ? `${Math.round(s.protein)} g` : '–'} l={s.kcal != null ? `proteína - ${Math.round(s.kcal)} kcal` : 'proteína por dia'} />
           <Tile k={4} icon={<Pill size={16} />} v={s.dosesDue ? `${Math.round((s.doses / s.dosesDue) * 100)}%` : '–'} l="doses tomadas" />
           <Tile k={5} icon={s.weightTo != null ? <Scale size={16} /> : <Coffee size={16} />} v={s.weightTo != null ? `${f1(s.weightTo)} kg` : s.caffeine != null ? `${Math.round(s.caffeine)} mg` : '–'} l={s.weightTo != null ? 'peso no fim' : 'café por dia'} delta={s.weightTo != null ? <Delta now={s.weightTo} prev={s.weightFrom} good="down" unit=" kg" /> : <Delta now={s.caffeine} prev={s.caffeinePrev} good="down" unit=" mg" />} />
         </div>

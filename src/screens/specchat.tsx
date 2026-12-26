@@ -347,7 +347,7 @@ function FoodProposalCard({ p, busy, onApprove, onDiscard }: { p: FoodProposal; 
         const n = foods ? totals(m.items, foods) : undefined;
         return (
           <div key={k} className="fp-meal">
-            <span><b>{label(m.mealType)}</b> · {m.name}{n && n.n.kcal ? <span className="num"> · {fmt(n.n.kcal)} kcal</span> : null}</span>
+            <span><b>{label(m.mealType)}</b> - {m.name}{n && n.n.kcal ? <span className="num"> - {fmt(n.n.kcal)} kcal</span> : null}</span>
             <ul>{m.items.map((i, j) => <li key={j}>{fname(i.foodId)} <span className="muted">{portionText(foods?.find((f) => f.id === i.foodId), i)}</span></li>)}</ul>
             {n && n.n.kcal ? <MacroLine n={n.n} className="tiny" /> : null}
           </div>

@@ -44,8 +44,8 @@ function Consistency({ tw, today, week }: { tw: TrainingWeek; today: DateKey; we
   const c = weekConsistency(tw.sessions, tw.date, today, week);
   return (
     <p className="wp-const small" data-testid="week-consistency" style={{ margin: '0 0 10px' }}>
-      <b className="num">{c.done}</b> de <b className="num">{c.total}</b> sessões da semana{c.bonus > 0 ? <> · <b className="num">+{c.bonus}</b> de bônus</> : null}
-      {c.done >= c.due && c.due > 0 && c.due < c.total ? <span className="muted"> · em dia até aqui</span> : null}
+      <b className="num">{c.done}</b> de <b className="num">{c.total}</b> sessões da semana{c.bonus > 0 ? <> - <b className="num">+{c.bonus}</b> de bônus</> : null}
+      {c.done >= c.due && c.due > 0 && c.due < c.total ? <span className="muted"> - em dia até aqui</span> : null}
     </p>
   );
 }
@@ -70,14 +70,14 @@ function CycleMap({ m, current }: { m: MacroCycle; current: number }) {
           <div key={g.phase} className={`cm-row ph-${g.phase} ${on ? 'on' : ''}`}>
             <span className="cm-dot" />
             <span className="grow">
-              <b>{PHASE_LABEL[g.phase]}</b> <span className="small muted">semanas {g.from} a {g.to} · {ddmm(wk(g.from))} a {ddmm(addDays(wk(g.to), 6))}</span>
+              <b>{PHASE_LABEL[g.phase]}</b> <span className="small muted">semanas {g.from} a {g.to} - {ddmm(wk(g.from))} a {ddmm(addDays(wk(g.to), 6))}</span>
               <span className="small" style={{ display: 'block' }}>{DESC[g.phase]}{leves.length ? ` Semana leve: ${leves.map((i) => ddmm(wk(i))).join(', ')}.` : ''}</span>
             </span>
           </div>
         );
       })}
       {m.events.length > 0 && (
-        <div className="cm-goals">{m.events.map((e) => <span key={e.date + e.label} className="chip"><Flag size={13} /> {e.label} · {ddmm(e.date)}</span>)}</div>
+        <div className="cm-goals">{m.events.map((e) => <span key={e.date + e.label} className="chip"><Flag size={13} /> {e.label} - {ddmm(e.date)}</span>)}</div>
       )}
     </div>
   );
@@ -90,7 +90,7 @@ function SessionRow({ s }: { s: ProposedSession }) {
   return (
     <div className={`wp-s ${open ? 'open' : ''}`}>
       <button className="wp-s-head" onClick={() => detail && setOpen(!open)} aria-expanded={detail ? open : undefined} disabled={!detail} data-testid="wp-session">
-        <span className="wp-sn">{s.name}{s.optional ? <span className="wp-opt"> · opcional</span> : null}</span>
+        <span className="wp-sn">{s.name}{s.optional ? <span className="wp-opt"> - opcional</span> : null}</span>
         <span className="wp-sm num">{s.duration} min</span>
         {detail ? <ChevronDown size={16} className="wp-chev" aria-hidden /> : <span className="wp-chev" />}
       </button>
@@ -157,7 +157,7 @@ export function WeekPlanNudge() {
   if (!pending) return null;
   return (
     <button className="block wp-nudge" onClick={() => nav('/treino')} data-testid="week-nudge">
-      <span className="wp-k">Semana {pending.skeleton.index} de {pending.skeleton.total} · {PHASE_LABEL[pending.skeleton.phase]}</span>
+      <span className="wp-k">Semana {pending.skeleton.index} de {pending.skeleton.total} - {PHASE_LABEL[pending.skeleton.phase]}</span>
       <b>Sua semana de treino está pronta</b>
       <span className="small">Toque para ler os 7 dias e aprovar, ou pedir ajuste.</span>
     </button>
@@ -236,7 +236,7 @@ export function WeekPlanCard() {
     };
     return (
       <section className="block wp" data-testid="week-plan">
-        <div className="wp-k">Semana {sk.index} de {sk.total} · {PHASE_LABEL[sk.phase]}{sk.deload ? ' · semana leve' : ''}</div>
+        <div className="wp-k">Semana {sk.index} de {sk.total} - {PHASE_LABEL[sk.phase]}{sk.deload ? ' - semana leve' : ''}</div>
         <h2 className="wp-t">Sua semana de {ddmm(pending.date)} a {ddmm(addDays(pending.date, 6))}</h2>
         <CycleBar m={active} current={sk.index} />
         <Countdown m={active} from={today} />
@@ -312,12 +312,12 @@ export function WeekPlanCard() {
   const phase = phaseOf(active, idx);
   const inCycle = !before && weekIndex(active, today) <= total;
   const redoWeek = approved?.date ?? ws;
-  const title = approved ? (approved.date > today ? `Semana aprovada · começa ${ddmm(approved.date)}` : 'Semana aprovada') : inCycle ? 'Semana ainda sem proposta' : active.title;
+  const title = approved ? (approved.date > today ? `Semana aprovada - começa ${ddmm(approved.date)}` : 'Semana aprovada') : inCycle ? 'Semana ainda sem proposta' : active.title;
   return (
     <section className="block wp wp-compact" data-testid="week-plan-compact">
       <button className="wp-compact-head" onClick={() => setMore(!more)} aria-expanded={more}>
         <span>
-          <span className="wp-k">{before && !approved ? `Ciclo começa ${ddmm(active.start)}` : `Semana ${idx} de ${total} · ${PHASE_LABEL[phase]}${isDeload(active, idx) ? ' · semana leve' : ''}`}</span>
+          <span className="wp-k">{before && !approved ? `Ciclo começa ${ddmm(active.start)}` : `Semana ${idx} de ${total} - ${PHASE_LABEL[phase]}${isDeload(active, idx) ? ' - semana leve' : ''}`}</span>
           <b className="wp-t sm">{title}</b>
         </span>
         <ChevronDown size={18} className="wp-chev" aria-hidden />
@@ -388,7 +388,7 @@ export function TestResultCard() {
   };
   return (
     <section className="block wp wp-test" data-testid="test-result">
-      <span className="wp-k">Resultado do teste · {day}</span>
+      <span className="wp-k">Resultado do teste - {day}</span>
       <b className="wp-t sm">{run ? 'Qual foi o seu limiar na corrida?' : 'Qual foi o seu FTP novo?'}</b>
       <p className="small" style={{ margin: '0 0 10px' }}>
         {run
@@ -402,7 +402,7 @@ export function TestResultCard() {
       </div>
       {run && ok && (
         <p className="tiny muted" style={{ margin: '8px 0 0' }} data-testid="test-zones">
-          {Object.entries(runZones(n)).map(([z, r]) => `${z} ${r}`).join(' · ')}
+          {Object.entries(runZones(n)).map(([z, r]) => `${z} ${r}`).join(' - ')}
         </p>
       )}
       <div className="wp-actions" style={{ marginTop: 12 }}>

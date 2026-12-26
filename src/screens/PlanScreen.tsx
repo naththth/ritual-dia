@@ -70,7 +70,7 @@ export function SkinPlan({ embedded = false }: { embedded?: boolean } = {}) {
   /** Lista em tópicos, separada por área, na ordem de aplicação, com a camada de cada produto para conferir a sequência. */
   const groups = (ids: string[], suffix = '', tone = '', fresh?: Set<string>) => AREAS.map((ar) => {
     const n = sortIds(ids).filter((id) => (byId.get(id)?.area ?? 'rosto') === ar.id).map((id) => byId.get(id)!).filter(Boolean);
-    return n.length ? <div key={ar.id + suffix} className={`dgroup flat ${tone}`}><span className="dg-l">{ar.label}{suffix}</span><ol>{n.map((p) => <li key={p.id} className={fresh?.has(p.id) ? 'novo' : undefined}>{p.name} <span className="lyr">· {layerLabel(layerOf(p))}</span>{fresh?.has(p.id) && <span className="tagn">só neste dia</span>}</li>)}</ol></div> : null;
+    return n.length ? <div key={ar.id + suffix} className={`dgroup flat ${tone}`}><span className="dg-l">{ar.label}{suffix}</span><ol>{n.map((p) => <li key={p.id} className={fresh?.has(p.id) ? 'novo' : undefined}>{p.name} <span className="lyr">- {layerLabel(layerOf(p))}</span>{fresh?.has(p.id) && <span className="tagn">só neste dia</span>}</li>)}</ol></div> : null;
   });
   const alerts = auditSkinPlan(d, products);
 
@@ -121,7 +121,7 @@ export function SkinPlan({ embedded = false }: { embedded?: boolean } = {}) {
             return (
               <button key={wd} className="plan-day tap" onClick={() => setDayOpen(wd)} style={{ display: 'block', textAlign: 'left', width: '100%' }} data-testid={`plan-day-${wd}`}>
                 <div className="row between"><span className="dn">{WEEKDAY_LONG[wd]}</span><span className="tiny muted">{has ? `${dayList(pp, wd).length} passos` : 'Igual a todos os dias'}</span></div>
-                {has && <div style={{ marginTop: 6 }} data-testid={`plan-day-seq-${wd}`}>{groups(dayList(pp, wd), '', '', new Set(day!.add))}{groups(day!.remove, ' · sai neste dia', 'remove')}</div>}
+                {has && <div style={{ marginTop: 6 }} data-testid={`plan-day-seq-${wd}`}>{groups(dayList(pp, wd), '', '', new Set(day!.add))}{groups(day!.remove, ' - sai neste dia', 'remove')}</div>}
               </button>
             );
           })}
@@ -142,7 +142,7 @@ export function SkinPlan({ embedded = false }: { embedded?: boolean } = {}) {
       )}
       {!embedded && <button className="btn btn-ink btn-block" style={{ marginTop: 20 }} data-testid="plan-save" onClick={async () => { await flush(); back(); }}>Pronto</button>}
 
-      <Sheet open={baseOpen} onClose={() => setBaseOpen(false)} title={`Todos os dias · ${tab === 'am' ? 'manhã' : 'noite'}`} footer={<button className="btn btn-ink" onClick={() => setBaseOpen(false)}>Pronto</button>}>
+      <Sheet open={baseOpen} onClose={() => setBaseOpen(false)} title={`Todos os dias - ${tab === 'am' ? 'manhã' : 'noite'}`} footer={<button className="btn btn-ink" onClick={() => setBaseOpen(false)}>Pronto</button>}>
         {pp && <AreaToggleList products={inUse} selected={pp.base} onToggle={(id) => setDD({ ...d, [tab]: { ...pp, base: pp.base.includes(id) ? pp.base.filter((x) => x !== id) : [...pp.base, id] } })} />}
       </Sheet>
       <Sheet open={dayOpen !== null} onClose={() => setDayOpen(null)} title={dayOpen ? WEEKDAY_LONG[dayOpen] : ''} sub={tab === 'am' ? 'Manhã' : 'Noite'}
@@ -247,7 +247,7 @@ export function TrainingPlan({ embedded = false }: { embedded?: boolean } = {}) 
           {d[wd]?.length ? (
             <div className="plan-picked">
               {d[wd].map((id) => active.find((t) => t.id === id)).filter(Boolean).map((t) => (
-                <div key={t!.id} className="pp-row"><ActivityArt thumb kind={activityKind(t!.name, mods?.find((m) => m.id === t!.modalityId)?.name)} /><span className="grow"><b>{t!.name}</b><span className="small muted">{[t!.time, `${t!.duration} min`, t!.intensity].filter(Boolean).join(' · ')}</span></span></div>
+                <div key={t!.id} className="pp-row"><ActivityArt thumb kind={activityKind(t!.name, mods?.find((m) => m.id === t!.modalityId)?.name)} /><span className="grow"><b>{t!.name}</b><span className="small muted">{[t!.time, `${t!.duration} min`, t!.intensity].filter(Boolean).join(' - ')}</span></span></div>
               ))}
             </div>
           ) : null}

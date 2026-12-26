@@ -99,7 +99,7 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
       let choice: string | null = null; try { choice = localStorage.getItem(`night-adjust:${date}`); } catch { /* */ }
       if (adj?.kind === 'swap' && choice !== 'kept') {
         if (choice === 'applied') { planned = adj.useRecovery ? plannedSkin(skinPlan, date, 'pm', products, true, { skips, extras }) : planned.filter((id) => !adj.remove.includes(id)); adjustNote = 'Sem ativo hoje: '; }
-        else adjustNote = 'Ajuste sugerido para hoje · ';
+        else adjustNote = 'Ajuste sugerido para hoje - ';
       }
     }
     items.push({

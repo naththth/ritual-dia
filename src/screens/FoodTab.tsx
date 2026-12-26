@@ -168,7 +168,7 @@ export function FoodTab() {
         const names = [...new Set(mealFoods.map((f) => (f ? shortFoodName(f.name) : '?')))].join(', ');
         const sub = meal ? names
           : skipped ? 'Não hoje'
-          : tpl ? `Do plano: ${tpl.items.map((i) => shortFoodName(fname(i.foodId))).join(', ')}${ttot && showN ? ` · ${fmt(ttot.kcal)} kcal` : ''}`
+          : tpl ? `Do plano: ${tpl.items.map((i) => shortFoodName(fname(i.foodId))).join(', ')}${ttot && showN ? ` - ${fmt(ttot.kcal)} kcal` : ''}`
           : 'Ainda não registrada';
         return (
           <section key={mt.id} className={`meal-card ${meal ? 'logged' : ''} ${isNext ? 'next' : ''} ${skipped ? 'skipped' : ''} ${open ? 'open' : ''}`} data-testid={`meal-sec-${mt.id}`}>
@@ -200,7 +200,7 @@ export function FoodTab() {
                       <FoodThumb food={f} size={48} />
                       <span className="fl-txt">
                         <span className="fl-name">{f ? shortFoodName(f.name) : '?'}</span>
-                        <span className="fl-sub">{portionText(f, i)}{showN && n ? ` · P ${fmt(n.p)} · C ${fmt(n.c)} · G ${fmt(n.f)}` : ''}</span>
+                        <span className="fl-sub">{portionText(f, i)}{showN && n ? ` - P ${fmt(n.p)} - C ${fmt(n.c)} - G ${fmt(n.f)}` : ''}</span>
                       </span>
                       {showN && <span className="fl-kcal num">{n ? `${fmt(n.kcal)} kcal` : 'sem dados'}</span>}
                     </button>
@@ -210,7 +210,7 @@ export function FoodTab() {
                 {!meal && !skipped && last && (
                   <button className="repeat-row" onClick={() => saveMeal(date, mt.id, last.items)} data-testid={`repeat-${mt.id}`}>
                     <span className="rr-ic"><Repeat2 size={18} /></span>
-                    <span className="grow"><b>Repetir de {shortLabel(last.date)}</b><span className="rr-s">{last.items.map((i) => fname(i.foodId)).join(', ')}{showN && ltot ? ` · ${fmt(ltot.kcal)} kcal` : ''}</span></span>
+                    <span className="grow"><b>Repetir de {shortLabel(last.date)}</b><span className="rr-s">{last.items.map((i) => fname(i.foodId)).join(', ')}{showN && ltot ? ` - ${fmt(ltot.kcal)} kcal` : ''}</span></span>
                   </button>
                 )}
                 {!meal && tpl && !skipped && (

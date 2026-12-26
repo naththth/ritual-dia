@@ -145,7 +145,7 @@ function DevSheet({ open, onClose, route }: { open: boolean; onClose: () => void
           <h3 className="small muted">Sessões anteriores</h3>
           {past.map((r) => (
             <button key={r.id} className="dev-hist-row" onClick={() => setViewId(r.id)}>
-              <span className="grow"><b>{r.screen}</b> · <span className="muted">{when(r.createdAt)}</span><br /><span className="small">{(r.messages.find((m) => m.from === 'ela')?.text ?? '').slice(0, 70)}</span></span>
+              <span className="grow"><b>{r.screen}</b> - <span className="muted">{when(r.createdAt)}</span><br /><span className="small">{(r.messages.find((m) => m.from === 'ela')?.text ?? '').slice(0, 70)}</span></span>
               <span className={`dev-chip st-${r.status}`}>{STATUS[r.status]}</span>
             </button>
           ))}

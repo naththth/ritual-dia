@@ -37,7 +37,7 @@ export function RemindersSection() {
     <>
     <SleepSection r={r} setR={setR} />
     <Fold title="Lembretes e horários" icon={<Bell size={19} />} testId="reminders"
-      summary={[status === 'on' ? 'Notificações ligadas' : 'Notificações desligadas', on.has('dieta') ? `café ${meals.cafe ?? '–'}` : '', on.has('pele') ? `pele ${skin.am} e ${skin.pm}` : '', r.custom.length ? `${r.custom.length} lembretes seus` : ''].filter(Boolean).join(' · ')}>
+      summary={[status === 'on' ? 'Notificações ligadas' : 'Notificações desligadas', on.has('dieta') ? `café ${meals.cafe ?? '–'}` : '', on.has('pele') ? `pele ${skin.am} e ${skin.pm}` : '', r.custom.length ? `${r.custom.length} lembretes seus` : ''].filter(Boolean).join(' - ')}>
       {!session ? <p className="small">Entre com Google para receber notificações no celular.</p> : (
         <div className="row wrap" style={{ gap: 8, margin: '8px 0' }}>
           {status === 'on' ? (
@@ -123,7 +123,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
     toast(`Pronto: pele ${t.skinAm}, café ${t.cafe}, fechar o dia ${t.evening}, pele da noite ${t.skinPm}, deitar ${bed}`);
   };
   return (
-    <Fold id="sono" title="Sono" icon={<Moon size={19} />} testId="sleep" defaultOpen={openSleep} summary={`Acordar ${sp.wake} · deitar ${bed} · ${hoursLabel(sp.hours)}`}>
+    <Fold id="sono" title="Sono" icon={<Moon size={19} />} testId="sleep" defaultOpen={openSleep} summary={`Acordar ${sp.wake} - deitar ${bed} - ${hoursLabel(sp.hours)}`}>
       <div className="time-grid">
         <TimeField label="Acordar" value={sp.wake} onChange={(v) => setS({ wake: v })} />
         {sp.weekendWake ? <TimeField label="Acordar no fim de semana" value={sp.weekendWake} onChange={(v) => setS({ weekendWake: v })} /> : null}
@@ -173,7 +173,7 @@ export function IntervalsSection() {
     } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
   };
   return (
-    <Fold title="Relógio e apps de treino" icon={<Link2 size={19} />} testId="intervals" summary={conn?.connected ? `Conectado pelo intervals.icu${conn.lastSync ? ` · ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`  : 'Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh'}>
+    <Fold title="Relógio e apps de treino" icon={<Link2 size={19} />} testId="intervals" summary={conn?.connected ? `Conectado pelo intervals.icu${conn.lastSync ? ` - ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`  : 'Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh'}>
       {!session ? <p className="small">Entre com Google para conectar.</p> : conn?.connected ? (
         <>
           <p className="small" style={{ marginTop: 4 }}>Conectado pelo intervals.icu. A cada hora o Ritual envia os treinos planejados dos próximos 7 dias: os pedais aparecem no MyWhoosh e as corridas vão ao relógio, com alvo de FC em cada bloco. E recebe os treinos feitos, sono, VFC, FC de repouso e passos.{conn.lastSync ? ` Última atualização: ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
@@ -191,7 +191,7 @@ export function IntervalsSection() {
             <li>Cole aqui. A chave fica guardada só no servidor.</li>
           </ol>
           <input value={athlete} onChange={(e) => setAthlete(e.target.value)} placeholder="Athlete ID, ex.: i123456" aria-label="Athlete ID" />
-          <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="API Key" aria-label="API Key do intervals.icu" style={{ marginTop: 8 }} autoComplete="off" />
+          <input data-cod value={key} onChange={(e) => setKey(e.target.value)} placeholder="API Key" aria-label="API Key do intervals.icu" style={{ marginTop: 8 }} autoComplete="off" />
           <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || key.trim().length < 10} onClick={async () => {
             setBusy(true);
             try { await conectar('intervals', key, { atleta: athlete }); setKey(''); await run(); }
@@ -213,7 +213,7 @@ export function DevAssistSection() {
   if (!settings) return null;
   const da = settings.devAssist ?? {};
   return (
-    <Fold title="Ajustes do app com o Claude" icon={<Wrench size={19} />} testId="dev-settings" summary={`${da.connected ? 'Conectado' : 'Não conectado'} · aba ${da.hidden ? 'escondida' : 'visível'}`}>
+    <Fold title="Ajustes do app com o Claude" icon={<Wrench size={19} />} testId="dev-settings" summary={`${da.connected ? 'Conectado' : 'Não conectado'} - aba ${da.hidden ? 'escondida' : 'visível'}`}>
       <Switch on={!da.hidden} onChange={(v) => update<'settings'>('settings', { devAssist: { ...da, hidden: !v } })} label="Mostrar a aba de ajuste nas telas" />
       {!session ? <p className="small">Entre com Google para conectar.</p> : da.connected ? (
         <>
@@ -230,7 +230,7 @@ export function DevAssistSection() {
             <li>Copie o endereço e a chave (ela só aparece uma vez) e cole aqui. A chave fica guardada só no servidor.</li>
           </ol>
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" aria-label="Endereço da tarefa" autoComplete="off" />
-          <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Chave (sk-ant-…)" aria-label="Chave da tarefa" style={{ marginTop: 8 }} autoComplete="off" />
+          <input data-cod value={token} onChange={(e) => setToken(e.target.value)} placeholder="Chave (sk-ant-…)" aria-label="Chave da tarefa" style={{ marginTop: 8 }} autoComplete="off" />
           <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || !url.trim() || token.trim().length < 20} onClick={async () => {
             setBusy(true);
             try {

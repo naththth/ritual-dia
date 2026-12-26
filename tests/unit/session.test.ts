@@ -59,7 +59,7 @@ describe('números da sessão', () => {
   it('soma séries e quilos levantados e escolhe a capa pela maior carga', () => {
     expect(sessionTotals([pir, reta])).toEqual({ exercises: 2, sets: 9, volume: 1080 + 2400 });
     expect(coverExercise([reta, pir])?.name).toBe('Agachamento livre');
-    expect(sessionGroups([pir, { ...reta, group: 'LPO' }])).toBe('Pernas · LPO');
+    expect(sessionGroups([pir, { ...reta, group: 'LPO' }])).toBe('Pernas - LPO');
   });
   it('mostra o plano só quando ela fez diferente', () => {
     expect(planText({ ...reta, planned: { name: 'Cadeira extensora', sets: 3, reps: 20, loadKg: 40 } })).toBeUndefined();

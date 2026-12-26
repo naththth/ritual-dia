@@ -24,7 +24,7 @@ export function WaterSheet({ open, date, onClose }: { open: boolean; date: DateK
         <span className="ws-glass"><WaterGlass level={total / (goal ?? 2500)} /></span>
         <span className="ws-txt">
           <span className="big-num num">{fmtL(total)}</span>
-          <span className="small">{goal ? (total < goal ? `de ${fmtL(goal)} · faltam ${fmtL(goal - total)}` : `de ${fmtL(goal)} · meta batida`) : 'hoje'}</span>
+          <span className="small">{goal ? (total < goal ? `de ${fmtL(goal)} - faltam ${fmtL(goal - total)}` : `de ${fmtL(goal)} - meta batida`) : 'hoje'}</span>
           <span className="ws-bar"><i style={{ width: `${Math.min(100, (total / (goal ?? 2500)) * 100)}%` }} /></span>
         </span>
       </div>

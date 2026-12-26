@@ -57,7 +57,7 @@ export const totalMinutes = (p?: Pauta | null) => itensOf(p).reduce((a, i) => a 
 /** Frase do card recolhido no Hoje: os assuntos do dia, em poucas palavras. */
 export function teaser(p?: Pauta | null) {
   const t = itensOf(p).map((i) => i.titulo.replace(/[.:;].*$/, '').trim());
-  return t.length ? t.join(' · ') : '';
+  return t.length ? t.join(' - ') : '';
 }
 
 async function patch(date: DateKey, fn: (p: Pauta) => Partial<Pauta>) {

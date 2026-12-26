@@ -242,7 +242,7 @@ export function CareerWinsPage() {
               <span className="cr-win-ic"><Award size={18} /></span>
               <button className="grow tap" onClick={() => setOpenId(openId === w.id ? undefined : w.id)}>
                 <div className="t">{w.title}</div>
-                <div className="s">{shortLabel(w.date)}{w.impact ? ` · ${w.impact}` : ''}</div>
+                <div className="s">{shortLabel(w.date)}{w.impact ? ` - ${w.impact}` : ''}</div>
               </button>
               {openId === w.id && <button className="icon-btn" aria-label="Apagar" onClick={() => void remove(w.id)}><Trash2 size={17} /></button>}
             </div>
@@ -275,8 +275,8 @@ export function CareerOppsPage() {
   const Row = ({ o }: { o: Opp }) => (
     <div className="cr-opp" data-testid="opp-row">
       <button className="row between tap" style={{ width: '100%', textAlign: 'left', gap: 10 }} onClick={() => setOpenId(openId === o.id ? undefined : o.id)}>
-        <span className="grow"><b>{o.title}</b>{o.org && <span className="muted"> · {o.org}</span>}<br />
-          <span className="small muted">{OPP_TYPE[o.type]} · {OPP_STAGE[o.stage]}{o.next ? ` · ${o.next}` : ''}{o.nextDate ? ` até ${shortLabel(o.nextDate)}` : ''}</span></span>
+        <span className="grow"><b>{o.title}</b>{o.org && <span className="muted"> - {o.org}</span>}<br />
+          <span className="small muted">{OPP_TYPE[o.type]} - {OPP_STAGE[o.stage]}{o.next ? ` - ${o.next}` : ''}{o.nextDate ? ` até ${shortLabel(o.nextDate)}` : ''}</span></span>
         {o.nextDate && o.nextDate <= today && o.stage !== 'encerrada' && <span className="prio alta">Agora</span>}
       </button>
       {openId === o.id && <div className="cr-opp-edit">

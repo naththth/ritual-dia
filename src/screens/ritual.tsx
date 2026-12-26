@@ -119,7 +119,7 @@ export function RitualScreen() {
       <div className="rt-stage">
         {cur === 'fim' ? <RitualDone p={p} d={d} onClose={close} onEdit={() => go(0)} /> : (
           <div key={cur} className={`rt-step ${dir === 'f' ? 'in-f' : 'in-b'}`}>
-            <span className="rt-count">{idx + 1} de {d.steps.length} · {LABEL[cur]}{d.done[cur] ? ' · feito' : ''}</span>
+            {d.done[cur] && <span className="rt-count">Já registrado</span>}
             {cur === 'acordar' && <CheckinStep p="am" date={date} d={d} onDone={() => next()} />}
             {cur === 'comofoi' && <CheckinStep p="pm" date={date} d={d} onDone={() => next()} />}
             {cur === 'basico' && <BasicsStep date={date} d={d} onDone={() => next('basico')} />}
@@ -279,7 +279,7 @@ function FocusStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: 
             return (
               <button key={t.id} className={`rt-item ${on ? 'on' : ''}`} onClick={() => toggle(t.id)} data-testid="rt-focus">
                 <span className="rt-ic"><Target size={18} /></span>
-                <span className="grow"><b>{t.title}</b><br /><span className="small">{t.sugg ? 'Sugestão para hoje' : 'Já está no seu dia'}{t.minutes ? ` · ${t.minutes} min` : ''}</span></span>
+                <span className="grow"><b>{t.title}</b><br /><span className="small">{t.sugg ? 'Sugestão para hoje' : 'Já está no seu dia'}{t.minutes ? ` - ${t.minutes} min` : ''}</span></span>
                 <span className={`rt-check ${on ? 'on' : ''}`}>{on && <Check size={16} strokeWidth={3} />}</span>
               </button>
             );
@@ -328,7 +328,7 @@ function DayStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: ()
       {ai?.foco && <p className="rt-read" data-testid="rt-foco">{ai.foco}</p>}
       {ai?.atencao && <p className="rt-attn">{ai.atencao}</p>}
       <div className="rt-list" style={{ marginTop: 6 }}>
-        {d.training.map((t) => <div key={t.id} className="rt-item"><span className="rt-ic"><Dumbbell size={18} /></span><span className="grow"><b>{t.name}</b><br /><span className="small">{t.time ? `${t.time} · ` : ''}{t.duration} min{t.done ? ' · feito' : t.skipped ? ' · fica para outro dia' : ''}</span></span></div>)}
+        {d.training.map((t) => <div key={t.id} className="rt-item"><span className="rt-ic"><Dumbbell size={18} /></span><span className="grow"><b>{t.name}</b><br /><span className="small">{t.time ? `${t.time} - ` : ''}{t.duration} min{t.done ? ' - feito' : t.skipped ? ' - fica para outro dia' : ''}</span></span></div>)}
         {a.foco?.map((x) => <div key={x} className="rt-item"><span className="rt-ic"><Target size={18} /></span><span className="grow"><b>{x}</b></span></div>)}
         {a.deitar && <div className="rt-item"><span className="rt-ic"><Moon size={18} /></span><span className="grow"><b>Deitar às {a.deitar}</b></span></div>}
         <PautaRitualLine date={date} />
@@ -366,12 +366,12 @@ function SummaryStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone
               <Chip on={tr === 'outro'} onClick={() => answer('outro')}>Fiz outra coisa</Chip>
             </div>
             {(tr === 'sim' || tr === 'outro') && <button className="link small" style={{ marginTop: 8, alignSelf: 'flex-start' }} onClick={() => nav('/treino')} data-testid="rt-train-log">Registrar no Treino</button>}
-          </> : <span className="small">{d.training.every((x) => x.done) ? `Feito${day?.trainMin ? ` · ${day.trainMin} min` : ''}` : 'Ficou para outro dia'}</span>}
+          </> : <span className="small">{d.training.every((x) => x.done) ? `Feito${day?.trainMin ? ` - ${day.trainMin} min` : ''}` : 'Ficou para outro dia'}</span>}
         </div>
       )}
       <div className="rt-sum-grid">
-        <div className="rt-sum"><span className="rt-sum-k"><Utensils size={15} /> Dieta</span><b className="num">{day?.mealsLogged ? `${fmt(day.kcal ?? 0)}` : '—'}</b><span className="small">{day?.mealsLogged ? `kcal${t?.kcal ? ` de ${fmt(t.kcal)}` : ''} · ${fmt(day.protein ?? 0)} g prot.` : 'sem registro'}</span></div>
-        <div className="rt-sum"><span className="rt-sum-k"><Coffee size={15} /> Café</span><b className="num">{day?.caffeineMg ? `${day.caffeineMg}` : '0'}</b><span className="small">mg{day?.lastCaffeine ? ` · último ${day.lastCaffeine}` : ''}</span></div>
+        <div className="rt-sum"><span className="rt-sum-k"><Utensils size={15} /> Dieta</span><b className="num">{day?.mealsLogged ? `${fmt(day.kcal ?? 0)}` : '—'}</b><span className="small">{day?.mealsLogged ? `kcal${t?.kcal ? ` de ${fmt(t.kcal)}` : ''} - ${fmt(day.protein ?? 0)} g prot.` : 'sem registro'}</span></div>
+        <div className="rt-sum"><span className="rt-sum-k"><Coffee size={15} /> Café</span><b className="num">{day?.caffeineMg ? `${day.caffeineMg}` : '0'}</b><span className="small">mg{day?.lastCaffeine ? ` - último ${day.lastCaffeine}` : ''}</span></div>
         <div className="rt-sum"><span className="rt-sum-k"><Target size={15} /> Tarefas</span><b className="num">{done}{planned ? ` de ${planned}` : ''}</b><span className="small">concluídas</span></div>
         <div className="rt-sum"><span className="rt-sum-k"><Sun size={15} /> Sono</span><b className="num">{day?.sleepH ? day.sleepH.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—'}</b><span className="small">h na noite passada</span></div>
       </div>
@@ -413,7 +413,7 @@ function TomorrowStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDon
       </>}
       <div className="rt-list" style={{ marginTop: 6 }}>
         {d.tomorrowTraining.length ? d.tomorrowTraining.map((t) => (
-          <div key={t.id} className="rt-item"><span className="rt-ic"><Dumbbell size={18} /></span><span className="grow"><b>{t.name}</b><br /><span className="small">{t.time ? `${t.time} · ` : ''}{t.duration} min</span></span></div>
+          <div key={t.id} className="rt-item"><span className="rt-ic"><Dumbbell size={18} /></span><span className="grow"><b>{t.name}</b><br /><span className="small">{t.time ? `${t.time} - ` : ''}{t.duration} min</span></span></div>
         )) : <div className="rt-item"><span className="rt-ic"><Sun size={18} /></span><span className="grow"><b>Sem treino no plano</b><br /><span className="small">Dia de recuperação.</span></span></div>}
         {wake && <div className="rt-item"><span className="rt-ic"><Sunrise size={18} /></span><span className="grow"><b>Acordar às {wake}</b></span></div>}
       </div>
