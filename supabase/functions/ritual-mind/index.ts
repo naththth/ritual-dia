@@ -326,7 +326,7 @@ function recusa(area: string, v: { situacao: Situacao; area?: string }): string 
     case 'remedio': return `Remédio e dose são com o seu médico; por aqui eu não indico nem ajusto. ${posso}`;
     case 'receita': return area === 'food' ? 'Receita com modo de preparo eu não faço. Posso sugerir uma refeição com alimentos e quantidades que cabem no seu dia. É só me dizer qual refeição.' : `Receita eu não faço. ${posso}`;
     case 'outra_area': { const o = CAMPO[v.area!]; return `Isso é com ${o.quem}, ${o.onde}. ${posso}`; }
-    default: return `Isso foge do que eu faço no Rittu. ${posso}`;
+    default: return `Isso foge do que eu faço no Ritual. ${posso}`;
   }
 }
 /** Mesmo formato que a tela já espera de cada conversa. */
