@@ -134,11 +134,12 @@ Sua resposta final é SOMENTE um objeto JSON válido, sem texto antes ou depois 
 }
 
 /* ---------------- IA com busca ---------------- */
-async function viaClaude(system: string, user: string): Promise<string> {
+type Uso = { entrada: number; saida: number; buscas: number };
+async function viaClaude(system: string, user: string, medida?: { modelo: string; buscas: number; uso: Uso }): Promise<string> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
   if (!key) throw new Error('sem chave da Anthropic');
-  const model = Deno.env.get('PAUTA_MODEL') ?? Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
-  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 12, user_location: { type: 'approximate', country: 'BR', timezone: TZ } }];
+  const model = medida?.modelo ?? Deno.env.get('PAUTA_MODEL') ?? Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-sonnet-5-5';
+  const tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: medida?.buscas ?? 12, user_location: { type: 'approximate', country: 'BR', timezone: TZ } }];
   const messages: any[] = [{ role: 'user', content: user }];
   // A busca pode pausar a resposta (pause_turn): devolve o que veio e pede para continuar.
   for (let turn = 0; turn < 4; turn++) {
@@ -149,10 +150,32 @@ async function viaClaude(system: string, user: string): Promise<string> {
     });
     const b = await r.json();
     if (!r.ok) throw new Error(`Claude: ${b?.error?.message ?? r.status}`);
+    // Consumo da edição (só números), base para o preço dos planos.
+    const u = b.usage ?? {};
+    const entrada = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+    const saida = u.output_tokens ?? 0, buscas = u.server_tool_use?.web_search_requests ?? 0;
+    if (medida) { medida.uso.entrada += entrada; medida.uso.saida += saida; medida.uso.buscas += buscas; }
+    await admin.rpc('ai_gasto', { p_fn: 'news', p_modelo: model, p_entrada: entrada, p_saida: saida });
+    if (buscas) await admin.rpc('ai_gasto', { p_fn: 'news', p_modelo: 'web_search', p_entrada: buscas, p_saida: 0 });
     if (b.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: b.content }); continue; }
     return (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
   }
   throw new Error('Claude: a busca não terminou');
+}
+
+/** Medição interna (só com o segredo do agendador): monta a edição sem gravar a Pauta e guarda consumo e manchetes. */
+async function medir(userId: string, modelo: string, buscas: number) {
+  const chave = `medir_pauta_${modelo}_${buscas}`;
+  const t0 = Date.now(), uso: Uso = { entrada: 0, saida: 0, buscas: 0 };
+  let saida: unknown;
+  try {
+    const now = nowParts(TZ);
+    const { prefs, lentes, context } = await buildContext(userId, now.date, now.weekday);
+    const texto = await viaClaude(SYSTEM, `${taskPrompt(prefs.resumo, false)}\n\nContexto (JSON):\n${JSON.stringify(context)}`, { modelo, buscas, uso });
+    const { itens } = normalize(extractJson(texto), lentes, now.date);
+    saida = (await checkItems(itens)).map((i: any) => ({ titulo: i.titulo, fonte: i.fonte, data: i.data, verificado: i.verificado, resumo: i.resumo }));
+  } catch (e) { saida = { erro: String((e as Error)?.message ?? e).slice(0, 300) }; }
+  await admin.from('app_secrets').upsert({ key: chave, value: JSON.stringify({ ms: Date.now() - t0, ...uso, saida }) });
 }
 
 /** Endereços que a busca do Gemini consultou (chegam como links de redirecionamento do Google). */
@@ -384,6 +407,14 @@ Deno.serve(async (req: Request) => {
         out.push({ started: now.date });
       }
       return json({ ok: true, out });
+    }
+
+    if (action === 'medir') {
+      if (req.headers.get('x-cron-secret') !== (await secret('cron_secret'))) return json({ error: 'forbidden' }, 403);
+      const modelo = String(body.modelo ?? ''), buscas = Math.min(12, Math.max(1, Number(body.buscas) || 12));
+      if (!/^claude-[a-z0-9-]+$/.test(modelo)) return json({ error: 'Modelo inválido' }, 400);
+      runLater(medir(String(body.user_id), modelo, buscas));
+      return json({ medindo: modelo, buscas });
     }
 
     const user = await userFrom(req);
