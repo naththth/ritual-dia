@@ -8,7 +8,7 @@ export const MODULOS: ModuloInfo[] = [
   { id: 'dieta', nome: 'Dieta', curto: 'Dieta', oque: 'Refeições, água e macros', rota: '/alimentacao', rotas: ['/alimentacao', '/plano/food'] },
   { id: 'pele', nome: 'Cuidados', curto: 'Cuidados', oque: 'Pele, cabelo e produtos', rota: '/cuidados', rotas: ['/cuidados', '/pele', '/revisao', '/plano/skin'] },
   { id: 'mente', nome: 'Mente', curto: 'Mente', oque: 'Humor, sono, remédios e rituais', rota: '/mente', rotas: ['/mente', '/ritual', '/diario'] },
-  { id: 'habitos', nome: 'Hábitos e metas', curto: 'Hábitos', oque: 'Para rastrear o que você quiser', rota: '/habitos', rotas: ['/habitos'] },
+  { id: 'habitos', nome: 'Hábitos e metas', curto: 'Hábitos', oque: 'Para rastrear o que você quiser', rota: '/habitos', rotas: ['/habitos', '/rastreadores'] },
   { id: 'tarefas', nome: 'Tarefas', curto: 'Tarefas', oque: 'O que fazer e quando', rota: '/listas', rotas: ['/listas', '/notas'] },
   { id: 'pauta', nome: 'Pauta', curto: 'Pauta', oque: '5 notícias por dia, dos seus temas', rota: '/pauta', rotas: ['/pauta'] },
   { id: 'carreira', nome: 'Carreira', curto: 'Carreira', oque: 'Trabalho e desenvolvimento', rota: '/carreira', rotas: ['/carreira', '/marca', '/captura'] },

@@ -167,11 +167,11 @@ async function noticias() {
   return { status: 'gerando' };
 }
 
-/** A busca de cidade e o clima não saem do protótipo: qualquer nome é aceito, sem previsão. */
+/** O clima não sai do protótipo. As cidades do Brasil vêm da lista do próprio app. */
 const fetchReal = window.fetch.bind(window);
 window.fetch = (async (u: any, i?: any) => {
   const url = String(u?.url ?? u);
-  if (url.includes('geocoding-api.open-meteo.com')) return new Response(JSON.stringify({ results: [{ name: new URL(url).searchParams.get('name'), latitude: -15.8, longitude: -47.9 }] }));
+  if (url.includes('geocoding-api.open-meteo.com')) throw new Error('A busca fora do Brasil não funciona no protótipo.');
   if (url.includes('api.open-meteo.com')) return new Response('{}');
   return fetchReal(u, i);
 }) as typeof fetch;

@@ -202,6 +202,7 @@ export function afterSheetClose(fn: () => void) {
   setTimeout(() => whenHistoryIdle(fn), 0);
 }
 
+// type="tel" abre o teclado de números em qualquer aparelho, mesmo onde o inputMode é ignorado. Decimal fica em texto por causa da vírgula.
 /** Campo numérico que deixa apagar e digitar à vontade. Enquanto ela digita, o texto fica como está
  *  (pode ficar vazio, pode ter vírgula no meio); só número válido e dentro dos limites é repassado.
  *  Ao sair do campo: aplica mínimo e máximo, ou volta ao último valor se ficou vazio e o campo é obrigatório. */
@@ -222,7 +223,7 @@ export function NumberInput({ value, onChange, min, max, int, optional, lazy, la
   };
   const inRange = (n: number) => (min == null || n >= min) && (max == null || n <= max);
   return (
-    <input type="text" inputMode={int ? 'numeric' : 'decimal'} autoComplete="off" value={txt} placeholder={placeholder}
+    <input type={int ? 'tel' : 'text'} inputMode={int ? 'numeric' : 'decimal'} autoComplete="off" value={txt} placeholder={placeholder}
       aria-label={label} className={className} style={style} data-testid={testId}
       onFocus={(e) => { focused.current = true; e.target.select(); }}
       onChange={(e) => {
@@ -304,7 +305,7 @@ export function TimeInput({ value, onChange, label, style }: { value: string; on
     if (out !== value) onChange(out);
   };
   return (
-    <input type="text" inputMode="numeric" autoComplete="off" placeholder="hh:mm" maxLength={5} value={v} aria-label={label} style={style}
+    <input type="tel" inputMode="numeric" autoComplete="off" placeholder="hh:mm" maxLength={5} value={v} aria-label={label} style={style}
       onFocus={(e) => e.target.select()}
       onChange={(e) => setV(format(e.target.value))}
       onBlur={commit}

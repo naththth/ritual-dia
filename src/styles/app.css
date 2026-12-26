@@ -2954,3 +2954,19 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 .wz .label { margin: 20px 0 8px; font-size: 14.5px; }
 .wz-lead { margin: 0 0 4px; line-height: 1.45; }
 .wz .pf-num input { height: 52px; min-width: 0; width: 100%; }
+.wz-dim { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; }
+.wz-dim-t { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.wz-dim-a { display: flex; flex-wrap: wrap; gap: 8px; }
+.wz-area { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--wine); color: var(--wine-ink); font-weight: 700; font-size: 15px; }
+.cid { position: relative; }
+.cid-campo { position: relative; }
+.cid-campo input { width: 100%; padding-right: 48px; }
+.cid-campo .icon-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+.cid-lista { margin-top: 6px; padding: 6px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line-2); }
+.cid-lista ul { list-style: none; margin: 0; padding: 0; }
+.cid-lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; cursor: pointer; }
+.cid-lista li.on { background: var(--paper-2); }
+.cid-lista li svg { flex: 0 0 auto; color: var(--ink-2); }
+.cid-lista li small { display: block; font-size: 13px; color: var(--ink-2); }
+.cid-lista p { margin: 8px 10px; }
+.cid-lista .link { min-height: 44px; padding: 0 10px; }

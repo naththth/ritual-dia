@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { RESPOSTAS_INICIAIS, corpoCompleto, juntarPerfil, lentesDe, passosDe } from '../../src/domain/jornada';
 import { nuvemVence } from '../../src/sync/sync';
+import { readFileSync } from 'node:fs';
+import { filtrarCidades } from '../../src/domain/cidades';
+import { areasDoPasso } from '../../src/domain/jornada';
+
+describe('cidade', () => {
+  const todas = (JSON.parse(readFileSync('public/data/cidades.json', 'utf8')).cidades as [string, string, number, number][]).map(([name, uf, lat, lon]) => ({ name, uf, lat, lon }));
+  it('acha sem acento, pelo começo e com o estado; nome inventado não acha', () => {
+    expect(filtrarCidades(todas, 'sao paulo')[0]).toMatchObject({ name: 'São Paulo', uf: 'SP' });
+    expect(filtrarCidades(todas, 'curit')[0]).toMatchObject({ name: 'Curitiba', uf: 'PR' });
+    expect(filtrarCidades(todas, 'bom jesus pi')[0]).toMatchObject({ uf: 'PI' });
+    expect(filtrarCidades(todas, 'coolritiba')).toEqual([]);
+    expect(filtrarCidades(todas, 'x')).toEqual([]);
+  });
+});
+it('cada tela diz a que áreas escolhidas ela serve', () => {
+  expect(areasDoPasso('corpo', ['dieta', 'pauta'])).toEqual(['dieta']);
+  expect(areasDoPasso('sono', ['mente', 'treino'])).toEqual(['treino', 'mente']);
+  expect(areasDoPasso('cores', ['treino'])).toEqual([]);
+});
 
 describe('entrada de uma pessoa nova', () => {
   it('pergunta só o que as áreas escolhidas precisam', () => {

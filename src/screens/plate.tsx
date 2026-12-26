@@ -81,7 +81,7 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
                     {n && r.on && <MacroLine n={n} className="tiny" />}
                   </div>
                   <label className="pg-g">
-                    <input inputMode="numeric" value={r.grams || ''} onFocus={(e) => e.target.select()} onChange={(e) => setRow(r.key, { grams: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label={`Gramas de ${r.name}`} />
+                    <input type="tel" inputMode="numeric" value={r.grams || ''} onFocus={(e) => e.target.select()} onChange={(e) => setRow(r.key, { grams: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label={`Gramas de ${r.name}`} />
                     <span>g</span>
                   </label>
                   <span className="plate-kcal num" style={{ width: 62, textAlign: 'right' }}>{n && r.on ? `${fmt(n.kcal)} kcal` : ''}</span>

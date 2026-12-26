@@ -16,6 +16,8 @@ describe('limites da IA', () => {
   it('toda conversa livre passa pela triagem; botão e leitura automática, não', () => {
     for (const t of ['training_coach', 'food_coach', 'skin_coach', 'mind_coach', 'career_coach']) expect(g.falaParaTriagem(t, { fala_dela: 'oi', conversa: [] })).toMatchObject({ fala: 'oi' });
     expect(g.falaParaTriagem('plan_chat', { dominio: 'food', etapa: 'ajustar', conversa: [{ quem: 'ela', texto: 'troca o jantar' }] })).toMatchObject({ area: 'food', fala: 'troca o jantar' });
+    expect(g.falaParaTriagem('plan_chat', { dominio: 'food', etapa: 'montar', conversa: [{ quem: 'ela', texto: 'me dá uma receita de bolo' }] })).toMatchObject({ area: 'food' });
+    expect(g.falaParaTriagem('plan_chat', { dominio: 'food', etapa: 'perguntas', conversa: [] })).toBeNull();
     expect(g.falaParaTriagem('day_brief', { fala_dela: 'x' })).toBeNull();
     expect(g.falaParaTriagem('food_coach', { fala_dela: '  ' })).toBeNull(); // só foto
   });
@@ -31,5 +33,22 @@ describe('limites da IA', () => {
   it('resposta estranha da triagem não trava a conversa', () => {
     for (const x of [null, {}, { situacao: 'qualquer' }]) expect(g.recusa('food', g.lerTriagem(x))).toBeNull();
     expect(g.lerTriagem({ situacao: 'outra_area', area: 'nada' }).situacao).toBe('fora');
+  });
+});
+
+describe('duas IAs', () => {
+  const f = (t: string) => t.slice(t.indexOf('/* fila:início'), t.indexOf('/* fila:fim */'));
+  const primeira = new Function(`${ts.transpileModule(f(ler('ai')), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return primeiraQueResponder;`)() as any;
+  const em = (ms: number, v: string) => () => new Promise((r) => setTimeout(() => r(v), ms));
+  const erra = (m: string) => async () => { throw new Error(m); };
+  it('mesmo bloco nas duas funções', () => { expect(f(ler('mind'))).toBe(f(ler('ai'))); });
+  it('rápida: a segunda nem é chamada; lenta: vale quem chega antes; erro: passa na hora', async () => {
+    let chamou = false;
+    expect(await primeira([em(5, 'a'), async () => { chamou = true; return 'b'; }], 60)).toEqual({ r: 'a', i: 0 });
+    expect(chamou).toBe(false);
+    expect(await primeira([em(400, 'a'), em(5, 'b')], 20)).toEqual({ r: 'b', i: 1 });
+    expect(await primeira([em(60, 'a'), erra('x')], 20)).toEqual({ r: 'a', i: 0 }); // a segunda caiu, a primeira ainda responde
+    expect(await primeira([erra('x'), em(5, 'b')], 10_000)).toEqual({ r: 'b', i: 1 });
+    await expect(primeira([erra('principal'), erra('outra')], 10)).rejects.toThrow('principal');
   });
 });

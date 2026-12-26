@@ -205,6 +205,9 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
         if (!qs.length) await step('montar', [...list, { from: 'ai', text: String(r.mensagem ?? '') }]);
         return;
       }
+      // Pedido barrado pelos limites, ou resposta sem plano: mostra o texto e não cria rascunho (um vazio apagaria a semana).
+      const semPlano = etapa === 'montar' && !({ training: r.templates?.length, food: r.refeicoes?.length, skin: r.am || r.pm } as Record<string, unknown>)[domain];
+      if (r.guarda || semPlano) { setMsgs([...list, { from: 'ai', text: String(r.mensagem ?? '') || 'Não consegui montar o plano com isso. Me conte de outro jeito o que você quer.' }]); return; }
       let next = current;
       if (etapa === 'montar') { const { mensagem, nao_segui, ...plan } = r; next = plan; }
       else if (r.alteracoes && typeof r.alteracoes === 'object') next = { ...current, ...r.alteracoes };

@@ -1,5 +1,5 @@
 // Rastreadores livres: dor de cabeça, tela, cigarros, leitura em minutos… um valor por dia, com meta opcional.
-import { byDateRange, remove, upsert, get, create } from '../db/db';
+import { byDateRange, remove, upsert, get, create, update } from '../db/db';
 import { addDays, type DateKey } from '../lib/dates';
 import type { Tracker, TrackerLog, TrackerTipo } from '../db/types';
 
@@ -35,7 +35,12 @@ export async function somarRastro(t: Tracker, date: DateKey, n: number) {
 export const criarRastreador = (d: Omit<Tracker, 'id' | 'kind' | 'createdAt' | 'updatedAt' | 'order'>, order: number) => create('tracker', { ...d, order });
 
 /** Sugestão da entrada: id fixo por nome, para uma nova tentativa não duplicar. */
-export const criarIdeia = (d: (typeof IDEIAS)[number], order: number) => upsert('tracker', `tracker:ideia:${d.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '-')}`, { ...d, order });
+export async function criarIdeia(d: (typeof IDEIAS)[number], order: number) {
+  const id = `tracker:ideia:${d.nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  // Arquivado antes: volta do jeito que a pessoa tinha ajustado.
+  if (await get<'tracker'>(id)) await update<'tracker'>(id, { archived: false });
+  else await upsert('tracker', id, { ...d, order });
+}
 
 /** O dia cumpriu o que a pessoa definiu? undefined quando não há meta. */
 export function naMeta(t: Tracker, valor: number | undefined): boolean | undefined {

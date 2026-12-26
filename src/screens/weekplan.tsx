@@ -397,7 +397,7 @@ export function TestResultCard() {
         {run && t.estimate ? ` Deixei a FC média da sessão inteira (${t.estimate} bpm) como ponto de partida: o limiar costuma ser um pouco maior.` : ''}
       </p>
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <input type="number" inputMode="numeric" value={val} onChange={(e) => setVal(e.target.value)} aria-label={run ? 'FC de limiar em bpm' : 'FTP em watts'} data-testid="test-value" style={{ maxWidth: 120 }} />
+        <input type="tel" inputMode="numeric" value={val} onChange={(e) => setVal(e.target.value)} aria-label={run ? 'FC de limiar em bpm' : 'FTP em watts'} data-testid="test-value" style={{ maxWidth: 120 }} />
         <span className="small">{run ? 'bpm' : 'W'}</span>
       </div>
       {run && ok && (

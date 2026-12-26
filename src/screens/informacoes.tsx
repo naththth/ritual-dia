@@ -6,6 +6,7 @@ import { PageHead } from './common';
 import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
 import { cycleStats } from '../domain/cycle';
 import { corpoCompleto } from '../domain/jornada';
+import { rotuloCidade } from '../domain/cidades';
 import { sleepPlan } from '../domain/sleep';
 import { DIAS, GOALS } from '../ui/campos';
 import { shortLabel } from '../lib/dates';
@@ -21,14 +22,14 @@ export function useInformacoes(): Info[] | undefined {
   if (!s || news === undefined || base === undefined || !ciclo || !habitos || !rastros) return undefined;
   const p = s.profile ?? {};
   const junto = (...x: (string | number | false | undefined | null)[]) => x.filter(Boolean).join(' - ') || undefined;
-  const out: Info[] = [{ id: 'cidade', icone: <MapPin size={20} />, titulo: 'Sua cidade', onde: 'Perfil, em Sobre você', to: '/perfil?s=sobre', valor: s.place?.name }];
+  const out: Info[] = [{ id: 'cidade', icone: <MapPin size={20} />, titulo: 'Sua cidade', onde: 'Perfil, em Sobre você', to: '/perfil?s=sobre', valor: rotuloCidade(s.place) || undefined }];
   if (on.has('treino') || on.has('dieta')) out.push({ id: 'corpo', icone: <Ruler size={20} />, titulo: 'Corpo e objetivo', onde: 'Perfil, em Corpo e Objetivo', to: '/perfil?s=corpo-base', valor: corpoCompleto(p) ? junto(`${p.heightCm} cm`, `${String(p.weightKg).replace('.', ',')} kg`, GOALS.find((g) => g[0] === p.goal)?.[1]) : undefined });
   if (on.has('treino')) out.push({ id: 'treino', icone: <Dumbbell size={20} />, titulo: 'Dias e tempo de treino', onde: 'Perfil, em Treino', to: '/perfil?s=treino', valor: junto(p.training?.daysAvailable?.map((d) => DIAS[d]).join(', '), p.training?.minutesPerSession && `${p.training.minutesPerSession} min`) });
   if (on.has('dieta')) out.push({ id: 'dieta', icone: <Utensils size={20} />, titulo: 'Restrições e refeições', onde: 'Perfil, em Dieta', to: '/perfil?s=alimentacao', valor: junto(p.diet?.restrictions.join(', '), p.diet?.mealsPerDay && `${p.diet.mealsPerDay} refeições`) });
   if (on.has('pele')) out.push({ id: 'pele', icone: <Sparkles size={20} />, titulo: 'Pele', onde: 'Perfil, em Pele do rosto', to: '/perfil?s=pele', valor: junto(p.skin?.type, p.skin?.concerns.slice(0, 2).join(', ')) });
   if (on.has('ciclo')) { const u = cycleStats(ciclo, p).lastStart; out.push({ id: 'ciclo', icone: <Droplet size={20} />, titulo: 'Ciclo menstrual', onde: 'Menu, em Ciclo menstrual', to: '/ciclo', valor: u && `Última menstruação em ${shortLabel(u)}` }); }
   if (on.has('mente') || on.has('treino')) { const sp = sleepPlan(s.reminders); out.push({ id: 'sono', icone: <Moon size={20} />, titulo: 'Horário de sono', onde: 'Ajustes, em Sono', to: '/ajustes?s=sono', valor: sp && `Acordar às ${sp.wake}` }); }
-  if (on.has('habitos')) { const n = habitos.filter((h) => !h.archived).length + rastros.filter((t) => !t.archived).length; out.push({ id: 'habitos', icone: <Target size={20} />, titulo: 'O que você rastreia', onde: 'Menu, em Metas e hábitos', to: '/habitos', valor: n ? `${n} ${n === 1 ? 'item' : 'itens'}` : undefined }); }
+  if (on.has('habitos')) { const n = habitos.filter((h) => !h.archived).length + rastros.filter((t) => !t.archived).length; out.push({ id: 'habitos', icone: <Target size={20} />, titulo: 'O que você rastreia', onde: 'Menu, em Rastreadores', to: '/rastreadores', valor: n ? `${n} ${n === 1 ? 'item' : 'itens'}` : undefined }); }
   if (on.has('carreira')) out.push({ id: 'trabalho', icone: <Briefcase size={20} />, titulo: 'Seu trabalho', onde: 'Menu, em Carreira', to: '/carreira', valor: base?.workName });
   if (on.has('leitura')) out.push({ id: 'leitura', icone: <BookOpen size={20} />, titulo: 'Meta de leitura', onde: 'Menu, em Leitura', to: '/leitura', valor: s.readingGoal ? `${s.readingGoal} livros por ano` : undefined });
   if (on.has('pauta')) { const n = news?.lentes?.filter((l) => l.nivel !== 'nao').length ?? 0; out.push({ id: 'pauta', icone: <Newspaper size={20} />, titulo: 'Temas da Pauta', onde: 'Pauta, no ícone do alto à direita', to: '/pauta/ajustes', valor: news ? `${n} ${n === 1 ? 'tema' : 'temas'}, pronta às ${news.hora}` : undefined }); }

@@ -1,7 +1,7 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, ListChecks, Link2, Newspaper, Palette, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
+import { Activity, BookOpen, Brain, Briefcase, CalendarDays, ClipboardList, Droplet, Dumbbell, Gauge, ListChecks, Link2, Newspaper, Palette, Settings, Sparkles, Sun, Target, UserRound, Utensils, X } from 'lucide-react';
 import { useModulos, useRecord } from '../db/hooks';
 import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
@@ -23,6 +23,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Organizar', items: [
     { to: '/listas', label: 'Tarefas', icon: <ListChecks size={20} /> },
     { to: '/habitos', label: 'Metas e hábitos', icon: <Target size={20} /> },
+    { to: '/rastreadores', label: 'Rastreadores', icon: <Gauge size={20} /> },
     { to: '/ciclo', label: 'Ciclo menstrual', icon: <Droplet size={20} /> },
     { to: '/calendario', label: 'Calendário', icon: <CalendarDays size={20} /> }
   ] },

@@ -6,7 +6,7 @@ import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind
 import { PageHead, useBack } from './common';
 import { Fold } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
-import { buscarCidade } from '../domain/jornada';
+import { CampoCidade } from '../ui/CampoCidade';
 import { useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import { toast } from '../state/store';
@@ -26,27 +26,13 @@ const HAIR_CHEM = ['Coloração', 'Luzes ou mechas', 'Descoloração', 'Progress
 const BODY_CONCERNS = ['Ressecamento', 'Coceira', 'Foliculite', 'Pelos encravados', 'Bolinhas nos braços', 'Acne no corpo', 'Manchas', 'Estrias', 'Celulite', 'Flacidez', 'Sensibilidade', 'Atrito no treino'];
 const BODY_AREAS = ['Costas', 'Colo', 'Braços', 'Pernas', 'Glúteos', 'Virilha e axilas', 'Pés', 'Mãos'];
 
-/** Cidade do clima e do índice UV (busca aberta do Open-Meteo, sem chave). */
+/** Cidade do clima e do índice UV. */
 function CityField() {
   const settings = useSettings();
-  const [nome, setNome] = useState<string | null>(null);
-  const atual = settings?.place?.name ?? '';
-  const salvar = async () => {
-    const q = (nome ?? atual).trim();
-    if (q === atual) return;
-    if (!q) { await update<'settings'>('settings', { place: undefined }); return; }
-    try {
-      const c = await buscarCidade(q);
-      if (!c) { toast('Não encontrei essa cidade. Confira o nome.', undefined, 'error'); return; }
-      await update<'settings'>('settings', { place: { name: c.name, lat: c.lat, lon: c.lon } });
-      setNome(null);
-      toast(`Cidade: ${c.name}${c.estado ? `, ${c.estado}` : ''}`);
-    } catch { toast('Sem conexão para buscar a cidade.', undefined, 'error'); }
-  };
   return (
     <>
-      <label className="label" htmlFor="pf-cidade">Sua cidade</label>
-      <input id="pf-cidade" value={nome ?? atual} onChange={(e) => setNome(e.target.value)} onBlur={salvar} placeholder="Para clima e índice UV" />
+      <label className="label" htmlFor="pf-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
+      <CampoCidade id="pf-cidade" value={settings?.place} onChange={(place) => void update<'settings'>('settings', { place })} />
     </>
   );
 }

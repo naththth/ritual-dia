@@ -37,7 +37,7 @@ export function WaterSheet({ open, date, onClose }: { open: boolean; date: DateK
         ))}
       </div>
       <div className="ws-custom">
-        <input inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Outra quantidade (mL)" aria-label="Outra quantidade de água" />
+        <input type="tel" inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ''))} placeholder="Outra quantidade (mL)" aria-label="Outra quantidade de água" />
         <button className="btn btn-ink" onClick={() => { const n = Number(custom); if (n > 0) { addWater(date, n); setCustom(''); } }}>Somar</button>
       </div>
       <span className="label">Registros</span>

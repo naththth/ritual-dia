@@ -143,7 +143,7 @@ export function ReadingScreen() {
         {goal ? <div className="macro-bar" style={{ background: 'rgba(111,38,56,.18)' }}><i style={{ width: `${Math.min(100, (doneYear / goal) * 100)}%`, background: 'var(--rose-ink)' }} /></div> : null}
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
           <span className="small">Meta do ano:</span>
-          <input inputMode="numeric" defaultValue={goal ?? ''} onBlur={(e) => update<'settings'>('settings', { readingGoal: e.target.value ? Number(e.target.value) : undefined })} aria-label="Meta de livros no ano" style={{ width: 80, minHeight: 38 }} />
+          <input type="tel" inputMode="numeric" defaultValue={goal ?? ''} onBlur={(e) => update<'settings'>('settings', { readingGoal: e.target.value ? Number(e.target.value) : undefined })} aria-label="Meta de livros no ano" style={{ width: 80, minHeight: 38 }} />
         </div>
       </section>
       <div style={{ position: 'relative', marginBottom: 10 }}>
@@ -247,11 +247,11 @@ function BookSheet({ book, onClose }: { book: Book | null; onClose: () => void }
       <span className="label" style={{ marginTop: 0 }}>Estante</span>
       <div className="chips">{STATUS.map((s) => <Chip key={s.id} on={b.status === s.id} onClick={() => update<'book'>(b.id, { status: s.id, startedAt: s.id === 'lendo' && !b.startedAt ? todayKey() : b.startedAt, finishedAt: s.id === 'lido' ? (b.finishedAt ?? todayKey()) : b.finishedAt })}>{s.label === 'Lidos' ? 'Lido' : s.label === 'Parados' ? 'Parado' : s.label}</Chip>)}</div>
       <span className="label">Página atual {b.pages ? `(de ${b.pages})` : ''}</span>
-      <div className="row"><input inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value)} aria-label="Página atual" />
+      <div className="row"><input type="tel" inputMode="numeric" value={page} onChange={(e) => setPage(e.target.value.replace(/\D/g, ''))} aria-label="Página atual" />
         <button className="btn btn-ink" onClick={() => { const n = Number(page); if (n >= 0) logPages(b, n); }}>Registrar página</button></div>
       {!b.pages && (
         <><span className="label">Total de páginas</span>
-          <input inputMode="numeric" defaultValue="" onBlur={(e) => e.target.value && update<'book'>(b.id, { pages: Number(e.target.value) })} aria-label="Total de páginas" /></>
+          <input type="tel" inputMode="numeric" defaultValue="" onBlur={(e) => e.target.value && update<'book'>(b.id, { pages: Number(e.target.value) })} aria-label="Total de páginas" /></>
       )}
       <span className="label">Nota</span>
       <div className="stars">{[1, 2, 3, 4, 5].map((n) => <button key={n} aria-label={`${n} estrelas`} onClick={() => update<'book'>(b.id, { rating: b.rating === n ? undefined : n })}><Star size={22} fill={(b.rating ?? 0) >= n ? 'currentColor' : 'none'} /></button>)}</div>

@@ -72,7 +72,7 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
       {status && <p className="small" style={{ marginTop: 10 }}>{status}</p>}
       <span className="label">{supported ? 'Ou digite o código' : 'Digite o número embaixo das barras'}</span>
       <div className="row" style={{ gap: 8 }}>
-        <input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="7896..." aria-label="Código de barras" />
+        <input type="tel" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="7896..." aria-label="Código de barras" />
         <button className="btn btn-ink" disabled={busy} onClick={() => find(code)}>Buscar</button>
       </div>
     </Sheet>
