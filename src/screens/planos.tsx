@@ -132,6 +132,7 @@ export function PlanosScreen() {
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
       {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Ritual não vê nem guarda os dados do cartão. Quem cancela continua com o plano até o fim do mês pago e não perde nenhum registro.</p>}
+      <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
       {confirmEl}
     </div>
   );
