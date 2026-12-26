@@ -84,6 +84,7 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 - Convites: Ajustes, Convites, só para a conta mais antiga. É preciso também permitir novos cadastros no painel (Authentication, Sign In / Providers); quem barra quem não foi convidado é o gatilho `ritual.uma_conta`.
 - Plano: `ritual.plano(user)` devolve dona, convite, assinante ou gratis. `pode_usar` recusa a IA só para gratis. No app, `definirPlano` faz `aiAvailable()` ser falso, então o plano gratuito é o app inteiro sem IA.
 - Abrir o cadastro a todos: `update ritual.abertura set aberto = true;`. Cobrança ainda não existe: falta escolher o meio de pagamento e uma função que grave `ritual.assinaturas` quando ele confirmar.
+- Teto mensal: 200 usos por pessoa (convite e assinante), em `supabase/sql/limites.sql` (`ritual.teto_mes`). A conta que administra só tem o teto diário de cada função.
 - Custo da IA: `select * from ritual.ai_gasto` (tokens por dia e modelo; a triagem e a reserva também contam).
 
 ## IA pessoal

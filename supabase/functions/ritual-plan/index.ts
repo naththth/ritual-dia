@@ -187,7 +187,7 @@ Deno.serve(async (req: Request) => {
   try {
     const quem = await loggedIn(req);
     if (!quem) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
-    if (!(await dentroDoTeto(quem === 'cron' ? '' : quem))) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
+    if (!(await dentroDoTeto(quem === 'cron' ? '' : quem))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
     const { task, context } = await req.json();
     if (task !== 'training_week') return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});
