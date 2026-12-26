@@ -394,7 +394,7 @@ Deno.serve(async (req: Request) => {
       const prev = await getRec(user.id, `pauta:${now.date}`);
       const force = body.force === true;
       if (!needs(prev, force)) return json({ status: prev?.status ?? 'pronta' });
-      if (!(await dentroDoTeto(user.id))) return json({ error: 'O limite de hoje da Pauta foi atingido. Amanhã volta.' }, 429);
+      if (!(await dentroDoTeto(user.id))) return json({ error: 'O limite de uso da Pauta foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }, 429);
       runLater(generate(user.id, now, force ? undefined : prev));
       return json({ status: 'gerando' });
     }

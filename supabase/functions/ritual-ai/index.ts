@@ -505,7 +505,7 @@ Deno.serve(async (req: Request) => {
   try {
     const user = await allowed(req);
     if (!user) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
-    if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de hoje da IA foi atingido. Amanhã volta.' }), { status: 429, headers: J });
+    if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
     const provider = pickProvider();
     if (!provider) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
     const { task, context, images, files, medir } = await req.json();
