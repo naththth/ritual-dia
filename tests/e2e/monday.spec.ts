@@ -367,7 +367,7 @@ test('treino trocado: fez outra modalidade no lugar do planejado', async ({ page
   await page.goto('./#/biblioteca/treinos');
   await page.getByTestId('lib-add').click();
   await page.locator('.sheet').getByRole('button', { name: 'Ciclismo' }).click();
-  await page.getByTestId('wt-save').click();
+  await page.getByTestId('wt-save').click(); await expect(page.getByTestId('wt-save')).toHaveCount(0);
   await page.goto('./#/plano/training');
   await page.getByTestId('tplan-1').getByRole('button', { name: 'Ciclismo' }).click();
   await page.getByTestId('plan-save').click();

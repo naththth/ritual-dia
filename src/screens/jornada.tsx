@@ -18,6 +18,8 @@ import { Wordmark } from '../ui/Brand';
 import { TimeInput } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
 import { CampoCidade } from '../ui/CampoCidade';
+import { CampoEsportes } from '../ui/CampoEsportes';
+import { garantirModalidades } from '../domain/esportes';
 import { Anel } from '../ui/Anel';
 import { Cena } from '../ui/cenas';
 import { AREA_COR } from '../domain/anel';
@@ -49,6 +51,7 @@ async function salvar(r: Respostas, base: Settings) {
     callMe: r.nome.trim() || s.callMe, tratamento: r.trat, modules: TODOS.filter((m) => on.has(m)), bar: undefined, acomp: s.acomp, profile: s.profile, palette: r.pal,
     ...(r.place ? { place: r.place } : {}), ...(on.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, setup: { at: Date.now() }
   });
+  if (on.has('treino') && r.perfil.training?.sports?.length) await garantirModalidades(r.perfil.training.sports);
   if (on.has('ciclo') && r.cicloInicio) { // sem os dias de fluxo, só o início: nada que ela não tenha dito
     for (let i = 0; i < Math.min(12, Math.max(1, r.cicloDias ?? 1)); i++) { const d = addDays(r.cicloInicio, i); if (d <= todayKey()) await setCycleDay(d, { flow: 'medio' }); }
   }
@@ -182,13 +185,15 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
       <Opts label="Atividade fora dos treinos" value={p.activity} onChange={(v) => setP({ activity: v })} cols={1} options={ATIVIDADE} />
     </>;
     case 'treino': return <>
+      <Rot>O que você pratica</Rot>
+      <CampoEsportes values={tr.sports ?? []} onChange={(sports) => setP({ training: { ...tr, sports } })} />
       {quem('treino')}
       <Rot>Dias em que pode treinar</Rot>
       <MultiOpts label="Dias disponíveis" values={(tr.daysAvailable ?? []).map(String)} onToggle={(v) => setP({ training: { ...tr, daysAvailable: alterna((tr.daysAvailable ?? []).map(String), v).map(Number).sort() } })} cols={7} options={[1, 2, 3, 4, 5, 6, 7].map((n) => [String(n), DIAS[n]])} />
       <Rot>Tempo por treino</Rot>
       <Opts label="Tempo por sessão" value={tr.minutesPerSession} onChange={(m) => setP({ training: { ...tr, minutesPerSession: m } })} cols={4} options={[30, 45, 60, 90].map((m) => [m, `${m} min`] as [number, string])} />
-      <Rot>O que pratica e onde</Rot>
-      <AutoText label="Equipamento" value={tr.equipment} onChange={(v) => setP({ training: { ...tr, equipment: v } })} placeholder="Ex.: musculação na academia e corrida na rua" />
+      <Rot extra="opcional">Onde treina</Rot>
+      <AutoText label="Equipamento" value={tr.equipment} onChange={(v) => setP({ training: { ...tr, equipment: v } })} placeholder="Ex.: academia completa, rua, halteres em casa" />
       <Rot extra="opcional">Dores ou limitações</Rot>
       <AutoText label="Limitações" value={tr.limitations} onChange={(v) => setP({ training: { ...tr, limitations: v } })} placeholder="O que o plano deve respeitar" />
     </>;

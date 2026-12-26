@@ -65,10 +65,10 @@ html, body, #root { overflow-x: clip; }
 @keyframes passo-b { from { transform: translateX(-44px); opacity: 0; } to { transform: none; opacity: 1; } }
 .wz-passo .page-big { margin: 18px 0 6px; }
 .wz-vale { margin: 0 0 2px; }
-.cena { position: relative; height: 186px; margin-top: 14px; border-radius: 28px; overflow: hidden; background: var(--a); color: var(--b); isolation: isolate; box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
-.cena > svg, .cena .liga > svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; }
-.cena-corpo, .cena-treino, .cena-pele, .cena-ciclo { height: 200px; }
-.cena .wz-dim { position: absolute; z-index: 2; left: 14px; top: 14px; right: 14px; margin: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cena { position: relative; margin-top: 14px; border-radius: 28px; overflow: hidden; background: var(--a); color: var(--b); isolation: isolate; box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--c) 60%, transparent); }
+.cena-d { position: relative; height: 150px; margin-top: 6px; }
+.cena-d > svg, .cena .liga > svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; }
+.cena .wz-dim { margin: 0; padding: 14px 14px 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cena .wz-dim-t { color: inherit; font-size: 14px; }
 .cena .wz-area { background: var(--card); color: var(--ink); min-height: 32px; padding: 4px 12px 4px 9px; font-size: 14px; box-shadow: 0 3px 10px color-mix(in srgb, var(--b) 18%, transparent); }
 .cena .mola { transition: transform .7s var(--mola), opacity .25s; }
@@ -83,33 +83,33 @@ html, body, #root { overflow-x: clip; }
 @keyframes cresce { from { transform: scaleY(0); } to { transform: none; } }
 .pisca { animation: art-tw 3.2s ease-in-out infinite; }
 .cena-t { font-size: 14px; font-weight: 700; fill: var(--b); }
-.cena-fala { position: absolute; left: 14px; right: 43%; top: 44px; font-family: var(--f-display); font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.035em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-bottom: 6px; }
+.cena-fala { position: absolute; left: 14px; right: 43%; top: 2px; font-family: var(--f-display); font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.035em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-bottom: 6px; }
 .cena-centro { position: absolute; inset: 0; display: grid; place-items: center; }
-.cena-modulos .cena-centro, .cena-pronto .cena-centro { inset: 24px 0 0; }
+.cena-modulos .cena-d, .cena-pronto .cena-d { margin: 0 0 12px; }
 .cena-n { font-family: var(--f-display); font-size: 40px; font-weight: 700; letter-spacing: -.03em; }
 .cena-l { font-size: 14px; font-weight: 650; }
 .cena-ok { display: grid; animation: brota .6s .5s var(--mola) both; }
 .cena .anel-t { stroke: color-mix(in srgb, var(--b) 16%, transparent); }
-.cena-dado { position: absolute; left: 0; right: 0; top: 62px; text-align: center; font-size: 17px; font-weight: 650; }
+.cena-dado { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 17px; font-weight: 650; }
 .cena-dado b { font-family: var(--f-display); font-size: 34px; letter-spacing: -.03em; line-height: 1; }
 .cena-dado.baixo { top: auto; bottom: 26px; }
 .cena-pontas { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: space-between; font-size: 15px; }
 .cena-pontas b { width: 64px; text-align: center; }
-.placa { position: relative; max-width: 78%; margin-top: 52px; padding: 16px 24px; isolation: isolate; border-radius: 16px; background: var(--card); color: var(--ink); font-family: var(--f-display); font-size: 24px; line-height: 1.1; text-align: center; transform-origin: 50% -24px; animation: balanca 1.3s var(--sai) both; box-shadow: 0 10px 20px color-mix(in srgb, var(--b) 22%, transparent); }
+.placa { position: relative; max-width: 78%; margin-top: 18px; padding: 16px 24px; isolation: isolate; border-radius: 16px; background: var(--card); color: var(--ink); font-family: var(--f-display); font-size: 24px; line-height: 1.1; text-align: center; transform-origin: 50% -24px; animation: balanca 1.3s var(--sai) both; box-shadow: 0 10px 20px color-mix(in srgb, var(--b) 22%, transparent); }
 .placa b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 2px; }
 /* Plaquinha pendurada num prego */
 .placa i { position: absolute; z-index: -1; left: 50%; top: -17px; width: 38px; height: 38px; margin-left: -19px; border: 0 solid var(--b); border-width: 3px 0 0 3px; border-radius: 5px 0 0; rotate: 45deg; }
 .placa i::before { content: ''; position: absolute; left: -8px; top: -8px; width: 12px; height: 12px; border-radius: 50%; background: var(--b); }
 @keyframes balanca { 0% { transform: rotate(-7deg); } 30% { transform: rotate(5deg); } 55% { transform: rotate(-3deg); } 78% { transform: rotate(1.4deg); } 100% { transform: none; } }
-.cena-leque { position: absolute; left: 50%; top: 56px; }
+.cena-leque { position: absolute; left: 50%; top: 18px; }
 .carta { position: absolute; width: 128px; height: 96px; margin-left: -64px; transform-origin: 50% 170%; transform: translateX(var(--x)) rotate(var(--g)); transition: transform .6s var(--mola); animation: carta .55s var(--mola) backwards; border-radius: 14px; box-shadow: 0 8px 18px color-mix(in srgb, var(--b) 28%, transparent), 0 0 0 3px var(--card); }
 .carta .capa { width: 100%; height: 100%; display: block; }
 .carta.vazia { background: color-mix(in srgb, var(--card) 55%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--b) 40%, transparent); }
 @keyframes carta { from { transform: translateX(var(--x)) translateY(90px) rotate(var(--g)); opacity: 0; } }
 .liga .no { position: absolute; width: 52px; height: 52px; border-radius: 17px; background: var(--card); color: var(--ink); display: grid; place-items: center; animation: brota .5s var(--mola) both; }
-.liga .no0 { left: calc(16.5% - 26px); top: 54px; } .liga .no1 { left: calc(16.5% - 26px); top: 118px; animation-delay: .1s; }
-.liga .no2 { right: calc(16.5% - 26px); top: 54px; animation-delay: .2s; } .liga .no3 { right: calc(16.5% - 26px); top: 118px; animation-delay: .3s; }
-.liga .anel { background: var(--a); border-radius: 50%; margin-top: 38px; }
+.liga .no0 { left: calc(16.5% - 26px); top: 18px; } .liga .no1 { left: calc(16.5% - 26px); top: 82px; animation-delay: .1s; }
+.liga .no2 { right: calc(16.5% - 26px); top: 18px; animation-delay: .2s; } .liga .no3 { right: calc(16.5% - 26px); top: 82px; animation-delay: .3s; }
+.liga .anel { background: var(--a); border-radius: 50%; }
 
 /* ---------- Resposta ao toque ---------- */
 /* Escolhido salta aos olhos: cor cheia, relevo e um pulo curto */
@@ -155,3 +155,16 @@ html, body, #root { overflow-x: clip; }
 }
 .pf-opts button.on { animation: salta .4s var(--mola) both; box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--ink) 55%, transparent); }
 .composer:focus-within { box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--wine) 55%, transparent); }
+
+/* ---------- Esportes ---------- */
+.esp-tags { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.esp-tags li { max-width: 100%; animation: brota .45s var(--mola) both; }
+.esp-tag { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 12px 6px 16px; border-radius: 999px; background: var(--blue-ink); color: var(--blue-soft); font-weight: 700; font-size: 15px; text-align: left; overflow-wrap: anywhere; transition: transform .3s var(--mola); }
+.esp-tag:active { transform: scale(.94); }
+.esp-tag svg { flex: 0 0 auto; }
+.esp-busca { position: relative; }
+.esp-busca svg { position: absolute; left: 14px; top: 50%; margin-top: -9px; color: var(--ink-2); pointer-events: none; }
+.esp-busca input { padding-left: 42px; }
+.esp-ops { margin-top: 10px; }
+.esp-ops .chip { display: inline-flex; align-items: center; gap: 5px; }
+.esp-ops .chip svg { flex: 0 0 auto; color: var(--ink-2); }

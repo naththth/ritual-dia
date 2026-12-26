@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check as CheckIcon, Plus, Trash2, Repeat, SkipForward } from 'lucide-react';
 import { useApp, toast } from '../state/store';
+import { mesmoEsporte } from '../domain/esportes';
 import { useAll, useByDate, useSettings } from '../db/hooks';
 import { PageHead, useBack } from './common';
 import { Chip, Seg, Stepper, ArtShoe, Empty, UndoSlot } from '../ui/ui';
@@ -25,6 +26,9 @@ export function TrainingScreen() {
   const skips = useByDate('skip', date);
   const extras = useByDate('extra', date);
   const mods = useAll('modality');
+  // O que ela pratica vem primeiro na lista de modalidades.
+  const esportes = useSettings()?.profile?.training?.sports;
+  const pratica = (n: string) => !!esportes?.some((e) => mesmoEsporte(e, n));
   const tmpls = useAll('wtemplate');
   const plans = useAll('plan');
   const settings = useSettings();
@@ -132,7 +136,7 @@ export function TrainingScreen() {
           <h2 className="section-title">{draft.id ? 'Editar treino' : 'Novo treino'}</h2>
           <span className="label">Modalidade</span>
           <div className="chips">
-            {(mods ?? []).filter((m) => !m.archived).sort((a, b) => a.order - b.order).map((m) => <Chip key={m.id} color="blue" on={draft.modalityId === m.id} onClick={() => set({ modalityId: m.id })}>{m.name}</Chip>)}
+            {(mods ?? []).filter((m) => !m.archived).sort((a, b) => Number(pratica(b.name)) - Number(pratica(a.name)) || a.order - b.order).map((m) => <Chip key={m.id} color="blue" on={draft.modalityId === m.id} onClick={() => set({ modalityId: m.id })}>{m.name}</Chip>)}
           </div>
           {mod?.extra === 'rest' ? (
             <>

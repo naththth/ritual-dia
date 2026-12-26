@@ -58,3 +58,7 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - Entrada: cada tela tem um desenho em `src/ui/cenas.tsx` que muda com a resposta. Tela nova precisa do seu.
 - Acabamento: sombra e transparência saem dos tokens (`color-mix`), nunca de um rgba fixo, para seguir a paleta; nada abaixo de 12 px e letra pequena com peso 500 ou mais; botão curto numa linha só; tela cheia em `svh`; hífen em vez de ponto médio; chave e código com `data-cod` (zero cortado); campo sempre com anel de foco.
 - A prévia do link é `public/icons/previa.png`.
+- O rótulo da área e o desenho (`.cena-d`) ficam em blocos separados, um abaixo do outro: nunca posicionar o rótulo por cima do desenho.
+
+## Esportes
+`src/domain/esportes.ts` tem a lista e a busca (por nome ou apelido). O que a pessoa escolhe fica em `profile.training.sports`, vai à IA junto com o perfil e vira modalidade no registro de treino (`garantirModalidades`). Tirar da lista não apaga modalidade nem treino.

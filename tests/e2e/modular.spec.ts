@@ -199,6 +199,11 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await expect(page.getByTestId('wizard')).toHaveAttribute('data-passo', 'corpo');
   await expect(page.getByLabel('Altura')).toHaveValue('170');
   await ate(page, 'treino');
+  await page.getByRole('button', { name: 'Musculação', exact: true }).click();
+  await page.getByTestId('esporte-busca').fill('bjj'); await page.getByRole('button', { name: 'Jiu-jitsu' }).click();
+  await page.getByTestId('esporte-busca').fill('bocha'); await page.getByTestId('esporte-novo').click();
+  await page.getByRole('button', { name: 'Corrida', exact: true }).click(); await page.getByRole('button', { name: 'Tirar Corrida' }).click();
+  await expect(page.locator('.esp-tag')).toHaveText(['Musculação', 'Jiu-jitsu', 'Bocha']);
   await page.getByRole('button', { name: 'seg' }).click(); await page.getByRole('button', { name: 'qua' }).click(); await page.getByRole('radio', { name: '45 min' }).click();
   await shot(page, 'j-treino');
   await ate(page, 'dieta'); await page.getByRole('button', { name: 'Sem lactose' }).click(); await shot(page, 'j-dieta');
@@ -211,7 +216,7 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await ate(page, 'pauta'); await page.getByRole('button', { name: 'Ciência' }).click(); await page.getByLabel('Outros temas').fill('vinhos'); await shot(page, 'j-pauta');
   await ate(page, 'pronto');
   const inf = page.getByTestId('informacoes');
-  for (const t of ['Recife, PE', '170 cm - 65,5 kg - Manter', 'seg, qua - 45 min', 'Sem lactose', 'Mista', 'Última menstruação', 'Acordar às 06:30', '1 item', 'Loja Teste', '12 livros por ano', '2 temas, pronta às 06:30']) await expect(inf).toContainText(t);
+  for (const t of ['Recife, PE', '170 cm - 65,5 kg - Manter', 'seg, qua - 45 min - Musculação, Jiu-jitsu, Bocha', 'Sem lactose', 'Mista', 'Última menstruação', 'Acordar às 06:30', '1 item', 'Loja Teste', '12 livros por ano', '2 temas, pronta às 06:30']) await expect(inf).toContainText(t);
   await expect(page.getByTestId('inf-conexoes')).toContainText('Nenhum por enquanto');
   await shot(page, 'j-pronto');
   await ate(page);

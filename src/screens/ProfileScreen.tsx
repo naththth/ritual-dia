@@ -1,5 +1,7 @@
 // Perfil e objetivos: o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
 import { useAutoSave } from '../ui/autosave';
+import { CampoEsportes } from '../ui/CampoEsportes';
+import { garantirModalidades } from '../domain/esportes';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Droplet, Dumbbell, Ruler, Sparkles, Stethoscope, Target, Utensils, Wind, UserRound } from 'lucide-react';
@@ -99,7 +101,7 @@ export function ProfileScreen() {
   const sumBody = line(p.heightCm && `${p.heightCm} cm`, p.weightKg && `${String(p.weightKg).replace('.', ',')} kg`, p.birthYear && `${new Date().getFullYear() - p.birthYear} anos`, p.activity && ACT[p.activity]);
   const sumGoal = line(GOALS.find((g) => g[0] === p.goal)?.[1], p.event);
   const sumDiet = line(diet.restrictions.length ? diet.restrictions.join(', ') : undefined, diet.mealsPerDay && `${diet.mealsPerDay} refeições`, diet.followsNutritionist && 'com nutricionista');
-  const sumTrain = line(tr.daysAvailable?.length ? tr.daysAvailable.map((d) => DIAS[d]).join(', ') : undefined, tr.minutesPerSession && `${tr.minutesPerSession} min`);
+  const sumTrain = line(tr.sports?.join(', '), tr.daysAvailable?.length ? tr.daysAvailable.map((d) => DIAS[d]).join(', ') : undefined, tr.minutesPerSession && `${tr.minutesPerSession} min`);
   const sumSkin = line(skin.type && `pele ${skin.type.toLowerCase()}`, skin.concerns.length ? skin.concerns.slice(0, 3).join(', ').toLowerCase() : undefined);
   const sumHair = line(hair.type, hair.scalp && `couro ${hair.scalp.toLowerCase()}`, hair.concerns?.length ? `${hair.concerns.length} queixas` : undefined);
   const sumBodySkin = line(body.skinType && `pele ${body.skinType}`, body.concerns?.length ? body.concerns.slice(0, 3).join(', ').toLowerCase() : undefined);
@@ -164,6 +166,8 @@ export function ProfileScreen() {
       </Fold>
 
       <Fold id="treino" icon={<Dumbbell size={19} />} title="Treino" tone="blue" bodyClass="pf" summary={sumTrain} defaultOpen={sec === 'treino'}>
+        <span className="label">O que você pratica</span>
+        <CampoEsportes values={tr.sports ?? []} onChange={(sports) => { set({ training: { ...tr, sports } }); void garantirModalidades(sports); }} />
         <span className="label">Dias disponíveis</span>
         <MultiOpts label="Dias disponíveis" values={(tr.daysAvailable ?? []).map(String)} onToggle={(d) => set({ training: { ...tr, daysAvailable: toggleIn((tr.daysAvailable ?? []).map(String), d).map(Number).sort() } })} cols={7} options={[1, 2, 3, 4, 5, 6, 7].map((d) => [String(d), DIAS[d]])} />
         <span className="label">Tempo por sessão</span>
