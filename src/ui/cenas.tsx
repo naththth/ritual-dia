@@ -28,7 +28,8 @@ export function Cena({ passo, r, areas, children }: { passo: PassoId; r: Respost
   return (
     <div className={`cena cena-${passo}`} style={{ ['--a' as string]: c.fundo, ['--b' as string]: c.tinta, ['--c' as string]: c.forte }}>
       {children}
-      <Desenho passo={passo} r={r} />
+      {/* O desenho tem o próprio espaço, abaixo do rótulo: se o rótulo quebra em duas linhas, o cartão cresce e nada se sobrepõe. */}
+      <div className="cena-d"><Desenho passo={passo} r={r} /></div>
     </div>
   );
 }
@@ -58,7 +59,7 @@ function Desenho({ passo, r }: { passo: PassoId; r: Respostas }) {
       return <>
         <Svg rotulo={p.heightCm ? `Régua em ${p.heightCm} centímetros` : undefined}>
           <g className="mola lenta" style={vai(170 - (h - 120) * 9)}>
-            {Array.from({ length: 101 }, (_, i) => <rect key={i} x={i * 9 - 1} y={i % 10 ? (i % 5 ? 118 : 108) : 94} width="2.2" height="40" rx="1.1" fill="var(--b)" opacity={i % 10 ? 0.4 : 1} />)}
+            {Array.from({ length: 101 }, (_, i) => <rect key={i} x={i * 9 - 1} y={i % 10 ? (i % 5 ? 118 : 108) : 94} width="2.2" height="70" rx="1.1" fill="var(--b)" opacity={i % 10 ? 0.4 : 1} />)}
           </g>
           <path d="M170 90l-8-13h16z" fill="var(--wine)" />
         </Svg>

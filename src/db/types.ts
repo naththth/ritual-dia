@@ -761,7 +761,8 @@ export interface Profile {
   event?: string; // prova alvo e data, texto livre
   activity?: 'sedentario' | 'leve' | 'moderado' | 'alto' | 'muito_alto'; // fora o treino
   diet?: { restrictions: string[]; dislikes?: string; likes?: string; mealsPerDay?: number; followsNutritionist?: boolean };
-  training?: { daysAvailable?: number[]; minutesPerSession?: number; equipment?: string; limitations?: string; followsCoach?: boolean; strengthSplit?: 'full_body' | 'dividido'; strengthGoal?: 'hipertrofia' | 'forca' | 'manutencao' };
+  /** sports: nomes dos esportes que a pessoa pratica, na ordem em que escolheu. */
+  training?: { sports?: string[]; daysAvailable?: number[]; minutesPerSession?: number; equipment?: string; limitations?: string; followsCoach?: boolean; strengthSplit?: 'full_body' | 'dividido'; strengthGoal?: 'hipertrofia' | 'forca' | 'manutencao' };
   /** Peso objetivo: o acompanhamento usa as pesagens (Garmin, intervals ou registradas no app). */
   weightGoal?: { startKg?: number; startDate?: DateKey; targetKg?: number; deadline?: DateKey };
   skin?: { type?: string; concerns: string[]; sensitive?: boolean; followsDerm?: boolean; prescriptions?: string };
