@@ -76,7 +76,7 @@ const anthropic = (key: string): Call => async (system, user, signal) => {
 /** Gemini com pensamento baixo: o alto passava de 2 minutos com a semana inteira e o médio ainda levava de 1 a 2 minutos. */
 const gemini = (key: string): Call => async (system, user, signal) => {
   const models = Array.from(new Set(['gemini-4-hydrogen', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']));
-  let last = '';
+  let last = '', cheios = 0;
   for (const model of models) {
     const body = (withLevel: boolean) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 32768, temperature: 0.4, ...(withLevel ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } });
     const send = (withLevel: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', signal, headers: { 'x-goog-api-key': key, 'content-type': 'application/json' }, body: body(withLevel) });
@@ -84,7 +84,7 @@ const gemini = (key: string): Call => async (system, user, signal) => {
     let r = await send(true);
     let b = await r.json();
     if (r.status === 400 && /thinking/i.test(String(b?.error?.message ?? ''))) { r = await send(false); b = await r.json(); }
-    console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms`);
+    console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
     if (r.ok) {
       const cand = b.candidates?.[0];
       const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
@@ -93,6 +93,7 @@ const gemini = (key: string): Call => async (system, user, signal) => {
     }
     last += `[${model} ${r.status}] ${String(b?.error?.message ?? '').slice(0, 120)} `;
     if (![400, 404, 429, 500, 503].includes(r.status)) break;
+    if (r.status === 503 && ++cheios >= 2) break; // Google sobrecarregado: passa logo para a outra IA
   }
   throw new Error(`Gemini: ${last}`);
 };

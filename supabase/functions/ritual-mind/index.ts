@@ -146,7 +146,7 @@ function pickProvider(): { name: string; call: Call } | null {
   const gemini: Call = async (system, user, images = [], opts = {}) => {
     // Modelos em ordem de preferência; se um estiver sobrecarregado (503/429) ou indisponível (404), tenta o próximo.
     const models: string[] = opts.modelo ? [opts.modelo] : Array.from(new Set(['gemini-4-hydrogen', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']));
-    let last = '';
+    let last = '', cheios = 0;
     for (const model of models) {
       // Pensamento mais curto deixa a resposta várias vezes mais rápida; as instruções já trazem o raciocínio clínico.
       const body = (withLevel: boolean) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [...images.map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } })), { text: user }] }], ...(opts.search ? { tools: [{ google_search: {} }] } : {}), generationConfig: { ...(opts.search ? {} : { responseMimeType: 'application/json' }), maxOutputTokens: 32768, temperature: opts.search ? 0.2 : 0.4, ...(withLevel && opts.level ? { thinkingConfig: { thinkingLevel: opts.level } } : {}) } });
@@ -156,7 +156,7 @@ function pickProvider(): { name: string; call: Call } | null {
       let b = await r.json();
       // Modelo que não aceita o nível de pensamento: repete sem ele.
       if (r.status === 400 && opts.level && /thinking/i.test(String(b?.error?.message ?? ''))) { r = await send(false); b = await r.json(); }
-      console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms`);
+      console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
       if (r.ok) {
         const cand = b.candidates?.[0];
         const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
@@ -166,6 +166,7 @@ function pickProvider(): { name: string; call: Call } | null {
       }
       last += `[${model} ${r.status}] ${String(b?.error?.message ?? '').slice(0, 120)} `;
       if (![400, 404, 429, 500, 503].includes(r.status)) break;
+      if (r.status === 503 && ++cheios >= 2) break; // Google sobrecarregado: passa logo para a outra IA
     }
     throw new Error(`Gemini: ${last}`);
   };

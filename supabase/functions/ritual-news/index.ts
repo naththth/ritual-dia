@@ -174,7 +174,7 @@ async function viaGemini(system: string, user: string): Promise<string> {
     let r = await send(true);
     if (r.status === 400) { const t = await r.text(); if (/thinking/i.test(t)) r = await send(false); else { last += `[${model} 400] ${t.slice(0, 120)} `; continue; } }
     const b = await r.json();
-    console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms`);
+    console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms ${r.ok ? '' : String(b?.error?.message ?? '').slice(0, 160)}`);
     if (r.ok) {
       const text = (b.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
       fontesDaBusca = (b.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).map((c: any) => c?.web?.uri).filter((u: any) => typeof u === 'string').slice(0, 40);
