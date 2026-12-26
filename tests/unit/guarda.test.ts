@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const ler = (f: string) => readFileSync(`supabase/functions/ritual-${f}/index.ts`, 'utf8');
 const bloco = (s: string) => s.slice(s.indexOf('/* guarda:início'), s.indexOf('/* guarda:fim */'));
 const js = ts.transpileModule(bloco(ler('ai')), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-const g = new Function(`${js}; return { LIMITES, falaParaTriagem, pedidoDeTriagem, lerTriagem, recusa, respostaDaGuarda };`)() as any;
+const g = new Function(`${js}; return { LIMITES, falaParaTriagem, pedidoDeTriagem, lerTriagem, recusa, respostaDaGuarda, lerConversa };`)() as any;
 
 describe('limites da IA', () => {
   it('é o mesmo nas três funções e vai em toda instrução', () => {
@@ -29,6 +29,12 @@ describe('limites da IA', () => {
     expect(g.recusa('skin', g.lerTriagem({ situacao: 'remedio' }))).toContain('são com o seu médico');
     expect(g.recusa('career', g.lerTriagem({ situacao: 'crise' }))).toContain('188');
     expect(g.recusa('mind', g.lerTriagem({ situacao: 'crise' }))).toBeNull(); // a especialista acolhe
+  });
+  it('conversa em texto puro vira mensagem sem ação; fora da conversa é erro', () => {
+    const ler = (t: string) => { if (!t.includes('{')) throw new Error('sem JSON'); return JSON.parse(t); };
+    expect(g.lerConversa('Treine leve hoje.', ler, true)).toMatchObject({ mensagem: 'Treine leve hoje.', acoes: [] });
+    expect(g.lerConversa('{"mensagem":"oi"}', ler, true)).toEqual({ mensagem: 'oi' });
+    expect(() => g.lerConversa('texto', ler, false)).toThrow('sem JSON');
   });
   it('resposta estranha da triagem não trava a conversa', () => {
     for (const x of [null, {}, { situacao: 'qualquer' }]) expect(g.recusa('food', g.lerTriagem(x))).toBeNull();

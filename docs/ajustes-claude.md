@@ -43,3 +43,8 @@ O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar co
 
 ## Entrada de uma pessoa nova
 `src/domain/jornada.ts` diz quais telas aparecem (`passosDe`) e `src/screens/jornada.tsx` mostra e grava cada resposta no lugar em que o app já procura. Regra: toda área que precise de um dado para funcionar pergunta isso aqui, avisa na própria tela quando falta e aparece em `src/screens/informacoes.tsx` ("Suas informações"), com o caminho para mudar. O que a entrada grava em `records` entra em `DA_ENTRADA` (`src/sync/sync.ts`), para não passar por cima de uma conta que já existe.
+
+## Limites da IA
+- `ritual-ai`, `ritual-mind` e `ritual-plan` levam o texto `LIMITES` em toda instrução. Nas conversas livres, `falaParaTriagem` manda a fala a uma triagem separada, em paralelo com a resposta; se ela barra, a pessoa recebe um texto fixo de `recusa()`, sem ações. O que cada especialista atende está em `CAMPO`. Os blocos `guarda`, `fila` e `json` são iguais nas funções (testes em `tests/unit/guarda.test.ts`).
+- Conversa nova com texto livre entra em `AREA_DA_TAREFA`.
+- Duas IAs: a principal responde; se demorar 15 s (30 s com foto, 5 s na triagem), a outra é chamada em paralelo e vale a primeira resposta.
