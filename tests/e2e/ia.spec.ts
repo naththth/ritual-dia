@@ -21,7 +21,7 @@ async function semear(page: Page, recursos: object) {
         if (/troca/.test(ctx.fala_dela)) return { mensagem: 'Isso muda o seu treino.', encaminhar: { para: 'training', pedido: 'Troca o treino de hoje por um leve' } };
         return { mensagem: 'Oi.' };
       }
-      if (task === 'ia_aprender') return { novos: [{ area: 'treino', texto: 'Costuma correr às terças', base: '4 de 4 semanas' }, { area: 'geral', texto: 'Gosta de café coado', base: 'x' }], atualizar: [{ id: 'iafato:meu', texto: 'tentou mudar' }], remover: ['iafato:velho'] };
+      if (task === 'ia_aprender') return { novos: [{ area: 'treino', texto: 'Costuma correr às terças', base: '4 de 4 semanas', vezes: 4 }, { area: 'treino', texto: 'Corre mal à noite', base: '2 de 2', vezes: 2 }, { area: 'geral', texto: 'Gosta de café coado', base: 'x', vezes: 9 }], atualizar: [{ id: 'iafato:meu', texto: 'tentou mudar' }], remover: ['iafato:velho'] };
       return { mensagem: 'ok', acoes: [] };
     };
   }, recursos);
@@ -91,6 +91,7 @@ test('aprende com os registros sem mexer no que a pessoa contou nem repetir o qu
   const vivos = (await ler(page, 'iafato')).filter((f) => !f.deleted).map((f) => f.texto);
   expect(vivos).toContain('Trabalha até tarde às sextas');
   expect(vivos).not.toContain('tentou mudar');
+  expect(vivos).not.toContain('Corre mal à noite'); // pouca repetição
   expect(vivos).not.toContain('Costuma pedalar aos domingos');
   expect(vivos).not.toContain('Gosta de café coado');
   if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/ia-tela.png', fullPage: true });

@@ -1,6 +1,6 @@
 // A conversa com a IA pessoal: responde olhando tudo, guarda o que a pessoa conta, propõe registros e chama a especialista certa.
 import { get, getKind, remove } from '../db/db';
-import { todayKey } from '../lib/dates';
+import { WEEKDAY_LONG, isoWeekday, todayKey } from '../lib/dates';
 import { askAI } from './ai';
 import { contextoDeRegistro, lerRegistros } from './captura';
 import { fatosVisiveis, guardarFato, retrato } from './iapessoal';
@@ -18,7 +18,7 @@ export async function askPessoal(text: string, history: SpecMsg[]): Promise<Spec
   const fatos = await fatosVisiveis(s);
   const { base, ctx: registrar } = await contextoDeRegistro();
   const r = await askAI<any>('ia_pessoal', {
-    hoje: today, hora_agora: new Date().toTimeString().slice(0, 5), fala_dela: text,
+    hoje: today, dia_da_semana: WEEKDAY_LONG[isoWeekday(today)], hora_agora: new Date().toTimeString().slice(0, 5), fala_dela: text,
     ...(await chatMemory('pessoal', history, 'você')),
     ja_sabe: fatos.map((f) => ({ id: f.id, area: f.area, texto: f.texto })),
     hoje_e_proximos_dias: on.has('treino') || on.has('dieta') ? await todayDetail(today) : undefined,

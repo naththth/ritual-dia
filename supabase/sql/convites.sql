@@ -71,3 +71,14 @@ create or replace function public.pode_usar(p_user uuid) returns boolean languag
 $$;
 revoke all on function public.pode_usar(uuid) from public, anon, authenticated;
 grant execute on function public.pode_usar(uuid) to service_role;
+
+-- Quanto a IA consome por dia e modelo (só números), base para o preço do plano.
+create table if not exists ritual.ai_gasto (day date not null, fn text not null, modelo text not null, n int not null default 0, entrada bigint not null default 0, saida bigint not null default 0, primary key (day, fn, modelo));
+alter table ritual.ai_gasto enable row level security;
+revoke all on ritual.ai_gasto from public, anon, authenticated;
+create or replace function public.ai_gasto(p_fn text, p_modelo text, p_entrada bigint, p_saida bigint) returns void language sql security definer set search_path = '' as $$
+  insert into ritual.ai_gasto as g values ((now() at time zone 'America/Sao_Paulo')::date, p_fn, left(p_modelo, 60), 1, greatest(p_entrada, 0), greatest(p_saida, 0))
+  on conflict (day, fn, modelo) do update set n = g.n + 1, entrada = g.entrada + excluded.entrada, saida = g.saida + excluded.saida
+$$;
+revoke all on function public.ai_gasto(text, text, bigint, bigint) from public, anon, authenticated;
+grant execute on function public.ai_gasto(text, text, bigint, bigint) to service_role;
