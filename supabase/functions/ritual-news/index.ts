@@ -161,7 +161,7 @@ let fontesDaBusca: string[] = [];
 async function viaGemini(system: string, user: string): Promise<string> {
   const key = Deno.env.get('GEMINI_API_KEY');
   if (!key) throw new Error('sem chave do Gemini');
-  const models = Array.from(new Set([Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash']));
+  const models = Array.from(new Set(['gemini-4-hydrogen', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash']));
   let last = '';
   for (const model of models) {
     // Pensamento curto: a busca já traz o material e a resposta sai várias vezes mais rápida.
@@ -170,16 +170,18 @@ async function viaGemini(system: string, user: string): Promise<string> {
       headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 32768, temperature: 0.2, ...(level ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } })
     });
+    const t0 = Date.now();
     let r = await send(true);
-    if (r.status === 400) { const t = await r.text(); if (/thinking/i.test(t)) r = await send(false); else { last += `[${model} 400] ${t.slice(0, 120)} `; break; } }
+    if (r.status === 400) { const t = await r.text(); if (/thinking/i.test(t)) r = await send(false); else { last += `[${model} 400] ${t.slice(0, 120)} `; continue; } }
     const b = await r.json();
+    console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms`);
     if (r.ok) {
       const text = (b.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
       fontesDaBusca = (b.candidates?.[0]?.groundingMetadata?.groundingChunks ?? []).map((c: any) => c?.web?.uri).filter((u: any) => typeof u === 'string').slice(0, 40);
       if (text.trim()) return text;
     }
     last += `[${model} ${r.status}] `;
-    if (![404, 429, 500, 503].includes(r.status)) break;
+    if (![400, 404, 429, 500, 503].includes(r.status)) break;
   }
   throw new Error(`Gemini: ${last}`);
 }
