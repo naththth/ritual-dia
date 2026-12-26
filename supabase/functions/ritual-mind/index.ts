@@ -110,7 +110,7 @@ function extractJson(text: string) {
 }
 /* json:fim */
 
-type Call = (system: string, user: string, images?: Img[], opts?: { /** Quanto esperar a principal antes de chamar a outra em paralelo (ms). */ espera?: number; search?: boolean; level?: 'low' | 'medium' | 'high' }) => Promise<string>;
+type Call = (system: string, user: string, images?: Img[], opts?: { /** Só na medição interna: um modelo específico do Gemini, sem reserva. */ modelo?: string; /** Quanto esperar a principal antes de chamar a outra em paralelo (ms). */ espera?: number; search?: boolean; level?: 'low' | 'medium' | 'high' }) => Promise<string>;
 
 /* fila:início — duas IAs, vale a primeira que responder. Mesmo bloco em ai e mind; testado em tests/unit/guarda.test.ts. */
 /** Começa pela principal. Se ela falhar, chama a próxima na hora; se só demorar mais que `espera`, chama em paralelo. */
@@ -145,16 +145,18 @@ function pickProvider(): { name: string; call: Call } | null {
   const a = Deno.env.get('ANTHROPIC_API_KEY');
   const gemini: Call = async (system, user, images = [], opts = {}) => {
     // Modelos em ordem de preferência; se um estiver sobrecarregado (503/429) ou indisponível (404), tenta o próximo.
-    const models = Array.from(new Set([Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']));
+    const models: string[] = opts.modelo ? [opts.modelo] : Array.from(new Set(['gemini-4-hydrogen', Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash']));
     let last = '';
     for (const model of models) {
       // Pensamento mais curto deixa a resposta várias vezes mais rápida; as instruções já trazem o raciocínio clínico.
       const body = (withLevel: boolean) => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [...images.map((i) => ({ inline_data: { mime_type: i.mime, data: i.data } })), { text: user }] }], ...(opts.search ? { tools: [{ google_search: {} }] } : {}), generationConfig: { ...(opts.search ? {} : { responseMimeType: 'application/json' }), maxOutputTokens: 32768, temperature: opts.search ? 0.2 : 0.4, ...(withLevel && opts.level ? { thinkingConfig: { thinkingLevel: opts.level } } : {}) } });
       const send = (withLevel: boolean) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(80_000), headers: { 'x-goog-api-key': g!, 'content-type': 'application/json' }, body: body(withLevel) });
+      const t0 = Date.now();
       let r = await send(true);
       let b = await r.json();
       // Modelo que não aceita o nível de pensamento: repete sem ele.
       if (r.status === 400 && opts.level && /thinking/i.test(String(b?.error?.message ?? ''))) { r = await send(false); b = await r.json(); }
+      console.log(`gemini ${model} ${r.status} ${Date.now() - t0}ms`);
       if (r.ok) {
         const cand = b.candidates?.[0];
         const text = (cand?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
@@ -163,7 +165,7 @@ function pickProvider(): { name: string; call: Call } | null {
         return text;
       }
       last += `[${model} ${r.status}] ${String(b?.error?.message ?? '').slice(0, 120)} `;
-      if (![404, 429, 500, 503].includes(r.status)) break;
+      if (![400, 404, 429, 500, 503].includes(r.status)) break;
     }
     throw new Error(`Gemini: ${last}`);
   };
@@ -199,6 +201,7 @@ function pickProvider(): { name: string; call: Call } | null {
     const fila = args[3]?.search && g ? todos.filter((p) => p.name === 'gemini') : todos;
     const { r, i } = await primeiraQueResponder(fila.map((p) => () => p.call(...args)), args[3]?.espera ?? (args[2]?.length ? 30_000 : 15_000));
     escolhido.name = fila[i].name;
+    console.log(`respondeu: ${fila[i].name}`);
     return r;
   }) as Call };
   return escolhido;
