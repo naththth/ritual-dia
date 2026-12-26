@@ -16,7 +16,9 @@ export interface Respostas {
 export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
 
 /** Versão da política em public/privacidade.html. Mudou o que é guardado ou quem recebe: muda aqui também. */
-export const POLITICA = '2026-12-26';
+export const POLITICA = '2026-12-27';
+/** Precisa aceitar (de novo): política mudou, autorização retirada ou conta antiga que nunca aceitou. */
+export const faltaAceite = (c: { v: string; revogado?: number } | undefined, comConta: boolean) => (c ? !!c.revogado || c.v < POLITICA : comConta);
 
 /** Telas desta pessoa, na ordem. Integrações só com conta, porque a chave fica no servidor. */
 export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {

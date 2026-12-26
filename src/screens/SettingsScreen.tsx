@@ -7,9 +7,11 @@ import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, 
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
-import { buildBackup, backupFileName, restoreBackup, validateBackup } from '../domain/backup';
+import { restoreBackup, validateBackup } from '../domain/backup';
+import { levarDados } from '../domain/levar-dados';
+import { retirarConsentimento } from '../domain/consentimento';
 import { applyImport, parseImport } from '../domain/import';
-import { db, setMeta, getMeta, update } from '../db/db';
+import { db, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
 import { Instalar } from '../ui/Instalar';
 import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
@@ -41,18 +43,9 @@ export function SettingsScreen() {
   }, []);
 
   const exportBackup = async (withPhotos: boolean) => {
-    const b = await buildBackup(withPhotos);
-    const file = new File([JSON.stringify(b)], backupFileName(), { type: 'application/json' });
-    await setMeta('lastBackup', Date.now());
+    const baixou = await levarDados(withPhotos);
     setLastBackup(Date.now());
-    if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'Backup do Ritual' }); return; } catch { /* cancelado: baixa o arquivo */ }
-    }
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url; a.download = file.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
-    toast('Backup gerado', undefined, 'default', { important: true });
+    if (baixou) toast('Backup gerado', undefined, 'default', { important: true });
   };
   const doRestore = async (f?: File) => {
     if (!f) return;
@@ -222,11 +215,17 @@ export function SettingsScreen() {
       </Fold>
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
-        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
+        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> - <a className="lk" href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
         <span className="label">Inteligência artificial</span>
         <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
         <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>
         {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
+        {settings?.consent && (
+          <button className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="retirar-consentimento" onClick={async () => {
+            if (!(await ask({ title: 'Retirar a autorização?', text: 'A IA e os lembretes param, as integrações são desconectadas e os links para profissionais são cancelados. Os registros ficam guardados até você excluir a conta.', ok: 'Retirar', danger: true }))) return;
+            try { await retirarConsentimento(); } catch (e: any) { toast(e.message, undefined, 'error'); }
+          }}>Retirar autorização</button>
+        )}
         {session && (
           <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
             if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Faça um backup antes, se quiser guardar.', ok: 'Continuar', danger: true }))) return;

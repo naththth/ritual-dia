@@ -43,6 +43,8 @@ import { TrainingPlanPage, TrainingSessionsPage, FoodPlanPage, FoodsPage, MealsP
 import { RastreadoresScreen } from './screens/rastreadores-ui';
 import { InformacoesScreen } from './screens/informacoes';
 import { Onboarding } from './screens/Onboarding';
+import { Consentimento } from './screens/Consentimento';
+import { faltaAceite } from './domain/jornada';
 import { ProductReview } from './screens/ProductReview';
 import { RegisterSheet } from './screens/RegisterSheet';
 import { RitualScreen } from './screens/ritual';
@@ -145,6 +147,10 @@ function Shell() {
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');
   if (inOnboarding && !loc.pathname.startsWith('/revisao')) {
     return (<div className="app"><Onboarding /><Toasts /></div>);
+  }
+  // Com conta, só decide depois da primeira leitura da nuvem, onde o aceite pode já estar.
+  if ((!session || lastSync) && faltaAceite(settings.consent, !!session)) {
+    return (<div className="app"><Consentimento retirado={!!settings.consent?.revogado} /><Toasts /></div>);
   }
   // Cada área tem a cor do brilho no topo da tela.
   const p = loc.pathname;

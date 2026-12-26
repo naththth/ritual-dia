@@ -76,7 +76,7 @@ export interface Settings extends Base {
   /** A IA de cada pessoa: nome, jeito de falar e se aprende com os registros. */
   ia?: IaPessoal;
   /** Consentimento dado na entrada: quando e para qual versão da política. */
-  consent?: { at: number; v: string };
+  consent?: { at: number; v: string; /** Quando ela retirou a autorização. */ revogado?: number; /** Se a IA já estava desligada antes de retirar. */ iaDesligada?: boolean };
   /** Tema: claro (padrão), escuro ou conforme o aparelho. */
   theme?: Tema;
   callMe?: string; // como ela quer ser chamada na saudação do Hoje

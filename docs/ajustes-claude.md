@@ -77,6 +77,7 @@ Não há conexão direta: a permissão de ler posts de uma pessoa está fechada 
 `src/domain/ajuste-semana.ts`: treino planejado que passou sem resposta vai para um dia que comporte, no máximo dois por vez, sem encostar treino forte em treino forte. Sem IA; só muda com aprovação. "Hoje não" não volta a ser proposto.
 
 ## Privacidade
+Regras da LGPD, registro das operações e roteiro de incidente em `docs/lgpd.md`. Termos em `public/termos.html`.
 Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado em `settings.consent` com a versão da política (`POLITICA`, em `jornada.ts`). Mudou o que é guardado ou quem recebe: atualizar `public/privacidade.html` e a versão. `settings.semIA` desliga a IA no app e nas funções (`liberada`).
 
 ## Convites, plano e link do profissional
