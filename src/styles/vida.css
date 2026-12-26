@@ -168,3 +168,11 @@ html, body, #root { overflow-x: clip; }
 .esp-ops { margin-top: 10px; }
 .esp-ops .chip { display: inline-flex; align-items: center; gap: 5px; }
 .esp-ops .chip svg { flex: 0 0 auto; color: var(--ink-2); }
+
+/* ---------- Post do LinkedIn: saiu? como foi? ---------- */
+.pq { display: flex; flex-direction: column; gap: 4px; }
+.pq-t { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+.pq-t svg { flex: 0 0 auto; }
+.pq-n { font-family: var(--f-display); font-size: 21px; line-height: 1.15; letter-spacing: -.02em; margin: 4px 0 2px; overflow-wrap: anywhere; }
+.pq-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sheet .li-metric { background: var(--card); }

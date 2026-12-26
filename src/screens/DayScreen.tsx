@@ -24,6 +24,7 @@ import { RitualBar } from './ritual';
 import { TodayFocus } from './focus';
 import { WeekTeaser } from './week';
 import { TestResultCard, WeekPlanNudge } from './weekplan';
+import { PostsNoHoje } from './brand';
 import { PautaToday } from './pauta';
 
 export function DayScreen() {
@@ -49,6 +50,7 @@ export function DayScreen() {
       {cheio && <TodayStats date={date} />}
       {on.has('habitos') && cheio && <RastreadoresHoje date={date} />}
       {habitosNoHoje(on) && cheio && <HabitsBlock date={date} soComHabito />}
+      {on.has('carreira') && cheio && date === todayKey() && <PostsNoHoje />}
       {on.has('pauta') && cheio && <PautaToday date={date} />}
       {on.has('treino') && cheio && <WeekPlanNudge />}
       {on.has('treino') && cheio && <TestResultCard />}

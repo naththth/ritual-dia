@@ -46,3 +46,18 @@ export async function garantirModalidades(nomes: string[]) {
     await create('modality', { id, name: nome, extra: ESPORTES.find((e) => mesmoEsporte(e.nome, nome))?.extra ?? null, order: ++ordem } as Parameters<typeof create<'modality'>>[1]);
   }
 }
+
+/** Nome que o relógio dá ao esporte. Mesma tabela em ritual-svc (conferida em tests/unit/esportes.test.ts). */
+export const DO_RELOGIO: Record<string, string> = {
+  tennis: 'Tênis', tabletennis: 'Tênis de mesa', padel: 'Padel', pickleball: 'Pickleball', squash: 'Squash', badminton: 'Badminton', golf: 'Golfe',
+  soccer: 'Futebol', football: 'Futebol', basketball: 'Basquete', volleyball: 'Vôlei', handball: 'Handebol', rugby: 'Rugby', americanfootball: 'Futebol americano', baseball: 'Beisebol',
+  rowing: 'Remo', virtualrow: 'Remo', kayaking: 'Canoagem', canoeing: 'Canoagem', standuppaddling: 'Stand up paddle', standuppaddleboarding: 'Stand up paddle', surfing: 'Surfe', kitesurf: 'Kitesurf', kitesurfing: 'Kitesurf',
+  rockclimbing: 'Escalada', boxing: 'Boxe', mixedmartialarts: 'MMA', crossfit: 'CrossFit', pilates: 'Pilates', highintensityintervaltraining: 'HIIT', hiit: 'HIIT', dance: 'Dança',
+  skateboard: 'Skate', inlineskate: 'Patinação', inlineskating: 'Patinação', iceskate: 'Patinação', iceskating: 'Patinação', horsebackriding: 'Hipismo', alpineski: 'Esqui e snowboard', alpineskiing: 'Esqui e snowboard', snowboard: 'Esqui e snowboard', snowboarding: 'Esqui e snowboard',
+  trailrun: 'Corrida de trilha', hike: 'Trilha', hiking: 'Trilha'
+};
+/** Modalidade do treino que veio do relógio. Só usa um esporte que a pessoa já tem na lista; senão, vale o padrão. */
+export function modalidadeDoRelogio(tipo: string | undefined, mods: { id: string; name: string; archived?: boolean }[]): string | undefined {
+  const nome = DO_RELOGIO[String(tipo ?? '').toLowerCase().replace(/[^a-z]/g, '')];
+  return nome && mods.find((m) => !m.archived && mesmoEsporte(m.name, nome))?.id;
+}

@@ -550,6 +550,8 @@ export interface Reminders {
   sleep?: SleepPlan;
   /** Lembrete das tomadas de remédios e vitaminas (padrão: ligado). */
   meds?: boolean;
+  /** Posts do LinkedIn: confirmar que saiu e medir com 2 e 7 dias (padrão: ligado). */
+  posts?: boolean;
   custom: { id: string; label: string; time: string; days: number[]; note?: string }[];
 }
 export interface Wellness extends Base {
@@ -706,6 +708,12 @@ export interface Post extends Base {
   /** Imagens do post (JPEG em data URL, leves); carrossel tem várias. */
   images?: string[]; imageNote?: string;
   metrics?: PostMetrics;
+  /** Endereço do post no LinkedIn. */
+  url?: string;
+  /** Cada medição, com quantos dias o post estava no ar. 'metrics' guarda a mais recente. */
+  medidas?: { date: DateKey; dias: number; numeros: PostMetrics }[];
+  /** Marcos (2 ou 7 dias) que ela preferiu não medir. */
+  semMedir?: number[];
 }
 
 /** Pauta: as 5 notícias do dia, montadas no servidor (função ritual-news) e guardadas como pauta:AAAA-MM-DD. */

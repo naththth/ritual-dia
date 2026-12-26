@@ -1,6 +1,7 @@
 // Importação de arquivos .FIT (MyWhoosh, Garmin) para treinos do dia. Usada na aba Treino e no botão +.
 import { db, upsert } from '../db/db';
 import { readFitFile, intensityFrom } from './fit';
+import { modalidadeDoRelogio } from './esportes';
 import { planFor, plannedTraining } from './rules';
 import { shortLabel } from '../lib/dates';
 import { toast } from '../state/store';
@@ -17,6 +18,8 @@ export async function importFitFiles(files: FileList | File[] | null, ftp?: numb
         .find((r: any) => !r.deleted && r.startTime && Math.abs(new Date(r.startTime).getTime() - t0) < 5 * 60_000);
       const id = twin?.id ?? `workout:fit:${a.startIso}`;
       const exists = twin ?? await db.records.get(id);
+      // Treino novo entra no esporte da lista dela; o que já estava gravado não muda de modalidade.
+      if (!exists) a.modalityId = modalidadeDoRelogio(a.sport, (await db.records.where('kind').equals('modality').toArray()).filter((m: any) => !m.deleted) as any) ?? a.modalityId;
       const live = (k: string) => db.records.where('kind').equals(k).toArray().then((r: any[]) => r.filter((x) => !x.deleted));
       const [plans, tmpls, extras] = await Promise.all([live('plan'), live('wtemplate'), live('extra')]);
       const planned = plannedTraining(planFor(plans as any, 'training', a.date), a.date, extras as any)

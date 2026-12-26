@@ -65,6 +65,7 @@ export function RemindersSection() {
         {on.has('pele') && <Chip on={r.skin} onClick={() => toggle('skin')}>Cuidados</Chip>}
         {on.has('treino') && <Chip on={r.classes} onClick={() => toggle('classes')}>Aulas (1 h antes)</Chip>}
         {on.has('dieta') && <Chip on={r.water} onClick={() => toggle('water')}>Água</Chip>}
+        {on.has('carreira') && <Chip on={r.posts !== false} onClick={() => setR({ posts: r.posts === false })}>Posts do LinkedIn</Chip>}
         {on.has('mente') && <Chip on={r.evening != null && r.evening !== ''} onClick={() => setR({ evening: r.evening ? '' : '21:45' })}>Fechar o dia</Chip>}
       </div>
       <span className="label">Horários</span>

@@ -62,3 +62,7 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 
 ## Esportes
 `src/domain/esportes.ts` tem a lista e a busca (por nome ou apelido). O que a pessoa escolhe fica em `profile.training.sports`, vai à IA junto com o perfil e vira modalidade no registro de treino (`garantirModalidades`). Tirar da lista não apaga modalidade nem treino.
+Treino que vem do relógio com um desses esportes entra na modalidade certa se a pessoa o tem na lista (`DO_RELOGIO`, repetida em `ritual-svc` e conferida por teste).
+
+## LinkedIn
+Não há conexão direta: a permissão de ler posts de uma pessoa está fechada (`r_member_social`) e a de números depende de aprovação e de empresa com uso comercial. Nada de robô ou leitura da página. `src/domain/marca.ts` diz o que perguntar: se o post programado saiu e os números com 2 e 7 dias, por print (`post_read`) ou digitados. O lembrete no celular sai de `lembretesDePosts`, em `ritual-svc`, com a mesma regra.
