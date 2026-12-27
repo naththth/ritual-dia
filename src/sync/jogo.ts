@@ -1,7 +1,7 @@
 // Guarda o jogo. Com conta, quem apura é a função ritual-jogo (moedas e prêmios não se gravam no aparelho);
 // sem conta, a mesma regra roda aqui e fica só neste aparelho, sem prêmios de IA.
 import { create } from 'zustand';
-import { all, get, getMeta, onLocalWrite, setMeta, upsert } from '../db/db';
+import { all, db, get, getMeta, onLocalWrite, setMeta, upsert } from '../db/db';
 import { apurar, comprarProtetor, comprovarMeta, novoEstado, somar, usarDiaLivre, type Dia, type Estado, type ItemId } from '../domain/jogo';
 import { metasDoJogo, retratoDoDia } from '../domain/jogo-dia';
 import { compressImage } from '../lib/image';
@@ -19,6 +19,19 @@ async function chamar(body: Record<string, unknown>): Promise<Estado> {
   return data.estado as Estado;
 }
 const chave = (uid?: string) => `jogo:${uid ?? 'local'}`;
+
+/** Registros que o servidor lê para conferir o jogo. */
+const CONFERIDOS = new Set(['comprovante', 'workout', 'mood', 'pauta', 'goal', 'gentry', 'settings', 'wellness', 'book']);
+const faltaSubir = async () => (await db.records.where('dirty').equals(1).toArray()).some((r) => CONFERIDOS.has(r.kind));
+/** Espera o que o servidor precisa chegar lá: syncNow volta na hora se já houver outra sincronização rodando. */
+async function subir() {
+  for (let i = 0; i < 40; i++) {
+    await syncNow();
+    if (!(await faltaSubir())) return;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('A foto ficou salva, mas ainda não subiu. Ela conta assim que a conexão voltar.');
+}
 
 async function retratos(): Promise<Record<string, Dia>> {
   const hoje = todayKey(), on = modulosDe(await get<'settings'>('settings'));
@@ -42,7 +55,8 @@ export function atualizarJogo(): Promise<void> {
     const salvo = await getMeta<Estado>(chave(uid));
     if (!useJogo.getState().estado && salvo) useJogo.setState({ estado: salvo, conta });
     // Com conta, só depois de receber a nuvem: um aparelho ainda vazio mandaria o dia incompleto.
-    if (conta && (!lastSync || !navigator.onLine)) return;
+    // E só com os registros já no servidor; quando a sincronização terminar, o jogo é chamado de novo.
+    if (conta && (!lastSync || !navigator.onLine || await faltaSubir())) return;
     const dias = await retratos(), hoje = todayKey();
     const metas = (await metasDoJogo(hoje)).filter((m) => !m.fora).map((m) => m.id);
     const pedido = `${uid}|${hoje}|${JSON.stringify(dias)}|${metas.join()}`;
@@ -69,9 +83,10 @@ export function gastar(action: 'protetor' | 'livre'): Promise<void> {
 }
 
 async function lerFoto(arquivo: File, max: number, qualidade: number) {
+  // A impressão sai do arquivo original: a mesma foto não vale para um item e para uma meta.
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await arquivo.arrayBuffer()));
   const { blob } = await compressImage(arquivo, max, qualidade);
   const image = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(image)));
   return { image, hash: [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('') };
 }
 async function semRepetir(hash: string, id: string) {
@@ -84,7 +99,7 @@ export async function comprovarItem(date: string, item: ItemId, arquivo: File): 
   const foto = await lerFoto(arquivo, 480, 0.6), id = `comprovante:${date}:${item}`;
   await semRepetir(foto.hash, id);
   await upsert('comprovante', id, { date, item, ...foto });
-  if (useSync.getState().session) await syncNow(); // o servidor confere se a foto chegou
+  if (useSync.getState().session) await subir(); // o servidor confere se a foto chegou
   await atualizarJogo();
 }
 
@@ -102,7 +117,7 @@ export async function comprovar(metaId: string, arquivo: File): Promise<void> {
   return naFila(async () => {
     const uid = useSync.getState().session?.user.id;
     if (uid && supabase) {
-      await syncNow(); // o servidor confere se o comprovante chegou
+      await subir(); // o servidor confere se o comprovante chegou
       await guardar(await chamar({ action: 'meta', meta: metaId }), true, uid);
       return;
     }

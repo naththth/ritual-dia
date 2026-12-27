@@ -1,9 +1,15 @@
 // Apura o jogo da constância: moedas, sequência, troféus e o dia de IA livre ficam no banco, fora do alcance do aparelho.
 // Os dias chegam do app, mas só hoje e ontem são aceitos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { apurar, comprarProtetor, comprovados, comprovarMeta, limparDia, novoEstado, somar, usarDiaLivre, type Dia, type Estado, type ItemId } from './jogo.ts';
+import { apurar, avaliarMetas, comprarProtetor, comprovados, comprovarMeta, limparDia, novoEstado, somar, usarDiaLivre, type Dia, type Estado, type ItemId } from './jogo.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const FALHA = 'Não consegui agora. Tente de novo.';
+const imagemValida = (s: unknown): s is string => typeof s === 'string' && s.startsWith('data:image/') && s.length > 2000;
+async function impressao(s: string) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+  return [...h.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 function hojeEm(tz: unknown): string {
@@ -22,41 +28,90 @@ Deno.serve(async (req) => {
   if (texto.length > 8000) return json({ error: 'Pedido grande demais.' }, 413);
   let body: any;
   try { body = JSON.parse(texto); } catch { return json({ error: 'Pedido inválido.' }, 400); }
-  const hoje = hojeEm(body?.tz);
+  // O estado vem antes: ele guarda o dia mais adiantado já visto e as fotos já usadas.
+  const inicial = await admin.rpc('jogo_ler', { p_user: user.id });
+  if (inicial.error) return json({ error: FALHA }, 500);
+  const visto = (inicial.data?.estado as Estado | undefined)?.visto ?? '';
+  const doFuso = hojeEm(body?.tz), hoje = visto > doFuso ? visto : doFuso;
 
-  // A comprovação é conferida aqui, nos registros guardados: o que o app disser sobre ela não vale.
+  const registros = () => admin.from('records').select('id, data').eq('user_id', user.id).eq('deleted', false);
+  // As metas também são conferidas aqui, com a mesma regra do app.
+  const lidos = await admin.from('records').select('id, kind, data').eq('user_id', user.id).eq('deleted', false).in('kind', ['settings', 'goal', 'gentry', 'book', 'wellness']).limit(5000);
+  if (lidos.error) return json({ error: FALHA }, 500);
+  const de = (kind: string) => (lidos.data ?? []).filter((r: any) => r.kind === kind).map((r: any) => ({ ...r.data, id: r.id }));
+  const metas = avaliarMetas({ settings: de('settings')[0], goal: de('goal'), gentry: de('gentry'), book: de('book'), wellness: de('wellness') }, hoje).filter((m) => !m.fora);
+
+  /** Aceita a foto se for uma imagem e nunca tiver comprovado outra coisa. */
+  const novas: Record<string, string> = {};
+  const jaUsadas = (inicial.data?.estado as Estado | undefined)?.fotos ?? {};
+  async function aceitar(id: string, data: any): Promise<boolean> {
+    if (!imagemValida(data?.image)) return false;
+    const h = await impressao(data.image), dono = jaUsadas[h] ?? novas[h];
+    if (dono) return dono === id;
+    if (typeof data.hash === 'string') {
+      const igual = await admin.from('records').select('id').eq('user_id', user!.id).eq('kind', 'comprovante').eq('data->>hash', data.hash).neq('id', id).limit(1);
+      if (igual.error || igual.data.length) return false;
+    }
+    novas[h] = id;
+    return true;
+  }
+
+  // A comprovação é conferida nos registros guardados: o que o app disser sobre ela não vale.
   const dias: Record<string, Dia> = {};
   if (body?.action === 'dias' && body.dias && typeof body.dias === 'object') {
     for (const k of [somar(hoje, -1), hoje]) {
       if (!body.dias[k]) continue;
-      const { data, error } = await admin.from('records').select('kind, item:data->>item, inicio:data->>startTime, arquivo:data->>fileName')
-        .eq('user_id', user.id).eq('deleted', false).in('kind', ['comprovante', 'workout']).eq('data->>date', k);
-      if (error) return json({ error: 'Não consegui agora. Tente de novo.' }, 500);
+      const [fotos, treinos, humor, pauta] = await Promise.all([
+        registros().eq('kind', 'comprovante').eq('data->>date', k).limit(30),
+        registros().eq('kind', 'workout').eq('data->>date', k).limit(50),
+        registros().eq('kind', 'mood').eq('data->>date', k).limit(1),
+        registros().eq('id', `pauta:${k}`)
+      ]);
+      if (fotos.error || treinos.error || humor.error || pauta.error) return json({ error: FALHA }, 500);
       const d = limparDia(body.dias[k]);
-      const fotos = (data ?? []).filter((r: any) => r.kind === 'comprovante' && r.item).map((r: any) => r.item as ItemId);
-      dias[k] = { ...d, provas: comprovados(d.feitos, fotos, (data ?? []).some((r: any) => r.kind === 'workout' && (r.inicio || r.arquivo))) };
+      const comFoto: ItemId[] = [];
+      for (const f of fotos.data ?? []) {
+        const data = f.data as any;
+        if (data?.item && f.id === `comprovante:${k}:${data.item}` && await aceitar(f.id, data)) comFoto.push(data.item);
+      }
+      const doApp: ItemId[] = [];
+      if (humor.data?.length) doApp.push('mente');
+      if (((pauta.data?.[0]?.data as any)?.lidas?.length ?? 0) > 0) doApp.push('pauta');
+      const relogio = (treinos.data ?? []).some((r: any) => r.data?.startTime || r.data?.fileName);
+      dias[k] = { ...d, provas: comprovados(d.feitos, comFoto, relogio, doApp) };
     }
   }
 
   // Duas tentativas: outro aparelho pode gravar no meio.
   for (let i = 0; i < 2; i++) {
-    const lido = await admin.rpc('jogo_ler', { p_user: user.id });
-    if (lido.error) return json({ error: 'Não consegui agora. Tente de novo.' }, 500);
+    const lido = i === 0 ? inicial : await admin.rpc('jogo_ler', { p_user: user.id });
+    if (lido.error) return json({ error: FALHA }, 500);
     const antes: Estado = { ...novoEstado(), ...(lido.data?.estado ?? {}) };
     let depois: Estado, livre: string | null = null;
     try {
-      depois = apurar(antes, dias, hoje, Array.isArray(body.metas) ? body.metas : []);
+      depois = apurar(antes, dias, hoje, metas.map((m) => m.id));
       if (body.action === 'meta') {
         const id = String(body.meta ?? '').slice(0, 80);
-        const prova = await admin.from('records').select('id').eq('user_id', user.id).eq('id', `comprovante:${id}`).eq('deleted', false).maybeSingle();
-        if (!prova.data) return json({ error: 'O comprovante ainda não chegou. Confira a conexão e tente de novo.' }, 400);
+        const meta = metas.find((m) => m.id === id);
+        if (!meta?.batida) return json({ error: 'Essa meta ainda não aparece como batida.' }, 400);
+        const prova = await registros().eq('id', `comprovante:${id}`).maybeSingle();
+        const data = prova.data?.data as any;
+        if (!data || data.metaId !== id || !(await aceitar(`comprovante:${id}`, data))) return json({ error: 'O comprovante não chegou ou já foi usado. Envie uma foto nova.' }, 400);
         depois = comprovarMeta(depois, id, hoje);
       }
       if (body.action === 'protetor') depois = comprarProtetor(depois, hoje);
-      if (body.action === 'livre') { depois = usarDiaLivre(depois, hoje); livre = hoje; }
+      if (body.action === 'livre') {
+        const ja = await admin.rpc('pode_usar', { p_user: user.id });
+        if (ja.error) return json({ error: FALHA }, 500);
+        if (ja.data) return json({ error: 'Sua IA já está liberada hoje.' }, 400);
+        // O banco libera a IA pelo dia de São Paulo; o dia livre é gravado na mesma data.
+        livre = hojeEm('America/Sao_Paulo');
+        depois = usarDiaLivre(depois, livre);
+      }
     } catch (e) { return json({ error: (e as Error).message }, 400); }
+    depois = { ...depois, fotos: { ...(depois.fotos ?? {}), ...novas } };
     const gravado = await admin.rpc('jogo_gravar', { p_user: user.id, p_estado: depois, p_versao: lido.data?.versao ?? 0, p_livre: livre });
-    if (gravado.error) return json({ error: 'Não consegui agora. Tente de novo.' }, 500);
+    if (gravado.error) return json({ error: FALHA }, 500);
     // Dias velhos não voltam: só o que o app precisa para desenhar e contar.
     if (gravado.data) return json({ estado: depois, hoje, ontem: somar(hoje, -1) });
   }

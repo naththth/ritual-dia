@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, saldo, sequencias, somar, usarDiaLivre, type Dia, type Estado } from '../../src/domain/jogo';
+import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, avaliarMetas, emRitmoComprovado, saldo, sequencias, somar, usarDiaLivre, type Dia, type Estado } from '../../src/domain/jogo';
 
 const cheio: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['treino', 'agua', 'mente'], provas: ['treino', 'agua', 'mente'] };
 const fraco: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['agua'], provas: ['agua'] };
@@ -78,5 +78,37 @@ describe('jogo da constância', () => {
     e = comprovarMeta(e, 'goal:1', '2027-01-31');
     expect(saldo(e, '2027-01-31')).toBe(300);
     expect(() => comprovarMeta(e, 'goal:1', '2027-02-01')).toThrow(/já foi/);
+  });
+});
+
+describe('o que o servidor também confere', () => {
+  const um: Dia = { alvo: ['mente'], feitos: ['mente'], provas: ['mente'] };
+
+  it('dia com um item só não sustenta sequência comprovada', () => {
+    expect(emRitmoComprovado(um)).toBe(false);
+  });
+
+  it('mente e Pauta só valem se o registro existir', () => {
+    expect(comprovados(['mente', 'pauta'], [], false, [])).toEqual([]);
+    expect(comprovados(['mente', 'pauta'], [], false, ['mente'])).toEqual(['mente']);
+  });
+
+  it('voltar o fuso não reabre um dia já fechado', () => {
+    const e = apurar(novoEstado(), {}, '2030-03-10');
+    const depois = apurar(e, { '2030-03-08': um }, '2030-03-09');
+    expect(depois.visto).toBe('2030-03-10');
+    expect(depois.dias['2030-03-08']).toBeUndefined();
+  });
+
+  it('meta de peso: precisa de altura, faixa saudável e pesagem', () => {
+    const base = { goal: [], gentry: [], book: [], wellness: [{ date: '2030-03-01', weight: 60 }] };
+    const perfil = (targetKg: number) => ({ profile: { heightCm: 165, weightKg: 70, weightGoal: { targetKg, startKg: 70 } } });
+    expect(avaliarMetas({ ...base, settings: perfil(62) }, '2030-03-02')[0]).toMatchObject({ id: 'peso:62', batida: true });
+    expect(avaliarMetas({ ...base, settings: perfil(40) }, '2030-03-02')[0].fora).toBeTruthy();
+  });
+
+  it('meta em kg sem ponto de partida é tratada como meta de corpo', () => {
+    const metas = avaliarMetas({ goal: [{ id: 'g', title: 'Chegar a 40', unit: 'kg', targetValue: 40 }], gentry: [], book: [], wellness: [] }, '2030-03-02');
+    expect(metas[0].fora).toBeTruthy();
   });
 });

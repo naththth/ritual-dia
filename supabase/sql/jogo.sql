@@ -1,5 +1,6 @@
 -- Jogo da constância. O estado só é gravado pela função ritual-jogo. O dia de IA livre libera a IA naquele dia,
--- sem contar no teto do mês; os tetos diários de cada função continuam valendo. Roda depois de planos.sql.
+-- sem contar no teto do mês; os tetos diários de cada função continuam valendo. Roda por último, depois de planos.sql:
+-- rodar planos.sql, limites.sql ou liberar.sql de novo exige rodar este em seguida.
 create table if not exists ritual.jogo (user_id uuid primary key references auth.users(id) on delete cascade, estado jsonb not null, versao int not null default 1, atualizado_em timestamptz not null default now());
 create table if not exists ritual.dia_livre (user_id uuid not null references auth.users(id) on delete cascade, dia date not null, primary key (user_id, dia));
 alter table ritual.jogo enable row level security;
@@ -40,7 +41,10 @@ begin
   insert into ritual.ai_usage_user as u values (hoje, p_user, p_fn, 1)
   on conflict (day, user_id, fn) do update set n = u.n + 1 returning n into do_dia;
   if do_dia > p_limit then return false; end if;
-  if ritual.livre_hoje(p_user) then return do_dia <= 30; end if;
+  -- Quem só tem IA pelo dia livre: 30 usos no dia, somando todas as funções. Quem já tem IA no plano não muda.
+  if ritual.livre_hoje(p_user) and teto = 0 then
+    return (select coalesce(sum(n), 0) from ritual.ai_usage_user a where a.user_id = p_user and a.day = hoje) <= 30;
+  end if;
   return teto is null or (select coalesce(sum(n), 0) from ritual.ai_usage_user a where a.user_id = p_user and a.day >= date_trunc('month', hoje)::date
     and not exists (select 1 from ritual.dia_livre l where l.user_id = p_user and l.dia = a.day)) <= teto;
 end $$;

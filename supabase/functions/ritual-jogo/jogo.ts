@@ -32,8 +32,8 @@ export const PROVA_FOTO: Partial<Record<ItemId, string>> = {
 /** Dieta na faixa sai das refeições: a mesma foto do prato vale. */
 export const provaDe = (i: ItemId): ItemId => (i === 'macros' ? 'refeicoes' : i);
 /** O que a comprovação olha nos registros: fotos do dia e treino que veio do relógio ou de arquivo. */
-export function comprovados(feitos: ItemId[], fotos: ItemId[], relogio: boolean): ItemId[] {
-  return feitos.filter((i) => PROVA_DO_APP.includes(i) || (i === 'treino' && relogio) || fotos.includes(provaDe(i)));
+export function comprovados(feitos: ItemId[], fotos: ItemId[], relogio: boolean, doApp: ItemId[] = PROVA_DO_APP): ItemId[] {
+  return feitos.filter((i) => doApp.includes(i) || (i === 'treino' && relogio) || fotos.includes(provaDe(i)));
 }
 export interface Estado {
   inicio?: string; fechadoAte?: string;
@@ -44,6 +44,10 @@ export interface Estado {
   diasLivres: number; livres: string[];
   /** Quando o jogo viu cada meta pela primeira vez, e quando ela foi comprovada. */
   vistas: Record<string, string>; pagas: Record<string, string>;
+  /** Impressão de cada foto já aceita pelo servidor e o que ela comprovou: a mesma foto não vale duas vezes. */
+  fotos?: Record<string, string>;
+  /** O dia mais adiantado que o jogo já viu: trocar o fuso não reabre dias fechados. */
+  visto?: string;
 }
 export const novoEstado = (): Estado => ({ dias: {}, protetores: 0, protegidos: [], compras: [], trofeus: {}, diasLivres: 0, livres: [], vistas: {}, pagas: {} });
 
@@ -55,7 +59,8 @@ const validos = (ids: unknown): ItemId[] => (Array.isArray(ids) ? [...new Set(id
 export const limparDia = (d: any): Dia => { const alvo = validos(d?.alvo); const feitos = validos(d?.feitos).filter((i) => alvo.includes(i)); return { alvo, feitos, provas: validos(d?.provas).filter((i) => feitos.includes(i)) }; };
 
 export const emRitmo = (d?: Dia) => !!d && d.alvo.length > 0 && d.feitos.length / d.alvo.length >= EM_RITMO;
-export const emRitmoComprovado = (d?: Dia) => !!d && d.alvo.length > 0 && d.provas.length / d.alvo.length >= EM_RITMO;
+/** Para valer prêmio, o dia precisa ter pelo menos três itens: um só não sustenta sequência nem troféu. */
+export const emRitmoComprovado = (d?: Dia) => !!d && d.alvo.length >= MINIMO_COMPLETO && d.provas.length / d.alvo.length >= EM_RITMO;
 export const completo = (d?: Dia) => !!d && d.alvo.length >= MINIMO_COMPLETO && d.provas.length === d.alvo.length;
 export const moedasDoDia = (d?: Dia) => (d ? d.provas.reduce((a, i) => a + (POR_ID.get(i)?.moedas ?? 0), 0) + (completo(d) ? BONUS_COMPLETO : 0) : 0);
 
@@ -130,12 +135,13 @@ function premiar(e: Estado, hoje: string): Estado {
 
 /** Recebe os dias ainda abertos (hoje e ontem). Nada anterior é reescrito, então não dá para preencher o passado. */
 export function apurar(antes: Estado, dias: Record<string, Dia>, hoje: string, metas: string[] = []): Estado {
+  if (antes.visto && antes.visto > hoje) hoje = antes.visto;
   const inicio = antes.inicio ?? hoje, ontem = somar(hoje, -1);
   const novos = { ...antes.dias };
   for (const [k, d] of Object.entries(dias)) if ((k === hoje || k === ontem) && k >= inicio) novos[k] = limparDia(d);
   const vistas = { ...antes.vistas };
   for (const id of metas) if (typeof id === 'string' && id.length <= 80 && !vistas[id] && Object.keys(vistas).length < 60) vistas[id] = hoje;
-  return premiar(fechar({ ...antes, inicio, dias: novos, vistas }, hoje), hoje);
+  return premiar(fechar({ ...antes, inicio, dias: novos, vistas, visto: hoje }, hoje), hoje);
 }
 
 export function comprarProtetor(e: Estado, hoje: string): Estado {
@@ -169,3 +175,43 @@ export const VITRINE: { id: string; nome: string; moedas: number }[] = [
   { id: 'shorts', nome: 'Shorts', moedas: 18000 },
   { id: 'parceiro', nome: 'Kit de marca parceira', moedas: 12000 }
 ];
+
+/** Meta que pode valer prêmio. 'fora' diz por que não entra no jogo. */
+export interface MetaDoJogo { id: string; titulo: string; batida: boolean; prova: string; fora?: string }
+const CORPO = /peso|emagre|gordura|medida|cintura/i;
+
+export interface DadosDeMeta { settings?: any; goal: any[]; gentry: any[]; book: any[]; wellness: any[] }
+const pesagens = (ws: any[]) => ws.filter((w) => !w.deleted && typeof w.weight === 'number' && w.weight > 20 && w.weight < 400)
+  .map((w) => ({ date: String(w.date), kg: Number(w.weight) })).sort((a, b) => (a.date < b.date ? -1 : 1));
+
+export function avaliarMetas({ settings: s, goal, gentry, book, wellness }: DadosDeMeta, hoje: string): MetaDoJogo[] {
+  const altura = s?.profile?.heightCm;
+  const saudavelKg = (kg: number) => !!altura && kg / (altura / 100) ** 2 >= 18.5;
+  const semFaixa = altura ? 'Fica fora do jogo: só vale meta de peso em kg, dentro de uma faixa saudável.' : 'Informe sua altura no Perfil para essa meta poder valer.';
+  const out: MetaDoJogo[] = goal.filter((g) => g.status !== 'arquivada').map((g) => {
+    const alvo = g.targetValue, kg = /^kg$/i.test(g.unit ?? '');
+    // Meta em kg sem ponto de partida é tratada como meta de corpo, por segurança.
+    const corpo = CORPO.test(g.title) || (kg && alvo != null && (g.startValue == null || alvo < g.startValue));
+    // Meta de corpo só conta se o alvo estiver em quilos e numa faixa saudável para a altura dela.
+    const saudavel = kg && !!alvo && saudavelKg(alvo);
+    // Último valor anotado; na meta que desce, chegar é ficar igual ou abaixo.
+    const atual = gentry.filter((x) => x.goalId === g.id).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.value;
+    const chegou = atual != null && alvo != null && (g.startValue != null && alvo < g.startValue ? atual <= alvo : atual >= alvo);
+    return {
+      id: g.id, titulo: g.title,
+      batida: g.status === 'concluida' || (g.type !== 'marcos' && chegou),
+      prova: corpo ? 'Foto do visor da balança ou de um exame' : 'Foto ou documento que mostre o resultado',
+      ...(corpo && !saudavel ? { fora: semFaixa } : {})
+    };
+  });
+  // Objetivo de peso do Perfil, conferido pela última pesagem.
+  const w = s?.profile?.weightGoal, ultima = pesagens(wellness).at(-1);
+  if (w?.targetKg) {
+    const inicio = w.startKg ?? s?.profile?.weightKg, sobe = inicio != null && w.targetKg > inicio;
+    out.push({ id: `peso:${w.targetKg}`, titulo: `Chegar a ${String(w.targetKg).replace('.', ',')} kg`, prova: 'Foto do visor da balança ou de um exame',
+      batida: !!ultima && (sobe ? ultima.kg >= w.targetKg : ultima.kg <= w.targetKg), ...(saudavelKg(w.targetKg) ? {} : { fora: semFaixa }) });
+  }
+  const ano = hoje.slice(0, 4), meta = s?.readingGoal ?? 0;
+  if (meta >= 3) out.push({ id: `leitura:${ano}`, titulo: `Ler ${meta} livros em ${ano}`, batida: book.filter((b) => b.status === 'lido' && b.finishedAt?.startsWith(ano)).length >= meta, prova: 'Foto dos livros lidos' });
+  return out;
+}

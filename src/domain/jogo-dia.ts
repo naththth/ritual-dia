@@ -5,8 +5,8 @@ import type { DateKey } from '../lib/dates';
 import { totals } from './nutrition';
 import { itensOf, pautaId, readCount } from './pauta';
 import { planFor, plannedTraining } from './rules';
-import { comprovados, type Dia, type ItemId } from './jogo';
-import { weighIns } from './weight';
+import { avaliarMetas, comprovados, type Dia, type ItemId, type MetaDoJogo } from './jogo';
+export type { MetaDoJogo };
 
 
 export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Dia> {
@@ -50,38 +50,7 @@ export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Di
   return { alvo, feitos, provas: comprovados(feitos, doDiaComFoto, workouts.some((w) => w.startTime || w.fileName)) };
 }
 
-/** Meta que pode valer prêmio. 'fora' diz por que não entra no jogo. */
-export interface MetaDoJogo { id: string; titulo: string; batida: boolean; prova: string; fora?: string }
-const CORPO = /peso|emagre|gordura|medida|cintura/i;
-
 export async function metasDoJogo(hoje: DateKey): Promise<MetaDoJogo[]> {
-  const [s, goals, entries, books, wellness] = await Promise.all([get<'settings'>('settings'), all('goal'), all('gentry'), all('book'), all('wellness')]);
-  const altura = s?.profile?.heightCm;
-  const saudavelKg = (kg: number) => !!altura && kg / (altura / 100) ** 2 >= 18.5;
-  const semFaixa = altura ? 'Fica fora do jogo: só vale meta de peso em kg, dentro de uma faixa saudável.' : 'Informe sua altura no Perfil para essa meta poder valer.';
-  const out: MetaDoJogo[] = goals.filter((g) => g.status !== 'arquivada').map((g) => {
-    const alvo = g.targetValue, kg = /^kg$/i.test(g.unit ?? '');
-    const corpo = CORPO.test(g.title) || (kg && alvo != null && g.startValue != null && alvo < g.startValue);
-    // Meta de corpo só conta se o alvo estiver em quilos e numa faixa saudável para a altura dela.
-    const saudavel = kg && !!alvo && saudavelKg(alvo);
-    // Último valor anotado; na meta que desce, chegar é ficar igual ou abaixo.
-    const atual = entries.filter((x) => x.goalId === g.id).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.value;
-    const chegou = atual != null && alvo != null && (g.startValue != null && alvo < g.startValue ? atual <= alvo : atual >= alvo);
-    return {
-      id: g.id, titulo: g.title,
-      batida: g.status === 'concluida' || (g.type !== 'marcos' && chegou),
-      prova: corpo ? 'Foto do visor da balança ou de um exame' : 'Foto ou documento que mostre o resultado',
-      ...(corpo && !saudavel ? { fora: semFaixa } : {})
-    };
-  });
-  // Objetivo de peso do Perfil, conferido pela última pesagem.
-  const w = s?.profile?.weightGoal, ultima = weighIns(wellness).at(-1);
-  if (w?.targetKg) {
-    const inicio = w.startKg ?? s?.profile?.weightKg, sobe = inicio != null && w.targetKg > inicio;
-    out.push({ id: `peso:${w.targetKg}`, titulo: `Chegar a ${String(w.targetKg).replace('.', ',')} kg`, prova: 'Foto do visor da balança ou de um exame',
-      batida: !!ultima && (sobe ? ultima.kg >= w.targetKg : ultima.kg <= w.targetKg), ...(saudavelKg(w.targetKg) ? {} : { fora: semFaixa }) });
-  }
-  const ano = hoje.slice(0, 4), meta = s?.readingGoal ?? 0;
-  if (meta >= 3) out.push({ id: `leitura:${ano}`, titulo: `Ler ${meta} livros em ${ano}`, batida: books.filter((b) => b.status === 'lido' && b.finishedAt?.startsWith(ano)).length >= meta, prova: 'Foto dos livros lidos' });
-  return out;
+  const [settings, goal, gentry, book, wellness] = await Promise.all([get<'settings'>('settings'), all('goal'), all('gentry'), all('book'), all('wellness')]);
+  return avaliarMetas({ settings, goal, gentry, book, wellness }, hoje);
 }
