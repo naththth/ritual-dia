@@ -97,9 +97,10 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 
 ## Constância (gamificação)
 - Regras em `src/domain/jogo.ts` (puro); `supabase/functions/ritual-jogo/jogo.ts` é cópia idêntica, conferida por teste: mudou um, copie para o outro e publique a função (verify_jwt true).
-- Pedido dela (26/12/2026): premiar constância, com moedas, troféus e loja, e tudo que dá prêmio precisa de comprovação. Marcar mantém a sequência; moeda, troféu e bônus saem só do comprovado (foto do dia, treino do relógio ou de arquivo, check-in e Pauta pelo próprio app). Sem prêmio por caloria a menos; meta de peso só em faixa saudável, registrada há 30 dias e com foto.
-- Só hoje e ontem são aceitos. O estado fica em `ritual.jogo`; o dia de IA livre em `ritual.dia_livre` (`supabase/sql/jogo.sql`, roda por último). Para prêmio, o dia precisa de três itens ou mais; o servidor confere foto (imagem e repetição), treino, check-in, Pauta e metas nos registros. O teor da foto não é analisado.
-- Foto: confere-se que existe, que não é repetida e que não é anterior ao dia. O conteúdo não é analisado. A loja física é só vitrine: antes de trocar produto, falta conferir o conteúdo das fotos, o estoque e o regulamento.
+- Pedidos dela (26/12/2026): premiar constância; telas "Minha constância" (`/minha-constancia`) e "Loja" (`/loja`), com movimento. Prêmio (ritos, fotos, metas, trocas, dia de IA) só em plano pago e na conta que administra (`PLANOS_COM_PREMIO`); no grátis ficam sequência e selos, contados pelo que foi marcado. Prêmio tem de demorar.
+- Moeda: ritos. Selos: três por área (`AREAS_SELO`), os de ouro dão um dia de IA livre. Troca: 12.000 ritos + 14 selos (com o de prata da área) ou 36.000 ritos, até 2 por ano. Vales: um por área (`PRODUTOS`), valores provisórios; a conta que administra envia o código pela própria Loja.
+- Comprovação: foto do dia, treino do relógio ou de arquivo, check-in respondido e Pauta pelo próprio app. Sequência que dá prêmio pede dias com três itens ou mais. Só hoje e ontem são aceitos. O teor das fotos não é analisado e as do dia são apagadas em 14 dias: conferência antes do vale é limitada.
+- Servidor: `ritual.jogo`, `ritual.dia_livre`, `ritual.resgate` (`supabase/sql/jogo.sql`, roda por último). Fluxo com conta testado em `tests/e2e/jogo-conta.spec.ts`, com a função real e banco simulado.
 
 ## IA pessoal
 - Tela `/ia` (`src/screens/ia.tsx`), botão no Hoje (`FalarComIA` em `specchat.tsx`), regras em `src/domain/iapessoal.ts`, conversa em `src/domain/pessoalchat.ts`, tarefas `ia_pessoal` e `ia_aprender` em `ritual-ai`.
