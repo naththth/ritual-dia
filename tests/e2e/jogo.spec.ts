@@ -1,10 +1,13 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
 
-test.use({ timezoneId: 'America/Sao_Paulo' });
+test.use({ timezoneId: 'America/Sao_Paulo', viewport: { width: 360, height: 780 } });
 
-test('constância: registrar água rende moeda, atalho leva à tela, e a loja ainda não troca produto', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-21T12:00:00-03:00'));
+const FOTO = { name: 'garrafa.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+
+async function semear(page: Page, plano?: string) {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00-03:00'));
+  if (plano) await page.addInitScript((p) => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: p }; }, plano);
   await page.goto('./');
   await page.getByTestId('start-local').click();
   await page.getByTestId('file-input').setInputFiles(path.resolve('tests/e2e/fixtures/sample.json'));
@@ -23,17 +26,33 @@ test('constância: registrar água rende moeda, atalho leva à tela, e a loja ai
   await page.getByTestId('water').click();
   await page.getByTestId('jg-atalho').click();
   await expect(page.getByTestId('constancia-screen')).toBeVisible();
+}
+const foto = async (page: Page, nome: string) => { if (process.env.SHOTS) { await page.waitForTimeout(1600); await page.screenshot({ path: `/home/claude/shots/${nome}.png`, fullPage: true }); } };
+
+test('plano pago: foto vira rito, selos aparecem e a loja ainda está longe', async ({ page }) => {
+  await semear(page, 'completo');
   await expect(page.getByTestId('jg-agua')).toContainText('Feito. Foto da garrafa');
   await expect(page.getByTestId('jg-saldo')).toHaveText('0');
-  await page.getByTestId('jg-prova-agua').setInputFiles({ name: 'garrafa.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+  await page.getByTestId('jg-prova-agua').setInputFiles(FOTO);
   await expect(page.getByTestId('jg-agua')).toContainText('Comprovado');
   await expect(page.getByTestId('jg-saldo')).not.toHaveText('0');
+  await expect(page.getByTestId('jg-selo-treino1')).toContainText('Aquecimento');
   await expect(page.getByTestId('jg-protetor')).toBeDisabled();
-  await page.getByTestId('jg-quero-camiseta').click();
-  await expect(page.getByTestId('jg-quero-camiseta')).toHaveAttribute('aria-pressed', 'true');
-  if (process.env.SHOTS) {
-    await page.screenshot({ path: '/home/claude/shots/jogo.png', fullPage: true });
-    await page.goto('./#/'); await page.waitForTimeout(600);
-    await page.screenshot({ path: '/home/claude/shots/jogo-hoje.png' });
-  }
+  await foto(page, 'pago');
+  await page.getByTestId('jg-ir-loja').click();
+  await expect(page.getByTestId('jg-vale-treino')).toContainText('Faltam');
+  await expect(page.getByTestId('jg-trocar-treino')).toHaveCount(0);
+  await foto(page, 'loja');
+});
+
+test('plano grátis: sequência e selos, sem rito, foto ou troca', async ({ page }) => {
+  await semear(page);
+  await expect(page.getByTestId('jg-agua')).toContainText('Feito');
+  await expect(page.getByTestId('jg-saldo')).toHaveCount(0);
+  await expect(page.getByTestId('jg-prova-agua')).toHaveCount(0);
+  await expect(page.getByTestId('jg-assinar')).toContainText('plano Completo');
+  await foto(page, 'gratis');
+  await page.goto('./#/loja');
+  await expect(page.getByTestId('jg-vale-leitura')).toContainText('Vale Leitura');
+  await expect(page.getByTestId('jg-trocar-leitura')).toHaveCount(0);
 });

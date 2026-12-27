@@ -3,16 +3,17 @@ import { all, byDate, get } from '../db/db';
 import type { ModuleId } from '../db/types';
 import type { DateKey } from '../lib/dates';
 import { totals } from './nutrition';
+import { dosesFor } from './mind';
 import { itensOf, pautaId, readCount } from './pauta';
 import { planFor, plannedTraining } from './rules';
-import { avaliarMetas, comprovados, type Dia, type ItemId, type MetaDoJogo } from './jogo';
+import { avaliarMetas, comprovados, respondeu, type Dia, type ItemId, type MetaDoJogo } from './jogo';
 export type { MetaDoJogo };
 
 
 export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Dia> {
-  const [s, plans, extras, skips, workouts, meals, water, skin, moods, habits, trackers, hlogs, tlogs, tasks, pauta, books, reads, foods, fotos] = await Promise.all([
+  const [s, plans, extras, skips, workouts, meals, water, skin, moods, habits, trackers, hlogs, tlogs, tasks, pauta, books, reads, foods, fotos, ritos, intakes, tomadas] = await Promise.all([
     get<'settings'>('settings'), all('plan'), byDate('extra', date), byDate('skip', date), byDate('workout', date), byDate('meal', date), byDate('water', date), byDate('skin', date), byDate('mood', date),
-    all('habit'), all('tracker'), byDate('hlog', date), byDate('tlog', date), all('task'), get<'pauta'>(pautaId(date)), all('book'), byDate('readlog', date), all('food'), byDate('comprovante', date)
+    all('habit'), all('tracker'), byDate('hlog', date), byDate('tlog', date), all('task'), get<'pauta'>(pautaId(date)), all('book'), byDate('readlog', date), all('food'), byDate('comprovante', date), byDate('ritual', date), all('intake'), byDate('intakelog', date)
   ]);
   const alvo: ItemId[] = [], feitos: ItemId[] = [];
   const conta = (id: ItemId, feito: boolean) => { alvo.push(id); if (feito) feitos.push(id); };
@@ -38,7 +39,13 @@ export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Di
     conta('pele_am', skin.some((k) => k.period === 'am' && !k.skipped));
     conta('pele_pm', skin.some((k) => k.period === 'pm' && !k.skipped));
   }
-  if (on.has('mente')) conta('mente', moods.length > 0);
+  if (on.has('mente')) {
+    conta('mente', moods.some((m) => m.period === 'am') || ritos.some((r) => r.period === 'am' && respondeu(r)));
+    conta('noite', moods.some((m) => m.period === 'pm') || ritos.some((r) => r.period === 'pm' && respondeu(r)));
+    // Só entra na conta de quem tem remédio ou suplemento para aquele dia.
+    const doses = dosesFor(intakes, tomadas, date);
+    if (doses.length) conta('remedios', doses.every((d) => d.log?.status === 'tomei'));
+  }
   if (on.has('habitos') && (habits.some((h) => !h.archived) || trackers.some((t) => !t.archived))) conta('habitos', hlogs.some((h) => h.done) || tlogs.length > 0);
   if (on.has('tarefas')) {
     const doDia = tasks.filter((t) => t.plannedDate === date || t.completedDate === date);

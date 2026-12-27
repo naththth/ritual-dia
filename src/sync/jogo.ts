@@ -2,13 +2,13 @@
 // sem conta, a mesma regra roda aqui e fica só neste aparelho, sem prêmios de IA.
 import { create } from 'zustand';
 import { all, db, get, getMeta, onLocalWrite, setMeta, upsert } from '../db/db';
-import { apurar, comprarProtetor, comprovarMeta, novoEstado, somar, usarDiaLivre, type Dia, type Estado, type ItemId } from '../domain/jogo';
+import { apurar, comprarProtetor, comprovarMeta, novoEstado, somar, temPremio, usarDiaLivre, type Dia, type Estado, type ItemId } from '../domain/jogo';
 import { metasDoJogo, retratoDoDia } from '../domain/jogo-dia';
 import { compressImage } from '../lib/image';
 import { modulosDe } from '../domain/modulos';
 import { todayKey } from '../lib/dates';
 import { supabase, syncNow, useSync } from './sync';
-import { atualizarRecursos } from './recursos';
+import { atualizarRecursos, useRecursos } from './recursos';
 
 export const useJogo = create<{ estado?: Estado; conta: boolean; erro?: string }>(() => ({ conta: false }));
 
@@ -18,10 +18,12 @@ async function chamar(body: Record<string, unknown>): Promise<Estado> {
   if (!data?.estado) throw new Error('Não consegui agora. Tente de novo.');
   return data.estado as Estado;
 }
+/** Com ou sem conta, prêmio depende do plano; no servidor quem decide é o banco. */
+const premio = () => temPremio(useRecursos.getState().plano);
 const chave = (uid?: string) => `jogo:${uid ?? 'local'}`;
 
 /** Registros que o servidor lê para conferir o jogo. */
-const CONFERIDOS = new Set(['comprovante', 'workout', 'mood', 'pauta', 'goal', 'gentry', 'settings', 'wellness', 'book']);
+const CONFERIDOS = new Set(['comprovante', 'workout', 'mood', 'ritual', 'intake', 'intakelog', 'pauta', 'goal', 'gentry', 'settings', 'wellness', 'book']);
 const faltaSubir = async () => (await db.records.where('dirty').equals(1).toArray()).some((r) => CONFERIDOS.has(r.kind));
 /** Espera o que o servidor precisa chegar lá: syncNow volta na hora se já houver outra sincronização rodando. */
 async function subir() {
@@ -59,10 +61,10 @@ export function atualizarJogo(): Promise<void> {
     if (conta && (!lastSync || !navigator.onLine || await faltaSubir())) return;
     const dias = await retratos(), hoje = todayKey();
     const metas = (await metasDoJogo(hoje)).filter((m) => !m.fora).map((m) => m.id);
-    const pedido = `${uid}|${hoje}|${JSON.stringify(dias)}|${metas.join()}`;
+    const pedido = `${uid}|${premio()}|${hoje}|${JSON.stringify(dias)}|${metas.join()}`;
     if (pedido === ultimo) return;
     try {
-      const estado = conta ? await chamar({ action: 'dias', dias, metas }) : apurar({ ...novoEstado(), ...salvo }, dias, hoje, metas);
+      const estado = conta ? await chamar({ action: 'dias', dias, metas }) : apurar({ ...novoEstado(), ...salvo }, dias, hoje, metas, premio());
       ultimo = pedido;
       await guardar(estado, conta, uid);
     } catch (e: any) { useJogo.setState({ erro: e?.message }); }
@@ -134,8 +136,29 @@ export function iniciarJogo() {
   let t: ReturnType<typeof setTimeout> | undefined;
   const depois = () => { clearTimeout(t); t = setTimeout(() => void atualizarJogo().catch((e) => console.error(e)), 700); };
   onLocalWrite(depois);
+  useRecursos.subscribe((s, a) => { if (s.plano !== a.plano) depois(); });
   useSync.subscribe((s, a) => { if (s.lastSync !== a.lastSync || s.session?.user.id !== a.session?.user.id) depois(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') depois(); });
   depois();
   void limparFotos().catch((e) => console.error(e));
+}
+
+export interface Resgate { id: string; produto: string; pedido_em: string; cupom?: string | null; quem?: string }
+/** Os pedidos dela e, para quem administra, os que esperam o código. */
+export async function lerResgates(dona: boolean): Promise<{ meus: Resgate[]; pendentes: Resgate[] }> {
+  if (!supabase || !useSync.getState().session) return { meus: [], pendentes: [] };
+  const [meus, pend] = await Promise.all([supabase.rpc('meus_resgates'), dona ? supabase.rpc('resgates_pendentes') : Promise.resolve({ data: [], error: null })]);
+  if (meus.error || pend.error) throw new Error('Não consegui ler os pedidos agora.');
+  return { meus: (meus.data ?? []) as Resgate[], pendentes: (pend.data ?? []) as Resgate[] };
+}
+export function pedirTroca(produto: string): Promise<void> {
+  return naFila(async () => {
+    const uid = useSync.getState().session?.user.id;
+    if (!uid || !supabase) throw new Error('Entre na sua conta para trocar.');
+    await guardar(await chamar({ action: 'trocar', produto }), true, uid);
+  });
+}
+export async function enviarCupom(id: string, cupom: string) {
+  const r = await supabase!.rpc('enviar_cupom', { p_id: id, p_cupom: cupom });
+  if (r.error || !r.data) throw new Error('Não consegui enviar. Confira o código e tente de novo.');
 }

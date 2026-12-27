@@ -1,6 +1,6 @@
 // O jogo da constância: o que cada dia vale, a sequência, os troféus e a loja. Puro e sem imports:
 // a função ritual-jogo usa uma cópia idêntica deste arquivo (conferida por teste).
-export type ItemId = 'treino' | 'refeicoes' | 'agua' | 'macros' | 'pele_am' | 'pele_pm' | 'mente' | 'habitos' | 'tarefas' | 'pauta' | 'leitura';
+export type ItemId = 'treino' | 'refeicoes' | 'agua' | 'macros' | 'pele_am' | 'pele_pm' | 'mente' | 'noite' | 'remedios' | 'habitos' | 'tarefas' | 'pauta' | 'leitura';
 export interface Item { id: ItemId; nome: string; como: string; moedas: number; rota: string }
 export const ITENS: Item[] = [
   { id: 'treino', nome: 'Treino do dia', como: 'O planejado, feito. Descanso previsto não conta contra', moedas: 20, rota: '/treino' },
@@ -9,7 +9,9 @@ export const ITENS: Item[] = [
   { id: 'macros', nome: 'Dieta na faixa', como: 'Calorias perto da meta e proteína batida', moedas: 15, rota: '/alimentacao' },
   { id: 'pele_am', nome: 'Cuidados da manhã', como: 'Marcar a rotina', moedas: 5, rota: '/cuidados' },
   { id: 'pele_pm', nome: 'Cuidados da noite', como: 'Marcar a rotina', moedas: 5, rota: '/cuidados' },
-  { id: 'mente', nome: 'Check-in', como: 'Contar como você está', moedas: 10, rota: '/mente' },
+  { id: 'mente', nome: 'Check-in da manhã', como: 'Contar como acordou', moedas: 10, rota: '/mente' },
+  { id: 'noite', nome: 'Check-in da noite', como: 'Fechar o dia', moedas: 10, rota: '/mente' },
+  { id: 'remedios', nome: 'Remédios do dia', como: 'Marcar todas as tomadas', moedas: 10, rota: '/mente' },
   { id: 'habitos', nome: 'Hábitos', como: 'Marcar ao menos um', moedas: 10, rota: '/habitos' },
   { id: 'tarefas', nome: 'Tarefas do dia', como: 'Entregar todas as que você escolheu', moedas: 10, rota: '/listas' },
   { id: 'pauta', nome: 'Pauta', como: 'Ler ao menos uma notícia', moedas: 5, rota: '/pauta' },
@@ -20,14 +22,20 @@ export const BONUS_COMPLETO = 25, BONUS_SEMANA = 50, MINIMO_COMPLETO = 3, EM_RIT
 export const PRECO_PROTETOR = 200, MAX_PROTETORES = 2;
 /** Meta comprovada com foto: só depois de 30 dias registrada, e no máximo 4 por ano. */
 export const MOEDAS_META = 300, DIAS_DE_META = 30, METAS_POR_ANO = 4;
+/** Prêmio (ritos, troca e dia de IA) é só de quem paga; a conta que administra entra para poder testar. */
+export const PLANOS_COM_PREMIO = ['dona', 'completo', 'ia', 'ia_mais', 'ilimitado'];
+export const temPremio = (plano?: string) => !!plano && PLANOS_COM_PREMIO.includes(plano);
+/** O Rittu da manhã ou da noite só vale como check-in quando ela respondeu algo; passar as telas não conta. */
+export const respondeu = (r: { a?: string; focus?: string[]; trained?: string }) => !!(r.a?.trim() || r.focus?.length || r.trained);
 
 /** Marcar (feitos) mantém a sequência; moeda e troféu só saem do que tem comprovação (provas). */
-export interface Dia { alvo: ItemId[]; feitos: ItemId[]; provas: ItemId[] }
+export interface Dia { alvo: ItemId[]; feitos: ItemId[]; provas: ItemId[];
+  /** O dia valeu com plano pago: só esses rendem ritos e selos que contam para prêmio. */ pago?: boolean }
 /** Estes o próprio app comprova: o check-in é feito nele e ele sabe o que foi lido. */
-export const PROVA_DO_APP: ItemId[] = ['mente', 'pauta'];
+export const PROVA_DO_APP: ItemId[] = ['mente', 'noite', 'pauta'];
 export const PROVA_FOTO: Partial<Record<ItemId, string>> = {
   treino: 'Foto do treino ou da academia', refeicoes: 'Foto do prato', agua: 'Foto da garrafa ou do copo', macros: 'Foto do prato',
-  pele_am: 'Foto da pele ou dos produtos', pele_pm: 'Foto da pele ou dos produtos', habitos: 'Foto do hábito feito', tarefas: 'Foto da entrega', leitura: 'Foto da página'
+  pele_am: 'Foto da pele ou dos produtos', pele_pm: 'Foto da pele ou dos produtos', habitos: 'Foto do hábito feito', remedios: 'Foto da cartela ou do frasco', tarefas: 'Foto da entrega', leitura: 'Foto da página'
 };
 /** Dieta na faixa sai das refeições: a mesma foto do prato vale. */
 export const provaDe = (i: ItemId): ItemId => (i === 'macros' ? 'refeicoes' : i);
@@ -48,6 +56,8 @@ export interface Estado {
   fotos?: Record<string, string>;
   /** O dia mais adiantado que o jogo já viu: trocar o fuso não reabre dias fechados. */
   visto?: string;
+  /** Versão das regras já aplicada aos dias guardados. */
+  regras?: number;
 }
 export const novoEstado = (): Estado => ({ dias: {}, protetores: 0, protegidos: [], compras: [], trofeus: {}, diasLivres: 0, livres: [], vistas: {}, pagas: {} });
 
@@ -61,6 +71,8 @@ export const limparDia = (d: any): Dia => { const alvo = validos(d?.alvo); const
 export const emRitmo = (d?: Dia) => !!d && d.alvo.length > 0 && d.feitos.length / d.alvo.length >= EM_RITMO;
 /** Para valer prêmio, o dia precisa ter pelo menos três itens: um só não sustenta sequência nem troféu. */
 export const emRitmoComprovado = (d?: Dia) => !!d && d.alvo.length >= MINIMO_COMPLETO && d.provas.length / d.alvo.length >= EM_RITMO;
+/** O que conta para a sequência que dá prêmio. */
+export const valePremio = (d?: Dia) => !!d?.pago && emRitmoComprovado(d);
 export const completo = (d?: Dia) => !!d && d.alvo.length >= MINIMO_COMPLETO && d.provas.length === d.alvo.length;
 export const moedasDoDia = (d?: Dia) => (d ? d.provas.reduce((a, i) => a + (POR_ID.get(i)?.moedas ?? 0), 0) + (completo(d) ? BONUS_COMPLETO : 0) : 0);
 
@@ -75,39 +87,85 @@ export function sequencias(e: Estado, hoje: string, vale: (d?: Dia) => boolean =
   return { atual, maior, semanas };
 }
 
-export interface Metricas { maior: number; completos: number; itens: Partial<Record<ItemId, number>>; pele: number }
-export function metricas(e: Estado, hoje: string): Metricas {
-  const itens: Partial<Record<ItemId, number>> = {};
-  let completos = 0, pele = 0;
+export type AreaSelo = 'constancia' | 'treino' | 'alimentacao' | 'equilibrio' | 'agua' | 'cuidados' | 'mente' | 'saude' | 'leitura' | 'rotina';
+export type Metricas = Record<AreaSelo, number>;
+/** Conta os dias de cada área. Para prêmio, só o que foi comprovado em dia de plano pago; no grátis, o que foi marcado. */
+export function metricas(e: Estado, hoje: string, premio = true): Metricas {
+  const m: Metricas = { constancia: 0, treino: 0, alimentacao: 0, equilibrio: 0, agua: 0, cuidados: 0, mente: 0, saude: 0, leitura: 0, rotina: 0 };
   for (const d of Object.values(e.dias)) {
-    if (completo(d)) completos += 1;
-    for (const i of d.provas) itens[i] = (itens[i] ?? 0) + 1;
-    if (d.provas.includes('pele_am') && d.provas.includes('pele_pm')) pele += 1;
+    if (premio && !d.pago) continue;
+    const v = premio ? d.provas : d.feitos, tem = (i: ItemId) => v.includes(i);
+    if (tem('treino')) m.treino += 1;
+    if (tem('refeicoes')) m.alimentacao += 1;
+    if (tem('macros')) m.equilibrio += 1;
+    if (tem('agua')) m.agua += 1;
+    if (tem('pele_am') && tem('pele_pm')) m.cuidados += 1;
+    if (tem('mente') || tem('noite')) m.mente += 1;
+    if (tem('remedios')) m.saude += 1;
+    if (tem('leitura') || tem('pauta')) m.leitura += 1;
+    if (tem('habitos') || tem('tarefas')) m.rotina += 1;
   }
-  return { maior: sequencias(e, hoje, emRitmoComprovado).maior, completos, itens, pele };
+  m.constancia = sequencias(e, hoje, premio ? valePremio : emRitmo).maior;
+  return m;
 }
 
-export interface Trofeu { id: string; nome: string; como: string; meta: number; de: (m: Metricas) => number; moedas: number; raro?: boolean }
-export const TROFEUS: Trofeu[] = [
-  { id: 'primeiro', nome: 'Primeiro anel', como: '1 dia completo', meta: 1, de: (m) => m.completos, moedas: 20 },
-  { id: 'semana', nome: 'Semana inteira', como: '7 dias seguidos comprovados', meta: 7, de: (m) => m.maior, moedas: 70 },
-  { id: 'vinte1', nome: 'Três semanas', como: '21 dias seguidos comprovados', meta: 21, de: (m) => m.maior, moedas: 200 },
-  { id: 'mes', nome: 'Mês de rito', como: '30 dias seguidos comprovados', meta: 30, de: (m) => m.maior, moedas: 300, raro: true },
-  { id: 'redondo', nome: 'Trinta redondos', como: '30 dias completos', meta: 30, de: (m) => m.completos, moedas: 300, raro: true },
-  { id: 'treino', nome: 'Base construída', como: '50 treinos do plano', meta: 50, de: (m) => m.itens.treino ?? 0, moedas: 250, raro: true },
-  { id: 'mesa', nome: 'Mesa em dia', como: '30 dias de dieta na faixa', meta: 30, de: (m) => m.itens.macros ?? 0, moedas: 250, raro: true },
-  { id: 'agua', nome: 'Fonte', como: '30 dias de água na meta', meta: 30, de: (m) => m.itens.agua ?? 0, moedas: 150 },
-  { id: 'cuidado', nome: 'Ritual de pele', como: '30 dias com manhã e noite', meta: 30, de: (m) => m.pele, moedas: 150 },
-  { id: 'presenca', nome: 'Presença', como: '30 check-ins', meta: 30, de: (m) => m.itens.mente ?? 0, moedas: 150 },
-  { id: 'paginas', nome: 'Páginas viradas', como: '30 dias de leitura', meta: 30, de: (m) => m.itens.leitura ?? 0, moedas: 150 },
-  { id: 'cem', nome: 'Cem dias', como: '100 dias seguidos comprovados', meta: 100, de: (m) => m.maior, moedas: 1000, raro: true }
+export interface Selo { id: string; area: AreaSelo; nivel: 1 | 2 | 3; nome: string; como: string; meta: number; moedas: number }
+export const AREAS_SELO: { id: AreaSelo; nome: string; conta: string; selos: [string, string, string]; metas: [number, number, number] }[] = [
+  { id: 'constancia', nome: 'Constância', conta: 'dias seguidos', selos: ['Semana inteira', 'Mês de rito', 'Cem dias'], metas: [7, 30, 100] },
+  { id: 'treino', nome: 'Treino', conta: 'treinos', selos: ['Aquecimento', 'Base', 'Fôlego longo'], metas: [8, 40, 120] },
+  { id: 'alimentacao', nome: 'Refeições', conta: 'dias anotados', selos: ['Primeiro prato', 'Mesa posta', 'Casa nutrida'], metas: [10, 45, 150] },
+  { id: 'equilibrio', nome: 'Dieta na faixa', conta: 'dias na faixa', selos: ['Medida', 'Equilíbrio', 'Sintonia'], metas: [10, 45, 150] },
+  { id: 'agua', nome: 'Água', conta: 'dias na meta', selos: ['Gole', 'Nascente', 'Correnteza'], metas: [10, 45, 150] },
+  { id: 'cuidados', nome: 'Cuidados', conta: 'dias com manhã e noite', selos: ['Espelho', 'Viço', 'Rito de pele'], metas: [10, 45, 150] },
+  { id: 'mente', nome: 'Mente', conta: 'dias com check-in', selos: ['Chegada', 'Presença', 'Calmaria'], metas: [10, 45, 150] },
+  { id: 'saude', nome: 'Saúde', conta: 'dias de remédios em dia', selos: ['Em dia', 'Zelo', 'Relógio fino'], metas: [10, 45, 150] },
+  { id: 'leitura', nome: 'Leitura e Pauta', conta: 'dias de leitura', selos: ['Marcador', 'Capítulo', 'Estante cheia'], metas: [10, 45, 150] },
+  { id: 'rotina', nome: 'Rotina', conta: 'dias de hábitos ou tarefas', selos: ['Começo', 'Cadência', 'Construção'], metas: [10, 45, 150] }
 ];
+const RITOS_DO_NIVEL = [50, 200, 500];
+export const SELOS: Selo[] = AREAS_SELO.flatMap((a) => a.selos.map((nome, i) => ({
+  id: `${a.id}${i + 1}`, area: a.id, nivel: (i + 1) as 1 | 2 | 3, nome, como: `${a.metas[i]} ${a.conta}`, meta: a.metas[i], moedas: RITOS_DO_NIVEL[i]
+})));
 
 export function saldo(e: Estado, hoje: string): number {
-  const dias = Object.values(e.dias).reduce((a, d) => a + moedasDoDia(d), 0);
-  const trofeus = TROFEUS.filter((t) => e.trofeus[t.id]).reduce((a, t) => a + t.moedas, 0);
+  const dias = Object.values(e.dias).filter((d) => d.pago).reduce((a, d) => a + moedasDoDia(d), 0);
+  const selos = SELOS.filter((t) => e.trofeus[t.id]).reduce((a, t) => a + t.moedas, 0);
   const gasto = e.compras.reduce((a, c) => a + c.custo, 0);
-  return Math.max(0, dias + trofeus + Object.keys(e.pagas).length * MOEDAS_META + sequencias(e, hoje, emRitmoComprovado).semanas * BONUS_SEMANA - gasto);
+  return Math.max(0, dias + selos + Object.keys(e.pagas).length * MOEDAS_META + sequencias(e, hoje, valePremio).semanas * BONUS_SEMANA - gasto);
+}
+export const selosConquistados = (e: Estado) => SELOS.filter((t) => e.trofeus[t.id]).length;
+
+/** Loja: um cartão-presente por área. Os valores em reais são provisórios. */
+export interface Produto { id: string; area: AreaSelo; nome: string; para: string; reais: number }
+export const PRODUTOS: Produto[] = [
+  { id: 'treino', area: 'treino', nome: 'Vale Treino', para: 'Meia, camiseta ou acessório de treino', reais: 80 },
+  { id: 'mesa', area: 'alimentacao', nome: 'Vale Mesa', para: 'Coqueteleira, marmita ou item de cozinha', reais: 60 },
+  { id: 'cuidado', area: 'cuidados', nome: 'Vale Cuidado', para: 'Raspador de língua, protetor ou skincare', reais: 60 },
+  { id: 'saude', area: 'saude', nome: 'Vale Saúde', para: 'Farmácia: organizador de remédios e afins', reais: 50 },
+  { id: 'pausa', area: 'mente', nome: 'Vale Pausa', para: 'Diário, caderno ou algo para desacelerar', reais: 50 },
+  { id: 'leitura', area: 'leitura', nome: 'Vale Leitura', para: 'Um livro da sua lista', reais: 70 }
+];
+/** Dois caminhos, os dois longos: juntar selos (com o de prata da área) ou juntar muito rito. */
+export const RITOS_COM_SELOS = 12000, SELOS_PARA_TROCAR = 14, RITOS_SEM_SELOS = 36000, TROCAS_POR_ANO = 2;
+export type Caminho = 'selos' | 'ritos';
+export const custoDe = (c: Caminho) => (c === 'selos' ? RITOS_COM_SELOS : RITOS_SEM_SELOS);
+export const seloDaArea = (p: Produto) => SELOS.find((s) => s.id === `${p.area}2`)!;
+const trocasNoAno = (e: Estado, hoje: string) => e.compras.filter((c) => c.item.startsWith('vale:') && c.em > somar(hoje, -365)).length;
+/** Por qual caminho ela pode trocar hoje; sem nenhum, o motivo. */
+export function podeTrocar(e: Estado, p: Produto, hoje: string): { caminho?: Caminho; falta?: string } {
+  if (trocasNoAno(e, hoje) >= TROCAS_POR_ANO) return { falta: `São até ${TROCAS_POR_ANO} trocas por ano.` };
+  const ritos = saldo(e, hoje), selos = selosConquistados(e), area = !!e.trofeus[seloDaArea(p).id];
+  if (ritos >= RITOS_COM_SELOS && selos >= SELOS_PARA_TROCAR && area) return { caminho: 'selos' };
+  if (ritos >= RITOS_SEM_SELOS) return { caminho: 'ritos' };
+  return { falta: 'Ainda falta.' };
+}
+export function trocar(e: Estado, produtoId: string, hoje: string): { estado: Estado; custo: number; caminho: Caminho } {
+  const p = PRODUTOS.find((x) => x.id === produtoId);
+  if (!p) throw new Error('Esse prêmio não existe.');
+  const { caminho, falta } = podeTrocar(e, p, hoje);
+  if (!caminho) throw new Error(falta!);
+  const custo = custoDe(caminho);
+  return { estado: { ...e, compras: [...e.compras, { item: `vale:${p.id}`, custo, em: hoje }] }, custo, caminho };
 }
 
 /** Dias que já não mudam: se um deles furou a sequência e há protetor guardado, ele é usado. */
@@ -129,19 +187,22 @@ function fechar(e: Estado, hoje: string): Estado {
 function premiar(e: Estado, hoje: string): Estado {
   const m = metricas(e, hoje), trofeus = { ...e.trofeus };
   let diasLivres = e.diasLivres;
-  for (const t of TROFEUS) if (!trofeus[t.id] && t.de(m) >= t.meta) { trofeus[t.id] = hoje; if (t.raro) diasLivres += 1; }
+  // Os selos de ouro dão um dia de IA livre.
+  for (const t of SELOS) if (!trofeus[t.id] && m[t.area] >= t.meta) { trofeus[t.id] = hoje; if (t.nivel === 3) diasLivres += 1; }
   return { ...e, trofeus, diasLivres };
 }
 
 /** Recebe os dias ainda abertos (hoje e ontem). Nada anterior é reescrito, então não dá para preencher o passado. */
-export function apurar(antes: Estado, dias: Record<string, Dia>, hoje: string, metas: string[] = []): Estado {
+export function apurar(antes: Estado, dias: Record<string, Dia>, hoje: string, metas: string[] = [], pago = false): Estado {
   if (antes.visto && antes.visto > hoje) hoje = antes.visto;
   const inicio = antes.inicio ?? hoje, ontem = somar(hoje, -1);
   const novos = { ...antes.dias };
-  for (const [k, d] of Object.entries(dias)) if ((k === hoje || k === ontem) && k >= inicio) novos[k] = limparDia(d);
+  // Quem já jogava antes da regra dos planos não perde o que acumulou, se tiver plano com prêmio.
+  if (!antes.regras && pago) for (const [k, d] of Object.entries(novos)) novos[k] = { ...d, pago: true };
+  for (const [k, d] of Object.entries(dias)) if ((k === hoje || k === ontem) && k >= inicio) novos[k] = { ...limparDia(d), ...(pago || antes.dias[k]?.pago ? { pago: true } : {}) };
   const vistas = { ...antes.vistas };
   for (const id of metas) if (typeof id === 'string' && id.length <= 80 && !vistas[id] && Object.keys(vistas).length < 60) vistas[id] = hoje;
-  return premiar(fechar({ ...antes, inicio, dias: novos, vistas, visto: hoje }, hoje), hoje);
+  return premiar(fechar({ ...antes, inicio, dias: novos, vistas, visto: hoje, regras: 2 }, hoje), hoje);
 }
 
 export function comprarProtetor(e: Estado, hoje: string): Estado {
@@ -152,7 +213,7 @@ export function comprarProtetor(e: Estado, hoje: string): Estado {
 
 export function usarDiaLivre(e: Estado, hoje: string): Estado {
   if (e.livres.includes(hoje)) throw new Error('O dia livre de hoje já está valendo.');
-  if (e.diasLivres < 1) throw new Error('Nenhum dia livre guardado. Os troféus raros dão um.');
+  if (e.diasLivres < 1) throw new Error('Nenhum dia livre guardado. Os selos de ouro dão um.');
   return { ...e, diasLivres: e.diasLivres - 1, livres: [...e.livres, hoje] };
 }
 
@@ -165,16 +226,6 @@ export function comprovarMeta(e: Estado, id: string, hoje: string): Estado {
   if (Object.values(e.pagas).filter((d) => d > somar(hoje, -365)).length >= METAS_POR_ANO) throw new Error(`O prêmio vale para ${METAS_POR_ANO} metas por ano.`);
   return { ...e, pagas: { ...e.pagas, [id]: hoje } };
 }
-
-/** Vitrine: os produtos ainda não existem. Os preços em moedas são provisórios e nada é cobrado. */
-export const VITRINE: { id: string; nome: string; moedas: number }[] = [
-  { id: 'raspador', nome: 'Raspador de língua', moedas: 4000 },
-  { id: 'garrafa', nome: 'Garrafa', moedas: 8000 },
-  { id: 'meia', nome: 'Meia de treino', moedas: 6000 },
-  { id: 'camiseta', nome: 'Camiseta', moedas: 15000 },
-  { id: 'shorts', nome: 'Shorts', moedas: 18000 },
-  { id: 'parceiro', nome: 'Kit de marca parceira', moedas: 12000 }
-];
 
 /** Meta que pode valer prêmio. 'fora' diz por que não entra no jogo. */
 export interface MetaDoJogo { id: string; titulo: string; batida: boolean; prova: string; fora?: string }

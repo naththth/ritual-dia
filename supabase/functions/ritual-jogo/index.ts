@@ -1,7 +1,7 @@
 // Apura o jogo da constância: moedas, sequência, troféus e o dia de IA livre ficam no banco, fora do alcance do aparelho.
 // Os dias chegam do app, mas só hoje e ontem são aceitos.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { apurar, avaliarMetas, comprarProtetor, comprovados, comprovarMeta, limparDia, novoEstado, somar, usarDiaLivre, type Dia, type Estado, type ItemId } from './jogo.ts';
+import { apurar, avaliarMetas, comprarProtetor, comprovados, comprovarMeta, limparDia, novoEstado, respondeu, somar, temPremio, trocar, usarDiaLivre, type Dia, type Estado, type ItemId } from './jogo.ts';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const FALHA = 'Não consegui agora. Tente de novo.';
@@ -31,6 +31,9 @@ Deno.serve(async (req) => {
   // O estado vem antes: ele guarda o dia mais adiantado já visto e as fotos já usadas.
   const inicial = await admin.rpc('jogo_ler', { p_user: user.id });
   if (inicial.error) return json({ error: FALHA }, 500);
+  const plano = await admin.rpc('jogo_plano', { p_user: user.id });
+  if (plano.error) return json({ error: FALHA }, 500);
+  const premio = temPremio(plano.data);
   const visto = (inicial.data?.estado as Estado | undefined)?.visto ?? '';
   const doFuso = hojeEm(body?.tz), hoje = visto > doFuso ? visto : doFuso;
 
@@ -61,13 +64,14 @@ Deno.serve(async (req) => {
   if (body?.action === 'dias' && body.dias && typeof body.dias === 'object') {
     for (const k of [somar(hoje, -1), hoje]) {
       if (!body.dias[k]) continue;
-      const [fotos, treinos, humor, pauta] = await Promise.all([
+      const [fotos, treinos, humor, pauta, ritos] = await Promise.all([
         registros().eq('kind', 'comprovante').eq('data->>date', k).limit(30),
         registros().eq('kind', 'workout').eq('data->>date', k).limit(50),
-        registros().eq('kind', 'mood').eq('data->>date', k).limit(1),
-        registros().eq('id', `pauta:${k}`)
+        registros().eq('kind', 'mood').eq('data->>date', k).limit(4),
+        registros().eq('id', `pauta:${k}`),
+        registros().eq('kind', 'ritual').eq('data->>date', k).limit(4)
       ]);
-      if (fotos.error || treinos.error || humor.error || pauta.error) return json({ error: FALHA }, 500);
+      if (fotos.error || treinos.error || humor.error || pauta.error || ritos.error) return json({ error: FALHA }, 500);
       const d = limparDia(body.dias[k]);
       const comFoto: ItemId[] = [];
       for (const f of fotos.data ?? []) {
@@ -75,7 +79,9 @@ Deno.serve(async (req) => {
         if (data?.item && f.id === `comprovante:${k}:${data.item}` && await aceitar(f.id, data)) comFoto.push(data.item);
       }
       const doApp: ItemId[] = [];
-      if (humor.data?.length) doApp.push('mente');
+      const periodos = [...(humor.data ?? []), ...(ritos.data ?? []).filter((r: any) => respondeu(r.data ?? {}))].map((r: any) => r.data?.period);
+      if (periodos.includes('am')) doApp.push('mente');
+      if (periodos.includes('pm')) doApp.push('noite');
       if (((pauta.data?.[0]?.data as any)?.lidas?.length ?? 0) > 0) doApp.push('pauta');
       const relogio = (treinos.data ?? []).some((r: any) => r.data?.startTime || r.data?.fileName);
       dias[k] = { ...d, provas: comprovados(d.feitos, comFoto, relogio, doApp) };
@@ -87,9 +93,14 @@ Deno.serve(async (req) => {
     const lido = i === 0 ? inicial : await admin.rpc('jogo_ler', { p_user: user.id });
     if (lido.error) return json({ error: FALHA }, 500);
     const antes: Estado = { ...novoEstado(), ...(lido.data?.estado ?? {}) };
-    let depois: Estado, livre: string | null = null;
+    let depois: Estado, livre: string | null = null, resgate: Record<string, unknown> | null = null;
     try {
-      depois = apurar(antes, dias, hoje, metas.map((m) => m.id));
+      depois = apurar(antes, dias, hoje, metas.map((m) => m.id), premio);
+      if (['meta', 'protetor', 'livre', 'trocar'].includes(body.action) && !premio) return json({ error: 'Os prêmios são a partir do plano Completo.' }, 403);
+      if (body.action === 'trocar') {
+        const t = trocar(depois, String(body.produto ?? ''), hoje);
+        depois = t.estado; resgate = { produto: String(body.produto), ritos: t.custo, caminho: t.caminho };
+      }
       if (body.action === 'meta') {
         const id = String(body.meta ?? '').slice(0, 80);
         const meta = metas.find((m) => m.id === id);
@@ -110,10 +121,12 @@ Deno.serve(async (req) => {
       }
     } catch (e) { return json({ error: (e as Error).message }, 400); }
     depois = { ...depois, fotos: { ...(depois.fotos ?? {}), ...novas } };
-    const gravado = await admin.rpc('jogo_gravar', { p_user: user.id, p_estado: depois, p_versao: lido.data?.versao ?? 0, p_livre: livre });
+    const base = { p_user: user.id, p_estado: depois, p_versao: lido.data?.versao ?? 0 };
+    // Troca e saldo são gravados juntos: ou os dois entram, ou nenhum.
+    const gravado = resgate ? await admin.rpc('jogo_resgatar', { ...base, p_resgate: resgate }) : await admin.rpc('jogo_gravar', { ...base, p_livre: livre });
     if (gravado.error) return json({ error: FALHA }, 500);
     // Dias velhos não voltam: só o que o app precisa para desenhar e contar.
-    if (gravado.data) return json({ estado: depois, hoje, ontem: somar(hoje, -1) });
+    if (gravado.data) return json({ estado: depois, hoje, ontem: somar(hoje, -1), premio });
   }
   return json({ error: 'Não consegui agora. Tente de novo.' }, 409);
 });

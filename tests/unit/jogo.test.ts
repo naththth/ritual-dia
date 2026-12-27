@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, avaliarMetas, emRitmoComprovado, saldo, sequencias, somar, usarDiaLivre, type Dia, type Estado } from '../../src/domain/jogo';
+import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, avaliarMetas, emRitmoComprovado, saldo, sequencias, somar, usarDiaLivre, metricas, podeTrocar, trocar, PRODUTOS, RITOS_COM_SELOS, respondeu, type Dia, type Estado } from '../../src/domain/jogo';
 
 const cheio: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['treino', 'agua', 'mente'], provas: ['treino', 'agua', 'mente'] };
 const fraco: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['agua'], provas: ['agua'] };
 const semProva: Dia = { ...cheio, provas: [] };
 /** Joga n dias seguidos a partir de uma data. */
 const jogar = (e: Estado, de: string, n: number, d = cheio) => {
-  for (let i = 0; i < n; i++) { const k = somar(de, i); e = apurar(e, { [k]: d }, k); }
+  for (let i = 0; i < n; i++) { const k = somar(de, i); e = apurar(e, { [k]: d }, k, [], true); }
   return e;
 };
 
@@ -45,10 +45,10 @@ describe('jogo da constância', () => {
   it('protetor segura um dia perdido e é gasto uma vez', () => {
     let e = comprarProtetor(jogar(novoEstado(), '2027-01-01', 8), '2027-01-08');
     expect(e.protetores).toBe(1);
-    e = apurar(e, {}, '2027-01-11'); // o dia 09 fechou vazio
+    e = apurar(e, {}, '2027-01-11', [], true); // o dia 09 fechou vazio
     expect(e.protetores).toBe(0);
     expect(e.protegidos).toEqual(['2027-01-09']);
-    e = apurar(e, {}, '2027-01-11');
+    e = apurar(e, {}, '2027-01-11', [], true);
     expect(e.protegidos).toEqual(['2027-01-09']);
     expect(sequencias(e, '2027-01-11').atual).toBe(8);
   });
@@ -60,16 +60,42 @@ describe('jogo da constância', () => {
     expect(e.protetores).toBe(1);
     expect(sequencias(e, '2027-01-16').atual).toBe(0);
   });
-  it('troféu raro só com 30 dias de verdade, e dá um dia de IA', () => {
-    const antes = jogar(novoEstado(), '2027-01-01', 29);
+  it('selo de ouro só com muitos dias, e dá um dia de IA', () => {
+    const antes = jogar(novoEstado(), '2027-01-01', 99);
+    expect(antes.trofeus.constancia2).toBe('2027-01-30');
     expect(antes.diasLivres).toBe(0);
-    expect(() => usarDiaLivre(antes, '2027-01-29')).toThrow();
-    const e = jogar(antes, '2027-01-30', 1);
-    expect(e.trofeus.mes).toBe('2027-01-30');
-    expect(e.diasLivres).toBe(2); // mês seguido e trinta completos
-    const usado = usarDiaLivre(e, '2027-01-30');
-    expect(usado.diasLivres).toBe(1);
-    expect(() => usarDiaLivre(usado, '2027-01-30')).toThrow(/já está valendo/);
+    expect(() => usarDiaLivre(antes, '2027-04-09')).toThrow();
+    const e = jogar(antes, '2027-04-10', 1);
+    expect(e.trofeus.constancia3).toBe('2027-04-10');
+    expect(e.diasLivres).toBe(1);
+    const usado = usarDiaLivre(e, '2027-04-10');
+    expect(usado.diasLivres).toBe(0);
+    expect(() => usarDiaLivre(usado, '2027-04-10')).toThrow(/já está valendo/);
+  });
+  it('no grátis não há ritos nem selos que valem prêmio', () => {
+    let e = novoEstado();
+    for (let i = 0; i < 12; i++) { const k = somar('2027-01-01', i); e = apurar(e, { [k]: cheio }, k); }
+    expect(saldo(e, '2027-01-12')).toBe(0);
+    expect(e.trofeus).toEqual({});
+    expect(metricas(e, '2027-01-12', false).treino).toBe(12);
+    expect(metricas(e, '2027-01-12').treino).toBe(0);
+  });
+  it('troca pede selos, o de prata da área e muito rito; ou muito mais rito', () => {
+    const vale = PRODUTOS.find((p) => p.id === 'treino')!;
+    const curto = jogar(novoEstado(), '2027-01-01', 30);
+    expect(podeTrocar(curto, vale, '2027-01-30').caminho).toBeUndefined();
+    expect(() => trocar(curto, 'treino', '2027-01-30')).toThrow();
+    const cinco = ['treino', 'agua', 'mente', 'refeicoes', 'leitura'] as Dia['alvo'];
+    const ano = jogar(novoEstado(), '2027-01-01', 200, { alvo: cinco, feitos: cinco, provas: cinco });
+    const hoje = somar('2027-01-01', 199);
+    expect(podeTrocar(ano, vale, hoje).caminho).toBe('selos');
+    const t = trocar(ano, 'treino', hoje);
+    expect(saldo(t.estado, hoje)).toBe(saldo(ano, hoje) - RITOS_COM_SELOS);
+  });
+  it('são até duas trocas por ano', () => {
+    const e = { ...jogar(novoEstado(), '2027-01-01', 200) };
+    e.compras = [{ item: 'vale:treino', custo: 0, em: '2027-07-01' }, { item: 'vale:mesa', custo: 0, em: '2027-07-02' }];
+    expect(podeTrocar(e, PRODUTOS[0], '2027-07-19').falta).toMatch(/2 trocas/);
   });
   it('meta só vale 30 dias depois de registrada e uma vez', () => {
     let e = apurar(novoEstado(), {}, '2027-01-01', ['goal:1']);
@@ -110,5 +136,19 @@ describe('o que o servidor também confere', () => {
   it('meta em kg sem ponto de partida é tratada como meta de corpo', () => {
     const metas = avaliarMetas({ goal: [{ id: 'g', title: 'Chegar a 40', unit: 'kg', targetValue: 40 }], gentry: [], book: [], wellness: [] }, '2030-03-02');
     expect(metas[0].fora).toBeTruthy();
+  });
+});
+
+describe('planos e regras', () => {
+  const tres: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['treino', 'agua', 'mente'], provas: ['treino', 'agua', 'mente'] };
+  it('quem já jogava com plano não perde os dias acumulados', () => {
+    const antigo = { ...novoEstado(), inicio: '2027-01-01', dias: { '2027-01-01': tres } };
+    expect(saldo(apurar(antigo, {}, '2027-01-05', [], true), '2027-01-05')).toBe(65);
+    expect(saldo(apurar(antigo, {}, '2027-01-05'), '2027-01-05')).toBe(0);
+  });
+  it('passar as telas do Rittu sem responder não vale como check-in', () => {
+    expect(respondeu({})).toBe(false);
+    expect(respondeu({ a: '  ' })).toBe(false);
+    expect(respondeu({ trained: 'sim' })).toBe(true);
   });
 });

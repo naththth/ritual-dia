@@ -60,3 +60,44 @@ create or replace function public.recursos() returns jsonb language sql stable s
     left join ritual.areas a on a.user_id = auth.uid()
     left join ritual.assinaturas s on s.user_id = auth.uid()
 $$;
+
+-- Plano de uma conta, para a função saber quem concorre a prêmio.
+create or replace function public.jogo_plano(p_user uuid) returns text language sql stable security definer set search_path = '' as $$
+  select ritual.plano(p_user)
+$$;
+revoke all on function public.jogo_plano(uuid) from public, anon, authenticated;
+grant execute on function public.jogo_plano(uuid) to service_role;
+
+-- Pedidos de troca. Quem administra envia o código do cartão-presente; a pessoa vê o dela no app.
+create table if not exists ritual.resgate (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
+  produto text not null, ritos int not null, caminho text not null, pedido_em timestamptz not null default now(), cupom text, enviado_em timestamptz);
+alter table ritual.resgate enable row level security;
+revoke all on ritual.resgate from public, anon, authenticated;
+
+create or replace function public.jogo_resgatar(p_user uuid, p_estado jsonb, p_versao int, p_resgate jsonb) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.jogo_gravar(p_user, p_estado, p_versao, null) then return false; end if;
+  insert into ritual.resgate (user_id, produto, ritos, caminho) values (p_user, p_resgate->>'produto', (p_resgate->>'ritos')::int, p_resgate->>'caminho');
+  return true;
+end $$;
+revoke all on function public.jogo_resgatar(uuid, jsonb, int, jsonb) from public, anon, authenticated;
+grant execute on function public.jogo_resgatar(uuid, jsonb, int, jsonb) to service_role;
+
+create or replace function public.meus_resgates() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'produto', r.produto, 'pedido_em', r.pedido_em, 'cupom', r.cupom) order by r.pedido_em desc), '[]'::jsonb)
+  from ritual.resgate r where r.user_id = auth.uid()
+$$;
+create or replace function public.resgates_pendentes() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'produto', r.produto, 'pedido_em', r.pedido_em, 'quem', u.email) order by r.pedido_em), '[]'::jsonb)
+  from ritual.resgate r join auth.users u on u.id = r.user_id where ritual.dona() and r.cupom is null
+$$;
+create or replace function public.enviar_cupom(p_id uuid, p_cupom text) returns boolean language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if not coalesce(ritual.dona(), false) or length(trim(coalesce(p_cupom, ''))) not between 3 and 200 then return false; end if;
+  update ritual.resgate set cupom = trim(p_cupom), enviado_em = now() where id = p_id and cupom is null;
+  get diagnostics n = row_count;
+  return n = 1;
+end $$;
+revoke all on function public.meus_resgates(), public.resgates_pendentes(), public.enviar_cupom(uuid, text) from public, anon;
+grant execute on function public.meus_resgates(), public.resgates_pendentes(), public.enviar_cupom(uuid, text) to authenticated;

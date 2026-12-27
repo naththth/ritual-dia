@@ -21,7 +21,7 @@ import { PlanosScreen } from './screens/planos';
 import { IntegracoesScreen } from './screens/integracoes';
 import { ComprasScreen, ResumoScreen } from './screens/levar';
 import { Toasts } from './ui/ui';
-import { ConstanciaScreen } from './screens/jogo';
+import { ConstanciaScreen, LojaScreen } from './screens/jogo';
 import { iniciarJogo } from './sync/jogo';
 import { DayScreen } from './screens/DayScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -166,7 +166,8 @@ function Shell() {
       {/* Erro numa tela fica só nela: a barra de baixo continua e trocar de tela limpa o erro. */}
       <ErrorBoundary key={loc.pathname} inline>
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
-        <Route path="/constancia" element={<ConstanciaScreen />} />
+        <Route path="/minha-constancia" element={<ConstanciaScreen />} />
+        <Route path="/loja" element={<LojaScreen />} />
         <Route path="/personalizar" element={<PersonalizarScreen />} />
         <Route path="/ia" element={<IaScreen />} />
         <Route path="/planos" element={<PlanosScreen />} />
