@@ -90,12 +90,14 @@ export function comAcomp(s: Pick<Settings, 'acomp' | 'profile'>, area: AreaAcomp
   return { acomp: { ...(s.acomp ?? {}), [area]: a }, profile: p };
 }
 
+/** Até onde o texto do plano vai para a IA. */
+export const MAX_TEXTO = 20000;
 /** Vai para a IA quando o plano é de um profissional: ela passa para o app, não reescreve. */
 export function planoDoProfissional(s: Pick<Settings, 'acomp' | 'profile'> | undefined, dominio: 'training' | 'food' | 'skin') {
   const a = acompDe(s, AREA_DO_DOMINIO[dominio]);
   if (a?.modo !== 'pro' || !a.plano?.trim()) return undefined;
   return {
-    texto: a.plano.trim().slice(0, 20000),
+    texto: a.plano.trim().slice(0, MAX_TEXTO),
     como_usar: 'Este é o plano definido pelo profissional que acompanha a pessoa. Ao montar, passe-o fielmente para o formato do app: mesmos dias, itens, quantidades, séries e cargas, sem acrescentar, trocar nem "melhorar". Pergunte só o que estiver ambíguo no texto. Se algo parecer divergente do perfil, avise em uma frase para a pessoa levar ao profissional, sem mudar por conta própria.'
   };
 }

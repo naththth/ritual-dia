@@ -318,7 +318,7 @@ function pickProvider(): { name: string; call: Call } | null {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'x-api-key': a!, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 16000, system, messages: [{ role: 'user', content: images.length ? [...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mime, data: i.data } })), { type: 'text', text: user }] : user }] })
+      body: JSON.stringify({ model, max_tokens: 16000, system, messages: [{ role: 'user', content: images.length ? [...images.map((i) => ({ type: i.mime === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: i.mime, data: i.data } })), { type: 'text', text: user }] : user }] })
     });
     const b = await r.json();
     if (!r.ok) throw new Error(`Anthropic: ${b?.error?.message ?? r.status}`);
@@ -347,15 +347,14 @@ function pickProvider(): { name: string; call: Call } | null {
 // Só a usuária logada (ou o teste interno com o segredo do agendador) usa a IA; a chave pública do app não basta.
 const admin = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
-/** Quem pode usar: a dona da instalação ou quem foi convidado (supabase/sql/pessoas.sql). */
-async function liberada(id: string) {
-  if (!id) return false;
+/** Quem pode usar: quem tem IA no plano ('plano') ou, só para trazer o plano de um profissional, quem não tem ('cortesia', contada em cortesia_usar). */
+async function liberada(id: string): Promise<'plano' | 'cortesia' | null> {
+  if (!id) return null;
   const { data, error } = await admin().rpc('pode_usar', { p_user: id });
-  if (error) console.error(error);
-  if (data !== true) return false;
+  if (error) { console.error(error); return null; }
   // IA desligada em Ajustes vale também aqui: outro aparelho ou versão antiga do app não passa por cima.
   const st = await admin().from('records').select('sem:data->semIA').eq('user_id', id).eq('id', 'settings').maybeSingle();
-  return (st.data as any)?.sem !== true;
+  return (st.data as any)?.sem === true ? null : data === true ? 'plano' : 'cortesia';
 }
 
 /* guarda:início — o que cada especialista atende e o que o app recusa. Mesmo bloco em ai e mind; testado em tests/unit/guarda.test.ts.
@@ -488,18 +487,27 @@ async function dentroDoTeto(id: string) {
   return !!error || data !== false;
 }
 
+const SO_PASSAR = `Nesta conversa você só passa para o app o plano que está em contexto.plano_do_profissional, como ele é, e corrige o que foi passado errado. Não crie plano, não acrescente nem troque itens, não responda a outras dúvidas. Pedido fora disso, ou texto que não seja um plano: diga em uma frase que aqui dá só para passar o plano do profissional, sem 'alteracoes' e sem montar nada.`;
+/** Cortesia: área do pedido, se for ler o plano de um profissional ou passá-lo para o app. Qualquer outra tarefa fica de fora. */
+function areaDaCortesia(task: unknown, context: any): { area: string; etapa: 'ler' | 'montar' } | null {
+  if (task === 'plano_ler') { const area = context?.area === 'cuidados com a pele' ? 'pele' : String(context?.area ?? ''); return ['treino', 'dieta', 'pele'].includes(area) ? { area, etapa: 'ler' } : null; }
+  const area = ({ training: 'treino', food: 'dieta', skin: 'pele' } as Record<string, string>)[String(context?.dominio)];
+  return task === 'plan_chat' && area && String(context?.plano_do_profissional?.texto ?? '').trim() ? { area, etapa: 'montar' } : null;
+}
+
 /** Devolve o id da usuária logada (o JWT já foi validado pelo gateway), 'cron' para o teste interno, ou null. */
-async function allowed(req: Request): Promise<string | null> {
+async function allowed(req: Request): Promise<{ id: string; via: 'plano' | 'cortesia' } | null> {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
-    if (payload.role === 'authenticated' && payload.sub && await liberada(String(payload.sub))) return String(payload.sub);
+    const via = payload.role === 'authenticated' && payload.sub ? await liberada(String(payload.sub)) : null;
+    if (via) return { id: String(payload.sub), via };
   } catch { /* */ }
   const probe = req.headers.get('x-cron-secret');
   if (!probe) return null;
   const { data } = await admin().from('app_secrets').select('value').eq('key', 'cron_secret').maybeSingle();
-  return !!data?.value && data.value === probe ? 'cron' : null;
+  return !!data?.value && data.value === probe ? { id: 'cron', via: 'plano' } : null;
 }
 
 /** Arquivos guardados no armazenamento privado: só os da própria pasta dela, lidos aqui para não pesar a requisição. */
@@ -529,9 +537,10 @@ async function triar(call: Call, t: { area: string; fala: string; antes: string[
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
-    const user = await allowed(req);
-    if (!user) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
-    if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
+    const quem = await allowed(req);
+    if (!quem) return new Response(JSON.stringify({ error: 'Entre com Google para usar a IA.' }), { status: 401, headers: J });
+    const user = quem.id;
+    if (quem.via === 'plano' && !(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
     const provider = pickProvider();
     if (!provider) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
     const { task, context, images, files, medir, medirTriagem } = await req.json();
@@ -540,10 +549,19 @@ Deno.serve(async (req: Request) => {
     if (chat ? !DOMAIN_TASK[dom] || !CHAT[String(context?.etapa)] : !TASKS[task]) return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});
     if (ctx.length > 150000) return new Response(JSON.stringify({ error: 'Contexto grande demais' }), { status: 413, headers: J });
-    const imgs: Img[] = Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(i?.mime)).slice(0, 4) : [];
+    const imgs: Img[] = Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(i?.mime)).slice(0, task === 'plano_ler' ? 10 : 4) : [];
     imgs.push(...(await storageFiles(user, files)));
     if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
-    const system = [BASE, LIMITES, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
+    // Por último, com o pedido já conferido: pedido recusado não gasta a cortesia.
+    if (quem.via === 'cortesia') {
+      const c = areaDaCortesia(task, context);
+      // Montar é só com texto: arquivo entra pela leitura, e a conversa é curta porque o plano já está pronto.
+      if (!c || (chat && (imgs.length || JSON.stringify(context?.conversa ?? []).length > 6000))) return new Response(JSON.stringify({ error: 'A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.' }), { status: 403, headers: J });
+      const { data, error } = await admin().rpc('cortesia_usar', { p_user: user, p_area: c.area, p_etapa: c.etapa });
+      if (error) console.error(error);
+      if (data !== true) return new Response(JSON.stringify({ error: 'A ajuda da IA para trazer o plano já foi usada nesta área ou chegou ao limite de hoje. Você ainda pode colar o texto e montar o plano à mão.' }), { status: 429, headers: J });
+    }
+    const system = [BASE, LIMITES, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', quem.via === 'cortesia' ? (chat ? SO_PASSAR : '') : await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
     // Medição interna (só com o segredo do agendador): um modelo sozinho (Gemini ou Claude), sem segunda IA. Com medirTriagem, mede só a triagem.
     if (user === 'cron' && typeof medir === 'string') {

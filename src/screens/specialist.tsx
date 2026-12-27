@@ -4,13 +4,14 @@ import { ChevronDown, ChevronUp, Send, Sparkles } from 'lucide-react';
 import { Sheet } from '../ui/ui';
 import { useSettings } from '../db/hooks';
 import { AREA_DO_DOMINIO, acompDe } from '../domain/modulos';
+import { fecharCortesia, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
 import { all } from '../db/db';
 import { planFor } from '../domain/rules';
 import { savePlan } from '../domain/actions';
 import { todayKey } from '../lib/dates';
 import { MicButton, appendText } from '../ui/Dictation';
-import { aiAvailable, askAI, skinContext, trainingContext, foodContext, applyTrainingResult, applyFoodResult } from '../domain/ai';
+import { aiAvailable, askAI, cortesiaPara, iaPara, porQueSemIA, skinContext, trainingContext, foodContext, applyTrainingResult, applyFoodResult } from '../domain/ai';
 
 export type Domain = 'skin' | 'training' | 'food';
 
@@ -262,6 +263,7 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
     try {
       const a = await adapter(domain, herText(msgs));
       await a.apply(draft);
+      if (cortesiaPara(AREA_DO_DOMINIO[domain])) void fecharCortesia(AREA_DO_DOMINIO[domain]);
       toast('Plano salvo. Vale a partir de hoje.');
       onApplied?.(); onClose();
     } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(null); }
@@ -321,7 +323,8 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
 /** Botão que abre a conversa com a especialista. */
 export function ChatButton({ domain, label, doPlano }: { domain: Domain; label: string; doPlano?: boolean }) {
   const [open, setOpen] = useState(false);
-  const ok = aiAvailable();
+  useRecursos((r) => r.cortesia);
+  const ok = doPlano ? iaPara(AREA_DO_DOMINIO[domain]) : aiAvailable();
   const settings = useSettings();
   // Quem só quer registrar não recebe convite para montar plano.
   const a = acompDe(settings, AREA_DO_DOMINIO[domain]);
@@ -331,8 +334,9 @@ export function ChatButton({ domain, label, doPlano }: { domain: Domain; label: 
   return (
     <>
       <button className="btn btn-wine btn-block" style={{ margin: '8px 0' }} disabled={!ok} onClick={() => setOpen(true)} data-testid="ai-build">
-        <Sparkles size={18} />{ok ? label : `${label} (entre com Google e conecte-se)`}
+        <Sparkles size={18} />{label}
       </button>
+      {!ok && <p className="field-hint" style={{ marginTop: 0 }} data-testid="ai-motivo">{porQueSemIA(doPlano ? AREA_DO_DOMINIO[domain] : undefined)}</p>}
       <PlanChat domain={domain} open={open} onClose={() => setOpen(false)} />
     </>
   );

@@ -19,8 +19,8 @@ export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco:
 const DIVIDE = 'Outras respostas da IA, como as do Rittu da manhã e da noite, saem destas mesmas quantidades.';
 
 export const CATALOGO: ItemDoCatalogo[] = [
-  { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês'] },
-  { id: 'completo', nome: 'Completo', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Sem recursos de IA'] },
+  { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', 'O plano do seu profissional passado para o app, uma vez por área'] },
+  { id: 'completo', nome: 'Completo', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'O plano do seu profissional passado para o app, uma vez por área', 'Sem outros recursos de IA'] },
   { id: 'ia', nome: 'IA', preco: 'R$ 69,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
   { id: 'ia_mais', nome: 'IA Mais', preco: 'R$ 109,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
   { id: 'ilimitado', nome: 'Ilimitado', preco: 'R$ 199,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }

@@ -1,7 +1,7 @@
 // O que o banco já tem ligado (convites e link para o profissional), o plano e o uso da IA. Quem responde é a função recursos()
 // (supabase/sql/planos.sql): sem ela, ou sem sessão, nada disso aparece no app.
 import { create } from 'zustand';
-import type { ModuleId } from '../db/types';
+import type { AreaAcomp, ModuleId } from '../db/types';
 import { PLANOS_VALIDOS, type Plano, type PlanoPago } from '../domain/planos';
 import { supabase, useSync } from './sync';
 
@@ -10,14 +10,15 @@ export interface Recursos {
   links: boolean; convites: boolean; plano?: Plano;
   /** Usos de IA por mês; ausente = sem teto. */ teto?: number; usos?: number;
   /** Dia de IA livre valendo hoje (troféu raro). */ livre?: boolean;
+  /** Sem IA no plano: áreas em que ainda dá para ler e passar o plano do profissional. */ cortesia?: AreaAcomp[];
   /** Só no grátis: as áreas escolhidas e se a troca do mês já foi usada. */ areas?: ModuleId[]; trocou?: boolean;
   /** A venda está aberta; a assinatura está em dia; já houve assinatura (mostra recibos e cartão, mesmo em atraso). */ venda?: boolean; paga?: boolean; gerencia?: boolean;
 }
-const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined, livre: undefined };
+const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined, livre: undefined, cortesia: undefined };
 const ler = (d: any): Recursos => ({
   links: !!d?.links, convites: !!d?.convites, plano: PLANOS_VALIDOS.includes(d?.plano) ? d.plano : undefined,
   teto: typeof d?.teto === 'number' ? d.teto : undefined, usos: Number(d?.usos) || 0, areas: Array.isArray(d?.areas) ? d.areas : undefined,
-  trocou: !!d?.trocou, livre: !!d?.livre, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
+  trocou: !!d?.trocou, livre: !!d?.livre, cortesia: Array.isArray(d?.cortesia) ? d.cortesia : undefined, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
 });
 const CHAVE = 'ritual:recursos';
 const teste = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_RECURSOS as Recursos | undefined : undefined);
@@ -66,6 +67,14 @@ export async function escolherAreas(areas: ModuleId[]) {
   if (error) throw erroDe(error);
   useRecursos.setState({ areas });
   await atualizarRecursos();
+}
+
+/** O plano do profissional já está no app: a cortesia desta área se encerra. Sem rede, o limite de tentativas do servidor continua valendo. */
+export async function fecharCortesia(area: AreaAcomp) {
+  useRecursos.setState((r) => ({ cortesia: r.cortesia?.filter((a) => a !== area) }));
+  if (teste() || !supabase) return;
+  const { error } = await supabase.rpc('cortesia_fechar', { p_area: area });
+  if (error) console.error(error);
 }
 
 /** Endereço da página da Stripe, para assinar ou para trocar, cancelar e ver recibos. */

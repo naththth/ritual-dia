@@ -109,7 +109,7 @@ export interface IaPessoal { nome?: string; /** Como a IA fala de si: feminino (
 export interface IaFato extends Base { kind: 'iafato'; area: ModuleId | 'geral'; texto: string; origem: 'contou' | 'percebeu'; base?: string; /** Textos que a pessoa corrigiu, para a leitura não trazer de volta. */ antes?: string[] }
 export type AreaAcomp = 'treino' | 'dieta' | 'pele';
 export type Tema = 'claro' | 'escuro' | 'auto';
-export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; at?: number }
+export interface Acompanhamento { modo: 'pro' | 'ia' | 'livre'; /** Plano do profissional, colado ou lido de foto ou PDF. */ plano?: string; /** De que aplicativo o plano vem (id em apps-plano.ts) e o nome, quando é outro. */ app?: string; appNome?: string; at?: number }
 export type PaletaId = 'terra' | 'mar' | 'mata' | 'ameixa' | 'grafite' | 'argila';
 export type TasksApp = 'google' | 'todoist' | 'ritual';
 export interface Conexao { on: boolean; at?: number; nome?: string }

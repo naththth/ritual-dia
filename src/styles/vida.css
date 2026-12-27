@@ -266,3 +266,14 @@ html, body, #root { overflow-x: clip; }
 
 /* Atalho que rola até a seção: o título não fica atrás do botão de voltar. */
 .screen .fold[id] { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }
+
+/* ---------- Trazer o plano do profissional ---------- */
+.wz-plano { margin-top: 14px; padding: 2px 16px 14px; border-radius: 22px; background: var(--card); }
+.tp-qual { margin-top: 8px; }
+.tp-dica { margin: 10px 0 0; padding: 12px 14px; border-radius: 16px 16px 16px 6px; background: var(--paper-2); color: var(--ink); font-size: 15px; line-height: 1.4; }
+.tp .pf-opts button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.tp-enviar { margin-top: 12px; }
+.tp-contorno { border: 1.5px solid var(--line-2); }
+.tp-msg { margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.tp-msg.erro { color: var(--wine-txt); }
+.tp-texto { min-height: 150px; resize: vertical; overflow: auto; }

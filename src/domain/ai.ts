@@ -6,7 +6,7 @@ import { supabase, useSync } from '../sync/sync';
 import { trainingLoad } from './load';
 import { wellnessForAI } from './wellness';
 import { all, byDateRange, create, get, upsert } from '../db/db';
-import type { Plan, Product, WorkoutStep } from '../db/types';
+import type { AreaAcomp, Plan, Product, WorkoutStep } from '../db/types';
 import { addDays, isoWeekday, todayKey, type DateKey } from '../lib/dates';
 import { planFor, plannedSkin, plannedTraining } from './rules';
 
@@ -32,11 +32,28 @@ export const definirIA = (ligada: boolean) => { desligada = !ligada; };
 /** Plano Grátis ou Completo: sem IA. O servidor confere de novo a cada pedido. */
 let semPlano = false;
 export const definirPlano = (semIA: boolean) => { semPlano = semIA; };
+/** Sem IA no plano, ler e passar para o app o plano do profissional é cortesia, uma vez por área. O servidor confere e conta. */
+let cortesias: AreaAcomp[] = [];
+export const definirCortesias = (areas: AreaAcomp[]) => { cortesias = areas; };
+export const cortesiaPara = (area: AreaAcomp) => semPlano && cortesias.includes(area);
+const AREA_DO_DOMINIO: Record<string, AreaAcomp> = { training: 'treino', food: 'dieta', skin: 'pele' };
+function cortesiaDoPedido(task: AITask, ctx: any) {
+  const area = task === 'plano_ler' ? (ctx?.area === 'cuidados com a pele' ? 'pele' : ctx?.area) : task === 'plan_chat' ? AREA_DO_DOMINIO[ctx?.dominio] : undefined;
+  return !!area && cortesiaPara(area);
+}
+const comConexao = () => !!testAI() || (!!supabase && !!useSync.getState().session && navigator.onLine);
+/** Há IA para trazer o plano do profissional nesta área: pelo plano da pessoa ou pela cortesia. */
+export const iaPara = (area: AreaAcomp) => !desligada && (!semPlano || cortesiaPara(area)) && comConexao();
+/** O motivo verdadeiro de a IA não estar disponível. */
+export function porQueSemIA(area?: AreaAcomp) {
+  if (desligada) return 'A IA está desligada em Ajustes, Privacidade.';
+  if (semPlano && !(area && cortesiaPara(area))) return area ? 'A leitura incluída no seu plano já foi usada nesta área.' : 'A IA faz parte dos planos com IA.';
+  return !useSync.getState().session ? 'Para usar a IA, entre com Google em Ajustes.' : 'A IA precisa de internet.';
+}
 
 export function aiAvailable() {
   if (desligada || semPlano) return false;
-  if (testAI()) return true;
-  return !!supabase && !!useSync.getState().session && navigator.onLine;
+  return comConexao();
 }
 
 /** Traduz os erros mais comuns dos provedores para algo que diz o que fazer. */
@@ -53,7 +70,7 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
-  if (semPlano) throw new Error('A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.');
+  if (semPlano && !cortesiaDoPedido(task, context)) throw new Error('A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');
@@ -104,7 +121,7 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
       if (its.length) extra.vitaminas_suplementos_e_tratamentos = its.map((i) => ({ nome: i.alias?.trim() || i.name, tipo: i.type, dose: i.alias ? undefined : i.dose, horarios: i.times }));
     }
     const who = task === 'plan_chat' ? ({ skin: 'dermatologista', training: 'treinadora', food: 'nutricionista' } as const)[(ctx as any).dominio as 'skin'] : PANORAMA_WHO[task];
-    if (who) {
+    if (who && !semPlano) {
       try { const { panoramaForAI } = await import('./panorama'); extra.panorama_do_app = await panoramaForAI(who); } catch (e) { console.error(e); }
     }
     // O que a IA já aprendeu e o jeito de falar que a pessoa escolheu valem em todas as conversas e leituras.
@@ -114,6 +131,8 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     // O nome do app vai no contexto para a resposta não usar o antigo.
     extra.nome_do_app = 'Rittu';
     if (st?.ia?.tom) extra.jeito_de_falar = tomDaIA(st).regra;
+    // Na cortesia a IA só passa o plano para o app: perfil, saúde, exames e registros ficam no aparelho.
+    if (semPlano) for (const k of Object.keys(extra)) if (!['plano_do_profissional', 'preferencias_dela', 'nome_do_app', 'jeito_de_falar'].includes(k)) delete extra[k];
     const escrita = regrasDeEscrita(task);
     ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };
   }

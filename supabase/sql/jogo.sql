@@ -1,3 +1,4 @@
+-- Usa ritual.cortesias (cortesia.sql): rode aquele antes.
 -- Jogo da constância. O estado só é gravado pela função ritual-jogo. O dia de IA livre libera a IA naquele dia,
 -- sem contar no teto do mês; os tetos diários de cada função continuam valendo. Roda por último, depois de planos.sql:
 -- rodar planos.sql, limites.sql ou liberar.sql de novo exige rodar este em seguida.
@@ -50,7 +51,7 @@ begin
 end $$;
 
 create or replace function public.recursos() returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('links', true, 'convites', ritual.dona(), 'plano', p.plano, 'teto', ritual.teto_mes(p.plano), 'livre', ritual.livre_hoje(auth.uid()),
+  select jsonb_build_object('links', true, 'convites', ritual.dona(), 'plano', p.plano, 'teto', ritual.teto_mes(p.plano), 'livre', ritual.livre_hoje(auth.uid()), 'cortesia', ritual.cortesias(auth.uid()),
     'usos', coalesce((select sum(u.n) from ritual.ai_usage_user u where u.user_id = auth.uid() and u.day >= ritual.mes()
       and not exists (select 1 from ritual.dia_livre l where l.user_id = u.user_id and l.dia = u.day)), 0),
     'areas', a.areas, 'trocou', coalesce(a.trocou_em >= ritual.mes(), false),

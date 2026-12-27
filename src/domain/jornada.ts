@@ -7,16 +7,17 @@ export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele'
 export interface Respostas {
   aceite?: boolean; nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
   mods: ModuleId[]; ac: Partial<Record<AreaAcomp, Acompanhamento['modo']>>; perfil: Profile;
+  /** O plano que a pessoa já tem, trazido na própria entrada. */ planos: Partial<Record<AreaAcomp, Pick<Acompanhamento, 'app' | 'appNome' | 'plano'>>>;
   cicloInicio?: string; cicloDias?: number;
   acordar?: string; horas: number;
   habitos: string[]; trabalho: string; livros?: number;
   temas: string[]; temaLivre: string; contexto: string; hora: string;
   pal: PaletaId; tema: Tema;
 }
-export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
+export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, planos: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
 
 /** Versão da política em public/privacidade.html. Mudou o que é guardado ou quem recebe: muda aqui também. */
-export const POLITICA = '2026-12-27.5';
+export const POLITICA = '2026-12-27.6';
 /** Precisa aceitar (de novo): política mudou, autorização retirada ou conta antiga que nunca aceitou. */
 export const faltaAceite = (c: { v: string; revogado?: number } | undefined, comConta: boolean) => (c ? !!c.revogado || c.v < POLITICA : comConta);
 

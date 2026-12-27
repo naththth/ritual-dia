@@ -9,7 +9,7 @@ import { ensureDefaults } from './domain/defaults';
 import { initSync, useSync } from './sync/sync';
 import { useModulos, useSettings } from './db/hooks';
 import { moduloDaRota } from './domain/modulos';
-import { definirPlano, definirIA } from './domain/ai';
+import { definirCortesias, definirPlano, definirIA } from './domain/ai';
 import { useLargo } from './ui/largura';
 import { aplicarPaleta } from './domain/paletas';
 import { update as gravar } from './db/db';
@@ -120,6 +120,7 @@ function Shell() {
   useEffect(() => { definirIA(!settings?.semIA); }, [settings?.semIA]);
   const plano = useRecursos((r) => r.plano);
   const livre = useRecursos((r) => r.livre);
+  definirCortesias(useRecursos((r) => r.cortesia) ?? []);
   definirPlano(semIANoPlano(plano) && !livre); // antes de desenhar as telas, que perguntam se há IA
   // A IA pessoal lê os registros de tempos em tempos, sem atrapalhar a abertura.
   useEffect(() => {

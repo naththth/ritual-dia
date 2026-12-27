@@ -1,20 +1,19 @@
 // Personalizar: o que acompanhar, atalhos da barra, quem define cada plano, cores e como a IA fala com a pessoa.
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Check, FileUp, Feather, ShieldCheck, Share2 } from 'lucide-react';
+import { Bot, Check, Feather, ShieldCheck, Share2 } from 'lucide-react';
 import { PageHead, iconeModulo } from './common';
-import { useModulos, useSettings } from '../db/hooks';
+import { useAll, useModulos, useSettings } from '../db/hooks';
 import { get, update } from '../db/db';
 import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, comAcomp, moduloInfo } from '../domain/modulos';
 import { AREA_COR } from '../domain/anel';
 import { PALETAS } from '../domain/paletas';
-import { aiAvailable, askAI } from '../domain/ai';
+import { iaPara } from '../domain/ai';
 import { SO_COM_IA, semIANoPlano } from '../domain/planos';
 import { useRecursos } from '../sync/recursos';
 import { AreasDoGratis } from './planos';
-import { shrinkImage } from '../lib/image';
 import { useAutoSave } from '../ui/autosave';
-import { toast } from '../state/store';
+import { TrazerPlano, type PlanoTrazido } from '../ui/TrazerPlano';
 import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, Settings, Tema } from '../db/types';
 import { ChatButton, type Domain } from './specialist';
 
@@ -90,49 +89,36 @@ export function QuemDefine({ area }: { area: AreaAcomp }) {
     <section className="block b-paper qd" data-testid={`qd-${area}`}>
       <div className="row between" style={{ gap: 10 }}><span><span className="tiny muted">Quem define o plano</span><br /><b>{rotulo}</b></span><button className="link small" onClick={() => setTrocar(!trocar)} aria-expanded={trocar}>{trocar ? 'Fechar' : a ? 'Trocar' : 'Escolher'}</button></div>
       {trocar && <div style={{ marginTop: 10 }}><OpcoesAcomp area={area} value={a?.modo} onChange={escolher} /></div>}
-      {!trocar && a?.modo === 'pro' && <PlanoDoPro area={area} plano={a.plano} />}
+      {!trocar && a?.modo === 'pro' && <PlanoDoPro area={area} a={a} />}
       {!trocar && a?.modo === 'pro' && <button className="link small" onClick={() => nav(`/resumo/${area}`)} data-testid={`qd-resumo-${area}`}><Share2 size={14} style={{ marginRight: 6 }} />Resumo para levar à consulta</button>}
     </section>
   );
 }
 
-function PlanoDoPro({ area, plano }: { area: AreaAcomp; plano?: string }) {
+function PlanoDoPro({ area, a }: { area: AreaAcomp; a: Acompanhamento }) {
   const [aberto, setAberto] = useState(false);
-  const [txt, setTxt] = useState(plano ?? '');
-  const [busy, setBusy] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
-  const salvar = async (v: string) => { const s = await get<'settings'>('settings'); if (s && (s.acomp?.[area]?.plano ?? '') !== v) await update<'settings'>('settings', { acomp: { ...(s.acomp ?? {}), [area]: { ...(s.acomp?.[area] ?? {}), modo: 'pro', plano: v, at: Date.now() } } }); };
-  useAutoSave(txt, salvar, { ready: aberto, delay: 700 });
-  const ler = async (fs: FileList | null) => {
-    if (!fs?.length) return;
-    setBusy(true);
-    try {
-      const imgs: { mime: string; data: string }[] = [];
-      for (const f of Array.from(fs).slice(0, 4)) {
-        if (f.type === 'application/pdf') {
-          if (f.size > 12 * 1024 * 1024) throw new Error('PDF grande demais (máximo 12 MB).');
-          const b = new Uint8Array(await f.arrayBuffer()); let s = '';
-          for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
-          imgs.push({ mime: 'application/pdf', data: btoa(s) });
-        } else { const s = await shrinkImage(f, 2000); imgs.push({ mime: s.mime, data: s.data }); }
-      }
-      const r = await askAI<any>('plano_ler', { area: area === 'pele' ? 'cuidados com a pele' : area }, imgs);
-      if (!r.texto?.trim()) throw new Error(r.aviso || 'Não encontrei um plano neste arquivo.');
-      const novo = [txt.trim(), String(r.texto).trim()].filter(Boolean).join('\n\n');
-      setTxt(novo); await salvar(novo);
-    } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); if (file.current) file.current.value = ''; }
+  const [v, setV] = useState<PlanoTrazido>({ app: a.app, appNome: a.appNome, plano: a.plano ?? '' });
+  const plans = useAll('plan');
+  const salvar = async (n: PlanoTrazido) => {
+    const s = await get<'settings'>('settings'), x = s?.acomp?.[area];
+    if (s && ((x?.plano ?? '') !== (n.plano ?? '') || x?.app !== n.app || (x?.appNome ?? '') !== (n.appNome ?? ''))) await update<'settings'>('settings', { acomp: { ...(s.acomp ?? {}), [area]: { ...(x ?? {}), ...n, modo: 'pro', at: Date.now() } } });
   };
-  if (!aberto) return <button className="btn btn-soft btn-block" style={{ marginTop: 12 }} onClick={() => setAberto(true)} data-testid={`plano-abrir-${area}`}>{plano?.trim() ? 'Ver ou trocar o plano recebido' : 'Trazer o plano que recebi'}</button>;
+  useAutoSave(v, salvar, { ready: aberto, delay: 700 });
+  const tem = !!plans?.some((p) => p.domain === DOMINIO[area]);
+  const passar = <ChatButton domain={DOMINIO[area]} label="Passar este plano para o app" doPlano />;
+  if (!aberto) return <>
+    <button className="btn btn-soft tp-contorno btn-block" style={{ marginTop: 12 }} onClick={() => { setV({ app: a.app, appNome: a.appNome, plano: a.plano ?? '' }); setAberto(true); }} data-testid={`plano-abrir-${area}`}>{a.plano?.trim() ? 'Ver ou trocar o plano recebido' : 'Trazer o plano que recebi'}</button>
+    {/* Chegou e ainda não virou plano no app: o próximo passo fica à vista. */}
+    {a.plano?.trim() && plans && !tem ? passar : null}
+  </>;
   return (
     <div style={{ marginTop: 12 }}>
-      <label className="label" style={{ marginTop: 0 }} htmlFor={`plano-${area}`}>Plano recebido</label>
-      <textarea id={`plano-${area}`} className="pf-text" style={{ minHeight: 150, resize: 'vertical' }} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={ACOMP[area].colar} data-testid={`plano-texto-${area}`} />
-      <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
-        <button className="btn btn-soft btn-sm" disabled={busy || !aiAvailable()} onClick={() => file.current?.click()}><FileUp size={16} />{busy ? 'Lendo…' : 'Ler de foto ou PDF'}</button>
-      </div>
-      <input ref={file} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => ler(e.target.files)} />
-      <p className="field-hint">Confira o texto lido. A IA passa este plano para o app como está, sem trocar nem acrescentar.</p>
-      {txt.trim() && <ChatButton domain={DOMINIO[area]} label="Passar este plano para o app" doPlano />}
+      <TrazerPlano area={area} value={v} onChange={setV} onFora={async (texto) => {
+        const x = (await get<'settings'>('settings'))?.acomp?.[area];
+        await salvar({ app: x?.app, appNome: x?.appNome, plano: [x?.plano?.trim(), texto].filter(Boolean).join('\n\n') });
+      }} />
+      <p className="field-hint">A IA passa este plano para o app como está, sem trocar nem acrescentar.</p>
+      {v.plano?.trim() && iaPara(area) && passar}
     </div>
   );
 }

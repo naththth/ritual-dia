@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
-import type { ModuleId, Profile, Settings } from '../db/types';
+import type { AreaAcomp, ModuleId, Profile, Settings } from '../db/types';
 import { ACOMP, TODOS, comAcomp, moduloInfo } from '../domain/modulos';
 import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
 import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
@@ -17,6 +17,7 @@ import { toast } from '../state/store';
 import { Wordmark } from '../ui/Brand';
 import { TimeInput } from '../ui/ui';
 import { ATIVIDADE, AutoText, CONCERNS, DIAS, GOALS, MultiOpts, NumField, Opts, RESTR, SKIN } from '../ui/campos';
+import { TrazerPlano, type PlanoTrazido } from '../ui/TrazerPlano';
 import { Aceite } from '../ui/Aceite';
 import { CampoCidade } from '../ui/CampoCidade';
 import { CampoEsportes } from '../ui/CampoEsportes';
@@ -47,7 +48,7 @@ async function salvar(r: Respostas, base: Settings) {
   const on = new Set(r.mods);
   let s: Settings = { ...((await get<'settings'>('settings')) ?? base) };
   s = { ...s, profile: { ...juntarPerfil(s.profile, r), updatedAt: Date.now() } };
-  for (const a of ['treino', 'dieta', 'pele'] as const) if (on.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
+  for (const a of ['treino', 'dieta', 'pele'] as const) if (on.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), ...(r.ac[a] === 'pro' ? r.planos[a] : {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
   const sono = r.acordar && (on.has('mente') || on.has('treino'))
     ? { reminders: { ...DEFAULT_REMINDERS, ...(s.reminders ?? {}), sleep: { ...DEFAULT_SLEEP, alarm: false, ...(s.reminders?.sleep ?? {}), wake: r.acordar, hours: r.horas } } } : {};
   await update<'settings'>('settings', {
@@ -77,6 +78,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
   const sentido = useRef(false); // voltando? a tela entra pelo outro lado
   const [pendente, setPendente] = useState(false); // cidade digitada e ainda não escolhida na lista
+  const [lendo, setLendo] = useState(false); // plano do profissional sendo lido: espera o texto antes de seguir
   useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
@@ -87,6 +89,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const r: Respostas = { ...d.r, mods: areasDoPlano(d.r.mods, plano), ac };
   const set = (x: Partial<Respostas>) => setD((o) => o && { ...o, r: { ...o.r, ...x } });
   const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
+  const setPlano = (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => setD((o) => o && { ...o, r: { ...o.r, planos: { ...o.r.planos, [a]: typeof x === 'function' ? x(o.r.planos[a] ?? {}) : x } } });
   const passos = passosDe(r.mods, !!session);
   // Voltando da autorização do Google, a conta demora um instante: quem já guardou nunca recomeça do zero.
   // Sem o aceite não se passa da primeira tela, nem com um rascunho de antes de ele existir.
@@ -126,11 +129,11 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
         <Cena passo={passo} r={r} areas={areasDoPasso(passo, r.mods)}><Dimensao passo={passo} mods={r.mods} /></Cena>
         <h1 className="page-big">{TITULO[passo]}</h1>
         <Vale passo={passo} mods={r.mods} />
-        <Tela passo={passo} r={r} set={set} setP={setP} onImportar={onImportar} onPendente={setPendente} />
+        <Tela passo={passo} r={r} set={set} setP={setP} setPlano={setPlano} onLendo={setLendo} onImportar={onImportar} onPendente={setPendente} />
       </div>
       <div className="wz-foot">
-        {volta && <button className="btn btn-soft" onClick={() => ir(pos - 1)}>Voltar</button>}
-        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</button>
+        {volta && <button className="btn btn-soft" disabled={lendo} onClick={() => ir(pos - 1)}>Voltar</button>}
+        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</button>
       </div>
     </div>
   );
@@ -159,7 +162,7 @@ const Rot = ({ children, extra }: { children: ReactNode; extra?: string }) => <s
 const Lead = ({ children }: { children: ReactNode }) => <p className="small muted wz-lead">{children}</p>;
 const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
 
-function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
+function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }: { setPlano: (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => void; onLendo: (x: boolean) => void; onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
   const p = r.perfil;
   const plano = useRecursos((x) => x.plano);
   const marcar = (id: ModuleId) => {
@@ -171,7 +174,7 @@ function Tela({ passo, r, set, setP, onImportar, onPendente }: { onPendente: (p:
   const quem = (a: 'treino' | 'dieta' | 'pele') => <>
     <Rot>Quem define o plano</Rot>
     <OpcoesAcomp area={a} value={r.ac[a] ?? 'ia'} onChange={(m) => set({ ac: { ...r.ac, [a]: m } })} />
-    {r.ac[a] === 'pro' && <p className="field-hint">No Hoje, o app te leva para colar, fotografar ou enviar em PDF o plano de {ACOMP[a].titulo.toLowerCase()} que você já tem.</p>}
+    {r.ac[a] === 'pro' && <div className="wz-plano"><TrazerPlano area={a} value={r.planos[a] ?? {}} onChange={(x) => setPlano(a, x)} onLendo={onLendo} /><p className="field-hint">Se preferir, traga depois: o Hoje lembra. Com o texto aqui, falta só passar para o app, em {ACOMP[a].titulo}, na aba Plano.</p></div>}
   </>;
   switch (passo) {
     case 'voce': return <>

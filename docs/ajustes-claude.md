@@ -102,6 +102,12 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 - Comprovação: foto do dia, treino do relógio ou de arquivo, check-in respondido e Pauta pelo próprio app. Sequência que dá prêmio pede dias com três itens ou mais. Só hoje e ontem são aceitos. O teor das fotos não é analisado e as do dia são apagadas em 14 dias: conferência antes do vale é limitada.
 - Servidor: `ritual.jogo`, `ritual.dia_livre`, `ritual.resgate` (`supabase/sql/jogo.sql`, roda por último). Fluxo com conta testado em `tests/e2e/jogo-conta.spec.ts`, com a função real e banco simulado.
 
+## Trazer o plano do profissional
+- `src/ui/TrazerPlano.tsx` serve na entrada e na aba Plano de cada área: pergunta de que aplicativo o plano vem (`src/domain/apps-plano.ts`, só com orientação conferida na ajuda de cada um), lê até 10 arquivos por vez (`plano-ler.ts`; o servidor aceita 10 só em `plano_ler`) e mostra o texto para conferir. A escolha fica em `settings.acomp[area].app` e `appNome`.
+- Que integrações as pessoas mais pedem: `select * from ritual.apps_dos_planos` (somado, sem dizer quem).
+- Cortesia (aprovada por ela em 27/12/2026): Grátis e Completo podem ler um plano e passá-lo para o app, uma vez por área (2 áreas no grátis), pago por ela. Regras em `supabase/sql/cortesia.sql` (`cortesia_usar`: 3 leituras e 6 etapas de montagem por área, 300 no dia somando todos; `cortesia_fechar` encerra ao usar o plano). Ordem dos arquivos: `planos.sql`, `cortesia.sql`, `jogo.sql`. No app, `cortesiaPara` e `iaPara` em `ai.ts`. Qualquer outra tarefa de IA continua recusada nesses planos.
+- Na cortesia vai à IA só o plano e o necessário para montá-lo (sem perfil, saúde nem registros), com a instrução `SO_PASSAR`. Fala barrada pela triagem também conta, para ninguém repetir pedido sem fim por conta dela. Testes com a função real em `tests/unit/cortesiaFuncao.test.ts`.
+
 ## IA pessoal
 - Tela `/ia` (`src/screens/ia.tsx`), botão no Hoje (`FalarComIA` em `specchat.tsx`), regras em `src/domain/iapessoal.ts`, conversa em `src/domain/pessoalchat.ts`, tarefas `ia_pessoal` e `ia_aprender` em `ritual-ai`.
 - O que ela sabe são registros `iafato`, visíveis e apagáveis. `aprender()` roda no máximo a cada 3 dias e só com 3 dias novos de registro. Fato que a pessoa contou ou corrigiu (`origem: contou`) nunca é mexido pela leitura; o que ela apagou não volta.
