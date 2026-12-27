@@ -13,6 +13,7 @@ Regras que atravessam tudo (README e `docs/ajustes-claude.md`):
 - Nenhum dado pessoal no repositório. Testes usam só dados fictícios.
 - Datas de calendário são `YYYY-MM-DD` locais, nunca convertidas para UTC.
 - Estilo visual pelos tokens de `src/styles/app.css`; texto nunca cortado no celular.
+- Sem cara de design de IA: nenhum card, aviso ou citação leva faixa colorida na lateral (`border-left` e parecidos). Para destacar, use fundo suave, ícone ou o ponto da categoria. `tests/unit/semFaixaLateral.test.ts` confere.
 
 Branch: o trabalho pelo Cowork é direto em `main`, como manda `docs/ajustes-claude.md` (commit em `main`, publicação do `gh-pages` só com testes passando e `main` sincronizado). Exceção: se a sessão tiver uma branch de trabalho própria definida pelo ambiente, trabalhe nela e peça autorização antes de levar o conteúdo para `main`.
 

@@ -59,6 +59,7 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - Anel do dia: `src/domain/anel.ts` diz quais áreas entram (só o que faz sentido naquele dia) e `AREA_COR` é a cor de cada área no app. Área nova entra nos dois.
 - Entrada: cada tela tem um desenho em `src/ui/cenas.tsx` que muda com a resposta. Tela nova precisa do seu.
 - Acabamento: sombra e transparência saem dos tokens (`color-mix`), nunca de um rgba fixo, para seguir a paleta; nada abaixo de 12 px e letra pequena com peso 500 ou mais; botão curto numa linha só; tela cheia em `svh`; hífen em vez de ponto médio; chave e código com `data-cod` (zero cortado); campo sempre com anel de foco.
+- Sem faixa colorida na lateral de card, aviso ou citação (pedido dela em 27/12/2026: "muito IA"). Destaque com fundo suave, ícone ou o ponto da categoria; o aviso da semana segue a cabeça da Pauta. Linha de recuo de até 2 px, como a do menu, pode. `semFaixaLateral.test.ts` confere.
 - A prévia do link é `public/icons/previa.png`.
 - O rótulo da área e o desenho (`.cena-d`) ficam em blocos separados, um abaixo do outro: nunca posicionar o rótulo por cima do desenho.
 
