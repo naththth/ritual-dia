@@ -234,3 +234,44 @@ test('exercício do treinador sem carga programada aceita kg em cada série', as
   await openTrainingItems(page);
   await expect(page.getByTestId('plan-ex').nth(0).getByTestId('set-row').nth(1).getByTestId('set-kg')).toHaveValue('32,5');
 });
+
+// Sem descanso no roteiro, o terceiro número é o foco: a lista de músculos não pode quebrar palavra no meio.
+for (const width of [360, 393]) test(`foco com vários músculos não corta palavra (${width}px)`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 800 });
+  await page.clock.setFixedTime(new Date('2026-11-23T08:00:00-03:00'));
+  await page.goto('./');
+  await page.getByTestId('start-local').click();
+  await page.getByTestId('file-input').setInputFiles(path.resolve('tests/e2e/fixtures/sample.json'));
+  await page.getByTestId('do-import').click();
+  await page.evaluate(async () => {
+    const req = indexedDB.open('ritual');
+    const db: IDBDatabase = await new Promise((r) => { req.onsuccess = () => r(req.result); });
+    const tx = db.transaction('records', 'readwrite');
+    const st = tx.objectStore('records');
+    const base = { deleted: 0, dirty: 0, updatedAt: 5, createdAt: 5 };
+    st.put({ ...base, id: 'wtemplate:f', kind: 'wtemplate', name: 'Força', modalityId: 'mod:musculacao', duration: 60, intensity: 'intensa', muscles: ['Quadríceps', 'Peito', 'Posterior'],
+      exercises: [{ id: 'e1', group: 'Peito', name: 'Supino reto com barra', sets: 3, reps: 8, loadKg: 30, coach: true }] });
+    st.put({ ...base, id: 'plan:training-f', kind: 'plan', domain: 'training', validFrom: '2026-11-01', training: { 1: ['wtemplate:f'] } });
+    const g = st.get('settings');
+    await new Promise((r) => { g.onsuccess = r; });
+    st.put({ ...g.result, onboarded: true });
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.goto('./#/');
+  await page.reload();
+  await page.goto('./#/treino');
+  await openTrainingItems(page);
+
+  const word = page.locator('.tp-num b.tp-word');
+  await expect(word).toHaveText('quadríceps, peito, posterior');
+  // cada palavra ocupa um retângulo só (quebrada no meio, ocuparia dois)
+  const pieces = await word.evaluate((el) => {
+    const node = el.firstChild!; const text = node.textContent!;
+    return [...text.matchAll(/\S+/g)].map((m) => {
+      const r = document.createRange(); r.setStart(node, m.index!); r.setEnd(node, m.index! + m[0].length);
+      return r.getClientRects().length;
+    });
+  });
+  expect(pieces).toEqual([1, 1, 1]);
+  if (process.env.SHOTS) await page.locator('.tp-nums').first().screenshot({ path: `/tmp/claude-0/shots/foco-${width}.png` });
+});

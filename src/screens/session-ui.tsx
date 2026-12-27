@@ -215,10 +215,10 @@ export function PlanSession({ note, muscles, exercises, why, actions, progress, 
   const third = rest ? { icon: <Timer size={18} />, v: rest, l: 'de descanso' } : muscles?.length ? { icon: <Layers size={18} />, v: muscles.join(', ').toLowerCase(), l: 'foco' } : undefined;
   return (
     <div className="tp" data-testid="planned-strength">
-      <div className="tp-nums" style={{ gridTemplateColumns: `repeat(${third ? 3 : 2}, minmax(0, 1fr))` }}>
+      <div className="tp-nums" style={{ gridTemplateColumns: `repeat(${third && third.l !== 'foco' ? 3 : 2}, minmax(0, 1fr))` }}>
         <div className="tp-num"><span className="ss-ic ic-blue" aria-hidden><ListChecks size={18} /></span><b className="num">{exercises.length}</b><span>{exercises.length === 1 ? 'exercício' : 'exercícios'}</span></div>
         <div className="tp-num"><span className="ss-ic ic-honey" aria-hidden><Layers size={18} /></span><b className="num">{sets}</b><span>{sets === 1 ? 'série' : 'séries'}</span></div>
-        {third && <div className="tp-num"><span className="ss-ic ic-rose" aria-hidden>{third.icon}</span><b className={third.l === 'foco' ? 'tp-word' : 'num'}>{third.v}</b><span>{third.l}</span></div>}
+        {third && <div className={third.l === 'foco' ? 'tp-num tp-foco' : 'tp-num'}><span className="ss-ic ic-rose" aria-hidden>{third.icon}</span><b className={third.l === 'foco' ? 'tp-word' : 'num'}>{third.v}</b><span>{third.l}</span></div>}
       </div>
       {intro && (
         <section className="tp-how" data-testid="plan-how">

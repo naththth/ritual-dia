@@ -2180,7 +2180,9 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 .tp-nums { display: grid; gap: 8px; padding: 14px 0 2px; border-top: 1px solid var(--line); }
 .tp-num { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tp-num b { font-family: var(--f-display); font-weight: 600; font-size: 26px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
-.tp-num b.tp-word { font-size: 20px; line-height: 26px; letter-spacing: 0; overflow-wrap: break-word; }
+.tp-num b.tp-word { font-size: 18px; line-height: 26px; letter-spacing: 0; }
+/* A lista de músculos ocupa a linha inteira: numa coluna de um terço, "quadríceps" quebrava no meio. */
+.tp-num.tp-foco { grid-column: 1 / -1; padding-top: 6px; }
 .tp-num > span:last-child { font-size: 13px; font-weight: 650; color: var(--ink-2); }
 .tp-how { margin-top: 14px; background: var(--blue-ink); color: var(--blue-soft); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .tp-how p { margin: 0; font-size: 15.5px; line-height: 1.45; white-space: pre-line; overflow-wrap: break-word; }
