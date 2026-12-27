@@ -1,7 +1,7 @@
 // Semana da periodização no alto do Treino: proposta para aprovar ou, depois do aprovo, onde ela está no ciclo.
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, RefreshCw, Sparkles, Undo2, ChevronDown, Flag } from 'lucide-react';
+import { Check, RefreshCw, Sparkles, Undo2, ChevronDown, ChevronRight, Flag } from 'lucide-react';
 import { useAll, useByRange, useRecord, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { MacroCycle, ProposedSession, TrainingWeek, Workout } from '../db/types';
@@ -157,9 +157,12 @@ export function WeekPlanNudge() {
   if (!pending) return null;
   return (
     <button className="block wp-nudge" onClick={() => nav('/treino')} data-testid="week-nudge">
-      <span className="wp-k">Semana {pending.skeleton.index} de {pending.skeleton.total} - {PHASE_LABEL[pending.skeleton.phase]}</span>
-      <b>Sua semana de treino está pronta</b>
-      <span className="small">Toque para ler os 7 dias e aprovar, ou pedir ajuste.</span>
+      <span className="wp-nudge-t">
+        <span className="wp-k">Semana {pending.skeleton.index} de {pending.skeleton.total} - {PHASE_LABEL[pending.skeleton.phase]}</span>
+        <b>Sua semana de treino está pronta</b>
+        <span className="small">Toque para ler os 7 dias e aprovar, ou pedir ajuste.</span>
+      </span>
+      <span className="pt-chev"><ChevronRight size={20} aria-hidden /></span>
     </button>
   );
 }
