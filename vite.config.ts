@@ -38,7 +38,8 @@ export default defineConfig(({ mode }) => {
           display: 'standalone',
           orientation: 'natural',
           background_color: '#F5EFEA',
-          theme_color: '#F5EFEA',
+          // Vinho da barra de baixo: o Android pinta com ela a barra de botões do app instalado (domain/paletas.ts cuida da de cima).
+          theme_color: '#3D130D',
           // Clique direito no ícone (PC) ou toque longo (celular): atalho direto para as tarefas.
           shortcuts: [{ name: 'Tarefas', short_name: 'Tarefas', url: base + '#/listas', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] }],
           icons: [

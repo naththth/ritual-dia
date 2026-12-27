@@ -14,6 +14,15 @@ const CHAVE = 'paleta', CHAVE_TEMA = 'tema';
 const sistema = () => (typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined);
 let atual: { id?: PaletaId; tema: Tema } = { tema: 'claro' };
 
+/** Cor da barra de notificações: a mesma da barra de baixo do app (.bottombar), para as duas fecharem a tela como num app nativo.
+    No escuro repete a conta de escuro-ajustes.css (62% do card com preto). A barra de botões do Android não lê isto:
+    usa o theme_color do manifesto (vite.config.ts), gravado na instalação. */
+export function corDaBarra(id: PaletaId, escuro: boolean, card = ''): string {
+  const p = PALETAS.find((x) => x.id === id) ?? PALETAS[0];
+  if (!escuro || !/^#[0-9a-f]{6}$/i.test(card)) return p.cores[0];
+  return '#' + [1, 3, 5].map((i) => Math.round(parseInt(card.slice(i, i + 2), 16) * .62).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 /** Aplica na hora e guarda no aparelho, para a próxima abertura já nascer com a cor certa. */
 export function aplicarPaleta(id: PaletaId | undefined, tema: Tema = atual.tema) {
   atual = { id, tema };
@@ -22,8 +31,7 @@ export function aplicarPaleta(id: PaletaId | undefined, tema: Tema = atual.tema)
   if (p.id === 'terra') delete el.dataset.paleta; else el.dataset.paleta = p.id;
   const escuro = tema === 'escuro' || (tema === 'auto' && !!sistema()?.matches);
   if (escuro) el.dataset.tema = 'escuro'; else delete el.dataset.tema;
-  const papel = escuro ? getComputedStyle(el).getPropertyValue('--paper').trim() || '#1F0D0A' : p.papel;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', papel);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', corDaBarra(p.id, escuro, getComputedStyle(el).getPropertyValue('--card').trim()));
   try { localStorage.setItem(CHAVE, p.id); localStorage.setItem(CHAVE_TEMA, tema); } catch { /* opcional */ }
 }
 export function paletaDoAparelho() {
