@@ -1,4 +1,5 @@
 // Primeiros passos: o que falta para o app funcionar do jeito que a pessoa escolheu. Some sozinho quando tudo está pronto.
+import { useCortesia, useSemIA } from '../ui/semia';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
@@ -13,6 +14,8 @@ export function PrimeirosPassos() {
   const nav = useNavigate();
   const s = useSettings();
   const on = useModulos();
+  // Sem IA no plano, montar com o app só é um passo enquanto houver a cortesia.
+  const semIA = useSemIA(), monta = { treino: useCortesia('treino'), dieta: useCortesia('dieta'), pele: false };
   const session = useSync((x) => x.session);
   const plans = useAll('plan'), products = useAll('product'), habits = useAll('habit'), trackers = useAll('tracker');
   const prefs = useRecord<'newsprefs'>('newsprefs'), ciclo = useAll('cycle'), base = useRecord<'careerbase'>('careerbase');
@@ -21,13 +24,15 @@ export function PrimeirosPassos() {
   const treino = acompDe(s, 'treino'), dieta = acompDe(s, 'dieta'), pele = acompDe(s, 'pele');
   const chegou = (a: typeof treino) => a?.modo === 'pro' && !!a.plano?.trim();
   const p: Passo[] = [];
-  if (supabase) p.push({ id: 'conta', titulo: 'Entrar com Google', sub: 'Guarda seus dados na nuvem e libera a IA', feito: !!session, ir: () => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error')) });
+  const cabe = (modo: string, a: 'treino' | 'dieta' | 'pele') => modo === 'pro' || (modo === 'ia' && (!semIA || monta[a]));
+  const com = (quem: string) => (semIA ? 'Cortesia: a IA monta com você, sem custo' : `Numa conversa curta com ${quem}`);
+  if (supabase) p.push({ id: 'conta', titulo: 'Entrar com Google', sub: 'Guarda seus dados na nuvem', feito: !!session, ir: () => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error')) });
   if (on.has('treino') || on.has('dieta')) p.push({ id: 'perfil', titulo: 'Contar sobre seu corpo e objetivo', sub: 'Base das metas e dos planos', feito: corpoCompleto(s.profile), ir: () => nav('/perfil?s=corpo-base') });
-  if (on.has('treino') && treino && treino.modo !== 'livre') p.push({ id: 'treino', titulo: chegou(treino) ? 'Passar seu treino para o app' : treino.modo === 'pro' ? 'Trazer o plano do seu treinador' : 'Montar sua semana de treino', sub: chegou(treino) ? 'O plano já chegou. Falta organizar por dia' : treino.modo === 'pro' ? 'Envie PDF, foto ou prints' : 'Numa conversa curta com a treinadora', feito: tem('training'), ir: () => nav('/treino/plano') });
-  if (on.has('dieta') && dieta && dieta.modo !== 'livre') p.push({ id: 'dieta', titulo: chegou(dieta) ? 'Passar sua dieta para o app' : dieta.modo === 'pro' ? 'Trazer a dieta do seu nutricionista' : 'Montar seu plano alimentar', sub: chegou(dieta) ? 'O plano já chegou. Falta organizar por dia' : dieta.modo === 'pro' ? 'Envie PDF, foto ou prints' : 'Numa conversa curta com a nutricionista', feito: tem('food'), ir: () => nav('/alimentacao/plano') });
+  if (on.has('treino') && treino && cabe(treino.modo, 'treino')) p.push({ id: 'treino', titulo: chegou(treino) ? 'Passar seu treino para o app' : treino.modo === 'pro' ? 'Trazer o plano do seu treinador' : 'Montar sua semana de treino', sub: chegou(treino) ? 'O plano já chegou. Falta organizar por dia' : treino.modo === 'pro' ? 'Envie PDF, foto ou prints' : com('a treinadora'), feito: tem('training'), ir: () => nav('/treino/plano') });
+  if (on.has('dieta') && dieta && cabe(dieta.modo, 'dieta')) p.push({ id: 'dieta', titulo: chegou(dieta) ? 'Passar sua dieta para o app' : dieta.modo === 'pro' ? 'Trazer a dieta do seu nutricionista' : 'Montar seu plano alimentar', sub: chegou(dieta) ? 'O plano já chegou. Falta organizar por dia' : dieta.modo === 'pro' ? 'Envie PDF, foto ou prints' : com('a nutricionista'), feito: tem('food'), ir: () => nav('/alimentacao/plano') });
   if (on.has('pele')) {
     p.push({ id: 'produtos', titulo: 'Cadastrar os produtos que você usa', sub: 'Pode ser por foto da embalagem', feito: products.length > 0, ir: () => nav('/cuidados/produtos') });
-    if (pele && pele.modo !== 'livre' && products.length) p.push({ id: 'pele', titulo: chegou(pele) ? 'Passar sua rotina de cuidados para o app' : pele.modo === 'pro' ? 'Trazer a rotina do seu dermatologista' : 'Montar sua rotina de cuidados', sub: chegou(pele) ? 'O plano já chegou. Falta organizar por dia' : pele.modo === 'pro' ? 'Envie PDF, foto ou prints' : 'Com os produtos que você já tem', feito: tem('skin'), ir: () => nav('/cuidados/rotina') });
+    if (pele && cabe(pele.modo, 'pele') && products.length) p.push({ id: 'pele', titulo: chegou(pele) ? 'Passar sua rotina de cuidados para o app' : pele.modo === 'pro' ? 'Trazer a rotina do seu dermatologista' : 'Montar sua rotina de cuidados', sub: chegou(pele) ? 'O plano já chegou. Falta organizar por dia' : pele.modo === 'pro' ? 'Envie PDF, foto ou prints' : 'Com os produtos que você já tem', feito: tem('skin'), ir: () => nav('/cuidados/rotina') });
   }
   if (on.has('ciclo')) p.push({ id: 'ciclo', titulo: 'Registrar a última menstruação', sub: 'Para estimar a fase e a próxima data', feito: ciclo.some((c) => c.flow), ir: () => nav('/ciclo') });
   if (on.has('habitos')) p.push({ id: 'habitos', titulo: 'Escolher o que rastrear', sub: 'Um hábito, um sintoma, um número', feito: habits.length > 0 || trackers.length > 0, ir: () => nav('/habitos') });

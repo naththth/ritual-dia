@@ -1,3 +1,4 @@
+import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { deleteRecord } from '../domain/actions';
 // Área Carreira: trabalho atual, marca pessoal, conquistas, oportunidades e desenvolvimento, com a especialista de carreira.
@@ -100,6 +101,7 @@ export function GTasksStatus() {
 }
 
 export function CareerWorkPage() {
+  const semIA = useSemIA();
   const base = useRecord<'careerbase'>(CAREER_ID);
   const tasks = useAll('task');
   const cats = useAll('category');
@@ -144,7 +146,7 @@ export function CareerWorkPage() {
           </div>
         ))}</div>}
       </>}
-      <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Me ajuda a priorizar o trabalho desta semana')}><Sparkles size={15} /> Priorizar a semana com a especialista</button>
+      {!semIA && <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Me ajuda a priorizar o trabalho desta semana')}><Sparkles size={15} /> Priorizar a semana com a especialista</button>}
       <UndoSlot scope="task" />
       <TaskSheet open={sheet} onClose={() => setSheet(false)} task={open} defaults={{ categoryId: base.workCategoryId }} />
     </AreaPage>
@@ -184,6 +186,7 @@ const BASE_FIELDS: { k: keyof CareerBase; label: string; hint: string; rows?: nu
   { k: 'assinatura', label: 'Assinatura', hint: 'Como você assina.', rows: 1 }
 ];
 export function CareerBrandPage() {
+  const semIA = useSemIA();
   const base = useRecord<'careerbase'>(CAREER_ID);
   const [edit, setEdit] = useState(false);
   const filled = base ? BASE_FIELDS.filter((f) => String(base[f.k] ?? '').trim()).length : 0;
@@ -202,16 +205,17 @@ export function CareerBrandPage() {
           </label>
         ))}
         <button className="link" style={{ marginTop: 8 }} onClick={() => setEdit(!edit)} data-testid="base-edit">{edit ? 'Pronto' : filled ? 'Editar a base' : 'Preencher a base'}</button>
-        <p className="small muted" style={{ marginTop: 6 }}>A especialista usa esta base para escrever no seu tom. Cole aqui o que estiver no seu projeto de marca.</p>
+        <p className="small muted" style={{ marginTop: 6 }}>{semIA ? 'Sua referência na hora de escrever. Cole aqui o que já definiu para a sua marca.' : 'A especialista usa esta base para escrever no seu tom. Cole aqui o que estiver no seu projeto de marca.'}</p>
       </section>
       <BrandPosts />
-      <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Transforma a próxima pauta em post no meu tom')}><Sparkles size={15} /> Escrever um post com a especialista</button>
+      {!semIA && <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Transforma a próxima pauta em post no meu tom')}><Sparkles size={15} /> Escrever um post com a especialista</button>}
     </AreaPage>
   );
 }
 
 /* ---------- Conquistas ---------- */
 export function CareerWinsPage() {
+  const semIA = useSemIA();
   const wins = useAll('win');
   const [title, setTitle] = useState('');
   const [impact, setImpact] = useState('');
@@ -251,7 +255,7 @@ export function CareerWinsPage() {
         </div>
       ))}
       {!list.length && <p className="muted" style={{ margin: '18px 2px' }}>Comece pelo que saiu esta semana. Uma linha por conquista.</p>}
-      {list.length > 0 && <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Monta minha narrativa de conquistas dos últimos 6 meses, pronta para avaliação e entrevista')}><Sparkles size={15} /> Montar minha narrativa</button>}
+      {!semIA && list.length > 0 && <button className="pill-act pa-rose" style={{ marginTop: 18 }} onClick={() => ask('Monta minha narrativa de conquistas dos últimos 6 meses, pronta para avaliação e entrevista')}><Sparkles size={15} /> Montar minha narrativa</button>}
     </AreaPage>
   );
 }
@@ -261,6 +265,7 @@ function ImpactEdit({ id, value }: { id: string; value?: string }) {
 
 /* ---------- Oportunidades ---------- */
 export function CareerOppsPage() {
+  const semIA = useSemIA();
   const opps = useAll('opp');
   const [title, setTitle] = useState('');
   const [org, setOrg] = useState('');
@@ -285,7 +290,7 @@ export function CareerOppsPage() {
         <input type="date" defaultValue={o.nextDate ?? ''} onChange={(e) => void update<'opp'>(o.id, { nextDate: e.target.value || undefined })} aria-label="Até quando" />
         <textarea rows={2} defaultValue={o.note ?? ''} placeholder="Notas: quem, o que falaram, salário, modelo" onBlur={(e) => void update<'opp'>(o.id, { note: e.target.value.trim() || undefined })} />
         <div className="row between">
-          <button className="pill-act pa-rose" onClick={() => ask(`Me prepara para a próxima etapa de: ${o.title}${o.org ? ` (${o.org})` : ''}`)}><Sparkles size={14} /> Preparar com a especialista</button>
+          {semIA ? <span /> : <button className="pill-act pa-rose" onClick={() => ask(`Me prepara para a próxima etapa de: ${o.title}${o.org ? ` (${o.org})` : ''}`)}><Sparkles size={14} /> Preparar com a especialista</button>}
           <button className="icon-btn" aria-label="Apagar" onClick={() => void remove(o.id)}><Trash2 size={17} /></button>
         </div>
       </div>}
@@ -329,6 +334,7 @@ function PickLinkCard({ kind, p }: { kind: 'noticia' | 'artigo'; p: PickLink }) 
 }
 
 function DevPicks() {
+  const semIA = useSemIA();
   const week = weekStart(todayKey());
   const pick = useRecord<'devpick'>(pickId(week));
   const books = useAll('book');
@@ -349,6 +355,7 @@ function DevPicks() {
   const history = (useAll('devpick') ?? []).filter((p) => !p.deleted && p.week < week).sort((a, b) => b.week.localeCompare(a.week)).slice(0, 6);
   if (pick === undefined || !books) return null;
   const has = pick && !pick.deleted && (pick.noticia || pick.artigo || pick.livro);
+  if (semIA && !has) return null; // as sugestões da semana são da IA
   const lv = has ? pick!.livro : undefined;
   const inList = lv && books.some((b) => !b.deleted && (b.googleId && b.googleId === lv.googleId || b.title.toLowerCase() === lv.titulo.toLowerCase()));
   const want = async () => {
@@ -359,7 +366,7 @@ function DevPicks() {
   return (
     <>
     <section className="block b-paper" data-testid="dev-picks">
-      <div className="bh"><h2>Para esta semana</h2>{has && <button className="link small" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => void run(true)} data-testid="picks-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outras'}</button>}</div>
+      <div className="bh"><h2>Para esta semana</h2>{has && !semIA && <button className="link small" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => void run(true)} data-testid="picks-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outras'}</button>}</div>
       {!has && busy && <div className="picks-skel" aria-hidden><i /><i /><i /></div>}
       {!has && busy && <p className="small muted" style={{ marginTop: 0 }}>A especialista está buscando na web uma notícia, um artigo e um livro para você. Leva cerca de um minuto; pode sair da tela que as sugestões ficam guardadas.</p>}
       {!has && !busy && <>

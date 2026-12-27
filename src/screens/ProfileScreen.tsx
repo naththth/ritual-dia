@@ -1,4 +1,5 @@
 // Perfil: o que o app já sabe da pessoa, o que falta e o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
+import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { CampoEsportes } from '../ui/CampoEsportes';
 import { garantirModalidades } from '../domain/esportes';
@@ -16,11 +17,18 @@ import { toast } from '../state/store';
 import { aiAvailable, aiTargets } from '../domain/ai';
 import type { HealthDoc, Profile } from '../db/types';
 import { useAll } from '../db/hooks';
-import { uid } from '../db/db';
+import { byDateRange, uid } from '../db/db';
 import { addHealthDoc, deleteHealthDoc, openHealthDoc, readHealthDoc } from '../domain/health';
 import { useRef } from 'react';
 import { FileUp, Trash2, ExternalLink, Plus } from 'lucide-react';
-import { shortLabel } from '../lib/dates';
+import { addDays, shortLabel, todayKey } from '../lib/dates';
+import { metasPelaFormula } from '../domain/metas';
+
+/** Média diária das kcal de treino registradas em 4 semanas. */
+async function treinoKcalDia() {
+  const ws = await byDateRange('workout', addDays(todayKey(), -27), todayKey());
+  return ws.reduce((a, w) => a + (w.metrics?.kcal ?? 0), 0) / 28;
+}
 
 const HAIR_TYPE = ['Liso', 'Ondulado', 'Cacheado', 'Crespo'];
 const SCALP = ['Oleoso', 'Normal', 'Seco', 'Sensível'];
@@ -43,6 +51,7 @@ function CityField() {
 /** Texto livre que personaliza as especialistas. Fica na conta, fora do código. */
 function AboutFold({ open0 }: { open0: boolean }) {
   const settings = useSettings();
+  const semIA = useSemIA();
   const [a, setA] = useState<{ geral?: string; mente?: string } | null>(null);
   useEffect(() => { if (settings && !a) setA(settings.about ?? {}); }, [settings, a]);
   useAutoSave(a, (v) => (v ? update<'settings'>('settings', { about: v }) : undefined), { ready: !!a, delay: 700 });
@@ -54,9 +63,9 @@ function AboutFold({ open0 }: { open0: boolean }) {
   );
   return (
     <Fold id="sobre" icon={<UserRound size={19} />} title="Sobre você" tone="paper" bodyClass="pf" testId="about" defaultOpen={open0}
-      summary={a?.geral?.trim() || a?.mente?.trim() ? 'Preenchido' : 'O que as especialistas precisam saber'}>
-      <p className="small pf-intro">Escreva com suas palavras. Fica na sua conta e a IA lê para ajustar as respostas a você.</p>
-      {area('geral', 'Para todas as especialistas', 'História, objetivos, condições de saúde que mudam o plano')}
+      summary={a?.geral?.trim() || a?.mente?.trim() ? 'Preenchido' : semIA ? 'História, cuidados e cidade' : 'O que as especialistas precisam saber'}>
+      <p className="small pf-intro">{semIA ? 'Escreva com suas palavras. Fica na sua conta, e a IA só lê se você usar a cortesia de treino ou de dieta.' : 'Escreva com suas palavras. Fica na sua conta e a IA lê para ajustar as respostas a você.'}</p>
+      {area('geral', semIA ? 'Sobre você' : 'Para todas as especialistas', 'História, objetivos, condições de saúde que mudam o plano')}
       {area('mente', 'Só para a área Mente', 'Acompanhamentos e cuidados com a saúde mental')}
       <CityField />
     </Fold>
@@ -64,6 +73,7 @@ function AboutFold({ open0 }: { open0: boolean }) {
 }
 
 export function ProfileScreen() {
+  const semIA = useSemIA();
   const settings = useSettings();
   const back = useBack();
   const [p, setP] = useState<Profile>({});
@@ -117,7 +127,7 @@ export function ProfileScreen() {
 
   const calc = async () => {
     setBusy(true);
-    try { await save(true); setRes(await aiTargets()); } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
+    try { await save(true); setRes(semIA ? metasPelaFormula(p, await treinoKcalDia()) : await aiTargets()); } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
   };
   const apply = async () => {
     await update<'settings'>('settings', { targets: { kcal: res.kcal, p: res.proteina_g, c: res.carbo_g, f: res.gordura_g }, waterGoalMl: res.agua_ml ?? settings.waterGoalMl, targetsNote: res.metodo });
@@ -128,7 +138,7 @@ export function ProfileScreen() {
   return (
     <div className="screen no-nav" data-testid="profile-screen">
       <PageHead title="Perfil" withDate={false} />
-      <p className="small pf-lead">A base que as especialistas usam. Abra só o que quiser responder; o que faltar, elas avisam. O que suas profissionais definirem sempre prevalece.</p>
+      <p className="small pf-lead">{semIA ? 'A base das suas metas. Abra só o que quiser responder.' : 'A base que as especialistas usam. Abra só o que quiser responder; o que faltar, elas avisam. O que suas profissionais definirem sempre prevalece.'}</p>
 
       <Fold id="resumo" icon={<ClipboardList size={19} />} title="O que o app sabe de você" tone="paper" testId="resumo" defaultOpen={sec === 'resumo'}
         summary={!infos ? undefined : falta ? `${falta} ${falta === 1 ? 'item a preencher' : 'itens a preencher'}` : 'Tudo preenchido'}>
@@ -192,7 +202,7 @@ export function ProfileScreen() {
         <span className="label">Equipamento</span>
         <AutoText label="Equipamento" value={tr.equipment} onChange={(v) => set({ training: { ...tr, equipment: v } })} placeholder="Academia completa, rolo com potência…" />
         <span className="label">Dores ou limitações</span>
-        <AutoText label="Limitações" value={tr.limitations} onChange={(v) => set({ training: { ...tr, limitations: v } })} placeholder="O que a IA deve respeitar" />
+        <AutoText label="Limitações" value={tr.limitations} onChange={(v) => set({ training: { ...tr, limitations: v } })} placeholder={semIA ? 'Ex.: dor no joelho ao descer escada' : 'O que a IA deve respeitar'} />
       </Fold>
 
       <Fold id="pele" icon={<Sparkles size={19} />} title="Pele do rosto" tone="rose" bodyClass="pf" summary={sumSkin} defaultOpen={sec === 'pele'}>
@@ -208,7 +218,7 @@ export function ProfileScreen() {
       </Fold>
 
       <Fold id="cabelo" icon={<Wind size={19} />} title="Cabelo" tone="rose" bodyClass="pf" summary={sumHair} testId="profile-hair" defaultOpen={sec === 'cabelo'}>
-        <p className="small pf-intro">As particularidades do seu cabelo. A IA usa as respostas para diagnosticar e indicar como e quando usar cada produto.</p>
+        <p className="small pf-intro">As particularidades do seu cabelo.{semIA ? '' : ' A IA usa as respostas para diagnosticar e indicar como e quando usar cada produto.'}</p>
         <span className="label">Tipo de fio</span>
         <Opts label="Tipo de fio" value={hair.type} onChange={(t) => set({ hair: { ...hair, type: t } })} cols={4} options={HAIR_TYPE.map((t) => [t, t] as [string, string])} />
         <span className="label">Espessura do fio</span>
@@ -255,7 +265,7 @@ export function ProfileScreen() {
       </Fold>
 
       <Fold id="corpo" icon={<Droplet size={19} />} title="Pele do corpo" tone="olive" bodyClass="pf" summary={sumBodySkin} testId="profile-body" defaultOpen={sec === 'corpo'}>
-        <p className="small pf-intro">Como é a pele do seu corpo e seus hábitos de banho. A IA usa para diagnosticar e montar o uso dos produtos.</p>
+        <p className="small pf-intro">Como é a pele do seu corpo e seus hábitos de banho.{semIA ? '' : ' A IA usa para diagnosticar e montar o uso dos produtos.'}</p>
         <span className="label">Pele do corpo</span>
         <Opts label="Pele do corpo" value={body.skinType} onChange={(t) => set({ body: { ...body, skinType: t } })} cols={4} options={[['seca', 'Seca'], ['normal', 'Normal'], ['oleosa', 'Oleosa'], ['mista', 'Mista']]} />
         <span className="label">Banho principal</span>
@@ -282,12 +292,12 @@ export function ProfileScreen() {
 
       <section className="block b-paper pf" style={{ marginTop: 16 }} data-testid="targets-ai">
         <h2>Metas de calorias e macros</h2>
-        <p className="small pf-intro">A IA calcula a partir do seu perfil, dos treinos reais e do plano da nutricionista, com os métodos usados em nutrição esportiva, e mostra a conta.</p>
-        <button className="btn btn-wine btn-block" style={{ marginTop: 14 }} disabled={busy || !aiAvailable()} onClick={calc} data-testid="targets-calc"><Sparkles size={18} />{busy ? 'Calculando…' : 'Calcular minhas metas'}</button>
+        <p className="small pf-intro">{semIA ? 'O app calcula pelo seu perfil e pelos treinos registrados, com uma fórmula usada em nutrição, e mostra a conta.' : 'A IA calcula a partir do seu perfil, dos treinos reais e do plano da nutricionista, com os métodos usados em nutrição esportiva, e mostra a conta.'}</p>
+        <button className="btn btn-wine btn-block" style={{ marginTop: 14 }} disabled={busy || (!semIA && !aiAvailable())} onClick={calc} data-testid="targets-calc">{semIA ? <Target size={18} /> : <Sparkles size={18} />}{busy ? 'Calculando…' : 'Calcular minhas metas'}</button>
         {res && (
           <div style={{ marginTop: 12 }} data-testid="targets-result">
             {res.kcal == null ? <p className="small"><b>Falta para calcular:</b> {res.falta || 'peso, altura, idade e sexo'}.</p> : <>
-            <div className="macro-row"><span><b className="num">{res.kcal}</b>kcal</span><span>P {res.proteina_g} g</span><span>C {res.carbo_g} g</span><span>G {res.gordura_g} g</span>{res.agua_ml ? <span>Água {res.agua_ml / 1000} L</span> : null}</div>
+            <div className="macro-row"><span><b className="num">{res.kcal}</b>kcal</span><span>P {res.proteina_g} g</span><span>C {res.carbo_g} g</span><span>G {res.gordura_g} g</span>{res.agua_ml ? <span>Água {(res.agua_ml / 1000).toLocaleString('pt-BR')} L</span> : null}</div>
             {res.dia_de_treino_forte && <p className="small" style={{ margin: '6px 0 0' }}><b>Dias de treino forte:</b> {res.dia_de_treino_forte}</p>}
             <p className="small" style={{ whiteSpace: 'pre-line' }}><b>Como chegou nisso.</b> {res.metodo}</p>
             {res.observacoes && <p className="small" style={{ whiteSpace: 'pre-line' }}>{res.observacoes}</p>}
@@ -308,6 +318,7 @@ const DOC_LABEL: Record<HealthDoc['docType'], string> = { bioimpedancia: 'Bioimp
 /** Saúde e acompanhamento: profissionais, medicamentos em uso e documentos (exames, bioimpedância, prescrições). */
 function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profile['health']>; onChange: (h: NonNullable<Profile['health']>) => void; open0?: boolean }) {
   const docs = useAll('healthdoc');
+  const semIA = useSemIA();
   const [med, setMed] = useState({ name: '', dose: '', schedule: '' });
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -317,7 +328,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
     if (!files?.length) return;
     setBusy(true);
     try {
-      for (const f of Array.from(files)) { const d = await addHealthDoc(f); toast(`${f.name} guardado. A IA está lendo; pode continuar usando o app.`, undefined, 'default', { important: true }); setOpen(d.id); }
+      for (const f of Array.from(files)) { const d = await addHealthDoc(f); toast(`${f.name} guardado.${semIA ? '' : ' A IA está lendo; pode continuar usando o app.'}`, undefined, 'default', { important: true }); setOpen(d.id); }
     } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); if (fileRef.current) fileRef.current.value = ''; }
   };
   // Documentos enviados antes da leitura em segundo plano guardavam a falha no resumo.
@@ -326,7 +337,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
   return (
     <Fold id="saude" icon={<Stethoscope size={19} />} title="Saúde e acompanhamento" tone="paper" bodyClass="pf" testId="health" defaultOpen={open0}
       summary={[health.professionals.length ? `${health.professionals.length} ${health.professionals.length === 1 ? 'profissional' : 'profissionais'}` : '', health.meds.length ? `${health.meds.length} ${health.meds.length === 1 ? 'medicamento' : 'medicamentos'}` : '', list.length ? `${list.length} ${list.length === 1 ? 'documento' : 'documentos'}` : ''].filter(Boolean).join(' - ') || 'Profissionais, medicamentos e exames'}>
-      <p className="small pf-intro">Fica só na sua conta. A IA usa para ajustar calorias, macros, treino e pele ao seu momento, sem mexer no que seus médicos definiram.</p>
+      <p className="small pf-intro">Fica só na sua conta.{semIA ? ' A IA só lê se você usar a cortesia de treino ou de dieta.' : ' A IA usa para ajustar calorias, macros, treino e pele ao seu momento, sem mexer no que seus médicos definiram.'}</p>
       <span className="label">Quem te acompanha</span>
       <MultiOpts label="Quem te acompanha" values={health.professionals} onToggle={toggle} cols={2} options={PROS.map((x) => [x, x])} />
 
@@ -343,13 +354,13 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
         <input value={med.schedule} onChange={(e) => setMed({ ...med, schedule: e.target.value })} placeholder="Quando" aria-label="Quando" />
         <button className="btn btn-soft pf-med-add" aria-label="Adicionar medicamento" onClick={() => { if (!med.name.trim()) return; onChange({ ...health, meds: [...health.meds, { id: uid(), name: med.name.trim(), dose: med.dose.trim() || undefined, schedule: med.schedule.trim() || undefined }] }); setMed({ name: '', dose: '', schedule: '' }); }}><Plus size={18} />Adicionar medicamento</button>
       </div>
-      <p className="field-hint">A IA nunca sugere mudar dose: isso é com seu médico. Ela usa a informação para ajustar o resto (por exemplo, proteína e treino de força para preservar massa magra).</p>
-      <textarea value={health.notes ?? ''} onChange={(e) => onChange({ ...health, notes: e.target.value })} placeholder="Orientações do médico que a IA deve respeitar (opcional)" aria-label="Orientações médicas" className="pf-text" style={{ minHeight: 76, marginTop: 6, resize: 'vertical' }} />
+      {!semIA && <p className="field-hint">A IA nunca sugere mudar dose: isso é com seu médico. Ela usa a informação para ajustar o resto (por exemplo, proteína e treino de força para preservar massa magra).</p>}
+      <textarea value={health.notes ?? ''} onChange={(e) => onChange({ ...health, notes: e.target.value })} placeholder={semIA ? 'Orientações do médico (opcional)' : 'Orientações do médico que a IA deve respeitar (opcional)'} aria-label="Orientações médicas" className="pf-text" style={{ minHeight: 76, marginTop: 6, resize: 'vertical' }} />
 
       <span className="label">Exames e documentos</span>
-      <button className="btn btn-wine btn-block" disabled={busy || !aiAvailable()} onClick={() => fileRef.current?.click()} data-testid="doc-upload"><FileUp size={18} />{busy ? 'Enviando…' : 'Enviar exame ou laudo'}</button>
+      <button className="btn btn-wine btn-block" disabled={busy || (!semIA && !aiAvailable())} onClick={() => fileRef.current?.click()} data-testid="doc-upload"><FileUp size={18} />{busy ? 'Enviando…' : 'Enviar exame ou laudo'}</button>
       <input ref={fileRef} type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => send(e.target.files)} />
-      <p className="field-hint">Bioimpedância, exame de sangue ou laudo, em PDF (até 12 MB) ou foto. O arquivo fica guardado só para você; a IA tira os valores e o que importa para o seu plano.</p>
+      <p className="field-hint">Bioimpedância, exame de sangue ou laudo, em PDF (até 12 MB) ou foto. O arquivo fica guardado só para você{semIA ? ', para abrir quando precisar.' : '; a IA tira os valores e o que importa para o seu plano.'}</p>
       {list.map((d) => (
         <div key={d.id} className="doc-row">
           <button className="tap" onClick={() => setOpen(open === d.id ? null : d.id)} style={{ width: '100%', textAlign: 'left' }}>
@@ -366,7 +377,7 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
               )}
               {d.forPlanning && <p className="small" style={{ whiteSpace: 'pre-line' }}><b>Para o seu plano.</b> {d.forPlanning}</p>}
               <div className="row wrap" style={{ gap: 8 }}>
-                {d.storagePath && !d.reading && (failed(d) || !d.summary) && <button className="btn btn-wine btn-sm" onClick={() => readHealthDoc(d)} data-testid="doc-reread"><Sparkles size={15} />Ler de novo</button>}
+                {d.storagePath && !d.reading && !semIA && (failed(d) || !d.summary) && <button className="btn btn-wine btn-sm" onClick={() => readHealthDoc(d)} data-testid="doc-reread"><Sparkles size={15} />Ler de novo</button>}
                 {d.storagePath && <button className="btn btn-soft btn-sm" onClick={() => openHealthDoc(d).catch((e) => toast(e.message, undefined, 'error'))}><ExternalLink size={15} />Abrir arquivo</button>}
                 <button className="btn btn-soft btn-sm" onClick={async () => { await deleteHealthDoc(d); toast('Documento apagado'); }}><Trash2 size={15} />Apagar</button>
               </div>

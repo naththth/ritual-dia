@@ -16,15 +16,23 @@ export const SO_COM_IA: ModuleId = 'pauta';
  *  faz sozinho) precisam caber nele. */
 export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco: string; tem: string[]; nota?: string }
 
+const CORTESIA = 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta';
 const DIVIDE = 'Outras respostas da IA, como as do Rittu da manhã e da noite, saem destas mesmas quantidades.';
 
 export const CATALOGO: ItemDoCatalogo[] = [
-  { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', 'O plano do seu profissional passado para o app, uma vez por área'] },
-  { id: 'completo', nome: 'Completo', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'O plano do seu profissional passado para o app, uma vez por área', 'Sem outros recursos de IA'] },
+  { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', CORTESIA] },
+  { id: 'completo', nome: 'Completo', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', CORTESIA, 'Sem outros recursos de IA'] },
   { id: 'ia', nome: 'IA', preco: 'R$ 69,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
   { id: 'ia_mais', nome: 'IA Mais', preco: 'R$ 109,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
   { id: 'ilimitado', nome: 'Ilimitado', preco: 'R$ 199,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
 ];
+/** Avisos calculados por regra citam as especialistas da IA. No plano sem IA, a mesma orientação sai sem elas. */
+const SEM_ELAS: [RegExp, string][] = [
+  [/a treinadora sugere trocar/g, 'vale trocar'], [/a treinadora pode deixar a sessão mais leve/g, 'deixe a sessão mais leve'], [/Peça à treinadora para trocar/g, 'Vale trocar'],
+  [/a nutricionista segura o déficit hoje/g, 'hoje não é dia de déficit'], [/conversar com a nutricionista/g, 'conversar com um nutricionista'],
+  [/^Falar com a treinadora$/, 'Ver o treino'], [/^Falar com a nutricionista$/, 'Ver a dieta']
+];
+export const semEspecialista = (t: string) => SEM_ELAS.reduce((x, [de, para]) => x.replace(de, para), t);
 export const semIANoPlano = (p?: Plano) => p === 'gratis' || p === 'completo';
 
 /** O que o plano deixa ver, entre as áreas que a pessoa ligou. Só esconde: a escolha dela e os registros ficam como estão.

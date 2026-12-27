@@ -1,5 +1,6 @@
 // Rituais guiados. Manhã (antes do trabalho): como acordou, o básico, uma pergunta e o foco, a marca e a leitura do dia.
 // Noite: como foi, o dia em resumo, uma pergunta e o amanhã. Não repete as áreas: lê o que elas registraram e pergunta o que elas não perguntam.
+import { useSemIA } from '../ui/semia';
 import { BodyCheck } from './BodyCheck';
 import { useEffect, useState } from 'react';
 import { PautaRitualLine } from './pauta';
@@ -254,6 +255,7 @@ function BasicsStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone:
 
 /* ---------- Pergunta e foco ---------- */
 function FocusStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: () => void }) {
+  const semIA = useSemIA();
   const ctx = { sleepH: d.well?.sleepH, mood: d.mood?.mood, energy: d.mood?.energy };
   const [shift, setShift] = useState(0);
   const q = shift === 0 && d.r?.q ? d.r.q : questionFor('am', date, ctx, shift);
@@ -270,7 +272,7 @@ function FocusStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: 
     <>
       <h1 className="rt-title rt-q" data-testid="rt-question">{q}</h1>
       <button className="link small rt-shuffle" onClick={() => setShift((x) => x + 1)}><RefreshCw size={13} /> Outra pergunta</button>
-      <textarea rows={3} className="rt-note rt-answer" value={a} onChange={(e) => setA(e.target.value)} placeholder="Escreva do seu jeito. A leitura do dia e as especialistas levam isso em conta." data-testid="rt-answer" />
+      <textarea rows={3} className="rt-note rt-answer" value={a} onChange={(e) => setA(e.target.value)} placeholder={semIA ? 'Escreva do seu jeito.' : 'Escreva do seu jeito. A leitura do dia e as especialistas levam isso em conta.'} data-testid="rt-answer" />
       {options.length > 0 && <>
         <span className="rt-label">Até 3 para segurar o dia</span>
         <div className="rt-list">

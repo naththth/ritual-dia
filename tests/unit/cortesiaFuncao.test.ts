@@ -31,8 +31,13 @@ describe('ritual-ai com conta sem IA no plano', () => {
     expect((await pedir({ task: 'plan_chat', context: plano })).status).toBe(200);
     expect(usou()).toEqual([['dieta', 'montar']]); expect(ia[0].system).toContain('só passa para o app');
   });
+  it('monta treino e dieta para quem não tem plano, com o que a pessoa contou de si', async () => {
+    for (const dominio of ['food', 'training']) expect((await pedir({ task: 'plan_chat', context: { dominio, etapa: 'montar' } })).status).toBe(200);
+    expect(usou()).toEqual([['dieta', 'montar'], ['treino', 'montar']]);
+    const s = ia.map((x) => String(x.system)).filter((x) => x.includes('só monta um plano')); expect(s.length).toBeGreaterThanOrEqual(2); expect(s[0]).not.toContain('só passa para o app');
+  });
   it('recusa outras tarefas, montagem com arquivo e conversa longa, sem gastar', async () => {
-    for (const b of [{ task: 'food_coach', context: { fala_dela: 'oi' } }, { task: 'plate_read', context: {} }, { task: 'plan_chat', context: { ...plano, plano_do_profissional: undefined } },
+    for (const b of [{ task: 'food_coach', context: { fala_dela: 'oi' } }, { task: 'plate_read', context: {} }, { task: 'plan_chat', context: { ...plano, dominio: 'skin', plano_do_profissional: undefined } },
       { task: 'plan_chat', context: plano, images: [{ mime: 'image/png', data: 'AA' }] }, { task: 'plan_chat', context: { ...plano, conversa: [{ quem: 'ela', texto: 'x'.repeat(7000) }] } }]) expect((await pedir(b)).status).toBe(403);
     expect(usou()).toEqual([]); expect(ia).toHaveLength(0);
   });

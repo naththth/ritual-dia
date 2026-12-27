@@ -1,9 +1,10 @@
+import { useSemIA } from '../ui/semia';
 import { apagarConta } from '../sync/services';
 import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight, CreditCard } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight, CreditCard , ListChecks } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -20,6 +21,7 @@ import { Convites } from './convites-ui';
 import { RemindersSection, DevAssistSection } from './settings-extra';
 
 export function SettingsScreen() {
+  const semIA = useSemIA();
   const nav = useNavigate();
   const settings = useSettings();
   const administra = useRecursos((r) => r.convites);
@@ -120,8 +122,8 @@ export function SettingsScreen() {
             <Chip on={settings.showNutrition !== false} onClick={() => update<'settings'>('settings', { showNutrition: true })}>Mostrar</Chip>
             <Chip on={settings.showNutrition === false} onClick={() => update<'settings'>('settings', { showNutrition: false })}>Ocultar</Chip>
           </div>
-          <p className="field-hint">Sem metas próprias, o app compara o dia com o seu plano alimentar. {settings.targetsNote ? 'Metas calculadas pela IA a partir do seu perfil.' : ''}</p>
-          <a className="btn btn-wine btn-sm" href="#/perfil" style={{ marginTop: 6, display: 'inline-flex' }}>Calcular com IA pelo meu perfil</a>
+          <p className="field-hint">Sem metas próprias, o app compara o dia com o seu plano alimentar. {settings.targetsNote ? 'Metas calculadas a partir do seu perfil.' : ''}</p>
+          <a className="btn btn-wine btn-sm" href="#/perfil" style={{ marginTop: 6, display: 'inline-flex' }}>{semIA ? 'Calcular pelo meu perfil' : 'Calcular com IA pelo meu perfil'}</a>
           <div className="nutr-grid" style={{ marginTop: 8 }}>
             {([['kcal', 'Meta kcal'], ['p', 'Proteína (g)'], ['c', 'Carbo (g)'], ['f', 'Gordura (g)']] as const).map(([k, l]) => (
               <label key={k} className="nutr-cell"><span>{l}</span>
@@ -154,15 +156,15 @@ export function SettingsScreen() {
             })}
           </div>
           </Fold>
-          <Fold title="IA e tarefas" icon={<Sparkles size={19} />} testId="set-ai"
-            summary={[settings.autoBrief === false ? 'Prepara o dia quando você pede' : 'Prepara o dia ao abrir', settings.aiContext ? 'com contexto seu' : ''].filter(Boolean).join(' - ')}>
-          <span className="label" style={{ marginTop: 0 }}>O que a IA deve saber sobre você</span>
+          <Fold title={semIA ? 'Tarefas' : 'IA e tarefas'} icon={semIA ? <ListChecks size={19} /> : <Sparkles size={19} />} testId="set-ai"
+            summary={semIA ? 'Responsáveis possíveis' : [settings.autoBrief === false ? 'Prepara o dia quando você pede' : 'Prepara o dia ao abrir', settings.aiContext ? 'com contexto seu' : ''].filter(Boolean).join(' - ')}>
+          {!semIA && <><span className="label" style={{ marginTop: 0 }}>O que a IA deve saber sobre você</span>
           <textarea defaultValue={settings.aiContext ?? ''} onBlur={(e) => update<'settings'>('settings', { aiContext: e.target.value })} placeholder="Ex.: treino às 6h nos dias de semana; pele piora perto da menstruação; prefiro rotinas curtas de manhã." aria-label="Contexto para a IA" />
           <span className="label">Preparar o dia sozinho ao abrir o app</span>
           <div className="chips">
             <Chip on={settings.autoBrief !== false} onClick={() => update<'settings'>('settings', { autoBrief: true })}>Sim</Chip>
             <Chip on={settings.autoBrief === false} onClick={() => update<'settings'>('settings', { autoBrief: false })}>Só quando eu pedir</Chip>
-          </div>
+          </div></>}
           <span className="label">Responsáveis possíveis em tarefas</span>
           <div className="chips" style={{ marginBottom: 8 }}>{settings.owners.map((o) => <Chip key={o} on onClick={() => update<'settings'>('settings', { owners: settings.owners.filter((x) => x !== o) })}>{o} <span className="x">✕</span></Chip>)}</div>
           <div className="row"><input value={newOwner} onChange={(e) => setNewOwner(e.target.value)} placeholder="Outro nome" aria-label="Novo responsável" />

@@ -1,5 +1,6 @@
 // A dermatologista (Cuidados) e a nutricionista (Alimentação), no mesmo molde da treinadora:
 // conversa em sessões, o que ela já sabe, desfazer, e propostas que só valem depois do aprovo.
+import { useRecursos } from '../sync/recursos';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, History, Plus, Send, Sparkles, Undo2, X } from 'lucide-react';
 import { Sheet } from '../ui/ui';
@@ -20,7 +21,7 @@ import { gravar } from '../domain/captura';
 import { nomeDaIA } from '../domain/iapessoal';
 import { linha } from './captura-ui';
 import { useNavigate } from 'react-router-dom';
-import { avisarSemIA } from '../ui/semia';
+import { avisarSemIA, useSemIA } from '../ui/semia';
 import { fmt, portionText, totals } from '../domain/nutrition';
 import { MacroLine } from './food-ui';
 import { PlanChat } from './specialist';
@@ -96,6 +97,8 @@ export function SpecialistButton({ domain }: { domain: ChatDomain }) {
   const ask = useApp((s) => s.ask);
   useEffect(() => { if (ask?.domain === domain && aiAvailable()) setOpen(true); }, [ask]);
   const c = CONF[domain];
+  const semIA = useSemIA();
+  if (semIA) return null;
   return (
     <>
       <button className="coach-btn" aria-label={c.aria} onClick={() => (aiAvailable() ? setOpen(true) : avisarSemIA(c.who))} data-testid={`spec-open-${domain}`}>
@@ -109,6 +112,8 @@ export function SpecialistButton({ domain }: { domain: ChatDomain }) {
 /** Atalho em texto, para dentro das telas (ex.: na rotina do dia). */
 export function SpecialistLink({ domain, label }: { domain: ChatDomain; label: string }) {
   const [open, setOpen] = useState(false);
+  const semIA = useSemIA();
+  if (semIA) return null;
   return (
     <>
       <button className="pill-act pa-rose spec-link" onClick={() => (aiAvailable() ? setOpen(true) : avisarSemIA(CONF[domain].who))} data-testid={`spec-link-${domain}`}>
@@ -119,11 +124,12 @@ export function SpecialistLink({ domain, label }: { domain: ChatDomain; label: s
   );
 }
 
-/** No Hoje: a porta de entrada para a IA pessoal. Sem IA no plano, leva à tela dos planos. */
+/** No Hoje: a porta de entrada para a IA pessoal. No Grátis, diz que é dos planos com IA e leva a eles; no Completo, que já é pago, não aparece. */
 export function FalarComIA() {
   const settings = useSettings();
   const [open, setOpen] = useState(false);
-  if (!settings || settings.semIA) return null;
+  const semIA = useSemIA(), plano = useRecursos((r) => r.plano);
+  if (!settings || settings.semIA || (semIA && plano === 'completo')) return null;
   const nome = nomeDaIA(settings);
   const abrir = () => {
     if (aiAvailable()) setOpen(true); else avisarSemIA(nome);
@@ -132,7 +138,7 @@ export function FalarComIA() {
     <>
       <button className="ia-hoje" onClick={abrir} data-testid="ia-hoje">
         <span className="ia-selo" aria-hidden><Sparkles size={18} /></span>
-        <span className="grow"><b>Falar com {nome}</b><span className="small">Pergunte ou conte o que fez</span></span>
+        <span className="grow"><b>Falar com {nome}</b><span className="small">{semIA ? 'Faz parte dos planos com IA' : 'Pergunte ou conte o que fez'}</span></span>
         <Send size={18} aria-hidden />
       </button>
       <SpecSheet domain="pessoal" open={open} onClose={() => setOpen(false)} />

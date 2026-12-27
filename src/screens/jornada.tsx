@@ -1,5 +1,6 @@
 // Entrada de uma pessoa nova: uma tela curta por área escolhida, antes do Hoje. O que ela responde já vai para o lugar
 // certo (perfil, ciclo, sono, Pauta, rastreadores), então cada área abre funcionando. Tudo dá para pular e mudar depois.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, getMeta, setMeta, update } from '../db/db';
@@ -73,6 +74,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const nav = useNavigate();
   const settings = useSettings();
   const session = useSync((x) => x.session);
+  const semIA = useSemIA(), cortesia = useRecursos((x) => x.cortesia);
   const plano = useRecursos((x) => x.plano);
   const [d, setD] = useState<Rascunho | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -84,8 +86,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
   if (!d || !settings) return null;
   // O plano limita a escolha: no grátis, 2 áreas além de hábitos; sem IA, nada de Pauta nem de plano montado pelo app.
-  const semIA = semIANoPlano(plano);
-  const ac = semIA ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, d.r.ac[a] === 'pro' ? 'pro' : 'livre'])) as Respostas['ac'] : d.r.ac;
+  const ac = semIA ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, d.r.ac[a] === 'pro' ? 'pro' : a !== 'pele' && cortesia?.includes(a) ? d.r.ac[a] ?? 'ia' : 'livre'])) as Respostas['ac'] : d.r.ac;
   const r: Respostas = { ...d.r, mods: areasDoPlano(d.r.mods, plano), ac };
   const set = (x: Partial<Respostas>) => setD((o) => o && { ...o, r: { ...o.r, ...x } });
   const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
@@ -164,7 +165,7 @@ const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) =
 
 function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }: { setPlano: (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => void; onLendo: (x: boolean) => void; onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
   const p = r.perfil;
-  const plano = useRecursos((x) => x.plano);
+  const plano = useRecursos((x) => x.plano), semIA = useSemIA();
   const marcar = (id: ModuleId) => {
     if (r.mods.includes(id)) { set({ mods: r.mods.filter((x) => x !== id) }); return; }
     if (plano === 'gratis' && id !== SEMPRE && r.mods.filter((x) => x !== SEMPRE).length >= MAX_AREAS) { toast(`O plano Grátis tem ${MAX_AREAS} áreas. Desmarque uma para escolher outra.`, undefined, 'default', { important: true }); return; }
@@ -180,7 +181,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
     case 'voce': return <>
       <label className="label" htmlFor="wz-nome">Como quer que o app te chame</label>
       <input id="wz-nome" value={r.nome} onChange={(e) => set({ nome: e.target.value })} placeholder="Seu nome ou apelido" autoComplete="given-name" data-testid="wz-nome" />
-      <Rot>Como a IA fala com você</Rot>
+      <Rot>{semIA ? 'Como falar com você' : 'Como a IA fala com você'}</Rot>
       <Tratamento value={r.trat} onChange={(trat) => set({ trat })} />
       <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
       <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
@@ -192,7 +193,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
       <ModulosGrid on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
     </>;
     case 'corpo': return <>
-      <Lead>Define suas calorias e seus planos. Não sabe? Deixe em branco.</Lead>
+      <Lead>Base das suas metas e dos seus planos. Não sabe? Deixe em branco.</Lead>
       <div className="pf-grid" style={{ marginTop: 14 }}>
         <NumField label="Altura" unit="cm" value={p.heightCm} onChange={(v) => setP({ heightCm: v })} />
         <NumField label="Peso" unit="kg" value={p.weightKg} onChange={(v) => setP({ weightKg: v })} decimal />

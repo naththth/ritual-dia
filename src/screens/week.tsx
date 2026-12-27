@@ -1,10 +1,11 @@
 // Sua semana: números com a semana anterior ao lado, gráfico cruzado, padrões que são só dela e a leitura da equipe
 // com os ajustes da próxima semana, cada um levado à especialista que cuida dele.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Brain, Check, ChevronLeft, ChevronRight, Dumbbell, Moon, Pill, RefreshCw, Sparkles, Utensils, Coffee, Scale, Sun } from 'lucide-react';
-import { useAll, useRecord } from '../db/hooks';
+import { useAll, useRecord, useSettings } from '../db/hooks';
 import { create, update } from '../db/db';
 import { addDays, isoWeekday, shortLabel, todayKey, weekStart, WEEKDAY_LETTER, type DateKey } from '../lib/dates';
 import { aiAvailable } from '../domain/ai';
@@ -96,6 +97,7 @@ export function WeekScreen() {
   };
   // Semana fechada e sem leitura: a equipe escreve sozinha ao abrir.
   useEffect(() => { if (review === null && closed && aiAvailable() && !busy && data && data.stats.days.length) void gen(); }, [review, from, !!data]);
+  const semIA = useSemIA(), vista = useSettings()?.semanaVista;
   const s = data?.stats;
   return (
     <div className="screen no-nav week-screen" data-testid="week-screen">
@@ -107,9 +109,9 @@ export function WeekScreen() {
         <button className="icon-btn" aria-label="Próxima semana" disabled={addDays(from, 7) > todayKey()} onClick={() => setFrom(addDays(from, 7))}><ChevronRight size={20} /></button>
       </div>
       {s && <>
-        <section className="block wk-team wk-team2 anim-rise" data-testid="week-review">
+        {(!semIA || review) && <section className="block wk-team wk-team2 anim-rise" data-testid="week-review">
           <div className="bh"><h2><Sparkles size={18} style={{ verticalAlign: '-2px' }} /> Leitura da equipe</h2>
-            {review && <button className="icon-btn" aria-label="Refazer" disabled={busy} onClick={() => void gen()}><RefreshCw size={16} className={busy ? 'spin' : ''} /></button>}</div>
+            {review && !semIA && <button className="icon-btn" aria-label="Refazer" disabled={busy} onClick={() => void gen()}><RefreshCw size={16} className={busy ? 'spin' : ''} /></button>}</div>
           {busy && !review && <div className="wk-skel"><i /><i /><i /></div>}
           {!busy && !review && <>
             <p className="small">{closed ? 'A equipe ainda não leu esta semana.' : 'A semana ainda está em andamento. Dá para pedir uma leitura parcial.'}</p>
@@ -121,7 +123,7 @@ export function WeekScreen() {
             {review.highlights.length > 0 && <><span className="label">Funcionou</span><ul className="wk-ul good">{review.highlights.map((x) => <li key={x}>{x}</li>)}</ul></>}
             {review.weighed?.length ? <><span className="label">Pesou</span><ul className="wk-ul bad">{review.weighed.map((x) => <li key={x}>{x}</li>)}</ul></> : null}
           </>}
-        </section>
+        </section>}
         <SleepBars days={s.days} />
         <div className="wk-grid">
           <Tile k={0} icon={<Moon size={16} />} v={s.sleep != null ? `${f1(s.sleep)} h` : '–'} l="sono médio" delta={<Delta now={s.sleep} prev={s.sleepPrev} unit=" h" />} />
@@ -153,7 +155,7 @@ export function WeekScreen() {
                       {tasks?.some((t) => t.sourceId === `week:${from}:${k}` && !t.deleted)
                         ? <span className="wk-added small" data-testid="week-task-added"><Check size={14} strokeWidth={3} /> Na sua lista</span>
                         : <button className="pill-act pa-lilac" style={{ minHeight: 34 }} onClick={() => void toTask(n, k)} data-testid="week-to-task">Virar tarefa</button>}
-                      <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => askSpecialist(nav, dom, `Para a próxima semana: ${n.acao}`)}>Combinar com {WHO[dom]}</button>
+                      {!semIA && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => askSpecialist(nav, dom, `Para a próxima semana: ${n.acao}`)}>Combinar com {WHO[dom]}</button>}
                     </div>
                   </div>
                 </div>
@@ -166,7 +168,9 @@ export function WeekScreen() {
         {data!.patterns.length ? data!.patterns.map((p, k) => <PatternCard key={p.id} p={p} k={k} />) : (
           <p className="small muted" data-testid="patterns-empty">Ainda não há dias suficientes para comparar. Os padrões aparecem com algumas semanas de check-ins, sono e café registrados, e ficam mais confiáveis com o tempo.</p>
         )}
-        {review && <ConcludeRead id={review.id} doneAt={review.doneAt} />}
+        {review ? <ConcludeRead id={review.id} doneAt={review.doneAt} />
+          // Sem a leitura da IA, concluir vale para os números: o convite sai do Hoje do mesmo jeito.
+          : semIA && closed && vista !== from ? <button className="rt-primary wk-conclude" onClick={() => void update<'settings'>('settings', { semanaVista: from })} data-testid="week-conclude"><Check size={18} strokeWidth={3} /> Concluir leitura</button> : null}
       </>}
     </div>
   );
@@ -198,11 +202,12 @@ export function WeekTeaser({ date }: { date: DateKey }) {
   const h = new Date().getHours();
   const from = weekToRead(date);
   const review = useRecord<'review'>(`review:cross:${from}`);
-  if (date !== todayKey() || !((wd === 7 && h >= 17) || wd === 1) || review === undefined || review?.doneAt) return null;
+  const semIA = useSemIA(), vista = useSettings()?.semanaVista;
+  if (date !== todayKey() || !((wd === 7 && h >= 17) || wd === 1) || review === undefined || review?.doneAt || (semIA && vista === from)) return null;
   return (
     <button className="week-teaser anim-rise" onClick={() => nav('/semana')} data-testid="week-teaser">
       <span className="wt-bars" aria-hidden><i /><i /><i /><i /><i /></span>
-      <span className="grow"><b>Sua semana {review ? 'foi lida' : 'está pronta para ler'}</b><br /><span className="small">Números, padrões e o que ajustar na próxima, com a equipe.</span></span>
+      <span className="grow"><b>Sua semana {review ? 'foi lida' : 'está pronta para ler'}</b><br /><span className="small">{semIA ? 'Números e padrões dos seus últimos 7 dias.' : 'Números, padrões e o que ajustar na próxima, com a equipe.'}</span></span>
       <ChevronRight size={20} />
     </button>
   );

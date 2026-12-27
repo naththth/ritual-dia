@@ -487,12 +487,14 @@ async function dentroDoTeto(id: string) {
   return !!error || data !== false;
 }
 
+const temPlanoDoProfissional = (context: any) => !!String(context?.plano_do_profissional?.texto ?? '').trim();
 const SO_PASSAR = `Nesta conversa você só passa para o app o plano que está em contexto.plano_do_profissional, como ele é, e corrige o que foi passado errado. Não crie plano, não acrescente nem troque itens, não responda a outras dúvidas. Pedido fora disso, ou texto que não seja um plano: diga em uma frase que aqui dá só para passar o plano do profissional, sem 'alteracoes' e sem montar nada.`;
-/** Cortesia: área do pedido, se for ler o plano de um profissional ou passá-lo para o app. Qualquer outra tarefa fica de fora. */
+const SO_MONTAR = `Nesta conversa você só monta um plano para a semana da pessoa e faz pequenos ajustes nele. É uma cortesia única: entregue um plano completo, que ela consiga manter e mudar sozinha depois. Não responda a outras dúvidas. Pedido fora disso: diga em uma frase que aqui dá só para montar o plano, sem 'alteracoes' e sem montar nada.`;
+/** Cortesia: área do pedido, se for ler o plano de um profissional, passá-lo para o app ou, em treino e dieta, montar um. Qualquer outra tarefa fica de fora. */
 function areaDaCortesia(task: unknown, context: any): { area: string; etapa: 'ler' | 'montar' } | null {
   if (task === 'plano_ler') { const area = context?.area === 'cuidados com a pele' ? 'pele' : String(context?.area ?? ''); return ['treino', 'dieta', 'pele'].includes(area) ? { area, etapa: 'ler' } : null; }
   const area = ({ training: 'treino', food: 'dieta', skin: 'pele' } as Record<string, string>)[String(context?.dominio)];
-  return task === 'plan_chat' && area && String(context?.plano_do_profissional?.texto ?? '').trim() ? { area, etapa: 'montar' } : null;
+  return task === 'plan_chat' && area && (area !== 'pele' || String(context?.plano_do_profissional?.texto ?? '').trim()) ? { area, etapa: 'montar' } : null;
 }
 
 /** Devolve o id da usuária logada (o JWT já foi validado pelo gateway), 'cron' para o teste interno, ou null. */
@@ -559,9 +561,9 @@ Deno.serve(async (req: Request) => {
       if (!c || (chat && (imgs.length || JSON.stringify(context?.conversa ?? []).length > 6000))) return new Response(JSON.stringify({ error: 'A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.' }), { status: 403, headers: J });
       const { data, error } = await admin().rpc('cortesia_usar', { p_user: user, p_area: c.area, p_etapa: c.etapa });
       if (error) console.error(error);
-      if (data !== true) return new Response(JSON.stringify({ error: 'A ajuda da IA para trazer o plano já foi usada nesta área ou chegou ao limite de hoje. Você ainda pode colar o texto e montar o plano à mão.' }), { status: 429, headers: J });
+      if (data !== true) return new Response(JSON.stringify({ error: 'A cortesia da IA já foi usada nesta área ou chegou ao limite de hoje. Você ainda pode montar o plano à mão.' }), { status: 429, headers: J });
     }
-    const system = [BASE, LIMITES, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', quem.via === 'cortesia' ? (chat ? SO_PASSAR : '') : await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
+    const system = [BASE, LIMITES, dom ? SPECIALISTS[dom] : '', chat ? TASKS[DOMAIN_TASK[dom]] : TASKS[task], chat ? CHAT[String(context.etapa)] : '', quem.via === 'cortesia' && !chat ? '' : quem.via === 'cortesia' && temPlanoDoProfissional(context) ? SO_PASSAR : await sobre(user === 'cron' ? '' : user), quem.via === 'cortesia' && chat && !temPlanoDoProfissional(context) ? SO_MONTAR : ''].filter(Boolean).join('\n\n');
     const userMsg = `Contexto (JSON):\n${ctx}`;
     // Medição interna (só com o segredo do agendador): um modelo sozinho (Gemini ou Claude), sem segunda IA. Com medirTriagem, mede só a triagem.
     if (user === 'cron' && typeof medir === 'string') {

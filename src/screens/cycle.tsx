@@ -1,4 +1,5 @@
 // Ciclo menstrual: faixa no Hoje, registro do dia e a tela com calendário, histórico e previsões.
+import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Droplet, Pencil, Plus } from 'lucide-react';
@@ -61,6 +62,7 @@ export function CycleCard({ date }: { date: DateKey }) {
   const nav = useNavigate();
   const { days, profile, stats, loaded } = useCycle();
   const [open, setOpen] = useState(false);
+  const semIA = useSemIA();
   if (!loaded || !tracksCycle(profile)) return null;
   const today = days!.find((d) => d.date === date && !d.deleted);
   const info = cycleInfo(date, stats, profile);
@@ -74,7 +76,7 @@ export function CycleCard({ date }: { date: DateKey }) {
         <section className="wellness-ask" style={{ display: 'block' }} data-testid="cycle-ask">
           <button className="row tap" style={{ gap: 12, width: '100%', textAlign: 'left' }} onClick={() => setOpen(true)} data-testid="cycle-setup">
             <Droplet size={18} />
-            <span className="grow"><b>Acompanhar o ciclo</b><br /><span className="small">Marque o primeiro dia da última menstruação. A IA passa a considerar a fase no treino, na pele e na alimentação.</span></span>
+            <span className="grow"><b>Acompanhar o ciclo</b><br /><span className="small">Marque o primeiro dia da última menstruação. {semIA ? 'O app estima a fase e a próxima data.' : 'A IA passa a considerar a fase no treino, na pele e na alimentação.'}</span></span>
           </button>
         </section>
         <CycleSheet open={open} date={date} onClose={() => setOpen(false)} />

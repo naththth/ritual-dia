@@ -1,3 +1,5 @@
+import { useSemIA } from '../ui/semia';
+import { semEspecialista } from '../domain/planos';
 import { deleteRecord } from '../domain/actions';
 // Área Mente: check-ins de humor, o que ela toma, café, sono em etapas, painel de 30 dias, avisos e relatório para a consulta.
 // A tela abre direto, sem PIN; o Hoje mostra só o necessário (avisos, café, tomadas na linha do tempo).
@@ -33,6 +35,7 @@ export function useMind() {
 /* ---------------- Avisos ---------------- */
 function AlertCard({ a, compact }: { a: MindAlert; compact?: boolean }) {
   const nav = useNavigate();
+  const semIA = useSemIA();
   return (
     <div className={`mind-alert ${a.level === 'importante' ? 'ma-imp' : 'ma-att'}`} data-testid={`alert-${a.id}`}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
@@ -40,10 +43,10 @@ function AlertCard({ a, compact }: { a: MindAlert; compact?: boolean }) {
         <div className="grow">
           <span className="ma-kicker">{a.level === 'importante' ? 'Importante' : 'Atenção'}</span>
           <b className="ma-title">{a.title}</b>
-          {!compact && <p className="ma-text">{a.text}</p>}
+          {!compact && <p className="ma-text">{semIA ? semEspecialista(a.text) : a.text}</p>}
           <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
             {compact && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => nav('/mente')}>Ver</button>}
-            {!compact && a.action && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => nav(a.action!.to)}>{a.action.label}</button>}
+            {!compact && a.action && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => nav(a.action!.to)}>{semIA ? semEspecialista(a.action.label) : a.action.label}</button>}
             <button className="link small" onClick={() => void dismissAlert(a.id)}>Entendi</button>
           </div>
         </div>
@@ -200,6 +203,7 @@ export function CareCard({ data, force, onClose }: { data?: { days: MindDay[]; a
   const cached = useLiveQuery(async () => (await cachedCare(today)) ?? null, []);
   const [busy, setBusy] = useState(false);
   const [care, setCare] = useState<Care | undefined>();
+  const semIA = useSemIA();
   const want = force || !!reason;
   const why = reason ?? 'você pediu um respiro';
   const load = async (previous?: Care) => {
@@ -238,7 +242,7 @@ export function CareCard({ data, force, onClose }: { data?: { days: MindDay[]; a
         </>}
         {care.pequeno_passo && <p className="notice calm" style={{ marginTop: 12 }}><b>Um passo pequeno:</b> {care.pequeno_passo}</p>}
         {!care.offline && <button className="link small" style={{ marginTop: 20, display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => void load(care)} data-testid="care-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outra sugestão'}</button>}
-        {care.offline && <p className="tiny muted" style={{ marginTop: 8 }}>Sem conexão com a IA agora: esta é uma respiração pronta.</p>}
+        {care.offline && !semIA && <p className="tiny muted" style={{ marginTop: 8 }}>Sem conexão com a IA agora: esta é uma respiração pronta.</p>}
       </>}
     </section>
   );
@@ -246,6 +250,7 @@ export function CareCard({ data, force, onClose }: { data?: { days: MindDay[]; a
 
 /* ---------------- Card do Hoje ---------------- */
 export function MindTodayCard({ date }: { date: DateKey }) {
+  const semIA = useSemIA();
   const data = useMind();
   const nav = useNavigate();
   if (date !== todayKey()) return null;
@@ -259,7 +264,7 @@ export function MindTodayCard({ date }: { date: DateKey }) {
       </div>
       {reason && (
         <button className="mind-care-teaser tap" onClick={() => nav('/mente')} data-testid="care-teaser">
-          <Wind size={18} /><span className="grow"><b>Separei um respiro para agora</b><br /><span className="small">Respiração guiada, uma frase e músicas.</span></span><ChevronRight size={18} />
+          <Wind size={18} /><span className="grow"><b>Separei um respiro para agora</b><br /><span className="small">{semIA ? 'Respiração guiada.' : 'Respiração guiada, uma frase e músicas.'}</span></span><ChevronRight size={18} />
         </button>
       )}
       {alerts.map((a) => <AlertCard key={a.id} a={a} compact />)}
@@ -336,6 +341,7 @@ function CheckinTiles({ date }: { date: DateKey }) {
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 export function CheckinScreen() {
+  const semIA = useSemIA();
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const period = (sp.get('p') === 'am' ? 'am' : 'pm') as 'am' | 'pm';
@@ -397,7 +403,7 @@ export function CheckinScreen() {
         <span className="label">O que marcou {period === 'am' ? 'a noite' : 'o dia'}</span>
         <div className="chips">{CONTEXT_TAGS.map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
         <span className="label">Uma linha, se quiser</span>
-        <textarea rows={2} value={st.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder="A especialista da Mente lê; as outras, não" data-testid="checkin-note" />
+        <textarea rows={2} value={st.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={semIA ? 'O que quiser lembrar deste momento' : 'A especialista da Mente lê; as outras, não'} data-testid="checkin-note" />
         <button className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={save} data-testid="checkin-save">Pronto</button>
       </>
     </div>
@@ -529,6 +535,7 @@ function MonthDots({ days, today }: { days: MindDay[]; today: DateKey }) {
 }
 
 export function MindScreen() {
+  const semIA = useSemIA();
   const data = useMind();
   const changes = useAll('medchange');
   const [care, setCare] = useState(false);
@@ -544,7 +551,7 @@ export function MindScreen() {
         {data && <MoodHero days={data.days} today={today} />}
         <CheckinTiles date={today} />
         {data && <MonthDots days={data.days} today={today} />}
-        {!signal && !care && <button className="lib-item" style={{ marginBottom: 14 }} onClick={() => setCare(true)} data-testid="care-open"><span className="lib-icon"><HeartHandshake size={20} /></span><span className="grow"><b>Preciso de um respiro</b><br /><span className="small muted">Respiração guiada, uma frase e músicas para agora</span></span><ChevronRight size={18} /></button>}
+        {!signal && !care && <button className="lib-item" style={{ marginBottom: 14 }} onClick={() => setCare(true)} data-testid="care-open"><span className="lib-icon"><HeartHandshake size={20} /></span><span className="grow"><b>Preciso de um respiro</b><br /><span className="small muted">{semIA ? 'Respiração guiada, para fazer agora' : 'Respiração guiada, uma frase e músicas para agora'}</span></span><ChevronRight size={18} /></button>}
         <DosesBlock date={today} />
         <section className="block b-paper"><div className="bh"><h2>Café</h2></div><CoffeeLine date={today} /></section>
         <SleepStage />
@@ -590,6 +597,7 @@ export function MindPanelPage() {
 }
 
 export function MindSettingsPage() {
+  const semIA = useSemIA();
   const settings = useSettings();
   if (!settings) return null;
   const drinks = settings.mind?.drinks ?? DEFAULT_DRINKS;
@@ -636,7 +644,7 @@ export function MindSettingsPage() {
 
         <section className="block b-paper">
           <div className="bh"><h2>Privacidade</h2><Lock size={20} /></div>
-          <p className="small" style={{ marginTop: 0 }}>A especialista da Mente lê tudo, inclusive o que você escreve nos check-ins. As outras especialistas recebem só números e avisos, sem o que você escreve e sem os nomes dos remédios psiquiátricos.</p>
+          <p className="small" style={{ marginTop: 0 }}>{semIA ? 'O que você registra aqui fica na sua conta e não vai para a IA.' : 'A especialista da Mente lê tudo, inclusive o que você escreve nos check-ins. As outras especialistas recebem só números e avisos, sem o que você escreve e sem os nomes dos remédios psiquiátricos.'}</p>
         </section>
 
         {fb.length > 0 && (
@@ -660,6 +668,7 @@ export function MindSettingsPage() {
 const TYPES: { id: IntakeType; label: string }[] = [{ id: 'medicamento', label: 'Medicamento' }, { id: 'vitamina', label: 'Vitamina' }, { id: 'suplemento', label: 'Suplemento' }];
 
 export function IntakeScreen() {
+  const semIA = useSemIA();
   const items = useAll('intake');
   const changes = useAll('medchange');
   const [edit, setEdit] = useState<Intake | 'new' | null>(null);
@@ -685,7 +694,7 @@ export function IntakeScreen() {
 
         <div className="section"><h2 className="section-title">Mudanças do médico</h2><button className="link" onClick={() => setChg(true)}>Registrar</button></div>
         <UndoSlot scope="change" />
-        <p className="small muted" style={{ marginTop: -6 }}>Cada mudança abre 14 dias de observação e aparece no relatório. A IA só lê; quem muda é o médico.</p>
+        <p className="small muted" style={{ marginTop: -6 }}>Cada mudança abre 14 dias de observação e aparece no relatório. {semIA ? 'Quem muda é o médico.' : 'A IA só lê; quem muda é o médico.'}</p>
         {(changes ?? []).sort((a, b) => b.date.localeCompare(a.date)).map((c) => (
           <div key={c.id} className="row-item">
             <span className="num small" style={{ width: 70 }}>{shortLabel(c.date)}</span>
@@ -701,6 +710,7 @@ export function IntakeScreen() {
 }
 
 function IntakeSheet({ item, onClose, count }: { item: Intake | 'new' | null; onClose: () => void; count: number }) {
+  const semIA = useSemIA();
   const [f, setF] = useState<Partial<Intake>>({});
   const [ask, confirm] = useConfirm();
   useEffect(() => { if (item) setF(item === 'new' ? { type: 'medicamento', times: ['08:00'], active: true, perDose: 1 } : { ...item }); }, [item]);
@@ -751,11 +761,11 @@ function IntakeSheet({ item, onClose, count }: { item: Intake | 'new' | null; on
         <div className="grow"><span className="label">Unidades em casa</span><NumberInput value={f.stock} optional int min={0} onChange={(v) => set({ stock: v })} label="Estoque" /></div>
         <div className="grow"><span className="label">Por tomada</span><NumberInput value={f.perDose ?? 1} int min={1} onChange={(v) => set({ perDose: v ?? 1 })} label="Por tomada" /></div>
       </div>
-      <span className="label">Apelido para a IA (opcional)</span>
+      <span className="label">{semIA ? 'Apelido (opcional)' : 'Apelido para a IA (opcional)'}</span>
       <input value={f.alias ?? ''} onChange={(e) => set({ alias: e.target.value })} placeholder="Ex.: remédio da noite" />
       <div style={{ marginTop: 12 }}>
         <Switch on={!!f.caffeineSensitive} onChange={(v) => set({ caffeineSensitive: v })} label="Sensível a mudanças de café" hint="Marque só se o seu médico orientou. Liga o aviso de mudança brusca no consumo." />
-        {f.type === 'medicamento' && <Switch on={!!f.shareCare} onChange={(v) => set({ shareCare: v })} label="Dermatologista e nutricionista podem ver" hint="Vitaminas e suplementos elas já veem. Remédios, só se você ligar aqui." />}
+        {f.type === 'medicamento' && !semIA && <Switch on={!!f.shareCare} onChange={(v) => set({ shareCare: v })} label="Dermatologista e nutricionista podem ver" hint="Vitaminas e suplementos elas já veem. Remédios, só se você ligar aqui." />}
         <Switch on={f.active !== false} onChange={(v) => set({ active: v })} label="Tomando agora" />
       </div>
       {item !== 'new' && <button className="link" style={{ color: 'var(--alert)', marginTop: 12 }} onClick={del}>Apagar</button>}

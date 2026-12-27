@@ -1,4 +1,5 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Activity, ChartNoAxesColumn, Scale, BookOpen, Bot, Brain, Briefcase, CalendarDays, Droplet, Dumbbell, Flame, Gauge, Gift, ListChecks, Newspaper, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, ChevronDown } from 'lucide-react';
@@ -53,7 +54,8 @@ function Itens({ recolhe }: { recolhe?: boolean }) {
   const loc = useLocation();
   const base = useRecord<'careerbase'>('careerbase');
   const modulos = useModulos();
-  const visivel = (i: Item) => { const m = moduloDaRota(i.to); return !m || modulos.has(m); };
+  const semIA = useSemIA();
+  const visivel = (i: Item) => { const m = moduloDaRota(i.to); return i.to === '/ia' && semIA ? false : !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
   const on = (i: Item): boolean => (i.filhos ? loc.pathname === i.to || i.filhos.some(on) : i.to === '/perfil' ? ['/perfil', '/informacoes'].includes(loc.pathname) : i.match ? loc.pathname.startsWith(i.match) : loc.pathname === i.to);

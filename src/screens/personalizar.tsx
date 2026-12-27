@@ -1,4 +1,5 @@
 // Personalizar: o que acompanhar, atalhos da barra, quem define cada plano, cores e como a IA fala com a pessoa.
+import { useCortesia, useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bot, Check, Feather, ShieldCheck, Share2 } from 'lucide-react';
@@ -9,7 +10,7 @@ import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, com
 import { AREA_COR } from '../domain/anel';
 import { PALETAS } from '../domain/paletas';
 import { iaPara } from '../domain/ai';
-import { SO_COM_IA, semIANoPlano } from '../domain/planos';
+import { SO_COM_IA } from '../domain/planos';
 import { useRecursos } from '../sync/recursos';
 import { AreasDoGratis } from './planos';
 import { useAutoSave } from '../ui/autosave';
@@ -54,8 +55,9 @@ export function TemaEscolha({ value, onChange }: { value?: Tema; onChange: (v: T
 }
 
 export function Tratamento({ value, onChange }: { value?: Settings['tratamento']; onChange: (v: NonNullable<Settings['tratamento']>) => void }) {
+  const semIA = useSemIA();
   return (
-    <div className="pf-opts" role="radiogroup" aria-label="Como a IA fala com você" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+    <div className="pf-opts" role="radiogroup" aria-label={semIA ? 'Como falar com você' : 'Como a IA fala com você'} style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
       {([['f', 'Feminino'], ['m', 'Masculino'], ['n', 'Neutro']] as const).map(([k, l]) => <button key={k} role="radio" aria-checked={(value ?? 'n') === k} className={(value ?? 'n') === k ? 'on' : ''} onClick={() => onChange(k)}><b>{l}</b></button>)}
     </div>
   );
@@ -64,8 +66,8 @@ export function Tratamento({ value, onChange }: { value?: Settings['tratamento']
 /** As três opções de uma área. Usada aqui, na primeira abertura e no alto da tela de plano. */
 export function OpcoesAcomp({ area, value, onChange }: { area: AreaAcomp; value?: Acompanhamento['modo']; onChange: (m: Acompanhamento['modo']) => void }) {
   const t = ACOMP[area];
-  const semIA = useRecursos((r) => semIANoPlano(r.plano)); // sem IA no plano, o app não promete montar
-  const ops = ([['pro', t.pro, 'O plano é o que essa pessoa definiu'], ['ia', t.ia, t.iaSub], ['livre', 'Só quero registrar', t.livreSub]] as [Acompanhamento['modo'], string, string][]).filter(([k]) => !semIA || k !== 'ia');
+  const semIA = useSemIA(), cortesia = useCortesia(area); // sem IA no plano, o app só promete montar enquanto houver a cortesia
+  const ops = ([['pro', t.pro, 'O plano é o que essa pessoa definiu'], ['ia', t.ia, cortesia ? 'Cortesia: a IA monta um plano com você, uma vez, sem custo' : t.iaSub], ['livre', semIA ? 'Monto por conta própria' : 'Só quero registrar', semIA ? 'Ou só registro, sem plano' : t.livreSub]] as [Acompanhamento['modo'], string, string][]).filter(([k]) => !semIA || cortesia || k !== 'ia');
   return (
     <div className="pf-opts" role="radiogroup" aria-label={`Quem define: ${t.titulo}`} style={{ gridTemplateColumns: '1fr' }}>
       {ops.map(([k, l, d]) => <button key={k} role="radio" aria-checked={value === k} className={value === k ? 'on' : ''} onClick={() => onChange(k)} data-testid={`ac-${area}-${k}`}><b>{l}</b><small>{d}</small></button>)}
@@ -81,10 +83,11 @@ export function QuemDefine({ area }: { area: AreaAcomp }) {
   const settings = useSettings();
   const a = acompDe(settings, area);
   const [trocar, setTrocar] = useState(false);
+  const semIA = useSemIA(), cortesia = useCortesia(area);
   if (!settings) return null;
   const escolher = async (modo: Acompanhamento['modo']) => { const s = await get<'settings'>('settings'); if (s) await update<'settings'>('settings', comAcomp(s, area, { ...(s.acomp?.[area] ?? {}), modo, at: Date.now() })); setTrocar(false); };
   const t = ACOMP[area];
-  const rotulo = a?.modo === 'pro' ? t.proCurto : a?.modo === 'livre' ? 'Só registrar' : a?.modo === 'ia' ? 'O app monta com você' : 'Ainda não escolhido';
+  const rotulo = a?.modo === 'pro' ? t.proCurto : a?.modo === 'livre' ? (semIA ? 'Você, por conta própria' : 'Só registrar') : a?.modo === 'ia' ? (semIA && !cortesia ? 'Você, por conta própria' : 'O app monta com você') : 'Ainda não escolhido';
   return (
     <section className="block b-paper qd" data-testid={`qd-${area}`}>
       <div className="row between" style={{ gap: 10 }}><span><span className="tiny muted">Quem define o plano</span><br /><b>{rotulo}</b></span><button className="link small" onClick={() => setTrocar(!trocar)} aria-expanded={trocar}>{trocar ? 'Fechar' : a ? 'Trocar' : 'Escolher'}</button></div>
@@ -99,6 +102,7 @@ function PlanoDoPro({ area, a }: { area: AreaAcomp; a: Acompanhamento }) {
   const [aberto, setAberto] = useState(false);
   const [v, setV] = useState<PlanoTrazido>({ app: a.app, appNome: a.appNome, plano: a.plano ?? '' });
   const plans = useAll('plan');
+  const semIA = useSemIA();
   const salvar = async (n: PlanoTrazido) => {
     const s = await get<'settings'>('settings'), x = s?.acomp?.[area];
     if (s && ((x?.plano ?? '') !== (n.plano ?? '') || x?.app !== n.app || (x?.appNome ?? '') !== (n.appNome ?? ''))) await update<'settings'>('settings', { acomp: { ...(s.acomp ?? {}), [area]: { ...(x ?? {}), ...n, modo: 'pro', at: Date.now() } } });
@@ -117,14 +121,13 @@ function PlanoDoPro({ area, a }: { area: AreaAcomp; a: Acompanhamento }) {
         const x = (await get<'settings'>('settings'))?.acomp?.[area];
         await salvar({ app: x?.app, appNome: x?.appNome, plano: [x?.plano?.trim(), texto].filter(Boolean).join('\n\n') });
       }} />
-      <p className="field-hint">A IA passa este plano para o app como está, sem trocar nem acrescentar.</p>
+      <p className="field-hint">{iaPara(area) || !semIA ? 'A IA passa este plano para o app como está, sem trocar nem acrescentar.' : 'O texto fica guardado aqui. Monte os dias abaixo a partir dele.'}</p>
       {v.plano?.trim() && iaPara(area) && passar}
     </div>
   );
 }
 
 export function ModuloDesligado({ id }: { id: ModuleId }) {
-  const s = useSettings();
   const m = moduloInfo(id);
   const plano = useRecursos((r) => r.plano);
   const fora = plano === 'gratis' || (plano === 'completo' && id === SO_COM_IA);
@@ -133,7 +136,7 @@ export function ModuloDesligado({ id }: { id: ModuleId }) {
       <PageHead title={m.nome} withDate={false} />
       <section className="block b-paper">
         <p style={{ marginTop: 0 }}>{fora ? 'Esta área está fora do seu plano.' : 'Esta área está desligada.'} O que você já registrou continua guardado.</p>
-        {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <button className="btn btn-ink" onClick={() => update<'settings'>('settings', alternar(s, id))} data-testid="modulo-ligar">Ligar {m.nome}</button>}
+        {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <button className="btn btn-ink" onClick={async () => { const agora = await get<'settings'>('settings'); if (agora) await update<'settings'>('settings', alternar(agora, id)); }} data-testid="modulo-ligar">Ligar {m.nome}</button>}
       </section>
     </div>
   );
@@ -150,6 +153,7 @@ export function DiaLeve() {
 
 export function PersonalizarScreen() {
   const plano = useRecursos((r) => r.plano);
+  const semIA = useSemIA(), fatos = useAll('iafato');
   const s = useSettings();
   const on = useModulos();
   if (!s) return null;
@@ -162,7 +166,7 @@ export function PersonalizarScreen() {
     <div className="screen no-nav" data-testid="personalizar-screen">
       <PageHead title="Personalizar" withDate={false} />
       <h2 className="set-group" style={{ marginTop: 0 }}>O que você acompanha</h2>
-      <p className="small muted">Desligar esconde a área no app todo, inclusive nos lembretes e na IA. Nada é apagado.</p>
+      <p className="small muted">Desligar esconde a área no app todo, inclusive nos lembretes{semIA ? '' : ' e na IA'}. Nada é apagado.</p>
       {plano === 'gratis' ? <AreasDoGratis /> : <ModulosGrid on={on} onToggle={(id) => update<'settings'>('settings', alternar(s, id))} semPauta={plano === 'completo'} />}
 
       <h2 className="set-group">Atalhos da barra</h2>
@@ -177,9 +181,10 @@ export function PersonalizarScreen() {
       <div style={{ height: 10 }} />
       <Paletas value={s.palette} onChange={(id) => update<'settings'>('settings', { palette: id })} />
 
-      <h2 className="set-group">Como a IA fala com você</h2>
+      <h2 className="set-group">{semIA ? 'Como falar com você' : 'Como a IA fala com você'}</h2>
       <Tratamento value={s.tratamento} onChange={(v) => update<'settings'>('settings', { tratamento: v })} />
-      <a className="lib-item" href="#/ia" style={{ marginTop: 14 }}><span className="lib-icon"><Bot size={20} /></span><span className="grow"><b>Sua IA</b><br /><span className="small muted">Nome, jeito de falar e o que a IA sabe</span></span></a>
+      {/* Quem já teve IA continua podendo ver e apagar o que ela aprendeu. */}
+      {(!semIA || !!fatos?.length) && <a className="lib-item" href="#/ia" style={{ marginTop: 14 }}><span className="lib-icon"><Bot size={20} /></span><span className="grow"><b>Sua IA</b><br /><span className="small muted">Nome, jeito de falar e o que a IA sabe</span></span></a>}
       <a className="lib-item" href="#/perfil?s=sobre" style={{ marginTop: 14 }}><span className="lib-icon"><ShieldCheck size={20} /></span><span className="grow"><b>Contar mais sobre você</b><br /><span className="small muted">História, objetivos e saúde, no Perfil</span></span></a>
     </div>
   );

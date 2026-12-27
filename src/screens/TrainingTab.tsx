@@ -1,3 +1,4 @@
+import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { workoutMealType } from '../domain/workoutMeal';
 import { useEffect, useRef, useState } from 'react';
@@ -57,6 +58,7 @@ function useIntervalsOnOpen(connected: boolean | undefined) {
 }
 
 export function TrainingTab() {
+  const semIA = useSemIA();
   const { date, setDate } = useApp();
   const nav = useNavigate();
   const settings = useSettings();
@@ -327,7 +329,7 @@ export function TrainingTab() {
         );
       })()}
 
-      <button className="btn btn-wine btn-block" onClick={runReview} disabled={busy || !aiAvailable()} data-testid="train-review"><Sparkles size={18} />Analisar treinos e ajustar o plano</button>
+      {!semIA && <button className="btn btn-wine btn-block" onClick={runReview} disabled={busy || !aiAvailable()} data-testid="train-review"><Sparkles size={18} />Analisar treinos e ajustar o plano</button>}
       {review && (
         <section className="block b-paper" style={{ marginTop: 12 }} data-testid="train-review-result">
           <p style={{ marginTop: 0, whiteSpace: 'pre-line' }}>{review.analise}</p>

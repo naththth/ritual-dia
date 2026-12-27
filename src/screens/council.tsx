@@ -1,9 +1,11 @@
 // Cartão do Hoje: o que as especialistas combinaram entre si a partir do dia dela, pronto para aprovar.
+import { useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate } from 'react-router-dom';
 import { Brain, Dumbbell, Utensils } from 'lucide-react';
 import { useModulos, useSettings } from '../db/hooks';
+import { semEspecialista } from '../domain/planos';
 import { todayKey, type DateKey } from '../lib/dates';
 import { loadMind, dismissAlert } from '../domain/mindload';
 import { buildCouncil, type CouncilItem, type Who } from '../domain/council';
@@ -31,6 +33,7 @@ export function useCouncil(date: DateKey) {
 export function CouncilItemView({ x, k }: { x: CouncilItem; k: number }) {
   const nav = useNavigate();
   const [busy, setBusy] = useState(false);
+  const semIA = useSemIA();
   const approve = async () => {
     if (!x.approve) return;
     setBusy(true);
@@ -40,12 +43,12 @@ export function CouncilItemView({ x, k }: { x: CouncilItem; k: number }) {
   };
   return (
     <div className="council-item" style={{ animationDelay: `${80 + k * 70}ms` }} data-testid={`council-${x.id.split(':')[1]}`}>
-      <span className={`council-who ${WHO[x.who].cls}`}>{WHO[x.who].icon}{WHO[x.who].label}</span>
+      <span className={`council-who ${WHO[x.who].cls}`}>{WHO[x.who].icon}{semIA ? { treinadora: 'Treino', nutricionista: 'Dieta', mente: 'Mente' }[x.who] : WHO[x.who].label}</span>
       <b className="council-t">{x.title}</b>
-      <p className="council-p">{x.text}</p>
+      <p className="council-p">{semIA ? semEspecialista(x.text) : x.text}</p>
       <div className="row wrap" style={{ gap: 8 }}>
         {x.approve && <button className="pill-act council-go" disabled={busy} onClick={() => void approve()} data-testid="council-approve">{busy ? 'Aplicando…' : x.approve.label}</button>}
-        {x.link && <button className="pill-act pa-ghost" onClick={() => { void dismissAlert(x.id); if (x.link!.ask) askSpecialist(nav, x.link!.ask.domain, x.link!.ask.text); else nav(x.link!.to); }}>{x.link.label}</button>}
+        {x.link && !(semIA && x.link.ask) && <button className="pill-act pa-ghost" onClick={() => { void dismissAlert(x.id); if (x.link!.ask) askSpecialist(nav, x.link!.ask.domain, x.link!.ask.text); else nav(x.link!.to); }}>{x.link.label}</button>}
         <button className="link small" onClick={() => void dismissAlert(x.id)}>Agora não</button>
       </div>
     </div>

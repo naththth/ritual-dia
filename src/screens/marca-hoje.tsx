@@ -1,4 +1,5 @@
 // "Saiu?" e "Como foi?": as duas perguntas que mantêm o LinkedIn em dia. Aparecem no Hoje e em Carreira, só quando há algo a responder.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Camera, Check, ExternalLink, Linkedin, X } from 'lucide-react';
 import { useAll } from '../db/hooks';
@@ -73,6 +74,7 @@ export function NumerosDoPost({ post, posts, foco }: { post: Post; posts: Post[]
   const c = comparar(post, posts);
   const pontos = (post.medidas ?? []).filter((m) => m.numeros.impressoes != null);
   const n = (v: number) => v.toLocaleString('pt-BR');
+  const semIA = useSemIA();
   const tem = !!f && Object.keys(limpar(f)).length > 0;
   return (
     <div ref={caixa} data-testid="post-numeros">
@@ -80,11 +82,11 @@ export function NumerosDoPost({ post, posts, foco }: { post: Post; posts: Post[]
       {pontos.length > 1 && <p className="small muted" style={{ margin: '6px 0 0' }}>{pontos.map((m) => `${idade(post, m)} ${idade(post, m) === 1 ? 'dia' : 'dias'}: ${n(m.numeros.impressoes!)}`).join(', ')} impressões.</p>}
       <span className="rt-label">{post.metrics ? 'Atualizar números' : 'Números do post'}</span>
       <div className="row wrap" style={{ gap: 8 }}>
-        <button className="btn btn-ink btn-sm" disabled={lendo || !aiAvailable()} onClick={pick.open} data-testid="post-ler"><Camera size={17} />{lendo ? 'Lendo…' : 'Ler do print'}</button>
+        {!semIA && <button className="btn btn-ink btn-sm" disabled={lendo || !aiAvailable()} onClick={pick.open} data-testid="post-ler"><Camera size={17} />{lendo ? 'Lendo…' : 'Ler do print'}</button>}
         {!f && <button className="btn btn-sm btn-line" onClick={() => setF({})} data-testid="post-digitar">Digitar</button>}
       </div>
       {pick.el}
-      <p className="field-hint" role="status">{aviso || (aiAvailable() ? 'No LinkedIn, abra a análise do post e tire um print. Cabem até 4 por vez.' : 'Para ler prints, entre com Google. Dá para digitar agora.')}</p>
+      <p className="field-hint" role="status">{aviso || (semIA ? 'Os números estão na análise do post, no LinkedIn.' : aiAvailable() ? 'No LinkedIn, abra a análise do post e tire um print. Cabem até 4 por vez.' : 'Para ler prints, entre com Google. Dá para digitar agora.')}</p>
       {f && <>
         <div className="pf-grid" style={{ marginTop: 10 }}>{CAMPOS.map(([k, l]) => <NumField key={k} label={l} unit="" value={f[k] ?? undefined} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
         <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!tem || lendo} onClick={async () => { await guardarNumeros(post.id, limpar(f)); setF(null); setAviso(''); toast('Números guardados'); }} data-testid="post-guardar">Guardar números</button>

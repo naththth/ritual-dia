@@ -1,4 +1,5 @@
 // Central de integrações: cada pessoa entra com a própria conta. O que está ligado aparece primeiro.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, CalendarDays, Dumbbell, FileUp, ListChecks, Utensils, Hourglass } from 'lucide-react';
@@ -106,6 +107,7 @@ async function importarDieta(f: File) {
 
 /** Contas que dá para ligar, conforme as áreas da pessoa. Usada aqui e na entrada de quem chega agora. */
 export function Conexoes() {
+  const semIA = useSemIA();
   const s = useSettings();
   const on = useModulos();
   if (!s) return null;
@@ -124,7 +126,7 @@ export function Conexoes() {
       {on.has('tarefas') && <><h2 className="set-group">Tarefas</h2><Tarefas /></>}
       <h2 className="set-group">Agenda</h2>
       <PorChave id="agenda" titulo="Google Agenda, Outlook e Apple" icone={<CalendarDays size={19} />} resumo="Seus compromissos no Hoje" conexao={s.conexoes?.agenda}
-        oque="Mostra os compromissos das próximas duas semanas no Hoje, e as especialistas passam a considerar o seu dia. É só leitura. Funciona também com o calendário do TrainingPeaks."
+        oque={'Mostra os compromissos das próximas duas semanas no Hoje' + (semIA ? '.' : ', e as especialistas passam a considerar o seu dia.') + ' É só leitura. Funciona também com o calendário do TrainingPeaks.'}
         passos={[<><b>Google:</b> no computador, Agenda, engrenagem, Configurações, sua agenda, "Endereço secreto no formato iCal".</>, <><b>Outlook:</b> Configurações, Calendário, Calendários compartilhados, publicar e copiar o link ICS.</>, <><b>Apple:</b> no app Calendário, compartilhe como calendário público e copie o link.</>, 'Cole o endereço aqui. Quem tem esse endereço vê a agenda, então ele fica só no servidor.']} campo="Endereço iCal da agenda"
         onConectar={async (k) => { const r = await conectar('agenda', k); await marcarConexao('agenda', { on: true, at: Date.now(), nome: r.nome }); await puxarAgenda(); }}
         onDesconectar={async () => { await desconectar('agenda'); await marcarConexao('agenda', undefined); await limparAgenda(); }}
@@ -134,6 +136,7 @@ export function Conexoes() {
 }
 
 export function IntegracoesScreen() {
+  const semIA = useSemIA();
   const nav = useNavigate();
   const s = useSettings();
   const on = useModulos();
@@ -158,7 +161,7 @@ export function IntegracoesScreen() {
 
       <h2 className="set-group">Ainda não dá para conectar</h2>
       <Fold title="Strava, Health Connect, Fitbit e Apple Saúde" icon={<Hourglass size={19} />} summary="Por que, e o que fazer no lugar" testId="ig-ainda">
-        <p className="small" style={{ marginTop: 4 }}><b>Strava:</b> as regras deles não permitem usar os dados com IA, e o Rittu depende dela. Conecte a origem do treino (Garmin, Zwift, Wahoo, Polar, Suunto, Coros) no intervals.icu.</p>
+        <p className="small" style={{ marginTop: 4 }}><b>Strava:</b> {semIA ? 'as regras deles limitam o que outros aplicativos podem fazer com os dados.' : 'as regras deles não permitem usar os dados com IA, e o Rittu depende dela.'} Conecte a origem do treino (Garmin, Zwift, Wahoo, Polar, Suunto, Coros) no intervals.icu.</p>
         <p className="small"><b>Health Connect e Apple Saúde:</b> só aplicativos instalados pela loja têm acesso. Entra em estudo com a versão para Android.</p>
         <p className="small" style={{ marginBottom: 0 }}><b>Fitbit e Google Saúde:</b> o Google exige uma revisão de segurança do aplicativo antes de liberar.</p>
       </Fold>

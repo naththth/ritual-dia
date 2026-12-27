@@ -1,3 +1,4 @@
+import { useSemIA } from '../../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPicker } from '../../ui/PhotoPicker';
 import { Plus, Trash2, Search, Camera } from 'lucide-react';
@@ -86,6 +87,7 @@ export function foodFromOff(o: OffFood): Partial<Food> {
 }
 
 export function FoodForm({ food, onDone }: { food?: Food; onDone: (f?: Food) => void }) {
+  const semIA = useSemIA();
   const foods = useAll('food');
   const types = Array.from(new Set([...TYPES, ...(foods ?? []).map((f) => f.type)]));
   const [d, setD] = useState<Partial<Food>>(food ?? { name: '', type: 'Outros', portions: [], measures: [{ label: '100 g', grams: 100 }], favorite: false });
@@ -150,7 +152,7 @@ export function FoodForm({ food, onDone }: { food?: Food; onDone: (f?: Food) => 
 
       <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
         <BarcodeButton label="Código de barras" onFound={(o) => { setD((x) => ({ ...x, ...foodFromOff(o) })); setPicked(true); }} />
-        <button className="btn btn-soft btn-sm" disabled={reading || !aiAvailable()} onClick={labelPick.open} data-testid="label-photo"><Camera size={18} />{reading ? 'Lendo a tabela…' : 'Foto da tabela nutricional'}</button>
+        {!semIA && <button className="btn btn-soft btn-sm" disabled={reading || !aiAvailable()} onClick={labelPick.open} data-testid="label-photo"><Camera size={18} />{reading ? 'Lendo a tabela…' : 'Foto da tabela nutricional'}</button>}
         {labelPick.el}
       </div>
 

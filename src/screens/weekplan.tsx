@@ -1,4 +1,5 @@
 // Semana da periodização no alto do Treino: proposta para aprovar ou, depois do aprovo, onde ela está no ciclo.
+import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, RefreshCw, Sparkles, Undo2, ChevronDown, ChevronRight, Flag } from 'lucide-react';
@@ -168,6 +169,7 @@ export function WeekPlanNudge() {
 }
 
 export function WeekPlanCard() {
+  const semIA = useSemIA();
   const macro = useRecord<'macro'>(MACRO_ID);
   const today = todayKey();
   const ws = weekStart(today);
@@ -247,7 +249,7 @@ export function WeekPlanCard() {
           <div className="wp-ask-err" data-testid="week-ask-error">
             <p className="small" style={{ margin: 0 }}>Não consegui refazer com o seu pedido: {pending.pendingError}</p>
             <p className="small muted" style={{ margin: '4px 0 8px' }}>“{pending.pendingPedido}”</p>
-            <button className="btn btn-ink btn-block" disabled={!aiAvailable()} onClick={() => propose(pending.date, pending.pendingPedido)} data-testid="week-ask-retry"><RefreshCw size={17} />Tentar de novo</button>
+            {!semIA && <button className="btn btn-ink btn-block" disabled={!aiAvailable()} onClick={() => propose(pending.date, pending.pendingPedido)} data-testid="week-ask-retry"><RefreshCw size={17} />Tentar de novo</button>}
           </div>
         )}
         {pending.mensagem && <p className="wp-msg" data-testid="week-msg">{pending.mensagem}</p>}
@@ -300,7 +302,7 @@ export function WeekPlanCard() {
         ) : (
           <div className="wp-actions">
             <button className="btn btn-ink" onClick={approve} data-testid="week-approve"><Check size={18} />Aprovar semana</button>
-            <button className="btn btn-line" onClick={() => setAsking(true)} data-testid="week-adjust">Pedir ajuste</button>
+            {!semIA && <button className="btn btn-line" onClick={() => setAsking(true)} data-testid="week-adjust">Pedir ajuste</button>}
           </div>
         )}
         <p className="tiny muted" style={{ margin: '10px 0 0' }}>Depois do aprovo, pedais vão para o MyWhoosh e corridas para o relógio, com alvo de FC{pending.sessions.some((x) => x.key === 'yoga' || x.key === 'yoga_class') ? '; ioga fica no app' : ''}.</p>
@@ -331,12 +333,12 @@ export function WeekPlanCard() {
       {more && (
         <div style={{ marginTop: 10 }}>
           <CycleMap m={active} current={idx} />
-          {before && !approved && <button className="btn btn-ink btn-block" style={{ marginTop: 12 }} disabled={!aiAvailable()} onClick={() => propose(active.start)} data-testid="week-first"><Sparkles size={17} /> Montar a primeira semana{!aiAvailable() ? ' (entre com Google)' : ''}</button>}
+          {!semIA && before && !approved && <button className="btn btn-ink btn-block" style={{ marginTop: 12 }} disabled={!aiAvailable()} onClick={() => propose(active.start)} data-testid="week-first"><Sparkles size={17} /> Montar a primeira semana{!aiAvailable() ? ' (entre com Google)' : ''}</button>}
           {approved?.mensagem && <p className="wp-msg">{approved.mensagem}</p>}
           {approved && <WhyBlock m={active} tw={approved} prev={undefined} />}
           {approved?.holds.map((h) => <p key={h} className="small" style={{ margin: '0 0 6px' }}>{h}</p>)}
           <div className="wp-actions">
-            {(inCycle || approved) && <button className="btn btn-line grow" disabled={!aiAvailable()} onClick={() => propose(redoWeek)} data-testid="week-redo"><RefreshCw size={17} />{approved ? 'Refazer a semana' : 'Montar a semana'}</button>}
+            {!semIA && (inCycle || approved) && <button className="btn btn-line grow" disabled={!aiAvailable()} onClick={() => propose(redoWeek)} data-testid="week-redo"><RefreshCw size={17} />{approved ? 'Refazer a semana' : 'Montar a semana'}</button>}
             {approved && <button className="btn btn-line" onClick={async () => { await undoWeek(approved); toast('Aprovo desfeito: o plano voltou ao de antes.'); }} data-testid="week-undo"><Undo2 size={17} />Desfazer</button>}
           </div>
         </div>

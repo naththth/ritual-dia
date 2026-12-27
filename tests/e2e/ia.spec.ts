@@ -142,8 +142,7 @@ test('plano gratuito: o app funciona, a IA não é chamada e a tela explica', as
   await expect(page.getByTestId('ia-sem-plano')).toBeVisible();
   await expect(page.getByTestId('ia-ler')).toBeDisabled();
   await page.goto('./#/treino');
-  await page.getByRole('button', { name: 'Falar com a treinadora' }).first().click();
-  await expect(page).toHaveURL(/#\/planos$/); // em vez de pedir um login que ela já fez
+  await expect(page.getByRole('button', { name: 'Falar com a treinadora' })).toHaveCount(0); // não oferece o que o plano não tem
   expect(await page.evaluate(() => Object.keys((window as any).__ctx))).toEqual([]);
 });
 

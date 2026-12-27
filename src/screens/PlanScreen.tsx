@@ -1,3 +1,5 @@
+import { AREA_DO_DOMINIO, acompDe } from '../domain/modulos';
+import { useCortesia, useSemIA } from '../ui/semia';
 import { ActivityArt, activityKind } from '../ui/activity';
 import { useEffect, useState } from 'react';
 import { useAutoSave } from '../ui/autosave';
@@ -49,6 +51,7 @@ function VersionNote({ current }: { current?: Plan }) {
 const AREAS: { id: 'rosto' | 'corpo' | 'cabelo'; label: string }[] = [{ id: 'rosto', label: 'Rosto' }, { id: 'corpo', label: 'Corpo' }, { id: 'cabelo', label: 'Cabelo' }];
 
 export function SkinPlan({ embedded = false }: { embedded?: boolean } = {}) {
+  const semIA = useSemIA();
   const { plans, current } = useCurrent('skin');
   const products = useAll('product');
   const nav = useNavigate();
@@ -99,13 +102,13 @@ export function SkinPlan({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <>
       <VersionNote current={current} />
-      <CareAssessment products={inUse} diagnosis={d.diagnosis} />
+      {(!semIA || d.diagnosis) && <CareAssessment products={inUse} diagnosis={d.diagnosis} />}
       <AIPrefs domain="skin" />
       <ChatButton domain="skin" label="Montar rotina com a dermatologista" />
       {(d.am.base.length > 0 || d.pm.base.length > 0) && (
         <section className={`plan-check ${alerts.length ? '' : 'ok'}`} data-testid="plan-check" role="note">
-          <b>{alerts.length ? 'Checagem da dermatologista' : 'Rotina sem conflitos'}</b>
-          {alerts.length ? <><ul>{alerts.map((a) => <li key={a.id}>{a.text}</li>)}</ul><p className="small" style={{ margin: '8px 0 0' }}>Peça o ajuste na conversa com a dermatologista: ela já recebe estes pontos.</p></> : <span className="small">Protetor toda manhã, um ativo forte por aplicação, retinoide longe dos ácidos e noites de descanso para a barreira.</span>}
+          <b>{alerts.length ? (semIA ? 'Pontos de atenção' : 'Checagem da dermatologista') : 'Rotina sem conflitos'}</b>
+          {alerts.length ? <><ul>{alerts.map((a) => <li key={a.id}>{a.text}</li>)}</ul><p className="small" style={{ margin: '8px 0 0' }}>{semIA ? 'Ajuste os dias abaixo. Na dúvida, leve a rotina ao seu dermatologista.' : 'Peça o ajuste na conversa com a dermatologista: ela já recebe estes pontos.'}</p></> : <span className="small">Protetor toda manhã, um ativo forte por aplicação, retinoide longe dos ácidos e noites de descanso para a barreira.</span>}
         </section>
       )}
       <Seg value={tab} onChange={setTab} options={[{ id: 'am', label: 'Manhã' }, { id: 'pm', label: 'Noite' }, { id: 'rec', label: 'Recuperação' }]} />
@@ -165,7 +168,8 @@ function CareAssessment({ products, diagnosis }: { products: Product[]; diagnosi
     ['corpo', 'Corpo', prog.body, 'corpo'],
     ['cabelo', 'Cabelo', prog.hair, 'cabelo']
   ] as const).filter(([a]) => a === 'rosto' || has(a));
-  const missing = rows.filter(([, , pr]) => pr.done < pr.total);
+  const semIA = useSemIA();
+  const missing = semIA ? [] : rows.filter(([, , pr]) => pr.done < pr.total);
   return (
     <section className="care-assess" data-testid="care-assessment">
       <div className="row between" style={{ alignItems: 'baseline' }}>
@@ -216,6 +220,7 @@ function ProductToggleList({ products, selected, onToggle }: { products: Product
 
 /* ---------------- Treino ---------------- */
 export function TrainingPlan({ embedded = false }: { embedded?: boolean } = {}) {
+  const semIA = useSemIA();
   const { plans, current } = useCurrent('training');
   const tmpls = useAll('wtemplate');
   const mods = useAll('modality');
@@ -235,7 +240,7 @@ export function TrainingPlan({ embedded = false }: { embedded?: boolean } = {}) 
     <ChatButton domain="training" label="Montar semana com a treinadora" />
     </>
   );
-  if (!active.length) return <>{ai}<Empty text="Crie sessões de treino ou peça à IA para montar a semana." action={<button className="btn btn-ink" onClick={() => nav('/treino/sessoes')}>Criar sessão de treino</button>} /></>;
+  if (!active.length) return <>{ai}<Empty text={semIA ? 'Crie suas sessões de treino e distribua nos dias da semana.' : 'Crie sessões de treino ou peça à IA para montar a semana.'} action={<button className="btn btn-ink" onClick={() => nav('/treino/sessoes')}>Criar sessão de treino</button>} /></>;
   return (
     <>
       <VersionNote current={current} />
@@ -341,7 +346,9 @@ function AIPrefs({ domain }: { domain: 'skin' | 'training' | 'food' }) {
   };
   // Grava sozinho quando ela para de digitar.
   useEffect(() => { if (isSaved || !settings) return; const id = setTimeout(save, 700); return () => clearTimeout(id); }, [value]);
-  if (!settings) return null;
+  const semIA = useSemIA(), cortesia = useCortesia(AREA_DO_DOMINIO[domain]);
+  const livre = acompDe(settings, AREA_DO_DOMINIO[domain])?.modo === 'livre';
+  if (!settings || (semIA && (!cortesia || livre))) return null; // só a IA lê isto
   return (
     <section className="block b-paper ai-prefs" data-testid={`ai-prefs-${domain}`}>
       <span className="label" style={{ marginTop: 0 }}>{PREF_HINT[domain].title}</span>

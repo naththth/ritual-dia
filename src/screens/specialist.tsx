@@ -1,4 +1,5 @@
 // As especialistas de cada área e a montagem do plano em conversa: ela pergunta, monta, você comenta, ela ajusta.
+import { useCortesia, useSemIA } from '../ui/semia';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Send, Sparkles } from 'lucide-react';
 import { Sheet } from '../ui/ui';
@@ -52,6 +53,8 @@ export const SPECIALISTS: Record<Domain, { who: string; role: string; how: strin
 export function SpecialistCard({ domain }: { domain: Domain }) {
   const [open, setOpen] = useState(false);
   const s = SPECIALISTS[domain];
+  const semIA = useSemIA();
+  if (semIA) return null;
   return (
     <section className="block b-paper spec-card" data-testid={`spec-${domain}`}>
       <button className="row between tap" style={{ width: '100%', textAlign: 'left' }} onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -179,6 +182,7 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
   const endRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   const spec = SPECIALISTS[domain];
+  const semIA = useSemIA();
 
   // Ao chegar resposta, mostra o começo dela (não o fim do rascunho); enquanto espera, o fim da conversa.
   useEffect(() => {
@@ -187,6 +191,7 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
   }, [msgs.length, busy]);
   useEffect(() => {
     if (!open) return;
+    if (semIA && draft) return; // na cortesia, fechar sem querer não perde o plano já montado
     setMsgs([]); setDraft(null); setAnswers({}); setInput(''); setView(null);
     void step('perguntas', []);
   }, [open]);
@@ -263,6 +268,7 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
     try {
       const a = await adapter(domain, herText(msgs));
       await a.apply(draft);
+      setDraft(null); setView(null);
       if (cortesiaPara(AREA_DO_DOMINIO[domain])) void fecharCortesia(AREA_DO_DOMINIO[domain]);
       toast('Plano salvo. Vale a partir de hoje.');
       onApplied?.(); onClose();
@@ -273,7 +279,7 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
     <Sheet open={open} onClose={onClose} title={TITLE[domain]} sub={spec.who} testId="plan-chat"
       footer={draft ? (
         <>
-          <button className="btn btn-soft" onClick={onClose} disabled={!!busy}>Descartar</button>
+          <button className="btn btn-soft" onClick={() => { setDraft(null); setView(null); onClose(); }} disabled={!!busy}>Descartar</button>
           <button className="btn btn-ink grow" onClick={apply} disabled={!!busy} data-testid="chat-apply">Usar este plano</button>
         </>
       ) : undefined}>
@@ -324,19 +330,24 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
 export function ChatButton({ domain, label, doPlano }: { domain: Domain; label: string; doPlano?: boolean }) {
   const [open, setOpen] = useState(false);
   useRecursos((r) => r.cortesia);
-  const ok = doPlano ? iaPara(AREA_DO_DOMINIO[domain]) : aiAvailable();
+  const area = AREA_DO_DOMINIO[domain];
+  const semIA = useSemIA(), cortesia = useCortesia(area), abertas = useRecursos((r) => r.cortesia);
+  const ok = doPlano || cortesia ? iaPara(area) : aiAvailable();
   const settings = useSettings();
   // Quem só quer registrar não recebe convite para montar plano.
   const a = acompDe(settings, AREA_DO_DOMINIO[domain]);
   if (a?.modo === 'livre') return null;
   // Com o plano do profissional em mãos, o caminho é um só: passar aquele plano para o app.
-  if (!doPlano && a?.modo === 'pro' && a.plano?.trim()) return null;
+  if (!doPlano && a?.modo === 'pro' && (semIA || a.plano?.trim())) return null;
+  // Plano sem IA: só a cortesia abre a conversa. Usada, uma linha diz onde há mais. A conversa aberta não fecha no meio.
+  if (semIA && !doPlano && !cortesia && !open) return abertas && area !== 'pele' ? <p className="small muted" data-testid={`cortesia-usada-${area}`}>Você já usou a cortesia da IA nesta área. Ajuste os dias abaixo à mão ou <a className="lk" href="#/planos">veja os planos com IA</a>.</p> : null;
   return (
     <>
+      {cortesia && !doPlano && <p className="small" style={{ margin: '12px 0 0' }} data-testid={`cortesia-${area}`}><b>Cortesia do Rittu.</b> A IA monta um plano com você, uma vez, sem custo. Depois, os ajustes são seus.</p>}
       <button className="btn btn-wine btn-block" style={{ margin: '8px 0' }} disabled={!ok} onClick={() => setOpen(true)} data-testid="ai-build">
-        <Sparkles size={18} />{label}
+        <Sparkles size={18} />{semIA && !doPlano ? `Montar ${area === 'dieta' ? 'minha dieta' : 'minha semana'} com a IA` : label}
       </button>
-      {!ok && <p className="field-hint" style={{ marginTop: 0 }} data-testid="ai-motivo">{porQueSemIA(doPlano ? AREA_DO_DOMINIO[domain] : undefined)}</p>}
+      {!ok && <p className="field-hint" style={{ marginTop: 0 }} data-testid="ai-motivo">{porQueSemIA(doPlano || cortesia ? AREA_DO_DOMINIO[domain] : undefined)}</p>}
       <PlanChat domain={domain} open={open} onClose={() => setOpen(false)} />
     </>
   );

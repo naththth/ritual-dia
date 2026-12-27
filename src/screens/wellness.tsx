@@ -1,4 +1,5 @@
 // Sono, passos e recuperação: registro manual ou lido de prints do Garmin pela IA.
+import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Moon, Pencil, Watch } from 'lucide-react';
@@ -186,6 +187,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
   const sleepBad = !!f.sleepH && parseHours(f.sleepH) == null;
   const save = async () => { await flush(); onClose(); };
 
+  const semIA = useSemIA();
   const field = (k: keyof Form, label: string, ph: string, horas = false) => (
     <label className="nutr-cell"><span>{label}</span><input type="tel" inputMode="numeric" value={f[k]} onBlur={horas ? () => { const h = parseHours(String(f[k])); if (h != null) set({ [k]: hm(h) } as any); } : undefined} placeholder={ph} disabled={loadedFor !== date} onChange={(e) => set({ [k]: e.target.value } as any)} aria-label={label} /></label>
   );
@@ -193,11 +195,11 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
   return (
     <Sheet open={open} onClose={onClose} title="Sono e recuperação" sub={shortLabel(date)} testId="wellness-sheet"
       footer={<>{sleepBad && <span className="small" style={{ color: 'var(--alert)', alignSelf: 'center' }}>Sono: escreva como 7h30 ou 7,5</span>}<button className="btn btn-ink" onClick={save} data-testid="wellness-save">Pronto</button></>}>
-      <button className="btn btn-wine btn-block" disabled={reading || !aiAvailable()} onClick={() => fileRef.current?.click()} data-testid="wellness-print">
+      {!semIA && <><button className="btn btn-wine btn-block" disabled={reading || !aiAvailable()} onClick={() => fileRef.current?.click()} data-testid="wellness-print">
         <Camera size={18} />{reading ? 'Lendo os prints…' : 'Ler prints do Garmin'}
       </button>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => readPrints(e.target.files)} data-testid="wellness-print-input" />
-      <p className="field-hint">{aiAvailable() ? 'Tire print da tela de sono, de VFC e do resumo do dia no Garmin Connect. Pode mandar até 4 de uma vez.' : 'Para ler prints, entre com Google. Dá para digitar abaixo.'}</p>
+      <p className="field-hint">{aiAvailable() ? 'Tire print da tela de sono, de VFC e do resumo do dia no Garmin Connect. Pode mandar até 4 de uma vez.' : 'Para ler prints, entre com Google. Dá para digitar abaixo.'}</p></>}
       {note && <p className="small" style={{ background: 'var(--paper-2)', padding: '10px 12px', borderRadius: 14 }} data-testid="wellness-note">{note}</p>}
 
       <span className="label">Noite que terminou nesta manhã</span>
@@ -224,7 +226,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
           <label className="nutr-cell"><span>Quanto dormiu, mais ou menos</span><input type="tel" inputMode="numeric" value={f.manual} onBlur={() => { const h = parseHours(f.manual); if (h != null) set({ manual: hm(h) }); }} onChange={(e) => set({ manual: e.target.value })} placeholder="730 = 7h30" aria-label="Sono estimado" /></label>
         </div>
       )}
-      <p className="field-hint">Noite marcada como incompleta não entra nas médias nem na leitura da IA; se você der uma estimativa, ela vale no lugar.</p>
+      <p className="field-hint">Noite marcada como incompleta não entra nas médias{semIA ? '' : ' nem na leitura da IA'}; se você der uma estimativa, ela vale no lugar.</p>
       <span className="label">Dia</span>
       <div className="nutr-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
         {field('steps', 'Passos', 'ex.: 9500')}

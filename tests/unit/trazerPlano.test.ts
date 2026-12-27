@@ -31,12 +31,13 @@ describe('cortesia na função da IA', () => {
   const ini = src.indexOf('function areaDaCortesia'), corpo = src.slice(ini, src.indexOf('\n}\n', ini) + 2)
     .replace('task: unknown, context: any): { area: string; etapa: \'ler\' | \'montar\' } | null', 'task, context)').replace(' as Record<string, string>', '');
   const area = new Function(`${corpo}; return areaDaCortesia;`)() as (t: string, c: any) => any;
-  it('deixa só ler e montar o plano de um profissional', () => {
+  it('deixa só ler, passar ou montar treino e dieta; em pele, só com o plano do profissional', () => {
     expect(area('plano_ler', { area: 'dieta' })).toEqual({ area: 'dieta', etapa: 'ler' });
     expect(area('plano_ler', { area: 'cuidados com a pele' })).toEqual({ area: 'pele', etapa: 'ler' });
     expect(area('plano_ler', { area: 'outra' })).toBeNull();
     expect(area('plan_chat', { dominio: 'training', plano_do_profissional: { texto: 'Segunda: remada' } })).toEqual({ area: 'treino', etapa: 'montar' });
-    expect(area('plan_chat', { dominio: 'training' })).toBeNull();
+    expect(area('plan_chat', { dominio: 'training' })).toEqual({ area: 'treino', etapa: 'montar' });
+    expect(area('plan_chat', { dominio: 'skin' })).toBeNull();
     expect(area('food_coach', { plano_do_profissional: { texto: 'x' } })).toBeNull();
   });
   it('PDF vai como documento para o Claude, não como imagem', () => { expect(src).toContain("i.mime === 'application/pdf' ? 'document' : 'image'"); });

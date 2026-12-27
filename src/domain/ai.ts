@@ -131,8 +131,8 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     // O nome do app vai no contexto para a resposta não usar o antigo.
     extra.nome_do_app = 'Rittu';
     if (st?.ia?.tom) extra.jeito_de_falar = tomDaIA(st).regra;
-    // Na cortesia a IA só passa o plano para o app: perfil, saúde, exames e registros ficam no aparelho.
-    if (semPlano) for (const k of Object.keys(extra)) if (!['plano_do_profissional', 'preferencias_dela', 'nome_do_app', 'jeito_de_falar'].includes(k)) delete extra[k];
+    // Na cortesia vai só o necessário: para passar o plano do profissional, o plano; para montar um, também o perfil (corpo, objetivo, restrições). Exames, Mente e registros ficam no aparelho.
+    if (semPlano) for (const k of Object.keys(extra)) if (!['plano_do_profissional', 'preferencias_dela', 'nome_do_app', 'jeito_de_falar', ...(extra.plano_do_profissional ? [] : ['perfil_dela'])].includes(k)) delete extra[k];
     const escrita = regrasDeEscrita(task);
     ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };
   }

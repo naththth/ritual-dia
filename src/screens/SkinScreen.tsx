@@ -1,3 +1,4 @@
+import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -26,6 +27,7 @@ import { ProductForm } from './library/ProductForm';
 
 
 export function SkinScreen() {
+  const semIA = useSemIA();
   const date = useApp((s) => s.date);
   const [params] = useSearchParams();
   const nav = useNavigate();
@@ -295,10 +297,10 @@ export function SkinScreen() {
 
       </Fold>
 
-      <div className="row between" style={{ marginTop: 14, gap: 10, flexWrap: 'wrap' }}>
+      {!semIA && <div className="row between" style={{ marginTop: 14, gap: 10, flexWrap: 'wrap' }}>
         <span className="small muted" style={{ flex: '1 1 160px' }}>Quer mudar a rotina de hoje ou da semana?</span>
         <SpecialistLink domain="skin" label="Falar com a dermatologista" />
-      </div>
+      </div>}
 
       {alert.length > 0 && (
         <p className="notice" style={{ marginTop: 12 }} role="note">

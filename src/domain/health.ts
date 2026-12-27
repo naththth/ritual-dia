@@ -1,7 +1,7 @@
 // Exames, bioimpedância e prescrições: o arquivo vai para o armazenamento privado e a IA extrai o que importa.
 import { supabase, useSync } from '../sync/sync';
 import { create, remove, update } from '../db/db';
-import { askAI } from './ai';
+import { aiAvailable, askAI } from './ai';
 import { toast } from '../state/store';
 import { shrinkImage } from '../lib/image';
 import { todayKey } from '../lib/dates';
@@ -28,10 +28,11 @@ export async function addHealthDoc(file: File): Promise<HealthDoc> {
   const path = `${uid}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: mime });
   if (error) throw new Error(`Não consegui guardar o arquivo: ${error.message}`);
+  const le = aiAvailable(); // sem IA, o arquivo só fica guardado
   const doc = await create('healthdoc', {
-    date: todayKey(), title: file.name, docType: 'outro', storagePath: path, mime, fileName: file.name, values: [], reading: true
+    date: todayKey(), title: file.name, docType: 'outro', storagePath: path, mime, fileName: file.name, values: [], reading: le
   } as any) as HealthDoc;
-  void readHealthDoc(doc);
+  if (le) void readHealthDoc(doc);
   return doc;
 }
 

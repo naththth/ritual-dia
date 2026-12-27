@@ -1,4 +1,5 @@
 // Indicadores: o período dela contra as referências científicas, com a barra de cada dia para ver o padrão.
+import { useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHead, IndTabs } from './common';
@@ -48,6 +49,7 @@ function DayBars({ days, pick, goal, color, label }: { days: DayRow[]; pick: (d:
 }
 
 export function IndicatorsScreen() {
+  const semIA = useSemIA();
   const nav = useNavigate();
   const day = useApp((s) => s.date);
   const [n, setN] = useState<'7' | '28'>('7');
@@ -128,7 +130,7 @@ export function IndicatorsScreen() {
       </>}
 
       <p className="ind-note" style={{ marginTop: 18 }}>Referências: proteína para quem treina força, ISSN (Jäger et al., 2017); sono, consenso AASM/SRS (7 h ou mais); perda de peso de até ~1% por semana para preservar massa magra (Helms et al., 2014); carga pelo modelo de Banister (CTL/ATL/TSB).</p>
-      <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} onClick={() => nav('/evolucao')}>Ver a evolução e a revisão da semana com IA</button>
+      <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} onClick={() => nav('/evolucao')}>{semIA ? 'Ver a evolução' : 'Ver a evolução e a revisão da semana com IA'}</button>
     </div>
   );
 }

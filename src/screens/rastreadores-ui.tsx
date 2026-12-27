@@ -1,4 +1,5 @@
 // Rastreadores livres: no Hoje, um toque registra; em Metas e hábitos, criar, ver as últimas 4 semanas e ajustar.
+import { useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Minus, Plus, X } from 'lucide-react';
@@ -79,6 +80,7 @@ export function RastreadoresHoje({ date }: { date: DateKey }) {
 }
 
 export function Rastreadores() {
+  const semIA = useSemIA();
   const date = useApp((s) => s.date);
   const todos = useAll('tracker');
   const ts = ativos(todos);
@@ -90,7 +92,7 @@ export function Rastreadores() {
   const dias = Array.from({ length: 28 }, (_, i) => addDays(de, i));
   return (
     <div data-testid="rastreadores">
-      {!ts.length && <p className="small muted" style={{ margin: '4px 0 10px' }}>Acompanhe qualquer coisa por dia: um sintoma, um consumo, um tempo. As especialistas também leem e cruzam com sono, treino e humor.</p>}
+      {!ts.length && <p className="small muted" style={{ margin: '4px 0 10px' }}>Acompanhe qualquer coisa por dia: um sintoma, um consumo, um tempo.{semIA ? '' : ' As especialistas também leem e cruzam com sono, treino e humor.'}</p>}
       {!ts.length && <div style={{ marginBottom: 12 }}><Ideias ordem={todos.length + 1} /></div>}
       {ts.map((t) => {
         const meus = logs.filter((l) => l.trackerId === t.id);

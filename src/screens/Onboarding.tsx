@@ -62,7 +62,7 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
         <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>
         <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>
         <Instalar />
-        <p className="small muted" style={{ textAlign: 'center' }}>Com a conta, seus registros ficam na nuvem, aparecem em qualquer aparelho e a IA é liberada. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
+        <p className="small muted" style={{ textAlign: 'center' }}>Com a conta, seus registros ficam na nuvem e aparecem em qualquer aparelho. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
       </div>
       </div>
       <Vitrine />
