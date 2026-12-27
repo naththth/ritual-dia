@@ -61,7 +61,7 @@ export function WeightScreen() {
 
   return (
     <div className="screen" data-testid="weight-screen">
-      <PageHead title="Peso" withDate={false} />
+      <PageHead title="Indicadores" withDate={false} />
       <IndTabs />
       <section className="block b-olive wt-hero">
         {st.current ? (

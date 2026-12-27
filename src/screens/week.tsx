@@ -99,9 +99,8 @@ export function WeekScreen() {
   const s = data?.stats;
   return (
     <div className="screen no-nav week-screen" data-testid="week-screen">
-      <PageHead title="" withDate={false} />
+      <PageHead title="Indicadores" withDate={false} />
       <IndTabs />
-      <h1 className="page-big" style={{ marginTop: 0 }}><span className="lt">Sua</span><br />semana</h1>
       <div className="wk-nav">
         <button className="icon-btn" aria-label="Semana anterior" onClick={() => setFrom(addDays(from, -7))}><ChevronLeft size={20} /></button>
         <span><b>{shortLabel(from)}</b> a <b>{shortLabel(addDays(from, 6))}</b></span>

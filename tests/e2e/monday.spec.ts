@@ -40,6 +40,7 @@ async function go(page: import('@playwright/test').Page, to: string) {
   const item = page.getByTestId(`dr-${to.replace('/', '') || 'hoje'}`);
   // Organizar e Você vêm recolhidos: abre até o item aparecer.
   for (const g of [1, 2]) if (!(await item.count())) await page.getByTestId(`dr-grupo-${g}`).click();
+  if (!(await item.count()) && ['/semana', '/evolucao', '/peso', '/ciclo'].includes(to)) await page.getByTestId('dr-atalhos').click();
   await item.click();
 }
 

@@ -69,3 +69,21 @@ test('o que saiu do menu continua em Ajustes e o resumo mora no Perfil', async (
   await page.getByTestId('inf-pele').click();
   await expect(page.locator('#pele > .fold-head')).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('Indicadores abre a tela e também os atalhos diretos', async ({ page }) => {
+  await abrir(page);
+  await page.getByTestId('nav-menu').click();
+  await page.getByTestId('dr-grupo-1').click();
+  await expect(page.getByTestId('dr-ciclo')).toHaveCount(0);
+  await page.getByTestId('dr-atalhos').click();
+  for (const id of ['dr-semana', 'dr-evolucao', 'dr-peso', 'dr-ciclo']) await expect(page.getByTestId(id)).toBeVisible();
+  await shot(page, 'atalhos');
+  await page.getByTestId('dr-ciclo').click();
+  await expect(page.getByTestId('cycle-screen')).toBeVisible();
+  for (const [aba, n] of [['ciclo', 'ciclo'], ['peso', 'peso'], ['evolucao', 'evolucao'], ['semana', 'semana'], ['indicadores', 'geral']]) {
+    await page.getByTestId(`ind-tab-${aba}`).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indicadores');
+    await expect(page.getByTestId(`ind-tab-${aba}`)).toHaveAttribute('aria-current', 'page');
+    await shot(page, `aba-${n}`);
+  }
+});

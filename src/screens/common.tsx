@@ -1,6 +1,6 @@
 import { cloneElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Droplet, Dumbbell, House, ListChecks, Menu, Newspaper, Plus, Sparkles, Target, Utensils } from 'lucide-react';
+import { ArrowLeft, BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Droplet, Dumbbell, House, ListChecks, Menu, Newspaper, Plus, Sparkles, Target, Utensils, Activity, ChartNoAxesColumn, Scale } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useModulos, useSettings } from '../db/hooks';
 import { barraDe, moduloDaRota, moduloInfo } from '../domain/modulos';
@@ -166,14 +166,14 @@ export function useBack() {
 }
 
 /** Tudo o que é número mora em Indicadores: as telas de acompanhamento são abas da mesma área. */
-const IND_TABS = [['/indicadores', 'Geral'], ['/semana', 'Sua semana'], ['/evolucao', 'Evolução'], ['/peso', 'Peso'], ['/ciclo', 'Ciclo']] as const;
+const IND_TABS = [['/indicadores', 'Geral', Activity], ['/semana', 'Sua semana', Sparkles], ['/evolucao', 'Evolução', ChartNoAxesColumn], ['/peso', 'Peso', Scale], ['/ciclo', 'Ciclo', Droplet]] as const;
 export function IndTabs() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const on = useModulos();
   return (
     <nav className="ind-tabs" aria-label="Indicadores" data-testid="ind-tabs">
-      {IND_TABS.filter(([to]) => to !== '/ciclo' || on.has('ciclo')).map(([to, label]) => <button key={to} className={`chip ${pathname === to ? 'on' : ''}`} aria-current={pathname === to ? 'page' : undefined} onClick={() => nav(to, { replace: true })} data-testid={`ind-tab-${to.slice(1)}`}>{label}</button>)}
+      {IND_TABS.filter(([to]) => to !== '/ciclo' || on.has('ciclo')).map(([to, label, Icone]) => <button key={to} className={`ind-tab ${pathname === to ? 'on' : ''}`} aria-current={pathname === to ? 'page' : undefined} onClick={() => nav(to, { replace: true })} data-testid={`ind-tab-${to.slice(1)}`}><Icone size={19} aria-hidden /><span>{label}</span></button>)}
     </nav>
   );
 }

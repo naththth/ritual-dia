@@ -270,7 +270,7 @@ export function CycleScreen() {
 
   return (
     <div className="screen" data-testid="cycle-screen">
-      <PageHead title="Ciclo" withDate={false} />
+      <PageHead title="Indicadores" withDate={false} />
       <IndTabs />
 
       <section className="block b-paper cy-hero">

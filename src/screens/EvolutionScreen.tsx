@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { TopBar, IndTabs } from './common';
+import { PageHead, IndTabs } from './common';
 import { Seg, Empty } from '../ui/ui';
 import { useAll, useByRange } from '../db/hooks';
 import { useApp } from '../state/store';
@@ -111,9 +111,8 @@ export function EvolutionScreen() {
 
   return (
     <div className="screen" data-testid="evolution-screen">
-      <TopBar />
+      <PageHead title="Indicadores" withDate={false} />
       <IndTabs />
-      <h1 className="page-title page-big">Evolução</h1>
       <Seg value={mode} onChange={(m) => setMode(m)} options={[{ id: 'semana', label: 'Semana' }, { id: 'mes', label: 'Mês' }]} />
       <div className="row between" style={{ margin: '10px 0 6px' }}>
         <button className="icon-btn" aria-label="Período anterior" onClick={() => shift(-1)}><ChevronLeft size={22} /></button>
