@@ -95,7 +95,8 @@
 .jg-vale-ic svg { animation: jg-flutua 3.2s ease-in-out calc(var(--i) * .3s) infinite; }
 .a-alimentacao .jg-vale-ic, .a-mente .jg-vale-ic { background: var(--olive); color: var(--olive-ink); }
 .a-cuidados .jg-vale-ic, .a-leitura .jg-vale-ic { background: var(--peach); color: var(--peach-ink); }
-.jg-reais { font-weight: 700; font-size: 15px; flex: 0 0 auto; align-self: flex-start; }
+.jg-preco { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; column-gap: 4px; font-weight: 700; font-size: 16px; flex: 0 0 auto; align-self: flex-start; }
+.jg-preco small { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .jg-falta { display: flex; flex-wrap: wrap; gap: 6px; }
 .jg-falta span { font-size: 12px; font-weight: 600; background: var(--paper-2); color: var(--ink); border-radius: 999px; padding: 4px 10px; }
 .jg-trava { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }

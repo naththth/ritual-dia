@@ -41,6 +41,8 @@ test('plano pago: foto vira rito, selos aparecem e a loja ainda está longe', as
   await foto(page, 'pago');
   await page.getByTestId('jg-ir-loja').click();
   await expect(page.getByTestId('jg-vale-treino')).toContainText('Faltam');
+  await expect(page.getByTestId('jg-vale-treino')).toContainText('12.000');
+  await expect(page.getByTestId('loja-screen')).not.toContainText('R$');
   await expect(page.getByTestId('jg-trocar-treino')).toHaveCount(0);
   await foto(page, 'loja');
 });

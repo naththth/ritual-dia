@@ -98,7 +98,7 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 ## Constância (gamificação)
 - Regras em `src/domain/jogo.ts` (puro); `supabase/functions/ritual-jogo/jogo.ts` é cópia idêntica, conferida por teste: mudou um, copie para o outro e publique a função (verify_jwt true).
 - Pedidos dela (26/12/2026): premiar constância; telas "Minha constância" (`/minha-constancia`) e "Loja" (`/loja`), com movimento. Prêmio (ritos, fotos, metas, trocas, dia de IA) só em plano pago e na conta que administra (`PLANOS_COM_PREMIO`); no grátis ficam sequência e selos, contados pelo que foi marcado. Prêmio tem de demorar.
-- Moeda: ritos. Selos: três por área (`AREAS_SELO`), os de ouro dão um dia de IA livre. Troca: 12.000 ritos + 14 selos (com o de prata da área) ou 36.000 ritos, até 2 por ano. Vales: um por área (`PRODUTOS`), valores provisórios; a conta que administra envia o código pela própria Loja.
+- Moeda: ritos. Selos: três por área (`AREAS_SELO`), os de ouro dão um dia de IA livre. Troca: 12.000 ritos + 14 selos (com o de prata da área) ou 36.000 ritos, até 2 por ano. Vales: um por área (`PRODUTOS`), a Loja mostra só o preço em ritos, sem valor em reais (pedido dela em 26/12/2026); a conta que administra envia o código pela própria Loja.
 - Comprovação: foto do dia, treino do relógio ou de arquivo, check-in respondido e Pauta pelo próprio app. Sequência que dá prêmio pede dias com três itens ou mais. Só hoje e ontem são aceitos. O teor das fotos não é analisado e as do dia são apagadas em 14 dias: conferência antes do vale é limitada.
 - Servidor: `ritual.jogo`, `ritual.dia_livre`, `ritual.resgate` (`supabase/sql/jogo.sql`, roda por último). Fluxo com conta testado em `tests/e2e/jogo-conta.spec.ts`, com a função real e banco simulado.
 

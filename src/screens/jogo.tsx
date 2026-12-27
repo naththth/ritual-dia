@@ -349,7 +349,7 @@ function Vale({ p, i, e, ritos, selos, pode, aoTrocar }: { p: Produto; i: number
       <div className="jg-vale-topo">
         <span className="jg-vale-ic" aria-hidden><Icone size={30} /></span>
         <div><b>{p.nome}</b><span>{p.para}</span></div>
-        <span className="jg-reais num">R$ {p.reais}</span>
+        <span className="jg-preco num"><Coins size={15} aria-hidden />{num(RITOS_COM_SELOS)}<small>ritos</small></span>
       </div>
       <span className="jg-barra" role="img" aria-label={`${num(Math.min(ritos, RITOS_COM_SELOS))} de ${num(RITOS_COM_SELOS)} ritos`}><i style={{ width: `${pct * 100}%` }} /></span>
       <div className="jg-falta">
