@@ -12,7 +12,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; inline?: boo
     if (!this.state.error) return this.props.children;
     return (
       <div className={this.props.inline ? 'screen err-screen' : 'app err-screen'} data-area="geral">
-        <Wordmark size={30} />
+        <Wordmark />
         <h1 className="page-big" style={{ marginTop: 28 }}>Algo travou<br /><span className="lt">nesta tela</span></h1>
         <p style={{ color: 'var(--ink-2)', fontSize: 16, lineHeight: 1.5 }}>Seus dados estão guardados no aparelho. Tente de novo; se repetir, volte ao Hoje e me conte o que estava fazendo.</p>
         <details className="err-det"><summary>Detalhe técnico</summary><pre>{String(this.state.error?.message ?? this.state.error)}</pre></details>

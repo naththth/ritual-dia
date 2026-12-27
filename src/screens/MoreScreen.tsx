@@ -52,7 +52,7 @@ export function MoreScreen() {
       { to: '/ciclo', label: 'Ciclo', sub: 'Fase', icon: <Droplet size={18} />, bg: 'var(--card)', ink: 'var(--ink)', ic: 'var(--rose)' }
     ] },
     { title: 'Organizar', items: [
-      { to: '/listas', label: 'Tarefas', sub: today ? `${today} para hoje` : 'Por categoria e prioridade', icon: <ListChecks size={18} />, bg: 'var(--wine)', ink: 'var(--wine-ink)', ic: 'var(--wine-2)', dark: true },
+      { to: '/listas', label: 'Tarefas', sub: today ? `${today} para hoje` : 'Por categoria e prioridade', icon: <ListChecks size={18} />, bg: 'var(--wine)', ink: 'var(--wine-ink)', ic: 'var(--wine-2)' },
       { to: '/habitos', label: 'Metas', sub: 'Hábitos e onde chegar', icon: <Target size={18} />, bg: 'var(--card)', ink: 'var(--ink)', ic: 'var(--ink)', icInk: 'var(--paper)' },
       { to: '/calendario', label: 'Calendário', sub: 'O mês inteiro', icon: <CalendarDays size={18} />, bg: 'var(--card)', ink: 'var(--ink)', ic: 'var(--blue)' },
       { to: '/carreira', label: 'Carreira', sub: 'Trabalho e marca', icon: <Linkedin size={18} />, bg: 'var(--card)', ink: 'var(--ink)', ic: 'var(--lilac)' },

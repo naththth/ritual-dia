@@ -16,8 +16,8 @@ const rgb = (L, C, H) => { const a = C * Math.cos(H), b = C * Math.sin(H), l = (
 const hex = (L, C, H) => { let c = C, v = rgb(L, c, H); while (c > 0 && v.some((x) => x < -0.0005 || x > 1.0005)) { c -= 0.004; v = rgb(L, Math.max(c, 0), H); } return '#' + v.map((x) => Math.round(255 * gam(Math.min(1, Math.max(0, x)))).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 /** [de qual cor vem o matiz, claridade, quanto da saturação fica, teto da saturação] */
 const REGRA = {
-  paper: ['ink', 0.185, 0.6, 0.018], 'paper-2': ['ink', 0.305, 0.7, 0.026], card: ['ink', 0.235, 0.65, 0.022], ink: ['paper', 0.94, 0.6, 0.018], 'ink-2': ['paper-2', 0.8, 0.7, 0.03], 'ink-3': ['paper-2', 0.68, 0.7, 0.03],
-  wine: ['wine', 0.74, 0.85, 0.15], 'wine-m': ['wine-m', 0.7, 0.9, 0.15], 'wine-3': ['wine-3', 0.79, 0.8, 0.14], 'wine-2': ['wine-2', 0.62, 0.9, 0.14], 'wine-ink': ['wine', 0.2, 0.3, 0.04],
+  paper: ['ink', 0.19, 0.7, 0.036], 'paper-2': ['ink', 0.31, 0.75, 0.048], card: ['ink', 0.245, 0.72, 0.043], ink: ['paper', 0.94, 0.6, 0.018], 'ink-2': ['paper-2', 0.8, 0.7, 0.03], 'ink-3': ['paper-2', 0.68, 0.7, 0.03],
+  wine: ['wine', 0.74, 0.85, 0.15], 'wine-m': ['wine-m', 0.7, 0.9, 0.15], 'wine-3': ['wine-3', 0.79, 0.8, 0.14], 'wine-2': ['wine-2', 0.62, 0.9, 0.14], 'wine-ink': ['wine', 0.2, 0.3, 0.04], 'wine-txt': ['wine', 0.77, 0.9, 0.15],
   rose: ['rose', 0.36, 1.1, 0.07], 'rose-2': ['rose-2', 0.68, 1, 0.11], 'rose-ink': ['rose', 0.92, 0.7, 0.05],
   honey: ['honey', 0.41, 0.6, 0.085], 'honey-2': ['honey-2', 0.77, 0.9, 0.13], 'honey-ink': ['honey', 0.93, 0.5, 0.07], 'honey-soft': ['honey-soft', 0.36, 0.6, 0.07],
   blue: ['blue-ink', 0.36, 0.8, 0.05], 'blue-2': ['blue-2', 0.68, 1, 0.09], 'blue-ink': ['blue', 0.9, 1, 0.05], 'blue-soft': ['blue-ink', 0.27, 0.6, 0.035], 'blue-soft-2': ['blue-ink', 0.3, 0.6, 0.04],

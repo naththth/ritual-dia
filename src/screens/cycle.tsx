@@ -221,7 +221,7 @@ function CycleRing({ day, len, per, hormonal }: { day: number; len: number; per:
       {Array.from({ length: len }, (_, i) => {
         const d = i + 1, a = (i / len) * 2 * Math.PI - Math.PI / 2;
         const today = d === Math.min(day, len);
-        return <circle key={d} cx={c + R * Math.cos(a)} cy={c + R * Math.sin(a)} r={today ? 9 : 6} fill={color(d)} stroke={today ? '#2A1A10' : 'none'} strokeWidth={3} opacity={d < day || today ? 1 : 0.55} />;
+        return <circle key={d} cx={c + R * Math.cos(a)} cy={c + R * Math.sin(a)} r={today ? 9 : 6} fill={color(d)} stroke={today ? '#3D130D' : 'none'} strokeWidth={3} opacity={d < day || today ? 1 : 0.55} />;
       })}
     </svg>
   );

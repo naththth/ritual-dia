@@ -22,12 +22,12 @@ export function Onboarding() {
   // Quem já tinha começado (fechou o app no meio) volta direto para onde parou.
   useEffect(() => { void getMeta<{ passo?: string }>('jornada').then((x) => { if (x?.passo && x.passo !== 'voce') setStep((a) => (a === 'start' ? 'wizard' : a)); }); }, []);
   // Até saber se há login, não mostra a entrada: gravar antes disso passaria à frente da conta.
-  if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark size={34} /></div>;
+  if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark /></div>;
   if (step === 'import') return <ImportStep />;
   // Com conta, espera a primeira leitura da nuvem: se já houver um Rittu lá, ele abre pronto; e gravar aqui antes
   // disso passaria por cima dos ajustes de quem só trocou de aparelho.
   if (session && !lastSync) return (
-    <div className="screen no-nav" data-testid="onb-espera"><div className="hero"><Wordmark size={32} /><h1 style={{ marginTop: 36 }}>Buscando<b>seus dados</b></h1>
+    <div className="screen no-nav" data-testid="onb-espera"><div className="hero"><Wordmark /><h1 style={{ marginTop: 36 }}>Buscando<b>seus dados</b></h1>
       <p>{state === 'error' || state === 'offline' ? (error ?? 'Sem conexão agora. Seus dados estão guardados; tente de novo com internet.') : 'Leva só alguns segundos.'}</p></div>
       {(state === 'error' || state === 'offline') && <button className="btn btn-ink btn-block" onClick={() => syncNow()}>Tentar de novo</button>}</div>
   );
@@ -48,7 +48,7 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
     <div className="screen no-nav entrada" data-testid="onboarding">
       <div className="ent-txt">
       <div className="hero">
-        <Wordmark size={32} />
+        <Wordmark />
         <h1 style={{ marginTop: 36 }}>Seu dia,<b>do seu jeito.</b></h1>
         <p>Treino, dieta, cuidados, mente, tarefas, notícias ou só um hábito. Você escolhe o que acompanhar e o app se monta em volta disso.</p>
       </div>
@@ -98,7 +98,7 @@ function ImportStep() {
   return (
     <div className="screen no-nav" data-testid="import-step">
       <div className="hero" style={{ paddingTop: 24 }}>
-        <Wordmark size={32} />
+        <Wordmark />
         <h1 style={{ marginTop: 28, fontSize: 42 }}>Trazer<b>seus dados</b></h1>
         <p>Escolha o arquivo de importação que está no seu celular. Ele é lido aqui mesmo; nada dele fica no código do app.</p>
       </div>

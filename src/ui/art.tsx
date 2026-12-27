@@ -16,7 +16,7 @@ function Grain({ id }: { id: string }) {
 export function SkyScene({ period }: { period: 'am' | 'pm' }) {
   const u = useId().replace(/:/g, '');
   const pm = period === 'pm';
-  const sky = pm ? ['#2A1A10', '#5A1E37', '#C0582C', '#E8875A'] : ['#F2B48C', '#F4C78E', '#EDC15A', '#F7D58A'];
+  const sky = pm ? ['#3D130D', '#5A1E37', '#C0582C', '#E8875A'] : ['#F2B48C', '#F4C78E', '#EDC15A', '#F7D58A'];
   const hills = pm ? ['#7A3352', '#5A1E37', '#3A1426'] : ['#D9764A', '#C0582C', '#8F3E1C'];
   return (
     <svg className="art-fill" viewBox="0 0 358 250" preserveAspectRatio="xMidYMid slice" aria-hidden>
@@ -25,7 +25,7 @@ export function SkyScene({ period }: { period: 'am' | 'pm' }) {
           <stop offset="0" stopColor={sky[0]} /><stop offset="0.45" stopColor={sky[1]} /><stop offset="0.8" stopColor={sky[2]} /><stop offset="1" stopColor={sky[3]} />
         </linearGradient>
         <radialGradient id={`${u}g`} cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#F7D58A" stopOpacity="0.9" /><stop offset="1" stopColor="#F7D58A" stopOpacity="0" /></radialGradient>
-        <linearGradient id={`${u}d`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#2A1A10" stopOpacity={pm ? 0.75 : 0.45} /><stop offset="0.6" stopColor="#2A1A10" stopOpacity="0" /></linearGradient>
+        <linearGradient id={`${u}d`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3D130D" stopOpacity={pm ? 0.75 : 0.45} /><stop offset="0.6" stopColor="#3D130D" stopOpacity="0" /></linearGradient>
         <Grain id={`${u}n`} />
       </defs>
       <rect width="358" height="250" fill={`url(#${u}s)`} />
@@ -71,7 +71,7 @@ export function PlateArt({ size = 150, steam = true }: { size?: number; steam?: 
   const u = useId().replace(/:/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 150 150" aria-hidden>
-      <defs><radialGradient id={`${u}r`} cx="0.45" cy="0.4" r="0.6"><stop offset="0" stopColor="#FFFDF7" /><stop offset="1" stopColor="#EFE6D3" /></radialGradient></defs>
+      <defs><radialGradient id={`${u}r`} cx="0.45" cy="0.4" r="0.6"><stop offset="0" stopColor="#FFFDF7" /><stop offset="1" stopColor="#F5EFEA" /></radialGradient></defs>
       <ellipse cx="78" cy="82" rx="64" ry="62" fill="#4A1F0A" opacity="0.18" />
       <circle cx="75" cy="76" r="62" fill="#FAF6EC" />
       <circle cx="75" cy="76" r="48" fill={`url(#${u}r)`} stroke="#E4D8BD" strokeWidth="2" />

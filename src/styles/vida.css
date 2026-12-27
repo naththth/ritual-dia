@@ -254,12 +254,12 @@ html, body, #root { overflow-x: clip; }
 .pl h3 { margin: 0; font-size: 22px; }
 .pl-preco { white-space: nowrap; } .pl-preco b { font-size: 20px; font-variant-numeric: tabular-nums; } .pl-preco small { margin-left: 5px; color: var(--ink-2); }
 .pl ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-.pl li { display: flex; gap: 9px; align-items: flex-start; font-size: 15px; line-height: 1.35; } .pl li span { min-width: 0; overflow-wrap: anywhere; } .pl li svg { flex: 0 0 15px; margin-top: 3px; color: var(--wine); }
+.pl li { display: flex; gap: 9px; align-items: flex-start; font-size: 15px; line-height: 1.35; } .pl li span { min-width: 0; overflow-wrap: anywhere; } .pl li svg { flex: 0 0 15px; margin-top: 3px; color: var(--wine-txt); }
 .pl-acesso { margin: 0; font-weight: 700; font-size: 15px; }
 .pl-nota { margin: 0; font-weight: 500; }
 .pl .btn, .pl-meu { margin-top: auto; }
 .pl .btn-soft { background: var(--paper-2); }
-.pl-meu { font-weight: 700; color: var(--wine); }
+.pl-meu { font-weight: 700; color: var(--wine-txt); }
 .ag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 10px 0 14px; }
 .ag { display: flex; align-items: center; gap: 9px; min-height: 52px; min-width: 0; padding: 10px 13px; border-radius: 18px; background: var(--card); border: 2px solid transparent; color: var(--ink); text-align: left; }
 .ag b { min-width: 0; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; } .ag > span { display: inline-flex; flex: none; }

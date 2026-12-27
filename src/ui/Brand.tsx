@@ -1,19 +1,24 @@
-/** Marca do Rittu: um anel aberto no topo (o dia em ciclo) com um ponto na abertura (o agora). */
-export function RitualMark({ size = 26, ring = 'var(--wine)', dot = 'var(--honey-2)' }: { size?: number; ring?: string; dot?: string }) {
+/** Marca do Rittu: a semana em roda, com o dia de hoje em destaque. A rotina que se repete. */
+export function RitualMark({ size = 26, ring = 'currentColor', dot = 'var(--wine)' }: { size?: number; ring?: string; dot?: string }) {
   return (
-    <svg className="rmark" width={size} height={size} viewBox="0 0 48 48" aria-hidden focusable="false">
-      <path d="M31.5 11.01A15 15 0 1 1 16.5 11.01" fill="none" stroke={ring} strokeWidth="4.4" strokeLinecap="round" />
-      <circle cx="24" cy="9" r="2.9" fill={dot} />
+    <svg className="rmark" width={size} height={size} viewBox="0 0 100 100" aria-hidden focusable="false">
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (-90 + (i * 360) / 7) * (Math.PI / 180);
+        return <circle key={i} cx={(50 + 36 * Math.cos(a)).toFixed(1)} cy={(52 + 36 * Math.sin(a)).toFixed(1)} r={i ? 8 : 12} fill={i ? ring : dot} />;
+      })}
     </svg>
   );
 }
 
-/** Símbolo + nome em minúsculas. O ponto da marca já faz o papel do ponto final antigo. */
-export function Wordmark({ size = 26, className = '' }: { size?: number; className?: string }) {
+/** O nome, com desenho próprio (não é a letra do app): traço arredondado e o sol no pingo do i. */
+export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`brand ${className}`.trim()} aria-label="Rittu" role="img">
-      <RitualMark size={size} />
-      <span className="wordmark" aria-hidden>rittu</span>
+      <svg className="wordmark" viewBox="0 14 428 156" aria-hidden focusable="false">
+        <path d="M8 162V62M8 100C8 76 28 61 62 62M100 62V162M148 30V128C148 151 163 162 190 162M134 64H186M236 30V128C236 151 251 162 278 162M222 64H274M322 62V116C322 145 343 162 370 162C397 162 418 145 418 116M418 62V162"
+          fill="none" stroke="currentColor" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="100" cy="28" r="12" fill="var(--wine)" />
+      </svg>
     </span>
   );
 }

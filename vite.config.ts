@@ -23,7 +23,7 @@ export default defineConfig(({ mode }) => {
         srcDir: 'src',
         filename: 'sw.ts',
         injectManifest: {
-          globPatterns: ['**/*.{js,css,html,png,svg,json}', '**/*latin-full*.woff2', '**/figtree-latin-wght*.woff2'],
+          globPatterns: ['**/*.{js,css,html,png,svg,json}', '**/unbounded-latin-500*.woff2', '**/figtree-latin-wght*.woff2'],
           globIgnores: ['**/*latin-ext*']
         },
         includeAssets: ['icons/*.png', 'icons/*.svg'],
@@ -37,8 +37,8 @@ export default defineConfig(({ mode }) => {
           scope: base,
           display: 'standalone',
           orientation: 'natural',
-          background_color: '#F1E8D8',
-          theme_color: '#F1E8D8',
+          background_color: '#F5EFEA',
+          theme_color: '#F5EFEA',
           // Clique direito no ícone (PC) ou toque longo (celular): atalho direto para as tarefas.
           shortcuts: [{ name: 'Tarefas', short_name: 'Tarefas', url: base + '#/listas', icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] }],
           icons: [
@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,png,svg}', '**/*latin-full*.woff2', '**/figtree-latin-wght*.woff2'],
+          globPatterns: ['**/*.{js,css,html,png,svg}', '**/unbounded-latin-500*.woff2', '**/figtree-latin-wght*.woff2'],
           globIgnores: ['**/*latin-ext*'],
           navigateFallback: base + 'index.html',
           navigateFallbackDenylist: [/^\/auth/],

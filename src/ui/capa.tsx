@@ -7,7 +7,7 @@ function Grain({ id, dark }: { id: string; dark?: boolean }) {
   return (
     <defs>
       <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
-        <circle cx="1" cy="1" r="0.6" fill={dark ? '#000' : '#2A1A10'} opacity="0.14" />
+        <circle cx="1" cy="1" r="0.6" fill={dark ? '#000' : '#3D130D'} opacity="0.14" />
         <circle cx="4" cy="4" r="0.5" fill="#FAF6EC" opacity={dark ? 0.18 : 0.3} />
       </pattern>
     </defs>

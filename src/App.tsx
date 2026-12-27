@@ -54,7 +54,7 @@ import { WeekScreen } from './screens/week';
 import { CheckinScreen, IntakeScreen, MindPanelPage, MindScreen, MindSettingsPage, ReportScreen } from './screens/mind';
 import { registerSW } from 'virtual:pwa-register';
 import { toast } from './state/store';
-import { Wordmark } from './ui/Brand';
+import { RitualMark, Wordmark } from './ui/Brand';
 
 export function App() {
   const [booted, setBooted] = useState(false);
@@ -90,7 +90,7 @@ export function App() {
     });
     return () => { unsub(); document.removeEventListener('visibilitychange', seen); };
   }, []);
-  if (!booted) return <div className="app" style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark size={34} /></div>;
+  if (!booted) return <div className="app" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 22, minHeight: '100svh' }}><RitualMark size={72} ring="var(--ink)" /><Wordmark /></div>;
   return (
     <HashRouter>
       <Shell />

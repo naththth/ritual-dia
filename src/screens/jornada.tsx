@@ -121,7 +121,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   return (
     <div className="screen no-nav wz" data-testid="wizard" data-passo={passo}>
       {/* O progresso é a própria marca: cada resposta completa um pedaço do anel, na cor da área. */}
-      <div className="wz-topo"><Wordmark size={24} /><span className="wz-onde"><span className="small muted">{pos + 1} de {passos.length}</span><Anel size={46} grosso={10} pedacos={passos.map((x, k) => ({ id: x, nome: x, cor: corDoPasso(x, r.mods), cheio: k <= pos ? 1 : 0 }))} /></span></div>
+      <div className="wz-topo"><Wordmark /><span className="wz-onde"><span className="small muted">{pos + 1} de {passos.length}</span><Anel size={46} grosso={10} pedacos={passos.map((x, k) => ({ id: x, nome: x, cor: corDoPasso(x, r.mods), cheio: k <= pos ? 1 : 0 }))} /></span></div>
       <div key={passo} className={`wz-passo ${sentido.current ? 'volta' : ''}`}>
         <Cena passo={passo} r={r} areas={areasDoPasso(passo, r.mods)}><Dimensao passo={passo} mods={r.mods} /></Cena>
         <h1 className="page-big">{TITULO[passo]}</h1>

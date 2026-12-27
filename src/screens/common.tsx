@@ -76,7 +76,7 @@ export function AddButton() {
 export function TopBar({ right }: { right?: ReactNode }) {
   return (
     <div className="topbar">
-      <span className="row" style={{ gap: 4 }}><MenuButton /><Wordmark /><SyncDot /></span>
+      <span className="row" style={{ gap: 10 }}><MenuButton /><Wordmark /><SyncDot /></span>
       <span className="row" style={{ gap: 6 }}>
         {right}
       </span>

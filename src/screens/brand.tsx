@@ -97,7 +97,7 @@ export function PostSheet({ post, posts, foco, onClose }: { post?: Post; posts: 
         </div>
         {(x.status === 'agendado' || x.status === 'publicado') && <input type="date" value={x.date ?? today} onChange={(e) => void update<'post'>(x.id, { date: e.target.value })} style={{ marginTop: 8 }} />}
         {x.status === 'publicado' && <><LinkDoPost key={`l${x.id}`} post={x} /><NumerosDoPost key={x.id} post={x} posts={posts} foco={foco} /></>}
-        <button className="link small" style={{ marginTop: 14, color: 'var(--wine)', display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => { void remove(x.id); onClose(); }}><Trash2 size={14} /> Apagar</button>
+        <button className="link small" style={{ marginTop: 14, color: 'var(--wine-txt)', display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={() => { void remove(x.id); onClose(); }}><Trash2 size={14} /> Apagar</button>
       </>}
     </Sheet>
   );

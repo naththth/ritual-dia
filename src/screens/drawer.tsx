@@ -102,7 +102,7 @@ function Itens({ recolhe }: { recolhe?: boolean }) {
 export function Lateral() {
   return (
     <nav className="lateral" aria-label="Navegação principal" data-testid="lateral">
-      <div className="row lt-topo"><Wordmark size={30} className="dr-brand" /><SyncDot /></div>
+      <div className="row lt-topo"><Wordmark className="dr-brand" /><SyncDot /></div>
       <button className="btn btn-wine btn-block lt-reg" onClick={() => useApp.getState().setReg(true)} data-testid="lt-registrar"><Plus size={19} />Registrar</button>
       <Itens />
       <Instalar compacto />
@@ -125,7 +125,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
       <div className="scrim dr-scrim" onClick={onClose} />
       <nav className="drawer" aria-label="Menu" data-testid="drawer">
         <div className="dr-head">
-          <Wordmark size={30} className="dr-brand" />
+          <Wordmark className="dr-brand" />
           <button className="icon-btn" aria-label="Fechar menu" onClick={onClose}><X size={22} /></button>
         </div>
         <Itens recolhe />

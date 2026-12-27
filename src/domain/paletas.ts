@@ -2,12 +2,12 @@
 import type { PaletaId, Tema } from '../db/types';
 
 export const PALETAS: { id: PaletaId; nome: string; cores: [string, string, string, string]; papel: string }[] = [
-  { id: 'terra', nome: 'Terra', papel: '#EFE6D3', cores: ['#2A1A10', '#AB4A24', '#EDC15A', '#B3CEC6'] },
-  { id: 'mar', nome: 'Mar', papel: '#E3EBEF', cores: ['#10222E', '#1D6382', '#F0C987', '#A9CFD6'] },
-  { id: 'mata', nome: 'Mata', papel: '#E8ECDD', cores: ['#17251A', '#3C6B3F', '#E3C567', '#B9D3BC'] },
-  { id: 'ameixa', nome: 'Ameixa', papel: '#F1E7EC', cores: ['#2A1424', '#8A2F62', '#F0C3A0', '#C9C6E4'] },
-  { id: 'grafite', nome: 'Grafite', papel: '#ECECEA', cores: ['#1B1D21', '#3B4CA8', '#E6CF8B', '#BCCBD8'] },
-  { id: 'argila', nome: 'Argila', papel: '#F4E8E1', cores: ['#31190F', '#B23F32', '#F2B98A', '#C3CDB8'] }
+  // 'terra' segue como chave da padrão, para quem já tinha escolhido não precisar de migração. 'argila' saiu e cai nela.
+  { id: 'terra', nome: 'Vinho', papel: '#F5EFEA', cores: ['#3D130D', '#F2743E', '#E3A857', '#D8DCBA'] },
+  { id: 'mar', nome: 'Mar', papel: '#EFF4F4', cores: ['#0F2A36', '#5CC8C0', '#F2C14E', '#CFE0E6'] },
+  { id: 'mata', nome: 'Mata', papel: '#F3F2E9', cores: ['#1F2A17', '#C9E45A', '#D9B36C', '#D5E0CC'] },
+  { id: 'ameixa', nome: 'Ameixa', papel: '#F6F1F6', cores: ['#321A3A', '#F08CA0', '#B9AAF7', '#E8D9E6'] },
+  { id: 'grafite', nome: 'Grafite', papel: '#F3F3F0', cores: ['#17191B', '#FF7A45', '#B7C4CF', '#DDE0DA'] }
 ];
 
 const CHAVE = 'paleta', CHAVE_TEMA = 'tema';
@@ -22,7 +22,7 @@ export function aplicarPaleta(id: PaletaId | undefined, tema: Tema = atual.tema)
   if (p.id === 'terra') delete el.dataset.paleta; else el.dataset.paleta = p.id;
   const escuro = tema === 'escuro' || (tema === 'auto' && !!sistema()?.matches);
   if (escuro) el.dataset.tema = 'escuro'; else delete el.dataset.tema;
-  const papel = escuro ? getComputedStyle(el).getPropertyValue('--paper').trim() || '#19110B' : p.papel;
+  const papel = escuro ? getComputedStyle(el).getPropertyValue('--paper').trim() || '#1F0D0A' : p.papel;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', papel);
   try { localStorage.setItem(CHAVE, p.id); localStorage.setItem(CHAVE_TEMA, tema); } catch { /* opcional */ }
 }
