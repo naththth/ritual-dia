@@ -497,7 +497,7 @@ function MoodHero({ days, today }: { days: MindDay[]; today: DateKey }) {
         <Arc f={(mood + 3) / 6} from="#7A3352" to="#EDC15A" label={`Humor ${sg(mood)} numa escala de −3 a +3`} />
         <div className="arc-mid"><div className="h2-v num">{sg(mood)}</div><div style={{ fontSize: 14, marginTop: 4 }}>{word}</div></div>
       </div>
-      <div className="row between small" style={{ margin: '0 18px', color: '#F6DDE3' }}><span>−3</span><span>+3</span></div>
+      <div className="row between small" style={{ margin: '0 18px', color: 'var(--plum-ink)' }}><span>−3</span><span>+3</span></div>
       {t && (t.sleepH != null || t.energy != null || t.anxiety != null) && (
         <div className="h2-stats">
           <div><b className="num">{t.sleepH != null ? hoursLabel(t.sleepH) : '–'}</b>sono</div>

@@ -155,8 +155,3 @@
   --line: rgba(71, 73, 74, .18);
   --line-2: rgba(71, 73, 74, .32);
 }
-/* Brilho do topo no Hoje e nas telas sem cor própria */
-:root[data-paleta='mar'] { --glow-a: var(--blue-2); --glow-b: var(--blue); --glow-c: var(--honey); }
-:root[data-paleta='mata'] { --glow-a: var(--olive-2); --glow-b: var(--olive); --glow-c: var(--honey); }
-:root[data-paleta='ameixa'] { --glow-a: var(--rose-2); --glow-b: var(--rose); --glow-c: var(--lilac); }
-:root[data-paleta='grafite'] { --glow-a: var(--blue-2); --glow-b: var(--blue); --glow-c: var(--lilac); }

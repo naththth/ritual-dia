@@ -9,12 +9,12 @@ import { useApp } from '../state/store';
 
 /* Tudo num lugar só: as áreas que não estão na barra de baixo, as leituras, o que é sobre ela e o que organiza o dia.
    Cada card tem a cor da paleta; os escuros são os que trazem uma leitura pronta. */
-type T = { to: string; label: string; sub: string; icon: ReactNode; bg: string; ink: string; ic: string; icInk?: string; dark?: boolean; wide?: boolean; art?: ReactNode; glow?: string };
+type T = { to: string; label: string; sub: string; icon: ReactNode; bg: string; ink: string; ic: string; icInk?: string; dark?: boolean; wide?: boolean; art?: ReactNode };
 
 function Tile({ t }: { t: T }) {
   const nav = useNavigate();
   return (
-    <button className={`mt2 ${t.wide ? 'wide' : ''} ${t.glow ? 'has-glow' : ''} ${t.dark ? 'fixa' : ''}`} style={{ background: t.bg, color: t.ink, ['--mt-glow' as string]: t.glow }} onClick={() => nav(t.to)}>
+    <button className={`mt2 ${t.wide ? 'wide' : ''} ${t.dark ? 'fixa' : ''}`} style={{ background: t.bg, color: t.ink }} onClick={() => nav(t.to)}>
       {t.art}
       <span className="mt2-ic" style={{ background: t.ic, color: t.icInk }}>{t.icon}</span>
       <span className="mt2-txt"><b style={t.dark ? { color: '#fff' } : undefined}>{t.label}</b><span>{t.sub}</span></span>
@@ -38,8 +38,8 @@ export function MoreScreen() {
   const today = tasksForDay(tasks ?? [], date).length;
   const groups: { title: string; cols?: number; items: T[] }[] = [
     { title: 'Áreas', items: [
-      { to: '/mente', label: 'Mente', sub: 'Humor, remédios e respiro', icon: <Brain size={18} />, bg: '#3A1426', ink: '#F6DDE3', ic: 'rgba(255,255,255,.12)', dark: true, glow: 'radial-gradient(circle,#C0582C 0%,rgba(90,30,55,0) 70%)' },
-      { to: '/cuidados', label: 'Cuidados', sub: 'Rotinas e produtos', icon: <Leaf size={18} />, bg: 'var(--honey)', ink: 'var(--honey-ink)', ic: 'rgba(255,255,255,.6)', glow: 'radial-gradient(circle,#F2B48C 0%,rgba(237,193,90,0) 70%)' }
+      { to: '/mente', label: 'Mente', sub: 'Humor, remédios e respiro', icon: <Brain size={18} />, bg: 'var(--plum)', ink: 'var(--plum-ink)', ic: 'rgba(255,255,255,.12)', dark: true },
+      { to: '/cuidados', label: 'Cuidados', sub: 'Rotinas e produtos', icon: <Leaf size={18} />, bg: 'var(--honey)', ink: 'var(--honey-ink)', ic: 'rgba(255,255,255,.6)' }
     ] },
     { title: 'Leituras', items: [
       { to: '/semana', label: 'Sua semana', sub: 'Leitura da equipe e padrões', icon: <Sparkles size={18} />, bg: 'var(--ink)', ink: '#E9DCC8', ic: '#3E2A1E', dark: true, wide: true, art: <WeekBars /> },

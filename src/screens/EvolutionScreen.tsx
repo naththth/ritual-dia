@@ -121,7 +121,7 @@ export function EvolutionScreen() {
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>Só o que você registrou. Dia sem registro aparece como não registrado, não como falha.</p>
       {pct != null && (
-        <section className="hero2" style={{ background: '#0B3E40', color: '#DCEBE6', ['--hero-glow' as string]: '#6FA39A' }} data-testid="consistency">
+        <section className="hero2" style={{ background: 'var(--plum)', color: 'var(--plum-ink)' }} data-testid="consistency">
           <span className="h2-k">Consistência</span>
           <div className="arc-wrap">
             <Arc f={pct / 100} from="#6FA39A" to="#EDC15A" label={`Consistência de ${pct}%`} />
