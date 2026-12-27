@@ -2,12 +2,12 @@
 // No plano grátis há sequência e selos; ritos, fotos, metas com prêmio e trocas são dos planos pagos.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Camera, Check, Coins, Copy, Flame, Gift, Lock, Shield, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Camera, Check, Coins, Copy, Flame, Gift, Heart, Lock, Shield, Sparkles, Trophy } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   AREAS_SELO, BONUS_COMPLETO, BONUS_SEMANA, DIAS_DE_META, ITENS, MAX_PROTETORES, MOEDAS_META, PRECO_PROTETOR, PRODUTOS, PROVA_FOTO,
   RITOS_COM_SELOS, RITOS_SEM_SELOS, SELOS, SELOS_PARA_TROCAR, TROCAS_POR_ANO, emRitmo, metricas, moedasDoDia, podeTrocar, provaDe,
-  saldo, seloDaArea, selosConquistados, sequencias, temPremio, valeEm, type Dia, type Estado, type Produto
+  areaLigada, saldo, seloDaArea, selosConquistados, sequencias, temPremio, valeEm, type Dia, type Estado, type Produto
 } from '../domain/jogo';
 import { atualizarJogo, comprovar, comprovarItem, enviarCupom, gastar, lerResgates, pedirTroca, useJogo, type Resgate } from '../sync/jogo';
 import { metasDoJogo, type MetaDoJogo } from '../domain/jogo-dia';
@@ -15,7 +15,10 @@ import { usePhotoPicker } from '../ui/PhotoPicker';
 import { useRecursos } from '../sync/recursos';
 import { semIANoPlano } from '../domain/planos';
 import { addDays, shortLabel, todayKey, weekDays, WEEKDAY_LETTER, isoWeekday } from '../lib/dates';
-import { ICONE_AREA, SeloArt } from './selo';
+import { SeloArt } from './selo';
+import { ProdutoArte } from './produto';
+import { useModulos, useSettings } from '../db/hooks';
+import { update } from '../db/db';
 import { TopBar } from './common';
 
 const num = (n: number) => n.toLocaleString('pt-BR');
@@ -82,6 +85,7 @@ function Painel({ e, conta }: { e: Estado; conta: boolean }) {
   const hoje = todayKey(), ontem = addDays(hoje, -1), nav = useNavigate();
   const plano = useRecursos((r) => r.plano), premio = temPremio(plano);
   const s = sequencias(e, hoje), d = e.dias[hoje] ?? VAZIO, p = parte(d);
+  const mira = produtoDe(useSettings()?.jogo?.quero?.[0] ?? '');
   return (
     <>
       <section className="jg-topo" aria-label="Sua sequência">
@@ -119,7 +123,7 @@ function Painel({ e, conta }: { e: Estado; conta: boolean }) {
       </section>
 
       {premio ? (
-        <button className="jg-chamada" onClick={() => nav('/loja')} data-testid="jg-ir-loja"><Gift size={22} aria-hidden /><span><b>Loja</b><span>Troque selos e ritos por um vale</span></span><ArrowRight size={18} aria-hidden /></button>
+        <button className="jg-chamada" onClick={() => nav('/loja')} data-testid="jg-ir-loja"><Gift size={22} aria-hidden /><span><b>Loja</b><span>{mira ? `Na sua mira: ${mira.nome}` : 'Troque selos e ritos por produtos Rittu'}</span></span><ArrowRight size={18} aria-hidden /></button>
       ) : (
         <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Prêmios a partir do plano Completo</b><span>Sua sequência e seus selos seguem no grátis</span></span><ArrowRight size={18} aria-hidden /></button>
       )}
@@ -143,7 +147,7 @@ const temSelo = (e: Estado, m: ReturnType<typeof metricas>, id: string, premio: 
 const seus = (e: Estado, hoje: string, premio: boolean) => { const m = metricas(e, hoje, premio); return SELOS.filter((s) => temSelo(e, m, s.id, premio)).length; };
 
 function Selos({ e, premio }: { e: Estado; premio: boolean }) {
-  const hoje = todayKey(), m = metricas(e, hoje, premio);
+  const hoje = todayKey(), m = metricas(e, hoje, premio), on = useModulos();
   return (
     <>
       <h2 className="section-title jg-h">Selos: {seus(e, hoje, premio)} de {SELOS.length}</h2>
@@ -151,9 +155,9 @@ function Selos({ e, premio }: { e: Estado; premio: boolean }) {
       <ul className="jg-areas">
         {AREAS_SELO.map((a, i) => {
           const selos = SELOS.filter((s) => s.area === a.id), prox = selos.find((s) => !temSelo(e, m, s.id, premio));
-          const v = Math.min(m[a.id], prox?.meta ?? m[a.id]);
+          const v = Math.min(m[a.id], prox?.meta ?? m[a.id]), ligada = areaLigada(a.id, on);
           return (
-            <li key={a.id} className="jg-area" style={atraso(i)}>
+            <li key={a.id} className={`jg-area ${ligada ? '' : 'desligada'}`} style={atraso(i)} data-testid={`jg-area-${a.id}`}>
               <b>{a.nome}</b>
               <div className="jg-trio">
                 {selos.map((s) => {
@@ -168,7 +172,7 @@ function Selos({ e, premio }: { e: Estado; premio: boolean }) {
                 })}
               </div>
               <span className="jg-barra" role="img" aria-label={`${v} de ${prox?.meta ?? v}`}><i style={{ width: `${prox ? (v / prox.meta) * 100 : 100}%` }} /></span>
-              <span className="jg-prox">{prox ? `${v} de ${prox.meta} ${a.conta} para ${prox.nome}` : 'Os três conquistados'}</span>
+              <span className="jg-prox">{!prox ? 'Os três conquistados' : ligada ? `${v} de ${prox.meta} ${a.conta} para ${prox.nome}` : 'Área desligada no seu app: não avança'}</span>
             </li>
           );
         })}
@@ -290,6 +294,11 @@ export function LojaScreen() {
   const nav = useNavigate();
   const [pedidos, setPedidos] = useState<{ meus: Resgate[]; pendentes: Resgate[] }>({ meus: [], pendentes: [] });
   const [aviso, setAviso] = useState('');
+  const [soFavoritos, setSoFavoritos] = useState(false);
+  const on = useModulos(), settings = useSettings();
+  const quero = (settings?.jogo?.quero ?? []).filter((id) => produtoDe(id));
+  const favoritar = (id: string) => void update<'settings'>('settings', { jogo: { ...settings?.jogo, quero: quero.includes(id) ? quero.filter((x) => x !== id) : [...quero, id] } });
+  const vitrine = soFavoritos ? PRODUTOS.filter((p) => quero.includes(p.id)) : PRODUTOS;
   const ler = () => lerResgates(dona).then(setPedidos).catch((x) => setAviso(x.message));
   useEffect(() => { void atualizarJogo(); }, []);
   useEffect(() => { if (conta) void ler(); }, [conta, dona]);
@@ -299,7 +308,7 @@ export function LojaScreen() {
     <div className="screen jg-tela" data-testid="loja-screen">
       <TopBar />
       <h1 className="page-big">Loja</h1>
-      <p className="muted">Cada vale é um cartão-presente. Você escolhe e compra o produto com o código.</p>
+      <p className="muted">Produtos Rittu para quem sustenta o ritmo. Toque no coração do que você quer conquistar.</p>
       {premio ? (
         <div className="jg-bolso">
           <div><b className="num"><Coins size={20} aria-hidden className="jg-gira" /><Conta valor={ritos} /></b><span>ritos</span></div>
@@ -308,20 +317,25 @@ export function LojaScreen() {
       ) : (
         <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Trocas a partir do plano Completo</b><span>No grátis dá para ver os prêmios</span></span><ArrowRight size={18} aria-hidden /></button>
       )}
-      <div className="jg-regra">
-        <b>Dois caminhos</b>
-        <p><strong>Com selos:</strong> {num(RITOS_COM_SELOS)} ritos e {SELOS_PARA_TROCAR} selos, contando o de prata da área.</p>
-        <p><strong>Só com ritos:</strong> {num(RITOS_SEM_SELOS)} ritos.</p>
-        <p className="small muted">Até {TROCAS_POR_ANO} trocas por ano. Os valores podem mudar.</p>
+      <div className="jg-filtro" role="group" aria-label="Filtrar produtos">
+        <button className={`chip ${soFavoritos ? '' : 'on'}`} aria-pressed={!soFavoritos} onClick={() => setSoFavoritos(false)}>Todos</button>
+        <button className={`chip ${soFavoritos ? 'on' : ''}`} aria-pressed={soFavoritos} onClick={() => setSoFavoritos(true)} data-testid="jg-favoritos"><Heart size={15} aria-hidden /> Favoritos ({quero.length})</button>
       </div>
       {aviso && <p className="small" role="alert">{aviso}</p>}
+      {!vitrine.length && <p className="muted">Nada na sua mira ainda. Toque no coração de um produto.</p>}
       <ul className="jg-loja">
-        {PRODUTOS.map((p, i) => <Vale key={p.id} p={p} i={i} e={estado} ritos={ritos} selos={selos} pode={premio && conta} aoTrocar={ler} />)}
+        {vitrine.map((p, i) => <Vale key={p.id} p={p} i={i} e={estado} ritos={ritos} selos={selos} pode={premio && conta} on={on} favorito={quero.includes(p.id)} favoritar={() => favoritar(p.id)} aoTrocar={ler} />)}
       </ul>
+      <div className="jg-regra">
+        <b>Como conquistar</b>
+        <p><strong>Com selos:</strong> {num(RITOS_COM_SELOS)} ritos e {SELOS_PARA_TROCAR} selos, contando o de prata da área.</p>
+        <p><strong>Só com ritos:</strong> {num(RITOS_SEM_SELOS)} ritos.</p>
+        <p className="small muted">A área do produto precisa estar ligada no seu app. A troca gera um cupom do produto, até {TROCAS_POR_ANO} por ano. As imagens são prévias e os valores podem mudar.</p>
+      </div>
       {premio && !conta && <p className="small muted">Para trocar, entre na sua conta.</p>}
 
       {pedidos.meus.length > 0 && <>
-        <h2 className="section-title jg-h">Seus vales</h2>
+        <h2 className="section-title jg-h">Seus cupons</h2>
         {pedidos.meus.map((r) => <MeuVale key={r.id} r={r} />)}
       </>}
       {dona && pedidos.pendentes.length > 0 && <>
@@ -334,8 +348,8 @@ export function LojaScreen() {
 
 const produtoDe = (id: string) => PRODUTOS.find((p) => p.id === id);
 
-function Vale({ p, i, e, ritos, selos, pode, aoTrocar }: { p: Produto; i: number; e: Estado; ritos: number; selos: number; pode: boolean; aoTrocar: () => void }) {
-  const Icone = ICONE_AREA[p.area], selo = seloDaArea(p), situacao = podeTrocar(e, p, todayKey());
+function Vale({ p, i, e, ritos, selos, pode, on, favorito, favoritar, aoTrocar }: { p: Produto; i: number; e: Estado; ritos: number; selos: number; pode: boolean; on: Set<string>; favorito: boolean; favoritar: () => void; aoTrocar: () => void }) {
+  const selo = seloDaArea(p), situacao = podeTrocar(e, p, todayKey(), on), ligada = areaLigada(p.area, on), nav = useNavigate();
   const [passo, setPasso] = useState<'' | 'confirmar' | 'enviando'>('');
   const [aviso, setAviso] = useState('');
   const pct = Math.min(1, ritos / RITOS_COM_SELOS);
@@ -345,22 +359,29 @@ function Vale({ p, i, e, ritos, selos, pode, aoTrocar }: { p: Produto; i: number
     try { await pedirTroca(p.id); setPasso(''); aoTrocar(); } catch (x: any) { setPasso(''); setAviso(x.message); }
   };
   return (
-    <li className={`jg-vale a-${p.area}`} style={atraso(i)} data-testid={`jg-vale-${p.id}`}>
-      <div className="jg-vale-topo">
-        <span className="jg-vale-ic" aria-hidden><Icone size={30} /></span>
-        <div><b>{p.nome}</b><span>{p.para}</span></div>
-        <span className="jg-preco num"><Coins size={15} aria-hidden />{num(RITOS_COM_SELOS)}<small>ritos</small></span>
+    <li className={`jg-vale a-${p.area} ${favorito ? 'quero' : ''}`} style={atraso(i)} data-testid={`jg-vale-${p.id}`}>
+      <div className="jg-vitrine">
+        <ProdutoArte id={p.id} />
+        <span className="jg-etiqueta">{favorito ? 'Na sua mira' : 'Prévia'}</span>
+        <button className="jg-coracao" onClick={favoritar} aria-pressed={favorito} aria-label={favorito ? `Tirar ${p.nome} dos favoritos` : `Favoritar ${p.nome}`} data-testid={`jg-quero-${p.id}`}><Heart size={20} aria-hidden fill={favorito ? 'currentColor' : 'none'} /></button>
       </div>
-      <span className="jg-barra" role="img" aria-label={`${num(Math.min(ritos, RITOS_COM_SELOS))} de ${num(RITOS_COM_SELOS)} ritos`}><i style={{ width: `${pct * 100}%` }} /></span>
-      <div className="jg-falta">
-        <span>{ritos >= RITOS_COM_SELOS ? 'Ritos: ok' : `Faltam ${num(RITOS_COM_SELOS - ritos)} ritos`}</span>
-        <span>{selos >= SELOS_PARA_TROCAR ? 'Selos: ok' : `${selos} de ${SELOS_PARA_TROCAR} selos`}</span>
-        <span>{e.trofeus[selo.id] ? `${selo.nome}: ok` : `Falta o selo ${selo.nome}`}</span>
+      <div className="jg-vale-corpo">
+        <b className="jg-vale-nome">{p.nome}</b>
+        <p>{p.para}</p>
+        <span className="jg-preco num"><Coins size={18} aria-hidden />{num(RITOS_COM_SELOS)} <small>ritos + selos</small></span>
+        <span className="jg-barra" role="img" aria-label={`${num(Math.min(ritos, RITOS_COM_SELOS))} de ${num(RITOS_COM_SELOS)} ritos`}><i style={{ width: `${pct * 100}%` }} /></span>
+        {ligada && <div className="jg-falta">
+          <span>{ritos >= RITOS_COM_SELOS ? 'Ritos: ok' : `Faltam ${num(RITOS_COM_SELOS - ritos)} ritos`}</span>
+          <span>{selos >= SELOS_PARA_TROCAR ? 'Selos: ok' : `${selos} de ${SELOS_PARA_TROCAR} selos`}</span>
+          <span>{e.trofeus[selo.id] ? `${selo.nome}: ok` : `Falta o selo ${selo.nome}`}</span>
+        </div>}
+        {aviso && <p className="small" role="alert">{aviso}</p>}
+        {!ligada
+          ? <button className="btn btn-line btn-sm" onClick={() => nav('/personalizar')}>Ligar a área para concorrer</button>
+          : pode && situacao.caminho
+            ? <button className="btn btn-wine btn-sm" disabled={passo === 'enviando'} onClick={trocar} data-testid={`jg-trocar-${p.id}`}>{passo === 'confirmar' ? `Confirmar: ${num(situacao.caminho === 'selos' ? RITOS_COM_SELOS : RITOS_SEM_SELOS)} ritos` : passo === 'enviando' ? 'Enviando' : 'Trocar'}</button>
+            : <span className="jg-trava"><Lock size={14} aria-hidden /> {situacao.caminho ? 'Disponível nos planos pagos' : situacao.falta}</span>}
       </div>
-      {aviso && <p className="small" role="alert">{aviso}</p>}
-      {pode && situacao.caminho
-        ? <button className="btn btn-wine btn-sm" disabled={passo === 'enviando'} onClick={trocar} data-testid={`jg-trocar-${p.id}`}>{passo === 'confirmar' ? `Confirmar: ${num(situacao.caminho === 'selos' ? RITOS_COM_SELOS : RITOS_SEM_SELOS)} ritos` : passo === 'enviando' ? 'Enviando' : 'Trocar'}</button>
-        : <span className="jg-trava"><Lock size={14} aria-hidden /> {situacao.caminho ? 'Disponível nos planos pagos' : situacao.falta}</span>}
     </li>
   );
 }
@@ -383,7 +404,7 @@ function Pendente({ r, aoEnviar }: { r: Resgate; aoEnviar: () => void }) {
     <form className="jg-pedido" onSubmit={async (ev) => { ev.preventDefault(); try { await enviarCupom(r.id, cupom); aoEnviar(); } catch (x: any) { setAviso(x.message); } }}>
       <b>{produtoDe(r.produto)?.nome ?? r.produto}</b>
       <span className="small muted">{r.quem}</span>
-      <input value={cupom} onChange={(ev) => setCupom(ev.target.value)} placeholder="Código do cartão-presente" aria-label="Código do cartão-presente" data-testid="jg-cupom" />
+      <input value={cupom} onChange={(ev) => setCupom(ev.target.value)} placeholder="Código do cupom" aria-label="Código do cupom" data-testid="jg-cupom" />
       <button className="btn btn-wine btn-sm" disabled={cupom.trim().length < 3} data-testid="jg-enviar">Enviar</button>
       {aviso && <span className="small" role="alert">{aviso}</span>}
     </form>

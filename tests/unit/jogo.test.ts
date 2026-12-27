@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, avaliarMetas, emRitmoComprovado, saldo, sequencias, somar, usarDiaLivre, metricas, podeTrocar, trocar, PRODUTOS, RITOS_COM_SELOS, respondeu, type Dia, type Estado } from '../../src/domain/jogo';
+import { apurar, comprarProtetor, comprovados, comprovarMeta, moedasDoDia, novoEstado, avaliarMetas, emRitmoComprovado, saldo, sequencias, somar, usarDiaLivre, metricas, podeTrocar, trocar, PRODUTOS, RITOS_COM_SELOS, respondeu, type Dia, type Estado, areaLigada } from '../../src/domain/jogo';
 
 const cheio: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['treino', 'agua', 'mente'], provas: ['treino', 'agua', 'mente'] };
 const fraco: Dia = { alvo: ['treino', 'agua', 'mente'], feitos: ['agua'], provas: ['agua'] };
@@ -150,5 +150,18 @@ describe('planos e regras', () => {
     expect(respondeu({})).toBe(false);
     expect(respondeu({ a: '  ' })).toBe(false);
     expect(respondeu({ trained: 'sim' })).toBe(true);
+  });
+});
+
+describe('área desligada', () => {
+  it('não troca o produto, mesmo com ritos de sobra; sem a lista, tudo está ligado', () => {
+    const dias = Object.fromEntries(Array.from({ length: 400 }, (_, i) => [somar('2025-01-01', i), { alvo: ['agua'], feitos: ['agua'], provas: ['agua'], pago: true }]));
+    const e = { ...novoEstado(), inicio: '2025-01-01', dias, pagas: Object.fromEntries(Array.from({ length: 110 }, (_, i) => [`m${i}`, '2026-01-01'])) } as Estado;
+    const camiseta = PRODUTOS.find((p) => p.id === 'treino')!;
+    expect(podeTrocar(e, camiseta, '2026-12-27').caminho).toBe('ritos');
+    expect(podeTrocar(e, camiseta, '2026-12-27', ['dieta']).falta).toMatch(/desligada/);
+    expect(() => trocar(e, 'treino', '2026-12-27', ['dieta'])).toThrow(/desligada/);
+    expect(areaLigada('constancia', [])).toBe(true);
+    expect(areaLigada('leitura', ['pauta'])).toBe(true);
   });
 });

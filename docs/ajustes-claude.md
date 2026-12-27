@@ -110,3 +110,5 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 
 ## Encaixe nas telas
 `tests/e2e/responsivo.spec.ts` abre todas as telas em sete tamanhos (320 a 844 px) e acusa texto cortado, sobreposto ou fora da tela (`fixtures/encaixe.ts`). Tela nova entra na lista `ROTAS`.
+
+- Loja (27/12/2026): um produto Rittu por área, desenhado em `src/screens/produto.tsx` (prévias; não há fornecedor definido), com favoritos em `settings.jogo.quero`. A troca gera um cupom. Selo e produto só avançam com a área ligada (`areaLigada`).

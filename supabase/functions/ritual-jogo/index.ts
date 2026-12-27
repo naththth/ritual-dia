@@ -42,6 +42,8 @@ Deno.serve(async (req) => {
   const lidos = await admin.from('records').select('id, kind, data').eq('user_id', user.id).eq('deleted', false).in('kind', ['settings', 'goal', 'gentry', 'book', 'wellness']).limit(5000);
   if (lidos.error) return json({ error: FALHA }, 500);
   const de = (kind: string) => (lidos.data ?? []).filter((r: any) => r.kind === kind).map((r: any) => ({ ...r.data, id: r.id }));
+  const ligados = (de('settings')[0] as any)?.modules;
+  const modulos: string[] | undefined = Array.isArray(ligados) ? ligados : undefined;
   const metas = avaliarMetas({ settings: de('settings')[0], goal: de('goal'), gentry: de('gentry'), book: de('book'), wellness: de('wellness') }, hoje).filter((m) => !m.fora);
 
   /** Aceita a foto se for uma imagem e nunca tiver comprovado outra coisa. */
@@ -98,7 +100,7 @@ Deno.serve(async (req) => {
       depois = apurar(antes, dias, hoje, metas.map((m) => m.id), premio);
       if (['meta', 'protetor', 'livre', 'trocar'].includes(body.action) && !premio) return json({ error: 'Os prêmios são a partir do plano Completo.' }, 403);
       if (body.action === 'trocar') {
-        const t = trocar(depois, String(body.produto ?? ''), hoje);
+        const t = trocar(depois, String(body.produto ?? ''), hoje, modulos);
         depois = t.estado; resgate = { produto: String(body.produto), ritos: t.custo, caminho: t.caminho };
       }
       if (body.action === 'meta') {

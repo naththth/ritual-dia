@@ -135,15 +135,27 @@ export function saldo(e: Estado, hoje: string): number {
 }
 export const selosConquistados = (e: Estado) => SELOS.filter((t) => e.trofeus[t.id]).length;
 
-/** Loja: um cartão-presente por área. Os valores em reais são provisórios. */
+/** Módulos do app que alimentam cada área de selo. Constância vale para qualquer um. */
+export const MODULOS_DA_AREA: Record<AreaSelo, string[]> = {
+  constancia: [], treino: ['treino'], alimentacao: ['dieta'], equilibrio: ['dieta'], agua: ['dieta'], cuidados: ['pele'],
+  mente: ['mente'], saude: ['mente'], leitura: ['leitura', 'pauta'], rotina: ['habitos', 'tarefas']
+};
+/** Sem a lista de módulos ligados (ausente = tudo), toda área está ligada. */
+export const areaLigada = (a: AreaSelo, modulos?: Iterable<string>) => {
+  if (!modulos || !MODULOS_DA_AREA[a].length) return true;
+  const on = new Set(modulos);
+  return MODULOS_DA_AREA[a].some((m) => on.has(m));
+};
+
+/** Loja: um produto Rittu por área, resgatado por cupom. Os valores em reais são referência interna, provisória, e não aparecem no app. */
 export interface Produto { id: string; area: AreaSelo; nome: string; para: string; reais: number }
 export const PRODUTOS: Produto[] = [
-  { id: 'treino', area: 'treino', nome: 'Vale Treino', para: 'Meia, camiseta ou acessório de treino', reais: 80 },
-  { id: 'mesa', area: 'alimentacao', nome: 'Vale Mesa', para: 'Coqueteleira, marmita ou item de cozinha', reais: 60 },
-  { id: 'cuidado', area: 'cuidados', nome: 'Vale Cuidado', para: 'Raspador de língua, protetor ou skincare', reais: 60 },
-  { id: 'saude', area: 'saude', nome: 'Vale Saúde', para: 'Farmácia: organizador de remédios e afins', reais: 50 },
-  { id: 'pausa', area: 'mente', nome: 'Vale Pausa', para: 'Diário, caderno ou algo para desacelerar', reais: 50 },
-  { id: 'leitura', area: 'leitura', nome: 'Vale Leitura', para: 'Um livro da sua lista', reais: 70 }
+  { id: 'treino', area: 'treino', nome: 'Camiseta de treino Rittu', para: 'Leve e de secagem rápida, com o anel da marca no peito. Para o dia em que você foi mesmo sem vontade.', reais: 80 },
+  { id: 'mesa', area: 'alimentacao', nome: 'Coqueteleira Rittu', para: '600 ml, tampa de rosca e marcação de medida. Vai do café da manhã ao pós-treino.', reais: 60 },
+  { id: 'cuidado', area: 'cuidados', nome: 'Kit Cuidado Rittu', para: 'Raspador de língua em inox e nécessaire da marca, para fechar o dia com calma.', reais: 60 },
+  { id: 'saude', area: 'saude', nome: 'Porta-remédios Rittu', para: 'Sete dias, manhã e noite, pequeno o bastante para ir na bolsa.', reais: 50 },
+  { id: 'pausa', area: 'mente', nome: 'Caderno Rittu', para: 'Capa dura, elástico e folhas pontilhadas. Para o que não cabe no check-in.', reais: 50 },
+  { id: 'leitura', area: 'leitura', nome: 'Kit Leitura Rittu', para: 'Marcador de metal e capa de tecido para o livro que você está lendo.', reais: 70 }
 ];
 /** Dois caminhos, os dois longos: juntar selos (com o de prata da área) ou juntar muito rito. */
 export const RITOS_COM_SELOS = 12000, SELOS_PARA_TROCAR = 14, RITOS_SEM_SELOS = 36000, TROCAS_POR_ANO = 2;
@@ -152,17 +164,18 @@ export const custoDe = (c: Caminho) => (c === 'selos' ? RITOS_COM_SELOS : RITOS_
 export const seloDaArea = (p: Produto) => SELOS.find((s) => s.id === `${p.area}2`)!;
 const trocasNoAno = (e: Estado, hoje: string) => e.compras.filter((c) => c.item.startsWith('vale:') && c.em > somar(hoje, -365)).length;
 /** Por qual caminho ela pode trocar hoje; sem nenhum, o motivo. */
-export function podeTrocar(e: Estado, p: Produto, hoje: string): { caminho?: Caminho; falta?: string } {
+export function podeTrocar(e: Estado, p: Produto, hoje: string, modulos?: Iterable<string>): { caminho?: Caminho; falta?: string } {
+  if (!areaLigada(p.area, modulos)) return { falta: 'Essa área está desligada no seu app.' };
   if (trocasNoAno(e, hoje) >= TROCAS_POR_ANO) return { falta: `São até ${TROCAS_POR_ANO} trocas por ano.` };
   const ritos = saldo(e, hoje), selos = selosConquistados(e), area = !!e.trofeus[seloDaArea(p).id];
   if (ritos >= RITOS_COM_SELOS && selos >= SELOS_PARA_TROCAR && area) return { caminho: 'selos' };
   if (ritos >= RITOS_SEM_SELOS) return { caminho: 'ritos' };
   return { falta: 'Ainda falta.' };
 }
-export function trocar(e: Estado, produtoId: string, hoje: string): { estado: Estado; custo: number; caminho: Caminho } {
+export function trocar(e: Estado, produtoId: string, hoje: string, modulos?: Iterable<string>): { estado: Estado; custo: number; caminho: Caminho } {
   const p = PRODUTOS.find((x) => x.id === produtoId);
   if (!p) throw new Error('Esse prêmio não existe.');
-  const { caminho, falta } = podeTrocar(e, p, hoje);
+  const { caminho, falta } = podeTrocar(e, p, hoje, modulos);
   if (!caminho) throw new Error(falta!);
   const custo = custoDe(caminho);
   return { estado: { ...e, compras: [...e.compras, { item: `vale:${p.id}`, custo, em: hoje }] }, custo, caminho };

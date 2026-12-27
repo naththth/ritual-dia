@@ -86,17 +86,27 @@
 .jg-bolso { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--honey); color: var(--honey-ink); border-radius: 24px; padding: 14px; margin-top: 12px; }
 .jg-regra { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; padding: 14px; margin: 12px 0; }
 .jg-regra p { margin: 6px 0 0; font-size: 14px; }
-.jg-vale { display: flex; flex-direction: column; gap: 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 26px; padding: 14px; animation: rise-in .45s calc(var(--i) * 70ms) both; }
-.jg-vale-topo { display: flex; align-items: center; gap: 12px; }
-.jg-vale-topo > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.jg-vale-topo b { font-family: var(--f-display); font-size: 18px; }
-.jg-vale-topo div span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
-.jg-vale-ic { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 20px; background: var(--honey); color: var(--honey-ink); flex: 0 0 auto; }
-.jg-vale-ic svg { animation: jg-flutua 3.2s ease-in-out calc(var(--i) * .3s) infinite; }
-.a-alimentacao .jg-vale-ic, .a-mente .jg-vale-ic { background: var(--olive); color: var(--olive-ink); }
-.a-cuidados .jg-vale-ic, .a-leitura .jg-vale-ic { background: var(--peach); color: var(--peach-ink); }
-.jg-preco { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; column-gap: 4px; font-weight: 700; font-size: 16px; flex: 0 0 auto; align-self: flex-start; }
-.jg-preco small { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.jg-loja { gap: 14px !important; }
+.jg-filtro { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.jg-filtro .chip { display: inline-flex; align-items: center; gap: 6px; }
+.jg-vale { display: flex; flex-direction: column; flex-shrink: 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; animation: rise-in .45s calc(var(--i) * 70ms) both; }
+.jg-vale.quero { border-color: var(--wine); }
+.jg-vitrine { position: relative; display: grid; place-items: center; padding: 14px 14px 6px; background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--honey) 72%); }
+.a-alimentacao .jg-vitrine, .a-mente .jg-vitrine { background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--olive) 74%); }
+.a-cuidados .jg-vitrine, .a-leitura .jg-vitrine { background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--peach) 74%); }
+.jg-arte { width: 100%; max-width: 270px; height: auto; overflow: visible; }
+.jg-peca { animation: jg-flutua 3.6s ease-in-out calc(var(--i) * .3s) infinite; }
+.jg-sombra { fill: var(--ink); opacity: .14; }
+.jg-marca-txt { font-family: var(--f-display); font-weight: 600; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+.jg-etiqueta { position: absolute; left: 12px; top: 12px; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; }
+.jg-coracao { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--wine); border: 1px solid var(--line); }
+.jg-coracao[aria-pressed='true'] svg { animation: pop .4s both; }
+.jg-vale-corpo { display: flex; flex-direction: column; gap: 9px; padding: 14px; }
+.jg-vale-nome { font-family: var(--f-display); font-size: 21px; line-height: 1.15; }
+.jg-vale-corpo p { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); line-height: 1.4; }
+.jg-preco { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; font-size: 20px; }
+.jg-preco small { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.jg-area.desligada .jg-trio, .jg-area.desligada .jg-barra { opacity: .45; }
 .jg-falta { display: flex; flex-wrap: wrap; gap: 6px; }
 .jg-falta span { font-size: 12px; font-weight: 600; background: var(--paper-2); color: var(--ink); border-radius: 999px; padding: 4px 10px; }
 .jg-trava { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }

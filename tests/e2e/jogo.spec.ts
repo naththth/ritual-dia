@@ -44,7 +44,14 @@ test('plano pago: foto vira rito, selos aparecem e a loja ainda está longe', as
   await expect(page.getByTestId('jg-vale-treino')).toContainText('12.000');
   await expect(page.getByTestId('loja-screen')).not.toContainText('R$');
   await expect(page.getByTestId('jg-trocar-treino')).toHaveCount(0);
+  await expect(page.getByTestId('jg-vale-treino')).toContainText('Camiseta de treino Rittu');
+  await page.getByTestId('jg-quero-pausa').click();
+  await expect(page.getByTestId('jg-vale-pausa')).toContainText('Na sua mira');
   await foto(page, 'loja');
+  await page.getByTestId('jg-favoritos').click();
+  await expect(page.locator('.jg-vale')).toHaveCount(1);
+  await page.goto('./#/minha-constancia');
+  await expect(page.getByTestId('jg-ir-loja')).toContainText('Na sua mira: Caderno Rittu');
 });
 
 test('plano grátis: sequência e selos, sem rito, foto ou troca', async ({ page }) => {
@@ -55,6 +62,6 @@ test('plano grátis: sequência e selos, sem rito, foto ou troca', async ({ page
   await expect(page.getByTestId('jg-assinar')).toContainText('plano Completo');
   await foto(page, 'gratis');
   await page.goto('./#/loja');
-  await expect(page.getByTestId('jg-vale-leitura')).toContainText('Vale Leitura');
+  await expect(page.getByTestId('jg-vale-leitura')).toContainText('Kit Leitura Rittu');
   await expect(page.getByTestId('jg-trocar-leitura')).toHaveCount(0);
 });
