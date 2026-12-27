@@ -10,12 +10,15 @@ export function RitualMark({ size = 26, ring = 'currentColor', dot = 'var(--wine
   );
 }
 
+/** Traço do nome, também usado nas prévias de produto da Loja. */
+export const TRACO_NOME = 'M8 162V62M8 100C8 76 28 61 62 62M100 62V162M148 30V128C148 151 163 162 190 162M134 64H186M236 30V128C236 151 251 162 278 162M222 64H274M322 62V116C322 145 343 162 370 162C397 162 418 145 418 116M418 62V162';
+
 /** O nome, com desenho próprio (não é a letra do app): traço arredondado e o sol no pingo do i. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (
     <span className={`brand ${className}`.trim()} aria-label="Rittu" role="img">
       <svg className="wordmark" viewBox="0 14 428 156" aria-hidden focusable="false">
-        <path d="M8 162V62M8 100C8 76 28 61 62 62M100 62V162M148 30V128C148 151 163 162 190 162M134 64H186M236 30V128C236 151 251 162 278 162M222 64H274M322 62V116C322 145 343 162 370 162C397 162 418 145 418 116M418 62V162"
+        <path d={TRACO_NOME}
           fill="none" stroke="currentColor" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="100" cy="28" r="12" fill="var(--wine)" />
       </svg>

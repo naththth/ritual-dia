@@ -91,18 +91,19 @@
 .jg-filtro .chip { display: inline-flex; align-items: center; gap: 6px; }
 .jg-vale { display: flex; flex-direction: column; flex-shrink: 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 26px; overflow: hidden; animation: rise-in .45s calc(var(--i) * 70ms) both; }
 .jg-vale.quero { border-color: var(--wine); }
-.jg-vitrine { position: relative; display: grid; place-items: center; padding: 14px 14px 6px; background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--honey) 72%); }
-.a-alimentacao .jg-vitrine, .a-mente .jg-vitrine { background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--olive) 74%); }
-.a-cuidados .jg-vitrine, .a-leitura .jg-vitrine { background: radial-gradient(circle at 50% 42%, var(--card) 0, var(--peach) 74%); }
+.jg-vitrine { --p-cafe: #3D130D; --p-creme: #F5EFEA; --p-laranja: #F2743E; --p-ouro: #E3A857; --p-salvia: #D9DDBB; position: relative; display: grid; place-items: center; padding: 14px 14px 6px; background: var(--p-ouro); }
+.a-alimentacao .jg-vitrine, .a-mente .jg-vitrine { background: var(--p-salvia); }
+.a-cuidados .jg-vitrine { background: var(--p-laranja); }
+.a-leitura .jg-vitrine { background: var(--p-laranja); }
+.a-saude .jg-vitrine, .a-treino .jg-vitrine { background: var(--p-creme); }
 .jg-arte { width: 100%; max-width: 270px; height: auto; overflow: visible; }
 .jg-peca { animation: jg-flutua 3.6s ease-in-out calc(var(--i) * .3s) infinite; }
-.jg-sombra { fill: var(--ink); opacity: .14; }
-.jg-marca-txt { font-family: var(--f-display); font-weight: 600; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+.jg-sombra { fill: var(--p-cafe); opacity: .14; }
 .jg-etiqueta { position: absolute; left: 12px; top: 12px; background: var(--ink); color: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; }
 .jg-coracao { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--wine); border: 1px solid var(--line); }
 .jg-coracao[aria-pressed='true'] svg { animation: pop .4s both; }
 .jg-vale-corpo { display: flex; flex-direction: column; gap: 9px; padding: 14px; }
-.jg-vale-nome { font-family: var(--f-display); font-size: 21px; line-height: 1.15; }
+.jg-vale-nome { font-family: var(--f-display); font-size: 19px; line-height: 1.15; }
 .jg-vale-corpo p { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); line-height: 1.4; }
 .jg-preco { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; font-size: 20px; }
 .jg-preco small { font-size: 13px; font-weight: 600; color: var(--ink-2); }

@@ -150,7 +150,7 @@ export const areaLigada = (a: AreaSelo, modulos?: Iterable<string>) => {
 /** Loja: um produto Rittu por área, resgatado por cupom. Os valores em reais são referência interna, provisória, e não aparecem no app. */
 export interface Produto { id: string; area: AreaSelo; nome: string; para: string; reais: number }
 export const PRODUTOS: Produto[] = [
-  { id: 'treino', area: 'treino', nome: 'Camiseta de treino Rittu', para: 'Leve e de secagem rápida, com o anel da marca no peito. Para o dia em que você foi mesmo sem vontade.', reais: 80 },
+  { id: 'treino', area: 'treino', nome: 'Camiseta de treino Rittu', para: 'Leve e de secagem rápida, com o símbolo da marca no peito. Para o dia em que você foi mesmo sem vontade.', reais: 80 },
   { id: 'mesa', area: 'alimentacao', nome: 'Coqueteleira Rittu', para: '600 ml, tampa de rosca e marcação de medida. Vai do café da manhã ao pós-treino.', reais: 60 },
   { id: 'cuidado', area: 'cuidados', nome: 'Kit Cuidado Rittu', para: 'Raspador de língua em inox e nécessaire da marca, para fechar o dia com calma.', reais: 60 },
   { id: 'saude', area: 'saude', nome: 'Porta-remédios Rittu', para: 'Sete dias, manhã e noite, pequeno o bastante para ir na bolsa.', reais: 50 },
