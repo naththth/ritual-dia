@@ -13,6 +13,11 @@ export function RitualMark({ size = 26, ring = 'currentColor', dot = 'var(--wine
 /** Traço do nome, também usado nas prévias de produto da Loja. */
 export const TRACO_NOME = 'M8 162V62M8 100C8 76 28 61 62 62M100 62V162M148 30V128C148 151 163 162 190 162M134 64H186M236 30V128C236 151 251 162 278 162M222 64H274M322 62V116C322 145 343 162 370 162C397 162 418 145 418 116M418 62V162';
 
+/** A roda da semana, grande e cortada no canto: o desenho dos cards do ritual. É máscara em CSS para nada passar da borda do card. */
+export function RingArt() {
+  return <span className="ring-art" aria-hidden />;
+}
+
 /** O nome, com desenho próprio (não é a letra do app): traço arredondado e o sol no pingo do i. */
 export function Wordmark({ className = '' }: { className?: string }) {
   return (

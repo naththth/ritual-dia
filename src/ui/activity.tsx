@@ -3,7 +3,8 @@
 import type { StrengthExercise } from '../db/types';
 import { coverExercise } from '../domain/session';
 import { photoUrl } from '../screens/session-ui';
-import { SkyScene, SportScene } from './art';
+import { SportScene } from './art';
+import { RitualMark } from './Brand';
 
 const BASE = ((import.meta as any).env?.BASE_URL ?? '/') as string;
 export type ActKind = 'swim' | 'bike' | 'run' | 'strength' | 'lpo' | 'calm';
@@ -26,5 +27,5 @@ export function ActivityArt({ kind, exercises, thumb }: { kind: ActKind; exercis
     const src = cover ? photoUrl(cover) : `${BASE}ex/${kind === 'lpo' ? 'arranco' : 'agachamento'}.jpg`;
     return <span className={cls} aria-hidden><img src={src} alt="" loading="lazy" /></span>;
   }
-  return <span className={cls} aria-hidden>{kind === 'calm' ? <SkyScene period="am" /> : <SportScene sport={kind} />}</span>;
+  return <span className={cls} aria-hidden>{kind === 'calm' ? <RitualMark size={thumb ? 34 : 120} /> : <SportScene sport={kind} />}</span>;
 }

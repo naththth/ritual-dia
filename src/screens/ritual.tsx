@@ -4,7 +4,7 @@ import { BodyCheck } from './BodyCheck';
 import { useEffect, useState } from 'react';
 import { PautaRitualLine } from './pauta';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { SkyScene } from '../ui/art';
+import { RingArt } from '../ui/Brand';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Bath, Check, ChevronRight, Coffee, Dumbbell, Moon, Pill, RefreshCw, Sparkles, Sun, Sunrise, Target, Utensils, X } from 'lucide-react';
 import { useAll, useByDate, useRecord, useSettings } from '../db/hooks';
@@ -460,7 +460,7 @@ export function RitualBar({ date }: { date: DateKey }) {
   const r = active === 'am' ? am : pm;
   return (
     <button className={`ritual-hero rh2 rh-${active}`} onClick={() => nav(`/ritual/${active}`)} data-testid={`ritual-hero-${active}`}>
-      <SkyScene period={active} />
+      <RingArt />
       <span className="rh-in">
         <span className="rh-kicker">{active === 'am' ? 'Começar o dia' : 'Fechar o dia'}</span>
         <b className="rh-title">{active === 'am' ? 'Rittu da manhã' : 'Rittu da noite'}</b>

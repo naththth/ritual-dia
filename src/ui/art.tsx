@@ -12,35 +12,6 @@ function Grain({ id }: { id: string }) {
   );
 }
 
-/** Poente (noite) ou nascer do sol (manhã), atrás do card do ritual. */
-export function SkyScene({ period }: { period: 'am' | 'pm' }) {
-  const u = useId().replace(/:/g, '');
-  const pm = period === 'pm';
-  const sky = pm ? ['#3D130D', '#5A1E37', '#C0582C', '#E8875A'] : ['#F2B48C', '#F4C78E', '#EDC15A', '#F7D58A'];
-  const hills = pm ? ['#7A3352', '#5A1E37', '#3A1426'] : ['#D9764A', '#C0582C', '#8F3E1C'];
-  return (
-    <svg className="art-fill" viewBox="0 0 358 250" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <defs>
-        <linearGradient id={`${u}s`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={sky[0]} /><stop offset="0.45" stopColor={sky[1]} /><stop offset="0.8" stopColor={sky[2]} /><stop offset="1" stopColor={sky[3]} />
-        </linearGradient>
-        <radialGradient id={`${u}g`} cx="0.5" cy="0.5" r="0.5"><stop offset="0" stopColor="#F7D58A" stopOpacity="0.9" /><stop offset="1" stopColor="#F7D58A" stopOpacity="0" /></radialGradient>
-        <linearGradient id={`${u}d`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3D130D" stopOpacity={pm ? 0.75 : 0.45} /><stop offset="0.6" stopColor="#3D130D" stopOpacity="0" /></linearGradient>
-        <Grain id={`${u}n`} />
-      </defs>
-      <rect width="358" height="250" fill={`url(#${u}s)`} />
-      <circle cx="268" cy="168" r="90" fill={`url(#${u}g)`} />
-      <g className="art-bob"><circle cx="268" cy={pm ? 172 : 150} r="38" fill={pm ? '#EDC15A' : '#FAF6EC'} /></g>
-      {pm && <g fill="#F6DDE3"><circle cx="40" cy="30" r="1.6" /><circle cx="96" cy="18" r="1.2" /><circle className="art-tw" cx="150" cy="40" r="1.4" /><circle cx="210" cy="22" r="1.1" /><circle className="art-tw" cx="320" cy="34" r="1.5" /></g>}
-      <path d="M0 190 C 60 160, 120 175, 180 168 S 290 150, 358 172 L358 250 L0 250 Z" fill={hills[0]} />
-      <path d="M0 212 C 70 190, 150 205, 220 196 S 320 186, 358 200 L358 250 L0 250 Z" fill={hills[1]} />
-      <path d="M0 232 C 90 214, 180 230, 260 222 S 340 214, 358 222 L358 250 L0 250 Z" fill={hills[2]} />
-      <rect width="358" height="250" fill={`url(#${u}d)`} />
-      <rect width="358" height="250" filter={`url(#${u}n)`} />
-    </svg>
-  );
-}
-
 /** Copo que enche até a fração da meta de água, com a superfície ondulando. */
 export function WaterGlass({ level }: { level: number }) {
   const u = useId().replace(/:/g, '');

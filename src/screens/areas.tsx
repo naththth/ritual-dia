@@ -1,6 +1,6 @@
 import { UndoSlot } from '../ui/ui';
 // Cada área reúne o dia, o plano e os cadastros dela: Treino, Cuidados e Alimentação. Sem pular entre pastas.
-import { SkyScene } from '../ui/art';
+import { RingArt } from '../ui/Brand';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { aiAvailable } from '../domain/ai';
 import { toast } from '../state/store';
@@ -96,7 +96,7 @@ export function CareTodayPage() {
   const extras = useByDate('extra', date);
   const plan = planFor(plans ?? [], 'skin', date);
   const restock = (products ?? []).filter((p) => p.status === 'acabou' || p.status === 'quero_comprar').sort((a, b) => Number(a.status === 'quero_comprar') - Number(b.status === 'quero_comprar') || a.brand.localeCompare(b.brand));
-  // A próxima rotina por fazer vira o card grande, com o céu da hora; a outra fica compacta.
+  // A próxima rotina por fazer vira o card grande, com a roda da semana; a outra fica compacta.
   const h = new Date().getHours();
   const doneP = (p: 'am' | 'pm') => !!logs?.find((l) => l.period === p);
   const hero: 'am' | 'pm' | undefined = date !== todayKey() ? undefined : !doneP('am') && h < 14 ? 'am' : !doneP('pm') ? 'pm' : undefined;
@@ -107,7 +107,7 @@ export function CareTodayPage() {
     const status = log ? (log.skipped ? 'Pulada' : `Feita - ${n} ${n === 1 ? 'produto' : 'produtos'}`) : planned ? `${planned} ${planned === 1 ? 'produto' : 'produtos'} no plano` : 'Ainda não registrada';
     return (
       <button key={p} className={`care-card ${p === 'am' ? 'cc-am' : 'cc-pm'} ${log && !log.skipped ? 'done' : ''} ${hero === p ? 'cc-hero' : ''}`} onClick={() => nav(`/pele?p=${p}`)} data-testid={`care-${p}`}>
-        {hero === p && <SkyScene period={p} />}
+        {hero === p && <RingArt />}
         <span className="cc-ic">{p === 'am' ? <Sunrise size={22} /> : <Moon size={22} />}</span>
         <span className="cc-txt"><span className="cc-t">{p === 'am' ? 'Rotina da manhã' : 'Rotina da noite'}</span>
         <span className="cc-s">{status}</span></span>

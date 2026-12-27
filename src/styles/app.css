@@ -1296,8 +1296,6 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 
 /* ---------- Rittu no Hoje ---------- */
 .ritual-hero { position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; border-radius: var(--r-xl); padding: 20px 18px; margin: 0 0 14px; color: #fff; box-shadow: 0 10px 26px color-mix(in srgb, var(--sombra-cor) 18%, transparent); }
-.rh-am { background: linear-gradient(135deg, #E9A23B 0%, var(--wine-2) 55%, var(--wine-m) 100%); }
-.rh-pm { background: linear-gradient(135deg, var(--lilac-ink) 0%, var(--plum) 70%, #7A2E4F 100%); }
 .rh-orb { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--veu) 50%, transparent), rgba(255,255,255,0) 68%); animation: orb-halo 4.5s ease-in-out infinite; pointer-events: none; z-index: 0; }
 .rh-pm .rh-orb { background: radial-gradient(circle, color-mix(in srgb, var(--lilac) 60%, transparent), transparent 70%); }
 .rh-kicker { display: block; font-size: 13px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
@@ -1858,18 +1856,25 @@ body:has(.save-bar) .bottomnav2, body:has(.chat-input) .bottomnav2, body:has(.ri
 @media (prefers-reduced-motion: reduce) { .bottomnav2 { transition: none; } }
 @media print { .bottomnav2 { display: none !important; } }
 
-/* Rittu: cena de céu atrás do texto */
-.ritual-hero.rh2 { display: block; padding: 0; height: 236px; background: var(--ink); border-radius: 32px; box-shadow: 0 12px 28px color-mix(in srgb, var(--sombra-cor) 22%, transparent); }
-.rh2 .art-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Card do ritual: cor lisa e a roda da semana cortada no canto. Manhã em caramelo, noite na tinta da paleta. */
+.ritual-hero.rh2 { display: block; padding: 0; height: 236px; border-radius: 32px; box-shadow: 0 12px 28px color-mix(in srgb, var(--sombra-cor) 22%, transparent); }
 .rh2 .rh-in { position: relative; z-index: 1; height: 100%; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.ring-art { position: absolute; inset: 0; pointer-events: none; --ring-hoje: var(--wine); }
+.ring-art::before, .ring-art::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--roda) no-repeat right var(--ring-x, -46px) bottom -20px / 150px 150px; mask: var(--roda) no-repeat right var(--ring-x, -46px) bottom -20px / 150px 150px; }
+.ring-art::before { --roda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='78.1' cy='29.6' r='8'/%3E%3Ccircle cx='85.1' cy='60.0' r='8'/%3E%3Ccircle cx='65.6' cy='84.4' r='8'/%3E%3Ccircle cx='34.4' cy='84.4' r='8'/%3E%3Ccircle cx='14.9' cy='60.0' r='8'/%3E%3Ccircle cx='21.9' cy='29.6' r='8'/%3E%3C/svg%3E"); background: currentColor; opacity: .16; }
+.ring-art::after { --roda: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50.0' cy='16.0' r='12'/%3E%3C/svg%3E"); background: var(--ring-hoje); }
+.ritual-hero.rh2.rh-am, .care-card.cc-hero.cc-am { background: var(--honey); color: var(--honey-ink); }
+.ritual-hero.rh2.rh-pm, .care-card.cc-hero.cc-pm { background: var(--plum); color: var(--plum-ink); }
+.rh-am .ring-art, .cc-am .ring-art { --ring-hoje: var(--card); }
+@media (max-width: 380px) { .cc-hero .ring-art { --ring-x: -58px; } }
+@media (max-width: 350px) { .ring-art { display: none; } }
 .rh2 .rh-kicker { color: var(--peach); opacity: 1; letter-spacing: .12em; font-size: 12px; }
-.rh2.rh-am .rh-kicker { color: var(--wine-ink); }
-.rh2 .rh-title { font-size: 32px; font-weight: 700; color: #fff; line-height: 1; margin: 8px 0 8px; }
-.rh2 .rh-sub { max-width: 210px; color: var(--plum-ink); }
-.rh2.rh-am .rh-sub { color: #FFF8EE; }
+.rh2.rh-am .rh-kicker { color: inherit; }
+.rh2 .rh-title { font-size: 32px; font-weight: 700; color: inherit; line-height: 1; margin: 8px 0 8px; }
+.rh2 .rh-sub { max-width: 210px; color: inherit; }
 .rh2 .rh-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; }
 .rh2 .rh-start { height: 46px; padding: 0 18px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
-.rh2 .rh-count { font-size: 13px; color: var(--card); }
+.rh2 .rh-count { font-size: 13px; color: inherit; }
 
 /* Números do dia em bento */
 .bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 14px; }
@@ -1943,7 +1948,6 @@ body:has(.save-bar) .bottomnav2, body:has(.chat-input) .bottomnav2, body:has(.ri
 .hero2 .h2-stats div { background: rgba(255,255,255,.08); border-radius: 18px; padding: 10px 4px; font-size: 13px; }
 .hero2 .h2-stats b { display: block; font-family: var(--f-display); font-size: 20px; color: #fff; }
 .page-big { font-family: var(--f-display); font-weight: 700; font-size: 48px; line-height: .95; letter-spacing: -.035em; margin: 10px 0 0; }
-.page-big .lt { font-weight: 400; color: var(--ink-2); }
 html, body { overflow-x: clip; }
 .bt-water .water-plus { position: static; inset: auto; transform: none; }
 .tl3 .pill-act.pa-late { background: transparent; border: 1.5px solid var(--line-2); color: var(--ink); }
@@ -1981,14 +1985,13 @@ html, body { overflow-x: clip; }
 .wk-sv b { font-family: var(--f-display); font-size: 30px; color: #fff; }
 .wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; margin-top: 4px; }
 .wk-tile { border-radius: 24px; padding: 14px 16px; }
-/* Cuidados: a próxima rotina em destaque, com o céu da hora */
+/* Cuidados: a próxima rotina em destaque, com a roda da semana */
 .care-card { border-radius: 28px; }
-.care-card.cc-hero { grid-column: 1 / -1; position: relative; overflow: hidden; min-height: 190px; background: var(--ink); color: #fff; justify-content: flex-end; }
-.care-card.cc-hero .art-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
-.care-card.cc-hero > span:not(.art-fill) { position: relative; z-index: 1; }
-.care-card.cc-hero .cc-t { font-family: var(--f-display); font-size: 28px; font-weight: 700; color: #fff; }
-.care-card.cc-hero .cc-s, .care-card.cc-hero .cc-go { color: var(--card); }
-.care-card.cc-hero .cc-ic { background: rgba(255,255,255,.18); color: #fff; }
+.care-card.cc-hero { grid-column: 1 / -1; position: relative; overflow: hidden; min-height: 190px; justify-content: flex-end; }
+.care-card.cc-hero > span:not(.ring-art) { position: relative; z-index: 1; }
+.care-card.cc-hero .cc-t { font-family: var(--f-display); font-size: 28px; font-weight: 700; color: inherit; }
+.care-card.cc-hero .cc-s, .care-card.cc-hero .cc-go { color: inherit; }
+.care-card.cc-hero .cc-ic { background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; }
 .care-card.cc-hero .cc-go { align-self: flex-start; background: var(--card); color: var(--ink); border-radius: 999px; padding: 10px 16px; font-weight: 700; }
 .care-cards:has(.cc-hero) .care-card:not(.cc-hero) { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
 .care-cards:has(.cc-hero) .care-card:not(.cc-hero) .cc-ic { margin: 0; }
@@ -2136,6 +2139,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 /* ===================== Atividades: capa e miniatura ===================== */
 .act-art { position: relative; display: block; overflow: hidden; background: var(--blue-ink); flex: 0 0 auto; }
 .act-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.act-art.act-calm svg { inset: 18%; width: 64%; height: 64%; color: var(--plum-ink); }
 .act-art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05); mix-blend-mode: luminosity; opacity: .9; }
 .act-art.act-lpo { background: var(--plum); }
 .act-cover { height: 118px; border-radius: 22px 22px 0 0; }
@@ -2831,8 +2835,6 @@ body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 
 /* Gradientes interpolados em OKLCH: a cor segue viva do começo ao fim, sem cinza no meio.
    A linha anterior fica como reserva para navegadores sem suporte. */
-.rh-am { background: linear-gradient(in oklch, #E9A23B 0%, var(--wine-2) 55%, var(--wine-m) 100%); }
-.rh-pm { background: linear-gradient(in oklch, var(--lilac-ink) 0%, var(--plum) 70%, #7A2E4F 100%); }
 .ritual.r-am { background: linear-gradient(in oklch 180deg, var(--honey-soft) 0%, var(--paper) 45%); }
 .ritual.r-pm { background: linear-gradient(in oklch 180deg, var(--lilac) 0%, var(--paper) 50%); }
 .wk-team { background: linear-gradient(in oklch 160deg, var(--lilac) 0%, color-mix(in srgb, var(--lilac) 45%, var(--card)) 100%); color: var(--lilac-ink); }
