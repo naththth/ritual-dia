@@ -9,14 +9,15 @@ export type { Plano };
 export interface Recursos {
   links: boolean; convites: boolean; plano?: Plano;
   /** Usos de IA por mês; ausente = sem teto. */ teto?: number; usos?: number;
+  /** Dia de IA livre valendo hoje (troféu raro). */ livre?: boolean;
   /** Só no grátis: as áreas escolhidas e se a troca do mês já foi usada. */ areas?: ModuleId[]; trocou?: boolean;
   /** A venda está aberta; a assinatura está em dia; já houve assinatura (mostra recibos e cartão, mesmo em atraso). */ venda?: boolean; paga?: boolean; gerencia?: boolean;
 }
-const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined };
+const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined, livre: undefined };
 const ler = (d: any): Recursos => ({
   links: !!d?.links, convites: !!d?.convites, plano: PLANOS_VALIDOS.includes(d?.plano) ? d.plano : undefined,
   teto: typeof d?.teto === 'number' ? d.teto : undefined, usos: Number(d?.usos) || 0, areas: Array.isArray(d?.areas) ? d.areas : undefined,
-  trocou: !!d?.trocou, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
+  trocou: !!d?.trocou, livre: !!d?.livre, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
 });
 const CHAVE = 'ritual:recursos';
 const teste = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_RECURSOS as Recursos | undefined : undefined);

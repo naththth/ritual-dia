@@ -10,6 +10,7 @@ import { RastreadoresHoje } from './rastreadores-ui';
 import { DiaLeve } from './personalizar';
 import { todayKey } from '../lib/dates';
 import { TopBar, DateHeader } from './common';
+import { ConstanciaHoje } from './jogo';
 import { TaskPicker, TaskRow, TaskSheet, prioLabel } from './tasks';
 import {
   habitDay, habitProgress, suggestTasks, suggestionReason, tasksForDay
@@ -45,6 +46,7 @@ export function DayScreen() {
       <UndoSlot scope="skin" />
       <UndoSlot scope="workout" />
       <DateHeader />
+      {date === todayKey() && cheio && <ConstanciaHoje />}
       {date === todayKey() && cheio && <FalarComIA />}
       {/* Ordem pelo uso: rituais e números do dia, a Pauta recolhida, o que muda hoje (especialistas e radar num bloco só); depois o dia
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}

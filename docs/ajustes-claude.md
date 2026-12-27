@@ -95,6 +95,12 @@ Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado 
 - Teto mensal: contado em `ai_allow_user` (`limites.sql`), com os números em `ritual.teto_mes` (`planos.sql`). A conta que administra só tem o teto diário de cada função. A busca de alimento não usa IA e tem teto próprio (`pode_buscar`).
 - Custo da IA: `select * from ritual.ai_gasto` (tokens por dia e modelo; a triagem e a reserva também contam).
 
+## Constância (gamificação)
+- Regras em `src/domain/jogo.ts` (puro); `supabase/functions/ritual-jogo/jogo.ts` é cópia idêntica, conferida por teste: mudou um, copie para o outro e publique a função (verify_jwt true).
+- Pedido dela (26/12/2026): premiar constância, com moedas, troféus e loja, e tudo que dá prêmio precisa de comprovação. Marcar mantém a sequência; moeda, troféu e bônus saem só do comprovado (foto do dia, treino do relógio ou de arquivo, check-in e Pauta pelo próprio app). Sem prêmio por caloria a menos; meta de peso só em faixa saudável, registrada há 30 dias e com foto.
+- Só hoje e ontem são aceitos. O estado fica em `ritual.jogo`; o dia de IA livre em `ritual.dia_livre` (`supabase/sql/jogo.sql`, roda depois de `planos.sql`).
+- Foto: confere-se que existe, que não é repetida e que não é anterior ao dia. O conteúdo não é analisado. A loja física é só vitrine: antes de trocar produto, falta conferir o conteúdo das fotos, o estoque e o regulamento.
+
 ## IA pessoal
 - Tela `/ia` (`src/screens/ia.tsx`), botão no Hoje (`FalarComIA` em `specchat.tsx`), regras em `src/domain/iapessoal.ts`, conversa em `src/domain/pessoalchat.ts`, tarefas `ia_pessoal` e `ia_aprender` em `ritual-ai`.
 - O que ela sabe são registros `iafato`, visíveis e apagáveis. `aprender()` roda no máximo a cada 3 dias e só com 3 dias novos de registro. Fato que a pessoa contou ou corrigiu (`origem: contou`) nunca é mexido pela leitura; o que ela apagou não volta.

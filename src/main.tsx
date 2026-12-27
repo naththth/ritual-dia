@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import './styles/app.css';
 import './styles/vida.css';
+import './styles/jogo.css';
 import './styles/web.css';
 import './styles/escuro.css';
 import './styles/escuro-ajustes.css';

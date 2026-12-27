@@ -17,7 +17,7 @@ export type Kind =
   | 'modality' | 'wtemplate' | 'workout'
   | 'plan' | 'skip' | 'extra' | 'brief' | 'devreq'
   | 'wellness' | 'journal' | 'note' | 'book' | 'readlog' | 'review' | 'healthdoc' | 'cycle'
-  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats' | 'agenda' | 'tracker' | 'tlog' | 'iafato';
+  | 'intake' | 'intakelog' | 'mood' | 'caffeine' | 'medchange' | 'chatstore' | 'ritual' | 'post' | 'win' | 'opp' | 'devitem' | 'careerbase' | 'devpick' | 'macro' | 'tweek' | 'pauta' | 'newsprefs' | 'wprog' | 'icustats' | 'agenda' | 'tracker' | 'tlog' | 'iafato' | 'comprovante';
 
 export type Priority = 'alta' | 'media' | 'baixa';
 export const PRIORITIES: Priority[] = ['alta', 'media', 'baixa'];
@@ -51,6 +51,8 @@ export interface Settings extends Base {
   bar?: ModuleId[];
   /** Quem define o plano de cada área: um profissional, a IA do app, ou ninguém (só registrar). */
   acomp?: Partial<Record<AreaAcomp, Acompanhamento>>;
+  /** Loja: os produtos que ela marcou que gostaria de ver. */
+  jogo?: { quero?: string[] };
   /** Paleta de cores do app. */
   palette?: PaletaId;
   /** Como a IA trata a pessoa: feminino, masculino ou sem marcar gênero. */
@@ -754,14 +756,21 @@ export interface NewsPrefs extends Base {
   lentes: PautaLente[]; preferir: string[]; evitar: string[]; contexto: string; sinais: PautaSinal[];
 }
 
+/** Foto que comprova uma meta batida (visor da balança, exame, livros). id = comprovante:META. */
+export interface Comprovante extends Base {
+  kind: 'comprovante'; date: DateKey; /** Miniatura; sai depois de 14 dias nas fotos do dia. */ image: string;
+  metaId?: string; item?: import('../domain/jogo').ItemId; /** Assinatura da foto, para a mesma não valer duas vezes. */ hash?: string;
+}
+
 export type AnyRecord =
-  | Pauta | NewsPrefs | ChatStore | RitualDay | Post | CareerBase | DevPick | Win | Opp | DevItem | Intake | IntakeLog | MoodCheckin | Caffeine | MedChange
+  | Comprovante | Pauta | NewsPrefs | ChatStore | RitualDay | Post | CareerBase | DevPick | Win | Opp | DevItem | Intake | IntakeLog | MoodCheckin | Caffeine | MedChange
   | Settings | Category | Task | SuggestionLog | Habit | HabitLog | Goal | GoalEntry
   | Product | SkinLog | Photo | Food | MealTemplate | Meal | Water
   | Modality | WorkoutTemplate | Workout | Plan | Skip | DayBrief
   | Wellness | Journal | Note | Book | ReadLog | Review | MacroCycle | TrainingWeek | IcuStats;
 
 export type KindMap = {
+  comprovante: Comprovante;
   settings: Settings; category: Category; task: Task; suggestion: SuggestionLog;
   habit: Habit; hlog: HabitLog; goal: Goal; gentry: GoalEntry;
   product: Product; skin: SkinLog; photo: Photo;

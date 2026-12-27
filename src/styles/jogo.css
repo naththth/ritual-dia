@@ -1,0 +1,53 @@
+/* Constância: atalho no Hoje, placar, troféus e loja. Só tokens, para valer nas paletas e no escuro. */
+.jg-atalho { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; padding: 10px 14px 10px 10px; margin: 0 0 12px; }
+.jg-chama { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper-2); color: var(--ink-2); flex: 0 0 auto; }
+.jg-chama.acesa { background: var(--honey); color: var(--honey-ink); }
+.jg-at-t { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.jg-at-t b { font-family: var(--f-display); font-size: 17px; }
+.jg-at-t span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.jg-moedas { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 15px; flex: 0 0 auto; }
+
+.jg-topo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; background: var(--honey); color: var(--honey-ink); border-radius: 28px; padding: 18px 16px; margin-top: 14px; }
+.jg-num { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.jg-num b { font-family: var(--f-display); font-size: 44px; line-height: 1.05; }
+.jg-num span, .jg-topo p { font-size: 13px; font-weight: 600; }
+.jg-semana, .jg-topo p { grid-column: 1 / -1; margin: 0; text-align: center; }
+.jg-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.jg-dia { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jg-dia small { font-size: 12px; font-weight: 700; }
+.jg-dia i { display: grid; place-items: center; width: 32px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--card); color: var(--ink); }
+.jg-dia.ritmo i, .jg-dia.cheio i { background: var(--wine); color: var(--wine-ink); }
+.jg-dia.eh-hoje i { outline: 2px solid var(--honey-ink); outline-offset: 1px; }
+
+.jg-h { margin: 22px 0 8px; }
+.jg-lista, .jg-trofeus, .jg-vitrine { list-style: none; margin: 0; padding: 0; }
+.jg-lista { display: flex; flex-direction: column; gap: 8px; }
+.jg-item { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; }
+.jg-abre { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: inherit; padding: 10px 12px; }
+.jg-marca { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--paper-2); color: var(--ink-2); flex: 0 0 auto; }
+.jg-item.ok .jg-marca { background: var(--olive); color: var(--olive-ink); }
+.jg-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.jg-txt span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.jg-val { font-weight: 700; flex: 0 0 auto; }
+
+/* Cards lado a lado: as linhas se alinham entre os dois */
+.jg-trofeus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jg-trofeu { display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 6px; justify-items: center; text-align: center; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; padding: 14px 10px; }
+.jg-trofeu b { font-family: var(--f-display); font-size: 16px; line-height: 1.2; }
+.jg-como, .jg-pe, .jg-premio { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.jg-tro-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paper-2); color: var(--ink-2); }
+.jg-trofeu.raro { border: 2px solid var(--honey-2); }
+.jg-trofeu.tem { background: var(--honey); color: var(--honey-ink); }
+.jg-trofeu.tem .jg-tro-ic { background: var(--card); color: var(--ink); }
+.jg-trofeu.tem span:not(.jg-tro-ic) { color: var(--honey-ink); }
+.jg-barra { width: 100%; height: 6px; border-radius: 6px; background: var(--paper-2); overflow: hidden; align-self: center; }
+.jg-barra i { display: block; height: 100%; background: var(--wine); }
+
+.jg-poder { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 12px 14px; margin-bottom: 8px; }
+.jg-poder > svg { flex: 0 0 auto; }
+.jg-poder > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.jg-poder span { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.jg-vitrine { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jg-vitrine li { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 6px; justify-items: center; text-align: center; background: var(--card); border: 1px dashed var(--line-2); border-radius: 22px; padding: 14px 8px; }
+.jg-vitrine li > span { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 14px; }
+.jg-vitrine .pill-act { min-height: 40px; display: inline-flex; align-items: center; gap: 4px; }
