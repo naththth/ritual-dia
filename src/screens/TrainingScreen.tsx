@@ -98,7 +98,7 @@ export function TrainingScreen() {
                         <div className="ses-chips"><span className="chip">{modName(t.modalityId)}</span><span className="chip">{t.duration} min</span><span className={`chip int-${t.intensity}`}>{t.intensity}</span></div>
                       </div>
                     </div>
-                    {(t.steps ?? t.runSteps)?.length ? <div className="pc-steps"><StepsView steps={(t.steps ?? t.runSteps)!} /></div> : null}
+                    {(t.steps ?? t.runSteps)?.length ? <div className="pc-steps"><StepsView steps={(t.steps ?? t.runSteps)!} corrida={!t.steps} /></div> : null}
                     {done ? <div className="pc-state ok">Feito</div> : skipped ? <div className="pc-state">Hoje não</div> : (
                       <div className="tp-actions pc-acts2">
                         <button className="tp-main" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</button>

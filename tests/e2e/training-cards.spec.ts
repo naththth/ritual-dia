@@ -27,7 +27,7 @@ for (const width of [360, 393]) {
         note: 'Tiros curtos com recuperação completa. Cadência alta nos tiros.',
         steps: [{ pct: 55, label: 'Aquecimento progressivo', minutes: 8 }, { pct: 115, label: 'Tiro 1', minutes: 1 }, { pct: 50, label: 'Recuperação', minutes: 2 }, { pct: 115, label: 'Tiro 2', minutes: 1 }, { pct: 45, label: 'Volta à calma', minutes: 7 }] });
       st.put({ ...base, id: 'wtemplate:run', kind: 'wtemplate', name: 'Corrida leve com progressivo', modalityId: 'mod:corrida', duration: 40, intensity: 'moderada', distanceKm: 5,
-        runSteps: [{ pct: 65, label: 'Trote de aquecimento', minutes: 10, target: 'FC 125-135' }, { pct: 78, label: 'Contínuo confortável', minutes: 22, target: 'FC 140-150' }, { pct: 60, label: 'Desaquecer caminhando', minutes: 8, target: 'FC abaixo de 120' }] });
+        runSteps: [{ pct: 65, label: 'Trote de aquecimento', minutes: 10, target: 'FC 125-135' }, { pct: 78, label: 'Contínuo confortável', minutes: 22, target: 'FC 140-150' }, { pct: 60, label: 'Desaquecer caminhando', minutes: 8 }] });
       st.put({ ...base, id: 'wtemplate:yoga', kind: 'wtemplate', name: 'Ioga para soltar quadril', modalityId: 'mod:yoga', duration: 15, intensity: 'leve', note: 'Sequência curta para quadril e posterior, respiração lenta.' });
       st.put({ ...base, id: 'plan:training-t', kind: 'plan', domain: 'training', validFrom: '2026-11-01', training: { 1: ['wtemplate:bike', 'wtemplate:run', 'wtemplate:yoga'] } });
       st.put({ ...base, id: 'workout:run', kind: 'workout', date: '2026-11-24', modalityId: 'mod:corrida', duration: 31, startTime: '2026-11-24T10:11:00Z', distanceKm: 4.02, rpe: 6, feeling: 'Ritmo confortável, pernas soltas.',
@@ -55,6 +55,9 @@ for (const width of [360, 393]) {
     const run = planned.filter({ hasText: 'Corrida leve' });
     await expect(run.getByTestId('planned-cardio')).toContainText('5km');
     await expect(run.getByTestId('steps')).toContainText('FC 140-150');
+    // bloco de corrida sem alvo fala de esforço; FTP e watts são do pedal
+    await expect(run.getByTestId('steps')).toContainText('Leve');
+    await expect(run.getByTestId('steps')).not.toContainText(/FTP|\d\s?W/);
     const yoga = planned.filter({ hasText: 'Ioga' });
     await expect(yoga.getByTestId('plan-how')).toContainText('respiração lenta');
     await expect(yoga.getByTestId('planned-cardio')).toContainText('leve');

@@ -207,7 +207,7 @@ export function TrainingTab() {
                     more={<button className="tp-sec" data-testid="train-skip" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</button>} />
                 ) : (
                   <PlanCardio t={t} ftp={settings?.ftp}
-                    steps={(t.steps ?? t.runSteps)?.length ? <StepsView steps={(t.steps ?? t.runSteps)!} /> : null}
+                    steps={(t.steps ?? t.runSteps)?.length ? <StepsView steps={(t.steps ?? t.runSteps)!} corrida={!t.steps} /> : null}
                     actions={
                       <div className="tp-actions">
                         <button className="tp-main" data-testid="train-done" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</button>

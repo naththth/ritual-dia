@@ -97,7 +97,7 @@ function SessionRow({ s }: { s: ProposedSession }) {
       {open && (
         <div className="wp-s-body">
           {s.note && <p className="small" style={{ margin: 0, whiteSpace: 'pre-line' }}>{s.note}</p>}
-          {s.steps?.length ? <StepsView steps={s.steps} /> : null}
+          {s.steps?.length ? <StepsView steps={s.steps} corrida={s.key.startsWith('run')} /> : null}
         </div>
       )}
     </div>

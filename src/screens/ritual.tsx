@@ -185,8 +185,8 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
             <label><span>Deitei</span><TimeInput value={bed} onChange={setBed} label="Deitei às" /></label>
             <label><span>Acordei</span><TimeInput value={wake} onChange={(v) => { setWake(v); setWakeFrom(undefined); }} label="Acordei às" /></label>
           </div>
-          {wakeFrom && <span className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu o Rittu hoje.'}</span>}
-          {!w?.sleepH && bedToWakeH(bed, wake) ? <span className="rt-hint" style={{ textAlign: 'left' }}>Sem dado do relógio ainda: {bedToWakeH(bed, wake)!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h na cama.</span> : null}
+          {wakeFrom && <p className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu o Rittu hoje.'}</p>}
+          {!w?.sleepH && bedToWakeH(bed, wake) ? <p className="rt-hint" style={{ textAlign: 'left' }}>Sem dado do relógio ainda: {bedToWakeH(bed, wake)!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h na cama.</p> : null}
         </div>
       )}
       {p === 'am' && <div className="chips rt-chips">{WAKE_OPTIONS.map((o) => <Chip key={o.id} on={st.wake === o.id} onClick={() => set({ wake: st.wake === o.id ? undefined : o.id })} testId={`rt-wake-${o.id}`}>{o.label}</Chip>)}</div>}

@@ -243,6 +243,8 @@ test('Acordei vem do toque no alarme; sem alarme, da primeira abertura do app', 
   await page.getByTestId('ritual-hero-am').click();
   await expect(page.getByLabel('Acordei às')).toHaveValue('06:52');
   await expect(page.getByTestId('rt-wake-from')).toContainText('alarme');
+  // as duas frases de ajuda ficam em linhas separadas, nunca coladas
+  expect(await page.getByTestId('rt-sleep').evaluate((e) => (e as HTMLElement).innerText)).not.toMatch(/\.[A-ZÀ-Ú]/);
   // A primeira abertura (07:30, quando o app abriu) ficou guardada como reserva.
   const open = await page.evaluate(async () => {
     const s = indexedDB.open('ritual-signals', 1);

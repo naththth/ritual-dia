@@ -1311,7 +1311,7 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 .rt-top { display: flex; align-items: center; justify-content: space-between; }
 .rt-kicker { display: inline-flex; align-items: center; gap: 6px; font-weight: 750; font-size: 14px; }
 .rt-progress { display: flex; gap: 6px; margin: 10px 0 18px; }
-.rt-progress button { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.rt-progress button { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 0 2px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
 .rt-progress button span { font-size: 12px; font-weight: 650; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .2s; }
 .rt-progress button.cur span { opacity: 1; }
 .rt-progress button.on:not(.cur) span { opacity: .85; }

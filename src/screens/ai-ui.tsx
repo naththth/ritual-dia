@@ -8,8 +8,11 @@ import { toast } from '../state/store';
 import { todayKey, type DateKey } from '../lib/dates';
 import { zoneTone } from './cardio-ui';
 
+/** Bloco de corrida sem alvo escrito: o esforço em palavra, porque FTP e watts são do pedal. */
+const esforco = (pct: number) => (pct <= 65 ? 'Leve' : pct <= 85 ? 'Moderado' : 'Forte');
+
 /** Blocos do treino: no pedal, em watts a partir do FTP; na corrida, o alvo escrito (FC, esforço, esteira). */
-export function StepsView({ steps, bars }: { steps: WorkoutStep[]; bars?: boolean }) {
+export function StepsView({ steps, bars, corrida }: { steps: WorkoutStep[]; bars?: boolean; corrida?: boolean }) {
   const settings = useSettings();
   const ftp = settings?.ftp;
   const max = Math.max(...steps.map((s) => s.pct), 100);
@@ -32,11 +35,11 @@ export function StepsView({ steps, bars }: { steps: WorkoutStep[]; bars?: boolea
             <span className={`sv-dot ${zoneTone(s.pct)}`} aria-hidden />
             <b className="sv-min num">{s.minutes}<small>{'\u00a0'}min</small></b>
             {/* O alvo (watts, FC, esforço) vai embaixo do nome, para o nome nunca espremer no celular. */}
-            <span className="sv-l">{s.label.charAt(0).toUpperCase() + s.label.slice(1)}<span className="sv-t2 num">{s.target ?? (ftp ? `${watts(s.pct, ftp)}\u00a0W` : `${s.pct}%\u00a0FTP`)}</span></span>
+            <span className="sv-l">{s.label.charAt(0).toUpperCase() + s.label.slice(1)}<span className="sv-t2 num">{s.target ?? (corrida ? esforco(s.pct) : ftp ? `${watts(s.pct, ftp)}\u00a0W` : `${s.pct}%\u00a0FTP`)}</span></span>
           </li>
         ))}
       </ol>
-      {!ftp && steps.some((s) => !s.target) && <div className="tiny">Informe seu FTP em Ajustes para ver os watts.</div>}
+      {!ftp && !corrida && steps.some((s) => !s.target) && <div className="tiny">Informe seu FTP em Ajustes para ver os watts.</div>}
     </section>
   );
 }
