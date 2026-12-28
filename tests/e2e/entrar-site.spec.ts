@@ -13,3 +13,8 @@ test('sem o pedido do site, o app abre normalmente', async ({ page }) => {
   let foi = 0; await page.route('**/auth/v1/authorize**', (r) => { foi++; return r.abort(); });
   await page.goto('./?app=1'); await expect(page.getByTestId('onboarding')).toBeVisible(); await expect(page.getByTestId('onboarding')).toContainText('Bom te ver'); await expect(page.getByTestId('pedir-convite')).toHaveAttribute('href', 'https://rittuapp.com.br/convite/'); await page.waitForTimeout(500); expect(foi).toBe(0);
 });
+test('no endereço publicado, só se entra com conta', async ({ page }) => {
+  await page.route('https://app.rittuapp.com.br/**', async (r) => { const u = new URL(r.request().url()); return r.fulfill({ response: await page.request.get(`http://localhost:4174${u.pathname}${u.search}`) }); });
+  await page.goto('https://app.rittuapp.com.br/'); await expect(page.getByRole('button', { name: 'Entrar com Google' })).toBeVisible();
+  await expect(page.getByTestId('start-novo')).toHaveCount(0); await expect(page.getByTestId('start-local')).toHaveCount(0); await expect(page.getByTestId('pedir-convite')).toBeVisible();
+});

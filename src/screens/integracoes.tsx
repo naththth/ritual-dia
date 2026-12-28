@@ -149,7 +149,7 @@ export function IntegracoesScreen() {
       <PageHead title="Integrações" withDate={false} />
       <p className="small muted" style={{ marginTop: 0 }}>Você conecta as suas próprias contas. As chaves ficam no servidor, só para a sua conta, e somem ao desconectar.</p>
       {!logado ? (
-        <section className="block b-paper"><p style={{ marginTop: 0 }}>Entre com Google para conectar seus aplicativos. Importar arquivos funciona sem conta.</p>
+        <section className="block b-paper"><p style={{ marginTop: 0 }}>Entre com Google para conectar seus aplicativos.</p>
           <button className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</button></section>
       ) : <Conexoes />}
 

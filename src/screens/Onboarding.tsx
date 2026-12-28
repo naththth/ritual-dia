@@ -42,6 +42,9 @@ function Vitrine() {
   return <div className="vitrine" aria-hidden>{itens.map(([p, a, t]) => <Cena key={p} passo={p} r={EXEMPLO} areas={[a]}><p className="wz-dim"><span className="wz-dim-t">{t}</span></p></Cena>)}</div>;
 }
 
+// O Rittu é só com conta (decisão dela em 28/12/2026). Entrar sem ela existe apenas em desenvolvimento e nos testes.
+const SEM_CONTA = !supabase || ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
 function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -60,10 +63,10 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
           }}>Entrar com Google</button>
         )}
         <p className="small" style={{ textAlign: 'center', margin: '8px 0 12px' }}>Ainda não tem convite? <a className="lk" href="https://rittuapp.com.br/convite/" data-testid="pedir-convite">Peça o seu</a></p>
-        <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>
-        <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>
+        {SEM_CONTA && <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>}
+        {SEM_CONTA && <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>}
         <Instalar />
-        <p className="small muted" style={{ textAlign: 'center' }}>Com a conta, seus registros ficam na nuvem e aparecem em qualquer aparelho. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
+        <p className="small muted" style={{ textAlign: 'center' }}>Seus registros ficam na sua conta e aparecem em qualquer aparelho. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
       </div>
       </div>
       <Vitrine />
