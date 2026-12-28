@@ -326,7 +326,7 @@ export function PautaNewsScreen() {
         {item.porque && (
           <section className="pt-why">
             <svg className="pt-why-q" width="70" height="60" viewBox="0 0 70 60" aria-hidden><path d="M8 50 C8 26 18 12 32 8 L34 16 C26 20 22 28 22 34 L32 34 L32 50 Z M40 50 C40 26 50 12 64 8 L66 16 C58 20 54 28 54 34 L64 34 L64 50 Z" fill="#C0582C" opacity="0.55" /></svg>
-            <span className="pt-kicker" style={{ color: '#F2B48C' }}>Por que importa</span>
+            <span className="pt-kicker">Por que importa</span>
             <p>{item.porque}</p>
           </section>
         )}

@@ -32,6 +32,6 @@ for (const [id, c] of Object.entries(todas)) {
   const [, C, H] = oklch(c.plum); out += `  --plum: ${hex(0.31, Math.min(C, 0.08), H)};\n  --sombra-cor: #000;\n  --veu: rgb(255 255 255 / .17);\n  --mac-p: #E08A9A; --mac-c: #E3B54A; --mac-ct: #E3B54A; --mac-f: #93A9DC; --mac-ft: #A9BBE6;\n  --line: color-mix(in srgb, var(--ink) 15%, transparent);\n  --line-2: color-mix(in srgb, var(--ink) 27%, transparent);\n}\n`;
 }
 // Peças que já são escuras no tema claro (heróis, avisos, cartões de tinta) ficam como são: recebem de volta as cores claras.
-const FIXAS = '.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast';
+const FIXAS = '.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast';
 for (const [id, c] of Object.entries(todas)) out += `:root${id === 'terra' ? '' : `[data-paleta='${id}']`}[data-tema='escuro'] :is(${FIXAS}) {\n${Object.entries(c).map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n  --veu: #fff;\n}\n`;
 writeFileSync('src/styles/escuro.css', out);

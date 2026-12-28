@@ -219,7 +219,7 @@
   --line: color-mix(in srgb, var(--ink) 15%, transparent);
   --line-2: color-mix(in srgb, var(--ink) 27%, transparent);
 }
-:root[data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast) {
+:root[data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast) {
   --paper: #F5EFEA;
   --paper-2: #E6DDD8;
   --card: #FCF9F8;
@@ -264,7 +264,7 @@
   --ok: #4F6B1E;
   --veu: #fff;
 }
-:root[data-paleta='mar'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast) {
+:root[data-paleta='mar'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast) {
   --paper: #EFF4F4;
   --paper-2: #DDE4E5;
   --card: #F9FBFB;
@@ -309,7 +309,7 @@
   --ok: #4F6B1E;
   --veu: #fff;
 }
-:root[data-paleta='mata'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast) {
+:root[data-paleta='mata'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast) {
   --paper: #F3F2E9;
   --paper-2: #E2E2D8;
   --card: #FBFAF7;
@@ -354,7 +354,7 @@
   --ok: #4F6B1E;
   --veu: #fff;
 }
-:root[data-paleta='ameixa'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast) {
+:root[data-paleta='ameixa'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast) {
   --paper: #F6F1F6;
   --paper-2: #E6E0E7;
   --card: #FCFAFC;
@@ -399,7 +399,7 @@
   --ok: #4F6B1E;
   --veu: #fff;
 }
-:root[data-paleta='grafite'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .cena-sono, .cena-cores, .toast) {
+:root[data-paleta='grafite'][data-tema='escuro'] :is(.set-account, .bt-train, .wk-team2, .wk-sleep, .cc-hero, .wt-hero, .ritual-hero, .hero2, .read-hero, .ck-mood, .cf-sum, .fixa, .pt-why, .cena-sono, .cena-cores, .toast) {
   --paper: #F3F3F0;
   --paper-2: #E1E2DF;
   --card: #FBFBFA;
