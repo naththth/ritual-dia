@@ -1,3 +1,4 @@
+import { idaSemVolta, irAoGoogle, loginDireto, pegarVolta } from './google';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { db, getMeta, onLocalWrite, putClean, setMeta } from '../db/db';
 import type { AnyRecord, Photo, Settings } from '../db/types';
@@ -186,6 +187,7 @@ export async function deletePhotoRemote(p: Photo) {
 
 export async function signInWithGoogle() {
   if (!supabase) throw new Error('Sincronização não configurada.');
+  if (loginDireto(window.location.origin) && !idaSemVolta()) return irAoGoogle();
   const redirectTo = window.location.origin + window.location.pathname;
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
   if (error) throw error;
@@ -245,6 +247,18 @@ export async function initSync() {
     supabase.auth.getSession(),
     new Promise<{ data: { session: null } }>((r) => setTimeout(() => r({ data: { session: null } }), 6000))
   ]) as any;
+  // Voltou do Google direto para o app: o Supabase confere a prova e abre a sessão.
+  const volta = pegarVolta();
+  if (volta) {
+    const r = 'erro' in volta ? { data: { session: null }, error: { message: volta.erro } }
+      : await Promise.race([
+        supabase.auth.signInWithIdToken({ provider: 'google', token: volta.token, nonce: volta.nonce }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Login demorou para responder.')), 15000))
+      ]).catch((e) => ({ data: { session: null }, error: e as Error }));
+    if (r.error) console.error('Login com Google:', r.error.message);
+    if (r.data.session) data.session = r.data.session;
+    else if (!data.session) toast(erroDeEntrada(`?${new URLSearchParams({ error: 'login', error_description: r.error?.message ?? '' })}`, '')!, undefined, 'error', { sticky: true });
+  }
   // Veio do botão "Entrar com Google" do site e ainda não tem sessão: segue direto para o Google.
   if (doSite && !data.session && navigator.onLine) await signInWithGoogle().catch((e) => { console.error(e); toast('Não consegui abrir o Google. Toque em Entrar com Google.', undefined, 'error'); });
   useSync.setState({ session: data.session, state: data.session ? 'pending' : 'local', ready: true });
