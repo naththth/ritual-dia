@@ -143,3 +143,4 @@ summary { list-style: none; cursor: pointer; } summary::-webkit-details-marker {
 @media (max-width: 899px) { .fim-l nav:first-child { display: none; } .fim nav { grid-template-columns: 1fr 1fr; column-gap: 24px; } .fim-l { grid-template-columns: 1fr !important; } .cores .fone { aspect-ratio: 393 / 520; } .conv-t { display: contents; } .lugares { order: 3; margin: 0; } .conv-g { gap: 14px; } .caixa { margin: 14px 0; } #convite h1, #convite p.g { margin: 0; } }
 .perdida .porta-g { grid-template-columns: 1fr; } .perdida h1 { max-width: 8em; }
 @media (max-width: 350px) { .topo { padding-left: 14px; gap: 5px; } .topo .bt { padding: 0 12px; } .topo-m { height: 22px; } .menu-b { width: 40px; } }
+.conv-t p + p { margin-top: 14px; } @media (max-width: 899px) { .conv-t p + p { margin-top: 0; } }
