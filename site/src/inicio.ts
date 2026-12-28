@@ -98,5 +98,8 @@ const botao = $<HTMLButtonElement>('#parar');
 function aplicar() { raiz.classList.toggle('parado', parado); raiz.classList.toggle('anda', !parado); botao.setAttribute('aria-pressed', String(parado)); botao.textContent = parado ? 'Ligar movimento' : 'Pausar movimento'; tocar(); chover(); pedir(); }
 botao.addEventListener('click', () => { parado = !parado; try { localStorage.setItem(CHAVE, parado ? '1' : '0'); } catch { /* só nesta página */ } aplicar(); }); menosMovimento.addEventListener('change', (e) => { parado = e.matches; aplicar(); });
 
-addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir); new ResizeObserver(pedir).observe(document.body); void document.fonts?.ready.then(pedir);
+addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir); 
+// O conteúdo pode mudar de lugar sem a página mudar de altura (uma dúvida aberta, por exemplo): observa também cada bloco.
+const medir = new ResizeObserver(pedir); [document.body, ...$$('main .w, main .w > *')].forEach((e) => medir.observe(e)); document.addEventListener('toggle', pedir, true);
+ void document.fonts?.ready.then(pedir);
 aplicar(); if ($('#pedido')) iniciarPedido();

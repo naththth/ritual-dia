@@ -94,3 +94,25 @@ test('contratação: o valor tocado abre o plano e o ciclo certos, e a venda fec
   await page.getByRole('button', { name: 'rotina' }).click(); await page.getByRole('button', { name: 'Mensal' }).click(); await expect(c).toContainText('R$ 49,90'); await expect(c).toContainText('até o fim do mês pago');
   await page.locator('.caixa').getByRole('link', { name: 'Pedir convite' }).click(); await expect(page.locator('#email')).toBeVisible();
 });
+
+test('planos no computador: nome, valor e botão das cinco colunas ficam na mesma altura, no mensal e no anual', async ({ page }) => {
+  for (const width of [900, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 }); await page.goto('./planos/');
+    for (const ciclo of ['Mensal', 'Anual (desc. 10%)']) {
+      await page.getByRole('button', { name: ciclo }).click();
+      for (const alvo of ['.pl-n', '.pl-f', '.pr b', '.pr .per', '.pr .ir']) {
+        const y = await page.locator(`.compara ${alvo}:visible`).evaluateAll((es) => es.map((e) => Math.round(e.getBoundingClientRect().top)));
+        expect(y, `${width} ${ciclo} ${alvo}`).toHaveLength(5); expect(Math.max(...y) - Math.min(...y), `${width} ${ciclo} ${alvo}`).toBeLessThanOrEqual(1);
+      }
+      const x = await page.locator('.compara tr:first-child').evaluateAll((trs) => trs.map((t) => Math.round(t.children[3].getBoundingClientRect().left))); expect(Math.abs(x[0] - x[1])).toBeLessThanOrEqual(1);
+    }
+  }
+});
+test('dúvidas: abrir uma pergunta não move o título, e o ponto continua no fim da frase', async ({ page }) => {
+  await page.setViewportSize({ width: 1456, height: 1060 }); await page.goto('./duvidas/'); await page.waitForTimeout(600);
+  const topo = () => page.locator('h1').evaluate((e) => Math.round(e.getBoundingClientRect().top)), antes = await topo();
+  for (let i = 0; i < await page.locator('.duvidas summary').count(); i++) {
+    await page.locator('.duvidas summary').nth(i).click(); expect(await topo()).toBe(antes);
+    await expect.poll(() => page.evaluate(() => { const c = (s: string) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [a, b] = [c('#hoje'), c('h1 [data-hoje]')]; return Math.hypot(a[0] - b[0], a[1] - b[1]); })).toBeLessThan(2);
+  }
+});
