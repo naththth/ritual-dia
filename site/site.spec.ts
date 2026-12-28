@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './entrar/'];
+const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './assinar/', './entrar/'];
 const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => m.type() === 'error' && e.push(m.text())); return e; };
 
 for (const [w, h] of [[320, 568], [360, 740], [390, 844], [768, 1024], [844, 390], [1024, 700], [1366, 768], [1440, 900], [1920, 1080]]) test(`cabe em ${w} x ${h}`, async ({ page }) => {
@@ -83,6 +83,14 @@ test('acessibilidade, com e sem movimento, e links que existem', async ({ page, 
 
 test('planos sem script: os dois preços aparecem e a tabela rola para o lado sem espremer', async ({ browser, baseURL }) => {
   const c = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL }); const page = await c.newPage(); await page.goto('./planos/');
-  await expect(page.getByText('R$ 862,92 por ano')).toBeVisible(); await expect(page.getByText('R$ 79,90')).toBeVisible(); await expect(page.locator('.ciclos')).toBeHidden();
+  await expect(page.getByText('R$ 862,92 por ano')).toBeVisible(); await expect(page.locator('.pr.mensal b', { hasText: 'R$ 79,90' })).toBeVisible(); await expect(page.locator('.ciclos')).toBeHidden();
   expect((await page.locator('.compara').boundingBox())!.width).toBeGreaterThan(800); await c.close();
+});
+
+test('contratação: o valor tocado abre o plano e o ciclo certos, e a venda fechada leva ao convite', async ({ page }) => {
+  await page.goto('./planos/'); await page.getByRole('button', { name: 'Anual (desc. 10%)' }).click(); await expect(page.getByText('você garante 10% a menos')).toBeVisible();
+  await page.locator('a.pr:visible').click(); await expect(page).toHaveURL(/assinar\/\?plano=ia&ciclo=anual/);
+  const c = page.locator('.contrato:visible'); await expect(c).toHaveCount(1); await expect(c.locator('.anual .valor b')).toHaveText('R$ 862,92'); await expect(page.locator('body')).not.toContainText(/nbsp|RR\$/); await expect(c).toContainText('R$ 95,88 a menos'); await expect(c).toContainText('R$ 819,77 no primeiro ano'); await expect(c).toContainText('até completar o ano pago');
+  await page.getByRole('button', { name: 'rotina' }).click(); await page.getByRole('button', { name: 'Mensal' }).click(); await expect(c).toContainText('R$ 49,90'); await expect(c).toContainText('até o fim do mês pago');
+  await page.locator('.caixa').getByRole('link', { name: 'Pedir convite' }).click(); await expect(page.locator('#email')).toBeVisible();
 });

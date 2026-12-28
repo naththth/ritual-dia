@@ -50,24 +50,26 @@ describe('ritual-pagar', () => {
     const antes = stripe, com = (status: string) => { stripe = (m, c) => c.startsWith('subscriptions?') ? { data: [{ status }] } : antes(m, c); };
     com('incomplete_expired'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).toContain('discounts');
     com('canceled'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).not.toContain('discounts');
-    stripe = (m, c) => c.startsWith('coupons?') ? { data: [{ id: 'rittu_convite_20_3m' }] } : antes(m, c); pedidos = [];
+    stripe = (m, c) => c.startsWith('coupons?') ? { data: [{ id: 'rittu_convite_20_3m' }, { id: 'rittu_convite_anual_5' }] } : antes(m, c); pedidos = [];
     await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' }); expect(fez('POST coupons')).toBe(false);
     stripe = antes; await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' });
     expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=20&duration=repeating&duration_in_months=3');
   });
-  it('mensal ou anual: cobra o preço certo, e o desconto do convite não cai sobre o ano todo', async () => {
+  it('mensal ou anual: cobra o preço certo, e o desconto do convite no anual é de 5%, uma vez', async () => {
     const quer = (ciclo?: string) => pedir({ action: 'assinar', plano: 'ia', ciclo });
     await quer(); expect(pedidos.some((p) => p.includes('ritual_ia_7990'))).toBe(true);
     conta = { ...conta, convidada: true }; pedidos = [];
-    expect((await quer('anual')).url).toContain('checkout.stripe.com'); expect(pedidos.some((p) => p.includes('ritual_ia_anual_86292'))).toBe(true); expect(decodeURIComponent(pedidos.at(-1)!)).not.toContain('discounts');
+    expect((await quer('anual')).url).toContain('checkout.stripe.com'); expect(pedidos.some((p) => p.includes('ritual_ia_anual_86292'))).toBe(true); expect(decodeURIComponent(pedidos.at(-1)!)).toContain('discounts[0][coupon]=rittu_convite_anual_5');
+    expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=5&duration=once');
     expect((await quer('semanal')).st).toBe(400); expect((await pedir({ action: 'assinar', plano: 'constructor' })).st).toBe(400);
-    // Preparar do zero: 8 preços em 8 produtos, cupom só nos 4 mensais e o portal que já existia atualizado com todos.
+    // Preparar do zero: 8 preços em 8 produtos, um cupom para os 4 mensais, outro para os 4 anuais e o portal que já existia atualizado com todos.
     const criados: any[] = []; pedidos = [];
-    stripe = (m, c) => { if (c === 'prices') { const n = criados.length + 1; criados.push({ id: `price_${n}`, product: `prod_${n}` }); return criados[n - 1]; } return c.startsWith('prices?') ? { data: c.includes('lookup_keys%5B3%5D') ? criados.filter((_, i) => i % 2 === 0) : [] } : { data: [], id: 'id_1', secret: 's' }; };
+    stripe = (m, c) => { if (c === 'prices') { const n = criados.length + 1; criados.push({ id: `price_${n}`, product: `prod_${n}` }); return criados[n - 1]; } return c.startsWith('prices?') ? { data: c.includes('lookup_keys%5B3%5D') ? criados.filter((_, i) => i % 2 === (c.includes('anual') ? 1 : 0)) : [] } : { data: [], id: 'id_1', secret: 's' }; };
     await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' });
     const feitos = pedidos.map((p) => decodeURIComponent(p)), precos = feitos.filter((p) => p.startsWith('POST prices')); expect(precos).toHaveLength(8);
     expect(precos[0]).toContain('recurring[interval]=month'); expect(precos[1]).toContain('recurring[interval]=year');
     const cupom = feitos.find((p) => p.startsWith('POST coupons'))!; ['prod_1', 'prod_3', 'prod_5', 'prod_7'].forEach((p) => expect(cupom).toContain(p)); expect(cupom).not.toContain('prod_2');
+    const doAno = feitos.filter((p) => p.startsWith('POST coupons'))[1]; ['prod_2', 'prod_4', 'prod_6', 'prod_8'].forEach((p) => expect(doAno).toContain(p)); expect(doAno).not.toContain('prod_1');
     const portal = feitos.find((p) => p.startsWith('POST billing_portal/configurations/bpc_1'))!; expect(portal).toContain('prod_8'); expect(portal).toContain('price_2');
   });
   it('quem já assina, mesmo com cartão recusado, vai ao portal em vez de comprar de novo', async () => {

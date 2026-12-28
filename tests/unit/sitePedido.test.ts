@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emailValido, sugestao } from '../../site/src/pedido';
-import { COMPARA, PLANOS, anual, reais } from '../../site/conteudo.mjs';
-import { CATALOGO, precoAnual } from '../../src/domain/planos';
+import { COMPARA, PLANOS, anual, comConvite, reais } from '../../site/conteudo.mjs';
+import { CATALOGO, anualComConvite, comDesconto, precoAnual } from '../../src/domain/planos';
 import { PLANOS_COM_PREMIO } from '../../src/domain/jogo';
 describe('pedido de convite no site', () => {
   it('confere o e-mail', () => {
@@ -14,7 +14,7 @@ describe('pedido de convite no site', () => {
   });
   it('os planos do site são os do app: nomes, preços e quantidades', () => {
     expect(PLANOS.map((p) => p.nome)).toEqual(CATALOGO.map((c) => c.nome.toLowerCase()));
-    PLANOS.slice(1).forEach((p, i) => { expect(reais(p.preco)).toBe(CATALOGO[i + 1].preco); expect(reais(anual(p.preco))).toBe(precoAnual(CATALOGO[i + 1].preco).ano); });
+    PLANOS.slice(1).forEach((p, i) => { expect(reais(p.preco)).toBe(CATALOGO[i + 1].preco); expect(reais(anual(p.preco))).toBe(precoAnual(CATALOGO[i + 1].preco).ano); expect(p.id).toBe(CATALOGO[i + 1].id); expect(reais(comConvite(p.preco))).toBe(comDesconto(CATALOGO[i + 1].preco)); expect(reais(comConvite(p.preco, true))).toBe(anualComConvite(CATALOGO[i + 1].preco)); });
     const linha = (n: string) => COMPARA.find(([x]) => x.startsWith(n))![1], num = (t: unknown) => /\d+/.exec(String(t))?.[0];
     for (const [n, item] of [['Fotos', /fotos/], ['Mensagens', /mensagens/], ['Treinos', /treinos comentados/], ['Treino e dieta', /criações/]] as const) for (const i of [2, 3]) expect(num(linha(n)[i])).toBe(num(CATALOGO[i].tem.find((t) => item.test(t))));
     COMPARA.forEach(([, v]) => expect(v).toHaveLength(5));

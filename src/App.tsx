@@ -16,6 +16,7 @@ import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
 import { IaScreen } from './screens/ia';
 import { useRecursos } from './sync/recursos';
+import { guardarEscolha, pegarEscolha } from './sync/escolha';
 import { semIANoPlano } from './domain/planos';
 import { PlanosScreen } from './screens/planos';
 import { IntegracoesScreen } from './screens/integracoes';
@@ -60,6 +61,7 @@ export function App() {
   const [booted, setBooted] = useState(false);
   const bootedRef = useRef(false);
   useEffect(() => {
+    guardarEscolha();
     (async () => {
       try { await navigator.storage?.persist?.(); } catch { /* opcional */ }
       try { await ensureDefaults(); } catch (e) { console.error(e); }
@@ -147,6 +149,9 @@ function Shell() {
   }, [ligadas, !!session, !!lastSync]); // eslint-disable-line react-hooks/exhaustive-deps
   // O jogo só começa depois da entrada concluída.
   useEffect(() => { if (settings?.onboarded) iniciarJogo(); }, [settings?.onboarded]);
+  // Plano escolhido no site: abre em Planos assim que a entrada e o aceite estiverem concluídos.
+  const pronta = !!settings?.onboarded && !!plano && (!session || !!lastSync) && !faltaAceite(settings.consent, !!session);
+  useEffect(() => { const e = pronta ? pegarEscolha() : undefined; if (e) window.location.hash = `#/planos?ver=${e.plano}&ciclo=${e.ciclo}`; }, [pronta]);
   const largo = useLargo();
   if (!settings) return null;
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');

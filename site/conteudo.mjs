@@ -16,12 +16,16 @@ export const AREAS = [
 /** Preço em centavos, no mensal. O anual tem 10% a menos e é cobrado de uma vez. */
 export const PLANOS = [
   { nome: 'começo', peso: 300, dias: 1, preco: 0, frase: 'Para começar por duas áreas.' },
-  { nome: 'rotina', peso: 450, dias: 3, preco: 4990, frase: 'O dia inteiro, sem IA.' },
-  { nome: 'ritmo', peso: 600, dias: 5, preco: 7990, frase: 'A IA entra na conversa.' },
-  { nome: 'rito', peso: 750, dias: 6, preco: 11990, frase: 'Mais fotos e mais conversa.' },
-  { nome: 'rito livre', peso: 900, dias: 7, preco: 20990, frase: 'Sem contar nada.' }
+  { nome: 'rotina', id: 'completo', peso: 450, dias: 3, preco: 4990, frase: 'O dia inteiro, sem IA.' },
+  { nome: 'ritmo', id: 'ia', peso: 600, dias: 5, preco: 7990, frase: 'A IA entra na conversa.' },
+  { nome: 'rito', id: 'ia_mais', peso: 750, dias: 6, preco: 11990, frase: 'Mais fotos e mais conversa.' },
+  { nome: 'rito livre', id: 'ilimitado', peso: 900, dias: 7, preco: 20990, frase: 'Sem contar nada.' }
 ];
 export const reais = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
+/** true quando a venda abrir no app (ritual.abertura.venda): a contratação passa a levar ao login e ao pagamento. */
+export const VENDA = globalThis.process?.env.SITE_VENDA === '1' || false;
+/** Quem veio por convite: 20% em 3 meses. No anual, sobre 3 dos 12 meses, na primeira cobrança. */
+export const comConvite = (c, noAno) => Math.round(noAno ? anual(c) * 0.95 : c * 0.8);
 export const anual = (c) => Math.round(c * 12 * 0.9);
 /** O que muda de um plano para o outro. true = tem; false = não tem. */
 export const COMPARA = [
@@ -38,7 +42,8 @@ export const COMPARA = [
 
 export const DUVIDAS = [
   ['Tem na App Store ou na Play Store?', 'Não. O Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
-  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês, e o anual sai 10% mais barato. Quem veio por convite tem 20% de desconto nos 3 primeiros meses, se a primeira assinatura for mensal.'],
+  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês, e o anual sai 10% mais barato. Quem veio por convite tem 20% de desconto nos 3 primeiros meses da primeira assinatura. No anual, isso equivale a 5% a menos na primeira cobrança.'],
+  ['Posso cancelar quando quiser?', 'Sim, no próprio app. A assinatura deixa de renovar, e você usa até o fim do mês ou do ano que já pagou. Nos primeiros 7 dias depois de contratar, dá para desistir e receber tudo de volta. Passar do mensal para o anual não abre um prazo novo.'],
   ['Preciso ter conta Google?', 'Sim. O convite vale para um e-mail, e é com a conta Google desse e-mail que você entra. Serve Gmail ou e-mail próprio que use o Google.'],
   ['Funciona sem internet?', 'Funciona para registrar e consultar: uma cópia fica no seu aparelho e sobe quando a conexão volta. O que depende de IA precisa de rede.'],
   ['Com o que ele se conecta?', 'Com intervals.icu (que recebe Garmin e outros relógios), Hevy com assinatura Pro, Google Tasks, Todoist e as agendas do Google, Outlook e Apple, só para leitura. Também lê arquivos .fit e o CSV do MyFitnessPal, Cronometer e Lose It. Strava, Apple Saúde, Health Connect e Fitbit ainda não.'],
@@ -64,5 +69,6 @@ export const PAGINAS = {
   planos: ['Planos - Rittu', 'Começo, Rotina, Ritmo, Rito e Rito Livre: o que cada plano do Rittu inclui e o que vem com o convite.', 'Planos'],
   duvidas: ['Dúvidas - Rittu', 'Instalação, preço, conta Google, internet, integrações e dados: as perguntas antes de pedir o convite.', 'Dúvidas'],
   convite: ['Peça o seu convite - Rittu', 'Deixe o seu e-mail Google e entre na lista do Rittu.', 'Pedir convite'],
+  assinar: ['Assinar - Rittu', 'Confira o plano, o valor mensal ou anual e as regras de cancelamento antes de assinar o Rittu.', 'Assinar'],
   entrar: ['Entrar no Rittu', 'Entre no Rittu com a sua conta Google.', 'Entrar']
 };

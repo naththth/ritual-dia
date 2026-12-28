@@ -76,9 +76,12 @@ const cores = $('#cores'); if (cores) {
   new IntersectionObserver(([e]) => { dentro = e.isIntersecting; pintar(); }, { threshold: .25 }).observe(cores);
 }
 
-/* ---------- Planos: mensal ou anual e, no celular, qual plano a tabela mostra ---------- */
-const tabela = $('.compara'); if (tabela) for (const [lista, dado] of [['.ciclos button', 'ciclo'], ['.escolha button', 'plano']] as const) {
-  const bs = $$<HTMLButtonElement>(lista); bs.forEach((b) => b.addEventListener('click', () => { marcar(bs, b); tabela.dataset[dado] = b.dataset[dado]!; pedir(); }));
+/* ---------- Planos e contratação: mensal ou anual, e qual plano mostrar ---------- */
+const escolhe = $('[data-escolhe]'); if (escolhe) for (const [lista, dado] of [['.ciclos button', 'ciclo'], ['.escolha button', 'plano']] as const) {
+  const bs = $$<HTMLButtonElement>(lista); bs.forEach((b) => b.addEventListener('click', () => { marcar(bs, b); escolhe.dataset[dado] = b.dataset[dado]!; pedir(); }));
+  // A página de contratação abre no plano e no ciclo do valor tocado.
+  const q = new URLSearchParams(location.search).get(dado), i = dado === 'plano' ? ['', 'completo', 'ia', 'ia_mais', 'ilimitado'].indexOf(q ?? '') : 0;
+  if (q) bs.find((b) => b.dataset[dado] === (dado === 'plano' ? String(i) : q))?.click();
 }
 
 /* ---------- Os 49 lugares ---------- */

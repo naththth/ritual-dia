@@ -27,7 +27,7 @@ export const CATALOGO: ItemDoCatalogo[] = [
   { id: 'ia_mais', nome: 'Rito', preco: 'R$ 119,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
   { id: 'ilimitado', nome: 'Rito Livre', preco: 'R$ 209,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
 ];
-/** Quem entrou por convite: 14 dias com tudo e, na primeira assinatura mensal, desconto nos primeiros meses. O anual já tem o desconto dele (regras em planos.sql e ritual-pagar). */
+/** Quem entrou por convite: 14 dias com tudo e, na primeira assinatura, mensal ou anual, desconto nos 3 primeiros meses. No anual, ele vira 5% na primeira cobrança: 20% em 3 dos 12 meses (regras em planos.sql e ritual-pagar). */
 export const DESCONTO = { porcento: 20, meses: 3 };
 const centavos = (preco: string) => Number(preco.replace(/[^\d]/g, ''));
 export const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
@@ -36,6 +36,10 @@ export type Ciclo = 'mensal' | 'anual';
 export const DESCONTO_ANUAL = 10;
 /** O ano inteiro, cobrado de uma vez, e quanto isso dá por mês. */
 export const precoAnual = (preco: string) => { const c = Math.round(centavos(preco) * 12 * (100 - DESCONTO_ANUAL) / 100); return { ano: reais(c), mes: reais(Math.round(c / 12)) }; };
+/** O primeiro ano de quem veio por convite: os 20% valem sobre 3 dos 12 meses. */
+export const anualComConvite = (preco: string) => reais(Math.round(centavos(precoAnual(preco).ano) * (1 - DESCONTO.porcento / 100 * DESCONTO.meses / 12)));
+/** Quanto o ano sai a menos do que 12 mensalidades. */
+export const economiaAnual = (preco: string) => reais(centavos(preco) * 12 - centavos(precoAnual(preco).ano));
 /** Dias que faltam do período completo, contando o de hoje; 0 = acabou. */
 export const diasDoConvite = (ate?: string, agora = Date.now()) => (ate ? Math.max(0, Math.ceil((Date.parse(ate) - agora) / 86_400_000)) : 0);
 
