@@ -97,9 +97,9 @@ test('mensal ou anual: a escolha muda o preço, a confirmação e o que vai para
   await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true, desconto: true, conviteAte: '2026-01-01T00:00:00Z' });
   await expect(page.getByTestId('pl-ia')).toContainText('R$ 79,90'); await expect(page.getByTestId('pl-ia').getByTestId('preco-convite')).toBeVisible();
   await page.getByTestId('ciclo-anual').click();
-  await expect(page.getByTestId('pl-ia')).toContainText('R$ 71,91'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 862,92 por ano'); await expect(page.getByTestId('pl-ia').getByTestId('preco-convite')).toContainText('R$ 819,77 no primeiro ano'); await expect(page.getByTestId('pl-gratis')).toContainText('R$ 0');
+  await expect(page.getByTestId('pl-ia')).toContainText('R$ 71,91'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 862,92 por ano'); await expect(page.getByTestId('pl-ia').getByTestId('preco-convite')).toContainText('R$ 690,34 no primeiro ano'); await expect(page.getByTestId('pl-gratis')).toContainText('R$ 0');
   await shot(page, 'anual');
-  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 819,77 no primeiro ano e R$ 862,92 por ano depois, cobrados de uma vez no cartão')).toBeVisible();
+  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 690,34 no primeiro ano e R$ 862,92 por ano depois, cobrados de uma vez no cartão')).toBeVisible();
   await page.getByTestId('confirm-ok').click(); await expect(page).toHaveURL(/pago-assinar-ia-anual$/);
 });
 
@@ -120,4 +120,9 @@ test('veio da contratação ainda nos 14 dias: explica quando a assinatura abre'
   await abrirPlanos(page, { plano: 'convite', venda: true, desconto: true, conviteAte: new Date(Date.now() + 5 * 86_400_000).toISOString() });
   await page.goto('./?plano=ia&ciclo=anual');
   await expect(page.getByTestId('plano-espera')).toBeAttached(); await expect(page.getByTestId('pl-ia')).toContainText('R$ 71,91'); await expect(page.getByTestId('confirm-ok')).toHaveCount(0);
+});
+test('depois do Carnaval, o anual custa 12 mensalidades e a tela não promete mais os 10%', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-10T00:00:01-03:00'));
+  await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true, desconto: true, conviteAte: '2026-01-01T00:00:00Z' }); await page.getByTestId('ciclo-anual').click();
+  await expect(page.getByTestId('ciclo-anual')).toHaveText('Anual'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 958,80 por ano'); await expect(page.getByTestId('pl-ia').getByTestId('preco-convite')).toContainText('R$ 767,04 no primeiro ano'); await expect(page.getByTestId('planos-screen')).not.toContainText(/Carnaval|10%/);
 });

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import ts from 'typescript';
-import { CATALOGO, DESCONTO, precoAnual, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
+import { CATALOGO, DESCONTO, FIM_DO_ANUAL, anualComConvite, precoAnual, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
 import { TODOS, alternar, definirLimite, modulosDe } from '../../src/domain/modulos';
 
 const fonte = fs.readFileSync('supabase/functions/ritual-pagar/index.ts', 'utf8');
@@ -10,6 +10,7 @@ const bloco = fonte.slice(fonte.indexOf('/* pagar:início'), fonte.indexOf('/* p
 const g = new Function(`${ts.transpileModule(bloco, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { PRECOS, precoDoCiclo, CUPOM, avisoValido, lerAssinatura, formulario };`)() as any;
 const U = '00000000-0000-0000-0000-000000000003', AGORA = Date.parse('2027-01-10T12:00:00Z'), S = AGORA / 1000;
 
+const ANTES = Date.parse('2027-01-20T12:00:00-03:00');
 describe('áreas por plano', () => {
   afterEach(() => definirLimite());
   it('com IA, convite, dona ou plano desconhecido: tudo o que a pessoa ligou', () => {
@@ -55,8 +56,11 @@ describe('convite', () => {
 });
 describe('pagamento', () => {
   it('o preço da tela é o cobrado', () => {
-    for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(precoAnual(c.preco).ano.replace(/\D/g, '')).toBe(String(g.precoDoCiclo(c.id, 'anual').centavos));
-    expect(precoAnual('R$ 119,90')).toEqual({ ano: 'R$ 1.294,92', mes: 'R$ 107,91' });
+    for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) for (const dia of [ANTES, FIM_DO_ANUAL - 1, FIM_DO_ANUAL]) expect(precoAnual(c.preco, dia).ano.replace(/\D/g, '')).toBe(String(g.precoDoCiclo(c.id, 'anual', dia).centavos));
+    expect(precoAnual('R$ 119,90', ANTES)).toEqual({ ano: 'R$ 1.294,92', mes: 'R$ 107,91' }); expect(precoAnual('R$ 119,90', FIM_DO_ANUAL)).toEqual({ ano: 'R$ 1.438,80', mes: 'R$ 119,90' });
+    expect(anualComConvite('R$ 79,90', ANTES)).toBe('R$ 690,34'); expect(anualComConvite('R$ 79,90', FIM_DO_ANUAL)).toBe('R$ 767,04');
+    expect(new Date(FIM_DO_ANUAL).toISOString()).toBe('2027-02-10T03:00:00.000Z'); // meia-noite de Brasília depois da terça de Carnaval
+    expect(g.lerAssinatura({ id: 's', customer: 'c', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_mais_anual_143880' }, current_period_end: S + 9 }] } }, AGORA)).toMatchObject({ plano: 'ia_mais' });
     expect(g.lerAssinatura({ id: 's', customer: 'c', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_mais_anual_129492' }, current_period_end: S + 9 }] } }, AGORA)).toMatchObject({ plano: 'ia_mais' });
     for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(c.preco).toBe(`R$ ${(g.PRECOS[c.id].centavos / 100).toFixed(2).replace('.', ',')}`);
   });

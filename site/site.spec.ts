@@ -51,7 +51,7 @@ test('o ponto chega ao pingo do nome no fim de cada página', async ({ page }) =
 });
 test('planos: compara os cinco no computador, troca mensal e anual e, no celular, mostra um por vez', async ({ page }) => {
   await page.goto('./planos/'); const t = page.locator('.compara'); await expect(t.locator('thead th:visible')).toHaveCount(1); await expect(t.locator('thead th:visible')).toContainText('R$ 79,90'); await expect(t.locator('tbody tr').nth(5).locator('td:visible')).toHaveText('Até 60 por mês');
-  await page.getByRole('button', { name: 'rito livre' }).click(); await page.getByRole('button', { name: /Anual/ }).click(); await expect(t.locator('thead th:visible')).toContainText('R$ 188,91'); await expect(t.locator('thead th:visible')).toContainText('R$ 2.266,92 por ano'); await expect(t.locator('tbody tr').nth(5).locator('td:visible')).toHaveText('Sem limite');
+  await page.getByRole('button', { name: 'rito livre' }).click(); await page.getByRole('button', { name: /Anual/ }).click(); await expect(t.locator('thead th:visible')).toContainText('R$ 188,91'); await expect(t.locator('thead th:visible')).toContainText('R$ 2.266,92 por ano', { useInnerText: true }); await expect(t.locator('tbody tr').nth(5).locator('td:visible')).toHaveText('Sem limite');
   await page.setViewportSize({ width: 1366, height: 768 }); await expect(t.locator('thead th:visible')).toHaveCount(5); await expect(t).toContainText('R$ 44,91'); await page.getByRole('button', { name: 'Mensal' }).click(); await expect(t.locator('.pr:visible b')).toHaveText(['Grátis', 'R$ 49,90', 'R$ 79,90', 'R$ 119,90', 'R$ 209,90']);
 });
 test('pedir convite: avisa o que falta, corrige o Gmail e confirma', async ({ page }) => {
@@ -85,14 +85,14 @@ test('acessibilidade, com e sem movimento, e links que existem', async ({ page, 
 
 test('planos sem script: os dois preços aparecem e a tabela rola para o lado sem espremer', async ({ browser, baseURL }) => {
   const c = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL }); const page = await c.newPage(); await page.goto('./planos/');
-  await expect(page.getByText('R$ 862,92 por ano')).toBeVisible(); await expect(page.locator('.pr.mensal b', { hasText: 'R$ 79,90' })).toBeVisible(); await expect(page.locator('.ciclos')).toBeHidden();
+  await expect(page.locator('.pr.anual small', { hasText: '862,92' })).toContainText('R$ 862,92 por ano', { useInnerText: true }); await expect(page.locator('.pr.mensal b', { hasText: 'R$ 79,90' })).toBeVisible(); await expect(page.locator('.ciclos')).toBeHidden();
   expect((await page.locator('.compara').boundingBox())!.width).toBeGreaterThan(800); await c.close();
 });
 
 test('contratação: o valor tocado abre o plano e o ciclo certos, e a venda fechada leva ao convite', async ({ page }) => {
-  await page.goto('./planos/'); await page.getByRole('button', { name: 'Anual (desc. 10%)' }).click(); await expect(page.getByText('você garante 10% a menos')).toBeVisible();
+  await page.goto('./planos/'); await page.getByRole('button', { name: 'Anual (desc. 10%)' }).click(); await expect(page.getByText('10% a menos por 12 meses')).toBeVisible();
   await page.locator('a.pr:visible').click(); await expect(page).toHaveURL(/assinar\/\?plano=ia&ciclo=anual/);
-  const c = page.locator('.contrato:visible'); await expect(c).toHaveCount(1); await expect(c.locator('.anual .valor b')).toHaveText('R$ 862,92'); await expect(page.locator('body')).not.toContainText(/nbsp|RR\$/); await expect(c).toContainText('R$ 95,88 a menos'); await expect(c).toContainText('R$ 819,77 no primeiro ano'); await expect(c).toContainText('até completar o ano pago');
+  const c = page.locator('.contrato:visible'); await expect(c).toHaveCount(1); await expect(c.locator('.anual .valor b')).toHaveText('R$ 862,92', { useInnerText: true }); await expect(page.locator('body')).not.toContainText(/nbsp|RR\$/); await expect(c).toContainText('R$ 95,88 a menos'); await expect(c).toContainText('R$ 690,34 no primeiro ano', { useInnerText: true }); await expect(c).toContainText('até completar o ano pago');
   await page.getByRole('button', { name: 'rotina' }).click(); await page.getByRole('button', { name: 'Mensal' }).click(); await expect(c).toContainText('R$ 49,90'); await expect(c).toContainText('até o fim do mês pago');
   await page.locator('.caixa').getByRole('link', { name: 'Pedir convite' }).click(); await expect(page.locator('#email')).toBeVisible();
 });
@@ -126,4 +126,15 @@ test('antes de 18/01, 8h: o convite mostra a data no lugar do formulário, que a
   const ics = await page.request.get(new URL((await page.getByRole('link', { name: 'Colocar na agenda' }).getAttribute('href'))!, page.url()).href); expect(await ics.text()).toContain('DTSTART:20270118T110000Z');
   await page.clock.setFixedTime(new Date('2027-01-18T08:00:01-03:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.locator('#email')).toBeVisible(); await expect(page.locator('.espera')).toBeHidden();
+});
+
+test('depois do Carnaval, os 10% do anual somem sozinhos do site', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-10T00:00:01-03:00'));
+  await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click(); const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true }); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
+  await v.click(); await page.waitForURL(/assinar/); await expect(page.locator('.contrato:visible')).toContainText('R$ 767,04'); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
+  await page.goto('./duvidas/'); await page.getByText('Quanto custa?').click(); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
+});
+test('página aberta na noite do Carnaval troca o preço do anual sozinha', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-02-09T23:59:50-03:00') }); await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click();
+  const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 862,92 por ano', { useInnerText: true }); await page.clock.runFor(15_000); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true });
 });

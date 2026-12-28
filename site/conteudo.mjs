@@ -13,7 +13,7 @@ export const AREAS = [
   { id: 'ciclo', nome: 'ciclo', cor: 'uva', titulo: 'nem todo ciclo tem 28 dias.', texto: 'O anel mostra em que dia você está e a fase estimada, a partir do que você registra.', itens: ['Com a IA, a fase entra na conta do treino e da dieta', 'Só aparece para quem ligar', 'É estimativa: não serve como contraceptivo nem diagnóstico'], alt: 'Tela Ciclo, com o dia do ciclo e a fase estimada' }
 ];
 
-/** Preço em centavos, no mensal. O anual tem 10% a menos e é cobrado de uma vez. */
+/** Preço em centavos, no mensal. O anual é cobrado de uma vez, com 10% a menos até o Carnaval. */
 export const PLANOS = [
   { nome: 'começo', peso: 300, dias: 1, preco: 0, frase: 'Para começar por duas áreas.' },
   { nome: 'rotina', id: 'completo', peso: 450, dias: 3, preco: 4990, frase: 'O dia inteiro, sem IA.' },
@@ -24,9 +24,13 @@ export const PLANOS = [
 export const reais = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
 /** true quando a venda abrir no app (ritual.abertura.venda): a contratação passa a levar ao login e ao pagamento. */
 export const VENDA = globalThis.process?.env.SITE_VENDA === '1' || false;
-/** Quem veio por convite: 20% em 3 meses. No anual, sobre 3 dos 12 meses, na primeira cobrança. */
-export const comConvite = (c, noAno) => Math.round(noAno ? anual(c) * 0.95 : c * 0.8);
-export const anual = (c) => Math.round(c * 12 * 0.9);
+/** Fim dos 10% do anual: terça de Carnaval, 09/02/2027, inclusive. Igual ao do app (`FIM_DO_ANUAL`) e a `PROMO`, em src/inicio.ts, que troca os valores na página sozinha. */
+export const FIM_DO_ANUAL = Date.parse('2027-02-10T00:00:00-03:00');
+export const anual = (c, comDesconto = true) => Math.round(c * 12 * (comDesconto ? 0.9 : 1));
+/** Quem veio por convite: 20% em 3 meses, no mensal, ou no primeiro ano inteiro, no anual. */
+export const comConvite = (c, noAno, comDesconto = true) => Math.round((noAno ? anual(c, comDesconto) : c) * 0.8);
+/** As duas versões vão na página; o script mostra a que vale hoje. Sem script, vale a do dia da montagem (vite.config.mjs esconde a outra). */
+export const promo = (com, sem = '') => `<span data-promo="sim">${com}</span>${sem && `<span data-promo="nao">${sem}</span>`}`;
 /** O que muda de um plano para o outro. true = tem; false = não tem. */
 export const COMPARA = [
   ['Áreas de registro', ['2, à sua escolha', '9', '9', '9', '9']],
@@ -42,7 +46,7 @@ export const COMPARA = [
 
 export const DUVIDAS = [
   ['Tem na App Store ou na Play Store?', 'Não. O Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
-  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês, e o anual sai 10% mais barato. Quem veio por convite tem 20% de desconto nos 3 primeiros meses da primeira assinatura. No anual, isso equivale a 5% a menos na primeira cobrança.'],
+  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês.' + promo(' Até o Carnaval, 9 de fevereiro, o anual sai 10% mais barato.') + ' Quem veio por convite tem 20% de desconto na primeira assinatura: nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual.'],
   ['Posso cancelar quando quiser?', 'Sim, no próprio app. A assinatura deixa de renovar, e você usa até o fim do mês ou do ano que já pagou. Nos primeiros 7 dias depois de contratar, dá para desistir e receber tudo de volta. Passar do mensal para o anual não abre um prazo novo.'],
   ['Preciso ter conta Google?', 'Sim. O convite vale para um e-mail, e é com a conta Google desse e-mail que você entra. Serve Gmail ou e-mail próprio que use o Google.'],
   ['Funciona sem internet?', 'Funciona para registrar e consultar: uma cópia fica no seu aparelho e sobe quando a conexão volta. O que depende de IA precisa de rede.'],

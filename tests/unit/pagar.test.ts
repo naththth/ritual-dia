@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import ts from 'typescript';
 
 const U = '00000000-0000-0000-0000-000000000003';
-let fn: (r: Request) => Promise<Response>, env: Record<string, string> = {}, conta: any, segredos: Record<string, string>, pedidos: string[], rpcs: [string, any][], stripe: (metodo: string, caminho: string) => any;
+let fn: (r: Request) => Promise<Response>, env: Record<string, string> = {}, conta: any, segredos: Record<string, string>, pedidos: string[], rpcs: [string, any][], stripe: (metodo: string, caminho: string, corpo?: string) => any;
 beforeAll(() => {
   const src = fs.readFileSync('supabase/functions/ritual-pagar/index.ts', 'utf8').replace(/^import .*$/gm, '');
   const createClient = () => ({
@@ -19,7 +19,7 @@ beforeEach(() => {
   env = { SUPABASE_URL: 'https://x.supabase.co', STRIPE_SECRET_KEY: 'sk_live_x' }; segredos = { cron_secret: 'c', stripe_portal: 'bpc_1', stripe_aviso: 'whsec_1' }; pedidos = []; rpcs = [];
   conta = { plano: 'gratis', venda: true, cliente: null, ref: null };
   stripe = (_m, c) => c.includes('lookup_keys%5B3%5D') ? { data: [1, 3, 5, 7].map((n) => ({ id: `price_${n}`, product: `prod_${n}` })) } : c.startsWith('prices') ? { data: [{ id: 'price_1', product: 'prod_1', unit_amount: c.includes('anual') ? 86292 : 7990, currency: 'brl' }] } : c === 'customers' ? { id: 'cus_1' } : c === 'checkout/sessions' ? { url: 'https://checkout.stripe.com/x' } : c === 'billing_portal/sessions' ? { url: 'https://billing.stripe.com/x' } : { data: [], id: 'id_1', secret: 'whsec_novo' };
-  vi.stubGlobal('fetch', async (u: string, o: any) => { const c = u.replace('https://api.stripe.com/v1/', ''); pedidos.push(`${o.method} ${c} ${o.body ?? ''}`); return new Response(JSON.stringify(stripe(o.method, c))); });
+  vi.stubGlobal('fetch', async (u: string, o: any) => { const c = u.replace('https://api.stripe.com/v1/', ''); pedidos.push(`${o.method} ${c} ${o.body ?? ''}`); return new Response(JSON.stringify(stripe(o.method, c, decodeURIComponent(String(o.body ?? ''))))); });
 });
 const pedir = async (b: any, h: Record<string, string> = { authorization: 'Bearer ela' }) => { const r = await fn(new Request('https://x/f', { method: 'POST', headers: h, body: typeof b === 'string' ? b : JSON.stringify(b) })); return { st: r.status, ...(await r.json()) }; };
 const fez = (t: string) => pedidos.some((p) => p.startsWith(t));
@@ -50,27 +50,38 @@ describe('ritual-pagar', () => {
     const antes = stripe, com = (status: string) => { stripe = (m, c) => c.startsWith('subscriptions?') ? { data: [{ status }] } : antes(m, c); };
     com('incomplete_expired'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).toContain('discounts');
     com('canceled'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).not.toContain('discounts');
-    stripe = (m, c) => c.startsWith('coupons?') ? { data: [{ id: 'rittu_convite_20_3m' }, { id: 'rittu_convite_anual_5' }] } : antes(m, c); pedidos = [];
+    stripe = (m, c) => c.startsWith('coupons?') ? { data: [{ id: 'rittu_convite_20_3m' }, { id: 'rittu_convite_anual_20' }] } : antes(m, c); pedidos = [];
     await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' }); expect(fez('POST coupons')).toBe(false);
     stripe = antes; await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' });
     expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=20&duration=repeating&duration_in_months=3');
   });
-  it('mensal ou anual: cobra o preço certo, e o desconto do convite no anual é de 5%, uma vez', async () => {
+  it('mensal ou anual: cobra o preço certo, e o desconto do convite no anual é de 20%, uma vez', async () => {
     const quer = (ciclo?: string) => pedir({ action: 'assinar', plano: 'ia', ciclo });
     await quer(); expect(pedidos.some((p) => p.includes('ritual_ia_7990'))).toBe(true);
     conta = { ...conta, convidada: true }; pedidos = [];
-    expect((await quer('anual')).url).toContain('checkout.stripe.com'); expect(pedidos.some((p) => p.includes('ritual_ia_anual_86292'))).toBe(true); expect(decodeURIComponent(pedidos.at(-1)!)).toContain('discounts[0][coupon]=rittu_convite_anual_5');
-    expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=5&duration=once');
+    expect((await quer('anual')).url).toContain('checkout.stripe.com'); expect(pedidos.some((p) => p.includes('ritual_ia_anual_86292'))).toBe(true); expect(decodeURIComponent(pedidos.at(-1)!)).toContain('discounts[0][coupon]=rittu_convite_anual_20');
+    expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=20&duration=once');
+    // Tela aberta na virada do prazo: o valor visto não é mais o cobrado, e nada segue para a Stripe.
+    pedidos = []; expect(await pedir({ action: 'assinar', plano: 'ia', ciclo: 'anual', centavos: 95880 })).toMatchObject({ st: 409, error: expect.stringContaining('O preço mudou') }); expect(pedidos).toEqual([]);
+    expect((await pedir({ action: 'assinar', plano: 'ia', ciclo: 'anual', centavos: 86292 })).url).toContain('checkout.stripe.com');
     expect((await quer('semanal')).st).toBe(400); expect((await pedir({ action: 'assinar', plano: 'constructor' })).st).toBe(400);
-    // Preparar do zero: 8 preços em 8 produtos, um cupom para os 4 mensais, outro para os 4 anuais e o portal que já existia atualizado com todos.
+    // Preparar do zero: 12 preços em 8 produtos (o anual tem o preço com desconto e o cheio), um cupom para os 4 mensais, outro para os 4 anuais e o portal que já existia atualizado com todos.
     const criados: any[] = []; pedidos = [];
-    stripe = (m, c) => { if (c === 'prices') { const n = criados.length + 1; criados.push({ id: `price_${n}`, product: `prod_${n}` }); return criados[n - 1]; } return c.startsWith('prices?') ? { data: c.includes('lookup_keys%5B3%5D') ? criados.filter((_, i) => i % 2 === (c.includes('anual') ? 1 : 0)) : [] } : { data: [], id: 'id_1', secret: 's' }; };
+    let prod = 0;
+    stripe = (m, c, b = '') => { if (c === 'prices') { criados.push({ id: `price_${criados.length + 1}`, product: b.match(/(?:^|&)product=(prod_\d+)/)?.[1] ?? `prod_${++prod}`, chave: b.match(/lookup_key=(\w+)/)![1] }); return criados.at(-1); } return c.startsWith('prices?') ? { data: criados.filter((p) => new URLSearchParams(c.slice(7)).toString().split('&').some((x) => x.endsWith(`=${p.chave}`))) } : { data: [], id: 'id_1', secret: 's' }; };
     await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' });
-    const feitos = pedidos.map((p) => decodeURIComponent(p)), precos = feitos.filter((p) => p.startsWith('POST prices')); expect(precos).toHaveLength(8);
+    const feitos = pedidos.map((p) => decodeURIComponent(p)), precos = feitos.filter((p) => p.startsWith('POST prices')); expect(precos).toHaveLength(12); expect(prod).toBe(8); expect(precos[1]).toContain('unit_amount=53892'); expect(precos[2]).toContain('unit_amount=59880'); expect(precos[2]).toContain('product=prod_2');
     expect(precos[0]).toContain('recurring[interval]=month'); expect(precos[1]).toContain('recurring[interval]=year');
     const cupom = feitos.find((p) => p.startsWith('POST coupons'))!; ['prod_1', 'prod_3', 'prod_5', 'prod_7'].forEach((p) => expect(cupom).toContain(p)); expect(cupom).not.toContain('prod_2');
     const doAno = feitos.filter((p) => p.startsWith('POST coupons'))[1]; ['prod_2', 'prod_4', 'prod_6', 'prod_8'].forEach((p) => expect(doAno).toContain(p)); expect(doAno).not.toContain('prod_1');
-    const portal = feitos.find((p) => p.startsWith('POST billing_portal/configurations/bpc_1'))!; expect(portal).toContain('prod_8'); expect(portal).toContain('price_2');
+    const portal = feitos.find((p) => p.startsWith('POST billing_portal/configurations/bpc_1'))!; expect(portal).toContain('prod_8'); expect(portal).toContain('[prices][0]=price_2&'); expect(portal).not.toContain('price_3&'); expect(segredos.stripe_portal_anual).toBe('desconto');
+    // Depois do Carnaval: o portal é refeito na primeira visita, com o preço cheio, sem criar nada, e a compra cobra 12 mensalidades.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-02-10T00:00:00-03:00') });
+    try {
+      const base = stripe; stripe = (m, c, b) => c.startsWith('billing_portal/sessions') ? { url: 'https://billing.stripe.com/x' } : base(m, c, b);
+      for (const vez of [1, 0]) { pedidos = []; conta = { plano: 'ia', venda: true, cliente: 'cus_1' }; expect((await pedir({ action: 'gerenciar' })).url).toContain('billing.stripe.com'); expect(pedidos.filter((p) => p.startsWith('POST billing_portal/configurations'))).toHaveLength(vez); expect(fez('POST prices')).toBe(false); if (vez) expect(decodeURIComponent(pedidos.find((p) => p.startsWith('POST billing_portal/configurations'))!)).toContain('[prices][0]=price_3&'); }
+      expect(segredos.stripe_portal_anual).toBe('cheio');
+    } finally { vi.useRealTimers(); }
   });
   it('quem já assina, mesmo com cartão recusado, vai ao portal em vez de comprar de novo', async () => {
     conta.cliente = 'cus_1'; const antes = stripe; stripe = (m, c) => c.startsWith('subscriptions?') ? { data: [{ status: 'past_due' }] } : antes(m, c);

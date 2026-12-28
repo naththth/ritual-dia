@@ -22,4 +22,4 @@ Antes de qualquer correção, fazer o backup em Ajustes. A restauração mescla 
 
 Cópia diária às 3h10 (7 dias e os 4 últimos domingos). Para devolver o que sumiu ou foi excluído, sem sobrescrever o que está ativo:
 `select ritual.restaurar('AAAA-MM-DD');` ou, só um tipo, `select ritual.restaurar('AAAA-MM-DD', 'workout');`.
-O SQL completo das proteções está em `supabase/sql/protecao.sql`. Protege de erro e exclusão, não da perda do projeto Supabase.
+Cada versão de um registro é guardada uma vez só, com o período em que valeu (`ritual.copias`); `select * from ritual.backup_dias;` mostra os dias que dá para recuperar, e `ritual.copia_do_dia('AAAA-MM-DD')`, como tudo estava. O SQL está em `supabase/sql/copias.sql`. Protege de erro e exclusão, não da perda do projeto Supabase.

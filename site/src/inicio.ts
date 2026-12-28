@@ -13,12 +13,15 @@ function pedir() { if (marcado) return; marcado = true; requestAnimationFrame(()
 
 /* ---------- Fase do lançamento: antes de 18/01/2027, 8h de Brasília, e depois ---------- */
 const ABRE = Date.parse('2027-01-18T08:00:00-03:00');
+const PROMO = Date.parse('2027-02-10T00:00:00-03:00'); // fim dos 10% do anual: terça de Carnaval, inclusive
 let relogio = 0;
 function fase() {
   const falta = ABRE - Date.now();
   $$('[data-fase]').forEach((e) => { e.hidden = (e.dataset.fase === 'depois') !== (falta <= 0); });
-  // Quem espera com a página aberta vê o formulário aparecer na hora.
-  clearTimeout(relogio); if (falta > 0) relogio = window.setTimeout(fase, Math.min(falta + 50, 3600_000));
+  $$('[data-promo]').forEach((e) => { e.hidden = (e.dataset.promo === 'sim') !== (Date.now() < PROMO); });
+  // Quem espera com a página aberta vê o formulário aparecer, e o desconto do anual sair, na hora.
+  const proximo = [ABRE, PROMO].find((t) => t > Date.now());
+  clearTimeout(relogio); if (proximo) relogio = window.setTimeout(fase, Math.min(proximo - Date.now() + 50, 3600_000));
   pedir();
 }
 fase(); document.addEventListener('visibilitychange', () => { if (!document.hidden) fase(); });

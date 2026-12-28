@@ -44,17 +44,20 @@ const PRECOS: Record<string, { nome: string; centavos: number }> = {
   ia_mais: { nome: 'Rito', centavos: 11990 },
   ilimitado: { nome: 'Rito Livre', centavos: 20990 }
 };
-/** Mensal, ou anual com 10% a menos, cobrado de uma vez. A chave leva o valor: preço novo nasce com chave nova. */
+/** 10% a menos no anual até o Carnaval de 2027 (09/02, inclusive). Depois, o ano custa 12 mensalidades. Igual a FIM_DO_ANUAL, em src/domain/planos.ts. */
+const FIM_DO_ANUAL = Date.parse('2027-02-10T00:00:00-03:00');
+/** Mensal, ou anual cobrado de uma vez. A chave leva o valor: preço novo nasce com chave nova. */
 type Ciclo = 'mensal' | 'anual';
 const CICLOS: Ciclo[] = ['mensal', 'anual'];
-function precoDoCiclo(plano: string, ciclo: Ciclo): { chave: string; centavos: number; intervalo: 'month' | 'year' } {
-  const centavos = ciclo === 'anual' ? Math.round(PRECOS[plano].centavos * 12 * 0.9) : PRECOS[plano].centavos;
+function precoDoCiclo(plano: string, ciclo: Ciclo, agora = Date.now()): { chave: string; centavos: number; intervalo: 'month' | 'year' } {
+  const centavos = ciclo === 'anual' ? Math.round(PRECOS[plano].centavos * 12 * (agora < FIM_DO_ANUAL ? 0.9 : 1)) : PRECOS[plano].centavos;
   return { chave: `ritual_${plano}_${ciclo === 'anual' ? 'anual_' : ''}${centavos}`, centavos, intervalo: ciclo === 'anual' ? 'year' : 'month' };
 }
-/** Quem entrou por convite: 20% nos 3 primeiros meses da primeira assinatura; no anual, 5% na primeira cobrança. Igual a DESCONTO, em src/domain/planos.ts. */
+/** Todas as chaves de um plano, com e sem o desconto do anual: assinatura antiga continua reconhecida depois do prazo. */
+const chavesDo = (plano: string) => [precoDoCiclo(plano, 'mensal'), precoDoCiclo(plano, 'anual', 0), precoDoCiclo(plano, 'anual', FIM_DO_ANUAL)];
+/** Quem entrou por convite, na primeira assinatura: 20% nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual. Igual a DESCONTO, em src/domain/planos.ts. */
 const CUPOM = { id: 'rittu_convite_20_3m', porcento: 20, meses: 3 };
-/** No anual, os mesmos 20% em 3 dos 12 meses: 5% na primeira cobrança do ano, e só nela. */
-const CUPOM_ANUAL = { id: 'rittu_convite_anual_5', porcento: CUPOM.porcento * CUPOM.meses / 12 };
+const CUPOM_ANUAL = { id: 'rittu_convite_anual_20', porcento: CUPOM.porcento };
 /** Dias a mais depois do vencimento, para o cartão ser cobrado de novo sem cortar a pessoa. */
 const FOLGA = 3 * 86_400;
 /** Confere a assinatura do aviso (HMAC-SHA256 de "t.corpo") e recusa aviso com mais de 5 minutos. */
@@ -69,7 +72,7 @@ async function avisoValido(corpo: string, cabecalho: string, segredo: string, ag
 /** O que gravar a partir da assinatura da Stripe. null = não é nossa ou ainda não foi paga. */
 function lerAssinatura(s: any, agora = Date.now()): { user: string; plano: string; ate: string; ref: string; cliente: string } | null {
   const item = s?.items?.data?.[0], user = String(s?.metadata?.user_id ?? '');
-  const plano = Object.keys(PRECOS).find((p) => CICLOS.some((c) => precoDoCiclo(p, c).chave === item?.price?.lookup_key)) ?? (PRECOS[item?.price?.metadata?.plano] ? item.price.metadata.plano : undefined);
+  const plano = Object.keys(PRECOS).find((p) => chavesDo(p).some((c) => c.chave === item?.price?.lookup_key)) ?? (PRECOS[item?.price?.metadata?.plano] ? item.price.metadata.plano : undefined);
   if (!plano || !/^[0-9a-f-]{36}$/i.test(user) || s.status === 'incomplete') return null;
   const fim = Number(item?.current_period_end ?? s.current_period_end) || 0;
   const vale = ['active', 'trialing', 'past_due'].includes(s.status);
@@ -179,7 +182,7 @@ async function gravar(ref: string) {
 }
 
 /** Cria o cupom do convite se faltar. Procura na lista: pedir direto um cupom que não existe volta como erro.
- *  Cada um vale só para os produtos do seu ciclo: quem troca para o anual no portal não leva 20% sobre o ano inteiro. */
+ *  Cada um vale só para os produtos do seu ciclo: quem já usou o desconto no mensal e troca para o anual no portal não leva outro sobre o ano. */
 async function garantirCupom(ciclo: Ciclo): Promise<string> {
   const id = ciclo === 'anual' ? CUPOM_ANUAL.id : CUPOM.id;
   const cupons = (await stripe('GET', 'coupons', { limit: 100 })).data ?? [];
@@ -192,14 +195,23 @@ async function garantirCupom(ciclo: Ciclo): Promise<string> {
   return id;
 }
 
+/** Qual preço do anual o portal está oferecendo. Virou o prazo, o portal é refeito na primeira visita. */
+const faseDoAnual = (agora = Date.now()) => (agora < FIM_DO_ANUAL ? 'desconto' : 'cheio');
+
 async function preparar() {
+  const agora = Date.now(); // um relógio só: a marca gravada no fim é a dos preços que foram para o portal
   const produtos: { product: string; prices: string[] }[] = [];
   // Mensal e anual em produtos separados, para cada um ter o seu cupom do convite.
   for (const [plano, p] of Object.entries(PRECOS)) for (const ciclo of CICLOS) {
-    const c = precoDoCiclo(plano, ciclo);
-    let preco = (await stripe('GET', 'prices', { lookup_keys: [c.chave], active: true, limit: 1 })).data?.[0];
-    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: c.centavos, recurring: { interval: c.intervalo }, lookup_key: c.chave, metadata: { plano }, product_data: { name: `Rittu ${p.nome}${ciclo === 'anual' ? ' anual' : ''}` } }, `preco-${c.chave}`);
-    produtos.push({ product: String(preco.product), prices: [preco.id] });
+    // O anual nasce com os dois preços no mesmo produto, o do desconto e o cheio: no dia da virada, nada precisa ser criado. O portal oferece só o que vale agora.
+    const versoes = ciclo === 'anual' ? [precoDoCiclo(plano, ciclo, 0), precoDoCiclo(plano, ciclo, FIM_DO_ANUAL)] : [precoDoCiclo(plano, ciclo)];
+    let product: string | undefined;
+    for (const c of versoes) {
+      let preco = (await stripe('GET', 'prices', { lookup_keys: [c.chave], active: true, limit: 1 })).data?.[0];
+      preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: c.centavos, recurring: { interval: c.intervalo }, lookup_key: c.chave, metadata: { plano }, ...(product ? { product } : { product_data: { name: `Rittu ${p.nome}${ciclo === 'anual' ? ' anual' : ''}` } }) }, `preco-${c.chave}`);
+      product ??= String(preco.product);
+      if (c.chave === precoDoCiclo(plano, ciclo, agora).chave) produtos.push({ product: String(preco.product), prices: [preco.id] });
+    }
   }
   for (const ciclo of CICLOS) await garantirCupom(ciclo);
   // O portal que já existe também recebe os preços de agora: sem isso, a troca de plano cobraria os antigos.
@@ -211,6 +223,7 @@ async function preparar() {
     const portal = await stripe('POST', 'billing_portal/configurations', { ...enderecos, features });
     await guardarSegredo(`stripe_portal${modo()}`, portal.id);
   }
+  await guardarSegredo(`stripe_portal_anual${modo()}`, faseDoAnual(agora));
   if (!(await segredo(`stripe_aviso${modo()}`))) {
     const w = await stripe('POST', 'webhook_endpoints', { url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/ritual-pagar`, api_version: '2025-03-31.basil', enabled_events: ['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted'] });
     await guardarSegredo(`stripe_aviso${modo()}`, w.secret);
@@ -232,7 +245,7 @@ Deno.serve(async (req) => {
       if (typeof ref === 'string') await gravar(ref);
       return json({ ok: true });
     }
-    const { action, plano, ciclo = 'mensal' } = JSON.parse(corpo || '{}');
+    const { action, plano, ciclo = 'mensal', centavos } = JSON.parse(corpo || '{}');
     if (!Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
     if (action === 'preparar') {
       const certo = await segredo('cron_secret');
@@ -243,7 +256,10 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Entre com Google para assinar.' }, 401);
     const { data: a, error } = await admin.rpc('assinatura_de', { p_user: user.id });
     if (error) throw new Aviso('Não consegui conferir o seu plano. Tente de novo.');
-    const portal = async (customer: string) => (await stripe('POST', 'billing_portal/sessions', { customer, configuration: await segredo(`stripe_portal${modo()}`), return_url: `${APP()}#/planos`, locale: 'pt-BR' })).url;
+    const portal = async (customer: string) => {
+      if ((await segredo(`stripe_portal_anual${modo()}`)) !== faseDoAnual()) await preparar();
+      return (await stripe('POST', 'billing_portal/sessions', { customer, configuration: await segredo(`stripe_portal${modo()}`), return_url: `${APP()}#/planos`, locale: 'pt-BR' })).url;
+    };
     if (action === 'gerenciar') return a.cliente ? json({ url: await portal(a.cliente) }) : json({ error: 'Você ainda não tem assinatura.' }, 404);
     if (action === 'cancelar') {
       const feito = a.cliente ? await cancelar(a.cliente, stripe) : undefined;
@@ -253,6 +269,8 @@ Deno.serve(async (req) => {
       return json({ ok: true, reembolso: feito.reembolso, pendente: feito.pendente, ate: feito.ate });
     }
     if (action !== 'assinar' || !Object.hasOwn(PRECOS, plano) || !CICLOS.includes(ciclo)) return json({ error: 'Pedido desconhecido.' }, 400);
+    // A tela pode ter ficado aberta na virada do prazo do anual: ninguém paga um valor diferente do que viu.
+    if (centavos !== undefined && centavos !== precoDoCiclo(plano, ciclo).centavos) return json({ error: 'O preço mudou. Confira o valor novo e toque de novo.' }, 409);
     if (!a.venda) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
     if (['dona', 'convite'].includes(a.plano)) return json({ error: a.plano === 'dona' ? 'A sua conta já tem a IA incluída, sem custo.' : 'Seus 14 dias completos ainda estão valendo, sem custo. Assine quando eles terminarem.' }, 409);
     // Quem já assina troca de plano no portal: abrir outra compra criaria duas cobranças.

@@ -6,7 +6,7 @@ import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
-import { CATALOGO, DESCONTO, DESCONTO_ANUAL, MAX_AREAS, anualComConvite, comDesconto, diasDoConvite, economiaAnual, precoAnual, reais, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
+import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, precoAnual, reais, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
@@ -112,12 +112,14 @@ export function PlanosScreen() {
   const [ciclo, setCiclo] = useState<Ciclo>(params.get('ciclo') === 'anual' ? 'anual' : 'mensal');
   const anual = ciclo === 'anual';
   const abrir = async (acao: 'assinar' | 'gerenciar', plano?: PlanoPago) => {
+    let visto: number | undefined;
     if (acao === 'assinar') {
       const c = CATALOGO.find((x) => x.id === plano)!;
+      visto = centavosDaCobranca(c.preco, ciclo);
       if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${anual ? `${r.desconto ? `${anualComConvite(c.preco)} no primeiro ano e ${precoAnual(c.preco).ano} por ano depois` : `${precoAnual(c.preco).ano} por ano`}, cobrados de uma vez` : r.desconto ? `${comDesconto(c.preco)} por mês nos ${DESCONTO.meses} primeiros meses e ${c.preco} depois,` : `${c.preco} por mês`} no cartão, com renovação automática. Cancele quando quiser: não renova, e você usa até o fim do ${anual ? 'ano' : 'mês'} pago. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
     }
     setIndo(plano ?? 'gerenciar');
-    try { const url = await paginaDePagamento(acao, plano, ciclo); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
+    try { const url = await paginaDePagamento(acao, plano, ciclo, visto); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
   };
   // Veio da página de contratação do site: mostra o plano escolhido e, com a venda aberta, já pede a confirmação.
   const ver = params.get('ver'), aberto = useRef(false);
@@ -157,13 +159,13 @@ export function PlanosScreen() {
       {porEmail && <a className="btn btn-ink btn-block" href="mailto:nath@autherahub.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
       {ver && r.plano === 'convite' && r.conviteAte && <p className="notice" role="status" data-testid="plano-espera">Você ainda está nos 14 dias completos. A assinatura abre quando eles terminarem, e o plano que você escolheu está logo abaixo.</p>}
-      {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale nos {DESCONTO.meses} primeiros meses da sua primeira assinatura, em qualquer plano pago. No anual, ele entra na primeira cobrança e equivale a 5% do ano, além dos {DESCONTO_ANUAL}%.</p></section>}
+      {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale na sua primeira assinatura, em qualquer plano pago: nos {DESCONTO.meses} primeiros meses, no mensal, ou no primeiro ano inteiro, no anual{descontoAnual() ? `, somado aos ${descontoAnual()}% de lá` : ''}.</p></section>}
       <UsoDaIA />
       {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
       <h2 className="set-group">{r.plano === 'convite' && r.conviteAte ? 'Para depois dos 14 dias' : fora ? 'Os planos' : 'Escolha o seu'}</h2>
       <div className="chips" role="group" aria-label="Como pagar" style={{ marginBottom: 12 }}>
         <Chip on={!anual} onClick={() => setCiclo('mensal')} testId="ciclo-mensal">Mensal</Chip>
-        <Chip on={anual} onClick={() => setCiclo('anual')} testId="ciclo-anual">Anual (desc. {DESCONTO_ANUAL}%)</Chip>
+        <Chip on={anual} onClick={() => setCiclo('anual')} testId="ciclo-anual">Anual{descontoAnual() ? ` (desc. ${descontoAnual()}%)` : ''}</Chip>
       </div>
       <div className="pl-lista">
         {CATALOGO.map((c) => {
@@ -171,7 +173,7 @@ export function PlanosScreen() {
           return (
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
               <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{anual && c.id !== 'gratis' ? precoAnual(c.preco).mes : c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
-              {anual && c.id !== 'gratis' && <p className="small" data-testid="preco-ano" style={{ margin: '2px 0 6px' }}><b>{precoAnual(c.preco).ano}</b> por ano, cobrados de uma vez. {!fora && r.venda && !r.paga ? 'Escolhendo o anual agora' : 'No anual'}, são {economiaAnual(c.preco)} a menos em 12 meses.</p>}
+              {anual && c.id !== 'gratis' && <p className="small" data-testid="preco-ano" style={{ margin: '2px 0 6px' }}><b>{precoAnual(c.preco).ano}</b> por ano, cobrados de uma vez.{descontoAnual() ? ` Só até o Carnaval, 9 de fevereiro: ${economiaAnual(c.preco)} a menos em 12 meses.` : ''}</p>}
               {r.desconto && c.id !== 'gratis' && <p className="small" data-testid="preco-convite" style={{ margin: '2px 0 6px' }}>Com o convite, <b>{anual ? anualComConvite(c.preco) : comDesconto(c.preco)}</b> {anual ? 'no primeiro ano' : `por mês nos ${DESCONTO.meses} primeiros meses`}.</p>}
               <p className="pl-acesso">{c.id === 'gratis' ? 'Sem pagar, você acessa:' : 'Com esse valor, você acessa:'}</p>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>

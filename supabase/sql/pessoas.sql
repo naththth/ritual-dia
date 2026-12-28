@@ -30,17 +30,10 @@ create or replace function public.ai_allow_user(p_user uuid, p_fn text, p_limit 
   returning n <= p_limit
 $$;
 
--- O que não sai sozinho quando a conta é apagada (o resto é apagado em cascata).
-create or replace function public.apagar_sobras(p_user uuid) returns void language plpgsql security definer set search_path = '' as $$
-begin
-  delete from ritual.records_backup where user_id = p_user;
-  delete from public.app_errors where user_id = p_user;
-  delete from ritual.ai_usage_user where user_id = p_user;
-  delete from ritual.convites c using auth.users u where u.id = p_user and c.email = lower(u.email);
-end $$;
+-- `apagar_sobras`, que limpa o que não sai sozinho com a conta, está em copias.sql.
 
-revoke all on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int), public.apagar_sobras(uuid) from public, anon, authenticated;
-grant execute on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int), public.apagar_sobras(uuid) to service_role;
+revoke all on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int) from public, anon, authenticated;
+grant execute on function public.pode_usar(uuid), public.ai_allow_user(uuid, text, int) to service_role;
 
 create or replace function public.e_a_primeira_conta(p_user uuid) returns boolean language sql security definer set search_path = '' as $$
   select p_user = (select id from auth.users order by created_at limit 1)
