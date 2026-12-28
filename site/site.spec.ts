@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './assinar/', './entrar/'];
+// Os testes rodam com os pedidos já abertos; o de antes da abertura muda o relógio.
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2027-01-20T10:00:00-03:00')); });
 const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => m.type() === 'error' && e.push(m.text())); return e; };
 
 for (const [w, h] of [[320, 568], [360, 740], [390, 844], [768, 1024], [844, 390], [1024, 700], [1366, 768], [1440, 900], [1920, 1080]]) test(`cabe em ${w} x ${h}`, async ({ page }) => {
@@ -115,4 +117,13 @@ test('dúvidas: abrir uma pergunta não move o título, e o ponto continua no fi
     await page.locator('.duvidas summary').nth(i).click(); expect(await topo()).toBe(antes);
     await expect.poll(() => page.evaluate(() => { const c = (s: string) => { const r = document.querySelector(s)!.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [a, b] = [c('#hoje'), c('h1 [data-hoje]')]; return Math.hypot(a[0] - b[0], a[1] - b[1]); })).toBeLessThan(2);
   }
+});
+
+test('antes de 18/01, 8h: o convite mostra a data no lugar do formulário, que abre na hora', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-18T07:59:00-03:00')); await page.goto('./convite/');
+  await expect(page.getByText('18 de janeiro', { exact: true })).toBeVisible(); await expect(page.locator('#pedido')).toBeHidden(); await expect(page.locator('h1')).toHaveText('peça o seu convite dia 18.');
+  for (const width of [320, 390, 1024, 1440]) { await page.setViewportSize({ width, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll<HTMLElement>('.espera *')].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')), String(width)).toBe(true); }
+  const ics = await page.request.get(new URL((await page.getByRole('link', { name: 'Colocar na agenda' }).getAttribute('href'))!, page.url()).href); expect(await ics.text()).toContain('DTSTART:20270118T110000Z');
+  await page.clock.setFixedTime(new Date('2027-01-18T08:00:01-03:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.locator('#email')).toBeVisible(); await expect(page.locator('.espera')).toBeHidden();
 });

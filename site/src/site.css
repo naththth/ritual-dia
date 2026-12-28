@@ -148,6 +148,7 @@ html:not(.js) .pag-planos .w { overflow-x: auto; } html:not(.js) .compara { min-
 @media (min-width: 900px) { .fim-g { grid-template-columns: 1.2fr 1fr; gap: 40px 80px; align-items: center; } .fim .bt { justify-self: end; } .fim-g > .p { align-self: center; } }
 
 /* Entrar e página perdida */
+.espera .rot { margin: 0 0 6px; } .espera .quando { font-size: clamp(38px, 4.6vw, 62px); line-height: 1.02; margin: 0 0 6px; } .espera .g + p { margin-top: 18px; } .caixa .espera .bt + .bt { margin-top: 10px; }
 .perdida { min-height: 100svh; background: var(--laranja); display: grid; grid-template-rows: auto 1fr; } .perdida .topo-m { color: var(--vinho); height: 38px; margin: 26px 0 0; display: inline-block; } .perdida .pingo { fill: var(--creme); }
 .porta-g { display: grid; gap: 40px; align-content: center; width: 100%; } .porta-g h1 { font-size: clamp(46px, 9vw, 120px); font-weight: 900; margin-bottom: 26px; } .porta .caixa p { margin: 16px 0 0; } .porta .caixa .bt { margin-top: 0; gap: 12px; } .instalar { margin-top: 26px; border-top: 1.5px solid #3d130d33; } .instalar summary { display: flex; justify-content: space-between; align-items: center; font-weight: 700; padding: 18px 0; } .instalar ol { margin: 0; padding: 0 0 8px 20px; } .instalar h2 { font: 700 16px Fig; margin: 6px 0; } .instalar + .instalar { margin: 0; }
 @media (min-width: 960px) { .porta-g { grid-template-columns: 1.25fr 1fr; align-items: center; gap: 70px; } }

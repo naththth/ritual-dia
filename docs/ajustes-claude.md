@@ -43,6 +43,8 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 ## Site de apresentação (`site/`)
 Página de fora do app, para o domínio próprio: apresentação, pedido de convite e a porta de entrada (`site/entrar`). Sem React; textos repetidos em `site/conteudo.mjs`, o resto em `site/index.html`.
 - `npm run site` gera `dist-site/`; `npm run site:e2e` gera e testa. `SITE_NO_AR=1 npm run site` é a montagem do domínio (CNAME, robots, sitemap, aberta a buscadores). Sem isso sai com `noindex`.
+- O site no domínio é publicado no repositório `naththth/rittu-site` (branch `main`, raiz): rode `SITE_NO_AR=1 npm run site`, troque o conteúdo de lá pelo de `dist-site/` (com `CNAME` e `.nojekyll`) e faça push. A cópia em `gh-pages/site/` é só prévia, sem buscadores.
+- O formulário de convite só aparece a partir de 18/01/2027, 8h (`ABRE` em `site/src/inicio.ts`); antes, a página mostra a data.
 - O site não pode ocupar o endereço do app: domínio próprio neste repositório redireciona `/ritual-dia/` e quem já instalou perde a instalação. Fica num repositório só dele, ou em `/ritual-dia/site/` enquanto é prévia (ao publicar o `gh-pages`, manter a pasta `site/`).
 - Entrar: o site abre o app com `?entrar=google`, que segue direto para o Google (`pediuEntrada`, em `sync.ts`). `APP_URL` na montagem muda o endereço do app.
 - Pedidos: `pedir_convite` grava em `ritual.pedidos` (`supabase/sql/pedidos.sql`); a conta que administra vê a fila e convida em Ajustes, Convites. Mudou o que o formulário pede, mude a seção "Se você pediu convite pelo site" da política.

@@ -12,8 +12,16 @@ let marcado = false;
 function pedir() { if (marcado) return; marcado = true; requestAnimationFrame(() => { marcado = false; andar(); }); }
 
 /* ---------- Fase do lançamento: antes de 18/01/2027, 8h de Brasília, e depois ---------- */
-const abriu = Date.now() >= Date.parse('2027-01-18T08:00:00-03:00');
-$$('[data-fase]').forEach((e) => { e.hidden = (e.dataset.fase === 'depois') !== abriu; });
+const ABRE = Date.parse('2027-01-18T08:00:00-03:00');
+let relogio = 0;
+function fase() {
+  const falta = ABRE - Date.now();
+  $$('[data-fase]').forEach((e) => { e.hidden = (e.dataset.fase === 'depois') !== (falta <= 0); });
+  // Quem espera com a página aberta vê o formulário aparecer na hora.
+  clearTimeout(relogio); if (falta > 0) relogio = window.setTimeout(fase, Math.min(falta + 50, 3600_000));
+  pedir();
+}
+fase(); document.addEventListener('visibilitychange', () => { if (!document.hidden) fase(); });
 
 /* ---------- O ponto: anda entre as âncoras da página, até virar o pingo do nome no rodapé ---------- */
 const ponto = $('#hoje'), ancoras = $$('[data-hoje]'), dia = $('.dia');
