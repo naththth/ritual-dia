@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { emailValido, sugestao } from '../../site/src/pedido';
-import { PLANOS } from '../../site/conteudo.mjs';
-import { CATALOGO } from '../../src/domain/planos';
+import { COMPARA, PLANOS, anual, reais } from '../../site/conteudo.mjs';
+import { CATALOGO, precoAnual } from '../../src/domain/planos';
+import { PLANOS_COM_PREMIO } from '../../src/domain/jogo';
 describe('pedido de convite no site', () => {
   it('confere o e-mail', () => {
     for (const e of ['a@b.com', 'nome.sobrenome+x@empresa.com.br']) expect(emailValido(e)).toBe(true);
@@ -11,10 +12,12 @@ describe('pedido de convite no site', () => {
     expect(sugestao('alex@gmial.com')).toBe('alex@gmail.com'); expect(sugestao('alex@gmail.con')).toBe('alex@gmail.com');
     expect(sugestao('alex@gmail.com')).toBeUndefined(); expect(sugestao('alex@empresa.com.br')).toBeUndefined();
   });
-  it('os planos do site são os do app, na mesma ordem e sem valores', () => {
-    expect(PLANOS.map((p: any) => p.nome)).toEqual(CATALOGO.map((c) => c.nome.toLowerCase()));
-    expect(JSON.stringify(PLANOS)).not.toContain('R$');
-    const numeros = (t: string[]) => (t.join(' ').match(/\d{2,}/g) ?? []).sort();
-    PLANOS.forEach((p: any, i: number) => { if (i > 1) expect(numeros(p.itens)).toEqual(numeros(CATALOGO[i].tem)); });
+  it('os planos do site são os do app: nomes, preços e quantidades', () => {
+    expect(PLANOS.map((p) => p.nome)).toEqual(CATALOGO.map((c) => c.nome.toLowerCase()));
+    PLANOS.slice(1).forEach((p, i) => { expect(reais(p.preco)).toBe(CATALOGO[i + 1].preco); expect(reais(anual(p.preco))).toBe(precoAnual(CATALOGO[i + 1].preco).ano); });
+    const linha = (n: string) => COMPARA.find(([x]) => x.startsWith(n))![1], num = (t: unknown) => /\d+/.exec(String(t))?.[0];
+    for (const [n, item] of [['Fotos', /fotos/], ['Mensagens', /mensagens/], ['Treinos', /treinos comentados/], ['Treino e dieta', /criações/]] as const) for (const i of [2, 3]) expect(num(linha(n)[i])).toBe(num(CATALOGO[i].tem.find((t) => item.test(t))));
+    COMPARA.forEach(([, v]) => expect(v).toHaveLength(5));
+    expect(linha('Prêmios')).toEqual(CATALOGO.map((c) => PLANOS_COM_PREMIO.includes(c.id)));
   });
 });

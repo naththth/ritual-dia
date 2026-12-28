@@ -1,5 +1,5 @@
 // Textos que se repetem em estrutura: páginas, áreas, dúvidas e planos. Viram HTML na montagem (vite.config.mjs), para a página existir sem script.
-// Os planos seguem src/domain/planos.ts, sem valores (decisão dela em 27/12/2026).
+// Os planos seguem src/domain/planos.ts, com valores (decisão dela em 28/12/2026).
 export const AREAS = [
   { id: 'treino', nome: 'treino', cor: 'salvia', titulo: 'treino não é print.', texto: 'A semana fica à vista e cada série tem o planejado de um lado e o que você fez do outro.', itens: ['Força, corrida e descanso no mesmo lugar', 'Recebe arquivo .fit do relógio e treinos do intervals.icu', 'Tem treinador? O plano é o que essa pessoa passou'], alt: 'Tela Treino, com a semana, o tempo treinado e o treino de força do dia' },
   { id: 'dieta', nome: 'dieta', cor: 'caramelo', titulo: 'a dieta cabe no prato.', texto: 'Um anel mostra quanto já foi e quanto falta. A água soma com um toque.', itens: ['Calorias, proteína, carboidrato e gordura pela tabela TACO', 'A próxima refeição já mostra o que cabe nela', 'Com a IA, dá para fotografar o prato e conferir antes de gravar'], alt: 'Tela Dieta, com o anel de calorias, os macros e a água do dia' },
@@ -13,17 +13,32 @@ export const AREAS = [
   { id: 'ciclo', nome: 'ciclo', cor: 'uva', titulo: 'nem todo ciclo tem 28 dias.', texto: 'O anel mostra em que dia você está e a fase estimada, a partir do que você registra.', itens: ['Com a IA, a fase entra na conta do treino e da dieta', 'Só aparece para quem ligar', 'É estimativa: não serve como contraceptivo nem diagnóstico'], alt: 'Tela Ciclo, com o dia do ciclo e a fase estimada' }
 ];
 
+/** Preço em centavos, no mensal. O anual tem 10% a menos e é cobrado de uma vez. */
 export const PLANOS = [
-  { nome: 'começo', peso: 300, dias: 1, frase: 'Grátis, com duas áreas.', itens: ['Duas áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de uma área por mês', 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta treino e dieta'] },
-  { nome: 'rotina', peso: 450, dias: 3, frase: 'O dia inteiro, sem IA.', itens: ['As nove áreas de registro, para ligar e desligar quando quiser', 'Metas de calorias calculadas pelo seu perfil', 'A mesma cortesia da IA, uma vez por área'] },
-  { nome: 'ritmo', peso: 600, dias: 5, frase: 'A IA entra na conversa.', itens: ['Tudo do Rotina', 'Cinco notícias por dia, dos seus temas', 'Até 60 fotos de refeição e 60 mensagens por mês', 'Até 12 treinos comentados e 10 planos criados ou ajustados por mês'] },
-  { nome: 'rito', peso: 750, dias: 6, frase: 'O dobro de fotos e mais conversa.', itens: ['Tudo do Ritmo, com notícias mais aprofundadas', 'Até 120 fotos de refeição e 150 mensagens por mês', 'Até 30 treinos comentados e 20 planos criados ou ajustados por mês'] },
-  { nome: 'rito livre', peso: 900, dias: 7, frase: 'Sem contar nada.', itens: ['Tudo do Rito', 'Fotos, mensagens, treinos comentados e planos sem limite', 'Para uso pessoal, com proteção contra uso automatizado'] }
+  { nome: 'começo', peso: 300, dias: 1, preco: 0, frase: 'Para começar por duas áreas.' },
+  { nome: 'rotina', peso: 450, dias: 3, preco: 4990, frase: 'O dia inteiro, sem IA.' },
+  { nome: 'ritmo', peso: 600, dias: 5, preco: 7990, frase: 'A IA entra na conversa.' },
+  { nome: 'rito', peso: 750, dias: 6, preco: 11990, frase: 'Mais fotos e mais conversa.' },
+  { nome: 'rito livre', peso: 900, dias: 7, preco: 20990, frase: 'Sem contar nada.' }
+];
+export const reais = (c) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
+export const anual = (c) => Math.round(c * 12 * 0.9);
+/** O que muda de um plano para o outro. true = tem; false = não tem. */
+export const COMPARA = [
+  ['Áreas de registro', ['2, à sua escolha', '9', '9', '9', '9']],
+  ['Hábitos e metas', [true, true, true, true, true]],
+  ['Trocar de área', ['1 por mês', 'Quando quiser', 'Quando quiser', 'Quando quiser', 'Quando quiser']],
+  ['Prêmios e loja de ritos', [false, true, true, true, true]],
+  ['Treino e dieta montados pela IA', ['1 vez, nas áreas que você escolheu', '1 vez cada, de cortesia', 'Até 10 por mês', 'Até 20 por mês', 'Sem limite']],
+  ['Mensagens à IA', [false, false, 'Até 60 por mês', 'Até 150 por mês', 'Sem limite']],
+  ['Fotos de refeição lidas pela IA', [false, false, 'Até 60 por mês', 'Até 120 por mês', 'Sem limite']],
+  ['Treinos comentados', [false, false, 'Até 12 por mês', 'Até 30 por mês', 'Sem limite']],
+  ['Pauta com 5 notícias por dia', [false, false, true, 'Com análise aprofundada', 'Com análise aprofundada']]
 ];
 
 export const DUVIDAS = [
   ['Tem na App Store ou na Play Store?', 'Não. O Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
-  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar um dos <a href="{raiz}planos/">planos pagos</a>, tem 20% de desconto nos 3 primeiros meses. Depois vale o preço normal.'],
+  ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês, e o anual sai 10% mais barato. Quem veio por convite tem 20% de desconto nos 3 primeiros meses, se a primeira assinatura for mensal.'],
   ['Preciso ter conta Google?', 'Sim. O convite vale para um e-mail, e é com a conta Google desse e-mail que você entra. Serve Gmail ou e-mail próprio que use o Google.'],
   ['Funciona sem internet?', 'Funciona para registrar e consultar: uma cópia fica no seu aparelho e sobe quando a conexão volta. O que depende de IA precisa de rede.'],
   ['Com o que ele se conecta?', 'Com intervals.icu (que recebe Garmin e outros relógios), Hevy com assinatura Pro, Google Tasks, Todoist e as agendas do Google, Outlook e Apple, só para leitura. Também lê arquivos .fit e o CSV do MyFitnessPal, Cronometer e Lose It. Strava, Apple Saúde, Health Connect e Fitbit ainda não.'],

@@ -79,15 +79,26 @@ test('convite: vê até quando vale, o desconto e, quando acaba, escolhe as 2 á
   const em = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
   await abrirPlanos(page, { plano: 'convite', teto: 200, usos: 10, conviteAte: em(1.5), desconto: true, venda: true });
   await expect(page.getByTestId('plano-fora')).toContainText('Seus 14 dias completos'); await expect(page.getByTestId('plano-fora')).toContainText('segue no Começo');
-  await expect(page.getByTestId('plano-desconto')).toContainText('20%'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 55,92'); await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
+  await expect(page.getByTestId('plano-desconto')).toContainText('20%'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 63,92'); await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
   await shot(page, 'convite');
   await page.goto('./#/'); await expect(page.getByTestId('aviso-convite')).toContainText('Mais 2 dias'); await shot(page, 'convite-hoje');
   await page.addInitScript((ate) => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0, venda: true, conviteAte: ate, desconto: true }; }, em(-1));
   await page.reload(); await page.getByTestId('aviso-convite').click();
   await expect(page.getByTestId('areas-gratis')).toContainText('Escolha 2 áreas');
-  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 55,92 por mês nos 3 primeiros meses e R$ 69,90 depois')).toBeVisible();
+  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 63,92 por mês nos 3 primeiros meses e R$ 79,90 depois')).toBeVisible();
 });
 test('quem não veio por convite não vê desconto nem aviso', async ({ page }) => {
   await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
   await expect(page.getByTestId('plano-desconto')).toHaveCount(0); await page.goto('./#/'); await expect(page.getByTestId('day-title')).toBeVisible(); await expect(page.getByTestId('aviso-convite')).toHaveCount(0);
+});
+
+test('mensal ou anual: a escolha muda o preço, a confirmação e o que vai para o pagamento', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__RITUAL_TEST_PAGAR = (a: string, p: string, c: string) => `${location.pathname}#/pago-${a}-${p}-${c}`; });
+  await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true, desconto: true, conviteAte: '2026-01-01T00:00:00Z' });
+  await expect(page.getByTestId('pl-ia')).toContainText('R$ 79,90'); await expect(page.getByTestId('pl-ia').getByTestId('preco-convite')).toBeVisible();
+  await page.getByTestId('ciclo-anual').click();
+  await expect(page.getByTestId('pl-ia')).toContainText('R$ 71,91'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 862,92 por ano'); await expect(page.getByTestId('preco-convite')).toHaveCount(0); await expect(page.getByTestId('pl-gratis')).toContainText('R$ 0');
+  await shot(page, 'anual');
+  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 862,92 por ano, cobrados de uma vez no cartão')).toBeVisible();
+  await page.getByTestId('confirm-ok').click(); await expect(page).toHaveURL(/pago-assinar-ia-anual$/);
 });

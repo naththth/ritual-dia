@@ -20,7 +20,7 @@ for (const [w, h] of [[320, 568], [360, 740], [390, 844], [768, 1024], [844, 390
 
 test('no computador, a primeira tela de cada página mostra o essencial inteiro', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  for (const [u, alvos] of [['./', ['.abre h1', '.abre .acoes', '.abre .fone']], ['./como-funciona/', ['.horas', '.passo h2', '.dia .fone']], ['./areas/', ['h1', '.abas', '.area h3', '.area ul']], ['./ia/', ['h1', '.tons', '.fala', '.tres']], ['./convite/', ['h1', '#email', '#pedido [type=submit]']], ['./entrar/', ['h1', '.caixa']]] as const) {
+  for (const [u, alvos] of [['./', ['.abre h1', '.abre .acoes', '.abre .fone']], ['./como-funciona/', ['.horas', '.passo h2', '.dia .fone']], ['./areas/', ['h1', '.abas', '.area h3', '.area ul']], ['./ia/', ['h1', '.tons', '.fala', '.tres']], ['./planos/', ['h1', '.ciclos', '.compara thead']], ['./convite/', ['h1', '#email', '#pedido [type=submit]']], ['./entrar/', ['h1', '.caixa']]] as const) {
     await page.goto(u); await page.waitForTimeout(700);
     for (const a of alvos) { const b = (await page.locator(a + ':visible').first().boundingBox())!; expect(b.y, `${u} ${a}`).toBeGreaterThan(60); expect(b.y + b.height, `${u} ${a}`).toBeLessThanOrEqual(768); }
   }
@@ -47,9 +47,10 @@ test('início: os avisos se movem; pausar para tudo e vale na página seguinte',
 test('o ponto chega ao pingo do nome no fim de cada página', async ({ page }) => {
   for (const u of PAGINAS) { await page.goto(u); await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' })); await page.waitForTimeout(300); const [a, b] = await Promise.all(['#hoje', '.pingo-h'].map((s) => page.locator(s).boundingBox())); expect(Math.abs(a!.x - b!.x), u).toBeLessThan(3); expect(Math.abs(a!.y - b!.y), u).toBeLessThan(3); }
 });
-test('planos: no celular abre um por vez', async ({ page }) => {
-  await page.goto('./planos/'); const p = page.locator('.plano'); await expect(p.first()).toHaveAttribute('open', ''); await p.nth(2).locator('summary').click(); await expect(p.nth(2).locator('ul')).toBeVisible(); await expect(p.first().locator('ul')).toBeHidden();
-  await expect(page.locator('body')).not.toContainText(/R\$|jeitos de usar/);
+test('planos: compara os cinco no computador, troca mensal e anual e, no celular, mostra um por vez', async ({ page }) => {
+  await page.goto('./planos/'); const t = page.locator('.compara'); await expect(t.locator('thead th:visible')).toHaveCount(1); await expect(t.locator('thead th:visible')).toContainText('R$ 79,90'); await expect(t.locator('tbody tr').nth(5).locator('td:visible')).toHaveText('Até 60 por mês');
+  await page.getByRole('button', { name: 'rito livre' }).click(); await page.getByRole('button', { name: /Anual/ }).click(); await expect(t.locator('thead th:visible')).toContainText('R$ 188,91'); await expect(t.locator('thead th:visible')).toContainText('R$ 2.266,92 por ano'); await expect(t.locator('tbody tr').nth(5).locator('td:visible')).toHaveText('Sem limite');
+  await page.setViewportSize({ width: 1366, height: 768 }); await expect(t.locator('thead th:visible')).toHaveCount(5); await expect(t).toContainText('R$ 44,91'); await page.getByRole('button', { name: 'Mensal' }).click(); await expect(t.locator('.pr:visible b')).toHaveText(['Grátis', 'R$ 49,90', 'R$ 79,90', 'R$ 119,90', 'R$ 209,90']);
 });
 test('pedir convite: avisa o que falta, corrige o Gmail e confirma', async ({ page }) => {
   let corpo: any; await page.route('**/rest/v1/rpc/pedir_convite', (r) => { corpo = r.request().postDataJSON(); return r.fulfill({ json: { ok: true } }); });
@@ -78,4 +79,10 @@ test('acessibilidade, com e sem movimento, e links que existem', async ({ page, 
     for (const x of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a[href], img[src], video')].flatMap((e) => [(e as HTMLAnchorElement).href, (e as HTMLImageElement).currentSrc, e.dataset.src && new URL(e.dataset.src, location.href).href, (e as HTMLVideoElement).poster]).filter((x): x is string => !!x && x.startsWith(location.origin)))) urls.add(x.split('#')[0]);
   }
   for (const u of urls) expect((await request.get(u)).status(), u).toBe(200);
+});
+
+test('planos sem script: os dois preços aparecem e a tabela rola para o lado sem espremer', async ({ browser, baseURL }) => {
+  const c = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, baseURL }); const page = await c.newPage(); await page.goto('./planos/');
+  await expect(page.getByText('R$ 862,92 por ano')).toBeVisible(); await expect(page.getByText('R$ 79,90')).toBeVisible(); await expect(page.locator('.ciclos')).toBeHidden();
+  expect((await page.locator('.compara').boundingBox())!.width).toBeGreaterThan(800); await c.close();
 });

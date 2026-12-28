@@ -76,11 +76,9 @@ const cores = $('#cores'); if (cores) {
   new IntersectionObserver(([e]) => { dentro = e.isIntersecting; pintar(); }, { threshold: .25 }).observe(cores);
 }
 
-/* ---------- Planos: abertos no computador; no celular, um por vez ---------- */
-const planos = $$<HTMLDetailsElement>('.plano'); if (planos.length) {
-  const largo = matchMedia('(min-width: 720px)'), arrumar = () => planos.forEach((p, i) => { p.open = largo.matches || !i; $('summary', p).tabIndex = largo.matches ? -1 : 0; });
-  arrumar(); largo.addEventListener('change', arrumar);
-  planos.forEach((p) => $('summary', p).addEventListener('click', (e) => { if (largo.matches) e.preventDefault(); else planos.forEach((o) => { if (o !== p) o.open = false; }); }));
+/* ---------- Planos: mensal ou anual e, no celular, qual plano a tabela mostra ---------- */
+const tabela = $('.compara'); if (tabela) for (const [lista, dado] of [['.ciclos button', 'ciclo'], ['.escolha button', 'plano']] as const) {
+  const bs = $$<HTMLButtonElement>(lista); bs.forEach((b) => b.addEventListener('click', () => { marcar(bs, b); tabela.dataset[dado] = b.dataset[dado]!; pedir(); }));
 }
 
 /* ---------- Os 49 lugares ---------- */

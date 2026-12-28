@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AREAS, AVISOS, CLIPES, DUVIDAS, PAGINAS, PALETAS, PLANOS, TONS } from './conteudo.mjs';
+import { AREAS, AVISOS, CLIPES, COMPARA, DUVIDAS, PAGINAS, PALETAS, PLANOS, TONS, anual, reais } from './conteudo.mjs';
 const aqui = path.dirname(fileURLToPath(import.meta.url)), noAr = process.env.SITE_NO_AR === '1', DOMINIO = 'rittuapp.com.br';
 const li = (x) => x.map((i) => `<li>${i}</li>`).join('');
 
@@ -16,7 +16,8 @@ const partes = {
   tons: () => TONS.map(([n, t], i) => `<button aria-pressed="${!i}" data-fala="${t}">${n}</button>`).join(''),
   cores: () => PALETAS.map(([n, f, t, p], i) => `<button aria-pressed="${!i}" data-cor="${n}" data-f="${f}" data-t="${t}" data-p="${p}"><i style="background:${n === 'vinho' ? '#F2743E' : n === 'escuro' ? '#3D130D' : f}"></i>${n}</button>`).join(''),
   telascores: () => PALETAS.map(([n], i) => `<img${i ? '' : ' class="on"'} data-tela="${n}" src="%RAIZ%telas/cor-${n}.webp" width="590" height="1279" alt="${i ? '' : 'Tela Hoje do Rittu'}" loading="lazy">`).join(''),
-  planos: () => PLANOS.map((p) => `<details class="plano" open><summary><svg viewBox="0 0 100 100" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => { const a = (-90 + i * 360 / 7) * Math.PI / 180; return `<circle cx="${(50 + 37 * Math.cos(a)).toFixed(1)}" cy="${(51 + 37 * Math.sin(a)).toFixed(1)}" r="${i ? 8.5 : 12}"${i < p.dias ? '' : ' class="v"'}/>`; }).join('')}</svg><h2 style="font-weight:${p.peso}">${p.nome}</h2><p class="pl-f">${p.frase}</p><i class="mais" aria-hidden="true"></i></summary><ul>${li(p.itens)}</ul></details>`).join(''),
+  escolha: () => PLANOS.map((p, i) => `<button aria-pressed="${i === 2}" data-plano="${i}">${p.nome}</button>`).join(''),
+  planos: () => `<table class="compara" data-plano="2" data-ciclo="mensal"><caption class="so-leitor">Comparação dos cinco planos do Rittu, com preço e o que cada um inclui</caption><thead><tr><td></td>${PLANOS.map((p) => `<th scope="col"><svg viewBox="0 0 100 100" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => { const a = (-90 + i * 360 / 7) * Math.PI / 180; return `<circle cx="${(50 + 37 * Math.cos(a)).toFixed(1)}" cy="${(51 + 37 * Math.sin(a)).toFixed(1)}" r="${i ? 8.5 : 12}"${i < p.dias ? '' : ' class="v"'}/>`; }).join('')}</svg><span class="pl-n" style="font-weight:${p.peso}">${p.nome}</span><span class="pl-f">${p.frase}</span>${p.preco ? `<span class="pr mensal"><b>${reais(p.preco)}</b> por mês<small>Renova todo mês</small></span><span class="pr anual"><b>${reais(anual(p.preco) / 12)}</b> por mês<small>${reais(anual(p.preco))} por ano, de uma vez</small></span>` : '<span class="pr"><b>Grátis</b> <small>Sem prazo para acabar</small></span>'}</th>`).join('')}</tr></thead><tbody>${COMPARA.map(([n, v]) => `<tr><th scope="row">${n}</th>${v.map((x) => `<td>${x === true ? '<svg class="tem" viewBox="0 0 20 20" role="img" aria-label="Inclui"><path d="M4 10.5l4 4 8-9"/></svg>' : x === false ? '<span class="nao" role="img" aria-label="Não inclui"></span>' : x}</td>`).join('')}</tr>`).join('')}</tbody></table>`,
   duvidas: () => DUVIDAS.map(([q, r]) => `<details name="duvidas"><summary>${q}<i class="mais" aria-hidden="true"></i></summary><p>${r.replaceAll('{raiz}', '%RAIZ%')}</p></details>`).join(''),
   chips: () => AREAS.map((a) => `<label class="chip"><input type="checkbox" name="areas" value="${a.id === 'cuidados' ? 'pele' : a.id}"><span>${a.nome}</span></label>`).join('')
 };

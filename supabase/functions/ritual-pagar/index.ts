@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-// Assinatura pela Stripe, só cartão, por mês. Desligada até existir STRIPE_SECRET_KEY e ritual.abertura.venda = true.
+// Assinatura pela Stripe, só cartão, por mês ou por ano. Desligada até existir STRIPE_SECRET_KEY e ritual.abertura.venda = true.
 //  - assinar, gerenciar: com a sessão da pessoa; devolvem o endereço da página da Stripe (o cartão nunca passa por aqui)
 //  - cancelar: com a sessão da pessoa; nos 7 dias encerra e devolve o valor (automático só na primeira assinatura;
 //    nas seguintes o pedido fica marcado na Stripe e o estorno é manual), depois só desliga a renovação
@@ -38,13 +38,20 @@ const modo = () => (/^(sk|rk)_test_/.test(Deno.env.get('STRIPE_SECRET_KEY') ?? '
 const APP = () => Deno.env.get('APP_URL') ?? 'https://naththth.github.io/ritual-dia/';
 
 /* pagar:início — testado em tests/unit/planos.test.ts. Os valores também aparecem em src/domain/planos.ts. */
-const PRECOS: Record<string, { chave: string; nome: string; centavos: number }> = {
-  completo: { chave: 'ritual_completo_3990', nome: 'Rotina', centavos: 3990 },
-  ia: { chave: 'ritual_ia_6990', nome: 'Ritmo', centavos: 6990 },
-  ia_mais: { chave: 'ritual_ia_mais_10990', nome: 'Rito', centavos: 10990 },
-  ilimitado: { chave: 'ritual_ilimitado_19990', nome: 'Rito Livre', centavos: 19990 }
+const PRECOS: Record<string, { nome: string; centavos: number }> = {
+  completo: { nome: 'Rotina', centavos: 4990 },
+  ia: { nome: 'Ritmo', centavos: 7990 },
+  ia_mais: { nome: 'Rito', centavos: 11990 },
+  ilimitado: { nome: 'Rito Livre', centavos: 20990 }
 };
-/** Quem entrou por convite: 20% nos 3 primeiros meses da primeira assinatura. Igual a DESCONTO, em src/domain/planos.ts. */
+/** Mensal, ou anual com 10% a menos, cobrado de uma vez. A chave leva o valor: preço novo nasce com chave nova. */
+type Ciclo = 'mensal' | 'anual';
+const CICLOS: Ciclo[] = ['mensal', 'anual'];
+function precoDoCiclo(plano: string, ciclo: Ciclo): { chave: string; centavos: number; intervalo: 'month' | 'year' } {
+  const centavos = ciclo === 'anual' ? Math.round(PRECOS[plano].centavos * 12 * 0.9) : PRECOS[plano].centavos;
+  return { chave: `ritual_${plano}_${ciclo === 'anual' ? 'anual_' : ''}${centavos}`, centavos, intervalo: ciclo === 'anual' ? 'year' : 'month' };
+}
+/** Quem entrou por convite: 20% nos 3 primeiros meses da primeira assinatura mensal. Igual a DESCONTO, em src/domain/planos.ts. */
 const CUPOM = { id: 'rittu_convite_20_3m', porcento: 20, meses: 3 };
 /** Dias a mais depois do vencimento, para o cartão ser cobrado de novo sem cortar a pessoa. */
 const FOLGA = 3 * 86_400;
@@ -60,7 +67,7 @@ async function avisoValido(corpo: string, cabecalho: string, segredo: string, ag
 /** O que gravar a partir da assinatura da Stripe. null = não é nossa ou ainda não foi paga. */
 function lerAssinatura(s: any, agora = Date.now()): { user: string; plano: string; ate: string; ref: string; cliente: string } | null {
   const item = s?.items?.data?.[0], user = String(s?.metadata?.user_id ?? '');
-  const plano = Object.keys(PRECOS).find((p) => PRECOS[p].chave === item?.price?.lookup_key) ?? (PRECOS[item?.price?.metadata?.plano] ? item.price.metadata.plano : undefined);
+  const plano = Object.keys(PRECOS).find((p) => CICLOS.some((c) => precoDoCiclo(p, c).chave === item?.price?.lookup_key)) ?? (PRECOS[item?.price?.metadata?.plano] ? item.price.metadata.plano : undefined);
   if (!plano || !/^[0-9a-f-]{36}$/i.test(user) || s.status === 'incomplete') return null;
   const fim = Number(item?.current_period_end ?? s.current_period_end) || 0;
   const vale = ['active', 'trialing', 'past_due'].includes(s.status);
@@ -82,7 +89,7 @@ function fimDoPrazo(criada: number): number {
 }
 type ChamarStripe = (metodo: 'GET' | 'POST' | 'DELETE', caminho: string, dados?: any, repetir?: string) => Promise<any>;
 /** Cancela o que houver. No prazo: encerra já e devolve tudo o que foi pago (também completa um reembolso que tenha falhado antes).
- *  Depois: não renova, e o mês pago continua; com pagamento em atraso, encerra já, para não tentar cobrar de novo. */
+ *  Depois: não renova, e o período pago continua; com pagamento em atraso, encerra já, para não tentar cobrar de novo. */
 async function cancelar(cliente: string, stripe: ChamarStripe, agora = Date.now()): Promise<{ refs: string[]; reembolso: number; pendente: number; ate?: string }> {
   const subs = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 100 })).data ?? [];
   const refs: string[] = [];
@@ -150,8 +157,8 @@ async function stripe(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, dados:
 }
 const segredo = async (key: string) => (await admin.from('app_secrets').select('value').eq('key', key).maybeSingle()).data?.value as string | undefined;
 async function guardarSegredo(key: string, value: string) { const { error } = await admin.from('app_secrets').upsert({ key, value }); if (error) throw new Aviso('Não consegui guardar a configuração.'); }
-async function precoDe(plano: string): Promise<string> {
-  const p = PRECOS[plano];
+async function precoDe(plano: string, ciclo: Ciclo): Promise<string> {
+  const p = precoDoCiclo(plano, ciclo);
   const achado = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
   if (achado?.unit_amount === p.centavos && achado.currency === 'brl') return achado.id;
   throw new Aviso('Este plano ainda não está à venda.');
@@ -169,25 +176,33 @@ async function gravar(ref: string) {
   if (error) throw error;
 }
 
-/** Cria o cupom do convite se faltar. Procura na lista: pedir direto um cupom que não existe volta como erro. */
+/** Cria o cupom do convite se faltar. Procura na lista: pedir direto um cupom que não existe volta como erro.
+ *  Vale só para os produtos mensais: quem troca para o anual no portal não leva 20% sobre o ano inteiro. */
 async function garantirCupom() {
   const cupons = (await stripe('GET', 'coupons', { limit: 100 })).data ?? [];
-  if (!cupons.some((c: any) => c.id === CUPOM.id)) await stripe('POST', 'coupons', { id: CUPOM.id, name: 'Convite Rittu', percent_off: CUPOM.porcento, duration: 'repeating', duration_in_months: CUPOM.meses }, `cupom-${CUPOM.id}`);
+  if (cupons.some((c: any) => c.id === CUPOM.id)) return;
+  const mensais = (await stripe('GET', 'prices', { lookup_keys: Object.keys(PRECOS).map((p) => precoDoCiclo(p, 'mensal').chave), active: true, limit: 10 })).data ?? [];
+  const products = [...new Set(mensais.map((p: any) => String(p.product)))];
+  if (products.length < Object.keys(PRECOS).length) throw new Aviso('Este plano ainda não está à venda.');
+  await stripe('POST', 'coupons', { id: CUPOM.id, name: 'Convite Rittu', percent_off: CUPOM.porcento, duration: 'repeating', duration_in_months: CUPOM.meses, applies_to: { products } }, `cupom-${CUPOM.id}`);
 }
 
 async function preparar() {
-  await garantirCupom();
   const produtos: { product: string; prices: string[] }[] = [];
-  for (const [plano, p] of Object.entries(PRECOS)) {
-    let preco = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
-    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: p.centavos, recurring: { interval: 'month' }, lookup_key: p.chave, metadata: { plano }, product_data: { name: `Rittu ${p.nome}` } }, `preco-${p.chave}`);
-    produtos.push({ product: preco.product, prices: [preco.id] });
+  // Mensal e anual em produtos separados, para o cupom do convite valer só no mensal.
+  for (const [plano, p] of Object.entries(PRECOS)) for (const ciclo of CICLOS) {
+    const c = precoDoCiclo(plano, ciclo);
+    let preco = (await stripe('GET', 'prices', { lookup_keys: [c.chave], active: true, limit: 1 })).data?.[0];
+    preco ??= await stripe('POST', 'prices', { currency: 'brl', unit_amount: c.centavos, recurring: { interval: c.intervalo }, lookup_key: c.chave, metadata: { plano }, product_data: { name: `Rittu ${p.nome}${ciclo === 'anual' ? ' anual' : ''}` } }, `preco-${c.chave}`);
+    produtos.push({ product: String(preco.product), prices: [preco.id] });
   }
-  if (!(await segredo(`stripe_portal${modo()}`))) {
-    const portal = await stripe('POST', 'billing_portal/configurations', {
-      business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos`,
-      features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: false }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } }
-    });
+  await garantirCupom();
+  // O portal que já existe também recebe os preços de agora: sem isso, a troca de plano cobraria os antigos.
+  const features = { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: false }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } };
+  const existente = await segredo(`stripe_portal${modo()}`);
+  if (existente) await stripe('POST', `billing_portal/configurations/${existente}`, { features });
+  else {
+    const portal = await stripe('POST', 'billing_portal/configurations', { business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos`, features });
     await guardarSegredo(`stripe_portal${modo()}`, portal.id);
   }
   if (!(await segredo(`stripe_aviso${modo()}`))) {
@@ -211,7 +226,7 @@ Deno.serve(async (req) => {
       if (typeof ref === 'string') await gravar(ref);
       return json({ ok: true });
     }
-    const { action, plano } = JSON.parse(corpo || '{}');
+    const { action, plano, ciclo = 'mensal' } = JSON.parse(corpo || '{}');
     if (!Deno.env.get('STRIPE_SECRET_KEY')) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
     if (action === 'preparar') {
       const certo = await segredo('cron_secret');
@@ -231,7 +246,7 @@ Deno.serve(async (req) => {
       for (const ref of feito.refs) await gravar(ref).catch((e) => console.error('gravar depois de cancelar', String(e?.message ?? e)));
       return json({ ok: true, reembolso: feito.reembolso, pendente: feito.pendente, ate: feito.ate });
     }
-    if (action !== 'assinar' || !PRECOS[plano]) return json({ error: 'Pedido desconhecido.' }, 400);
+    if (action !== 'assinar' || !Object.hasOwn(PRECOS, plano) || !CICLOS.includes(ciclo)) return json({ error: 'Pedido desconhecido.' }, 400);
     if (!a.venda) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
     if (['dona', 'convite'].includes(a.plano)) return json({ error: a.plano === 'dona' ? 'A sua conta já tem a IA incluída, sem custo.' : 'Seus 14 dias completos ainda estão valendo, sem custo. Assine quando eles terminarem.' }, 409);
     // Quem já assina troca de plano no portal: abrir outra compra criaria duas cobranças.
@@ -241,13 +256,13 @@ Deno.serve(async (req) => {
     if (!a.cliente) { const g = await admin.rpc('assinatura_cliente', { p_user: user.id, p_cliente: cliente }); if (g.error) throw new Aviso('Não consegui preparar a compra. Tente de novo.'); }
     const abertas = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 20 })).data ?? [];
     if (abertas.some((s: any) => ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status))) return json({ url: await portal(cliente) });
-    // Só a primeira assinatura leva o desconto do convite; compra que não chegou a ser paga não conta.
-    const desconto = !!a.convidada && !abertas.some((s: any) => !String(s.status).startsWith('incomplete'));
+    // Só a primeira assinatura, no mensal, leva o desconto do convite: no anual o cupom cairia sobre o ano todo; compra que não chegou a ser paga não conta.
+    const desconto = ciclo === 'mensal' && !!a.convidada && !abertas.some((s: any) => !String(s.status).startsWith('incomplete'));
     if (desconto) await garantirCupom();
     // Compra aberta em outra aba é encerrada: só uma pode ser paga.
     for (const s of (await stripe('GET', 'checkout/sessions', { customer: cliente, status: 'open', limit: 20 })).data ?? []) await stripe('POST', `checkout/sessions/${s.id}/expire`);
     const sessao = await stripe('POST', 'checkout/sessions', {
-      mode: 'subscription', locale: 'pt-BR', payment_method_types: ['card'], line_items: [{ price: await precoDe(plano), quantity: 1 }],
+      mode: 'subscription', locale: 'pt-BR', payment_method_types: ['card'], line_items: [{ price: await precoDe(plano, ciclo), quantity: 1 }],
       customer: cliente, client_reference_id: user.id, discounts: desconto ? [{ coupon: CUPOM.id }] : undefined, subscription_data: { metadata: { user_id: user.id } },
       success_url: `${APP()}#/planos?ok=1`, cancel_url: `${APP()}#/planos`
     });

@@ -14,6 +14,7 @@ export const SO_COM_IA: ModuleId = 'pauta';
 /** Cada card diz o máximo que o plano inclui no mês, sem falar em "usos": quem não conhece IA não sabe medir.
  *  Por trás, cada pedido à IA conta 1 e o teto está em ritual.teto_mes; as quantidades de cada card (mais o que o app
  *  faz sozinho) precisam caber nele. */
+/** 'preco' é o do plano mensal. No anual, 10% a menos, cobrado de uma vez (decisão dela em 28/12/2026). */
 export interface ItemDoCatalogo { id: 'gratis' | PlanoPago; nome: string; preco: string; tem: string[]; nota?: string }
 
 const CORTESIA = 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta';
@@ -21,14 +22,20 @@ const DIVIDE = 'Outras respostas da IA, como as do Rittu da manhã e da noite, s
 
 export const CATALOGO: ItemDoCatalogo[] = [
   { id: 'gratis', nome: 'Começo', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', CORTESIA] },
-  { id: 'completo', nome: 'Rotina', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', CORTESIA, 'Sem outros recursos de IA'] },
-  { id: 'ia', nome: 'Ritmo', preco: 'R$ 69,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
-  { id: 'ia_mais', nome: 'Rito', preco: 'R$ 109,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
-  { id: 'ilimitado', nome: 'Rito Livre', preco: 'R$ 199,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
+  { id: 'completo', nome: 'Rotina', preco: 'R$ 49,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', CORTESIA, 'Sem outros recursos de IA'] },
+  { id: 'ia', nome: 'Ritmo', preco: 'R$ 79,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ia_mais', nome: 'Rito', preco: 'R$ 119,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ilimitado', nome: 'Rito Livre', preco: 'R$ 209,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
 ];
-/** Quem entrou por convite: 14 dias com tudo e, na primeira assinatura, desconto nos primeiros meses (regras em planos.sql e ritual-pagar). */
+/** Quem entrou por convite: 14 dias com tudo e, na primeira assinatura mensal, desconto nos primeiros meses. O anual já tem o desconto dele (regras em planos.sql e ritual-pagar). */
 export const DESCONTO = { porcento: 20, meses: 3 };
-export const comDesconto = (preco: string) => `R$ ${(Math.round(Number(preco.replace(/[^\d]/g, '')) * (100 - DESCONTO.porcento) / 100) / 100).toFixed(2).replace('.', ',')}`;
+const centavos = (preco: string) => Number(preco.replace(/[^\d]/g, ''));
+export const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
+export const comDesconto = (preco: string) => reais(Math.round(centavos(preco) * (100 - DESCONTO.porcento) / 100));
+export type Ciclo = 'mensal' | 'anual';
+export const DESCONTO_ANUAL = 10;
+/** O ano inteiro, cobrado de uma vez, e quanto isso dá por mês. */
+export const precoAnual = (preco: string) => { const c = Math.round(centavos(preco) * 12 * (100 - DESCONTO_ANUAL) / 100); return { ano: reais(c), mes: reais(Math.round(c / 12)) }; };
 /** Dias que faltam do período completo, contando o de hoje; 0 = acabou. */
 export const diasDoConvite = (ate?: string, agora = Date.now()) => (ate ? Math.max(0, Math.ceil((Date.parse(ate) - agora) / 86_400_000)) : 0);
 

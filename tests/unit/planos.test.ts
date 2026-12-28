@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import ts from 'typescript';
-import { CATALOGO, DESCONTO, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
+import { CATALOGO, DESCONTO, precoAnual, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
 import { TODOS, alternar, definirLimite, modulosDe } from '../../src/domain/modulos';
 
 const fonte = fs.readFileSync('supabase/functions/ritual-pagar/index.ts', 'utf8');
 const bloco = fonte.slice(fonte.indexOf('/* pagar:início'), fonte.indexOf('/* pagar:fim */'));
-const g = new Function(`${ts.transpileModule(bloco, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { PRECOS, CUPOM, avisoValido, lerAssinatura, formulario };`)() as any;
+const g = new Function(`${ts.transpileModule(bloco, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { PRECOS, precoDoCiclo, CUPOM, avisoValido, lerAssinatura, formulario };`)() as any;
 const U = '00000000-0000-0000-0000-000000000003', AGORA = Date.parse('2027-01-10T12:00:00Z'), S = AGORA / 1000;
 
 describe('áreas por plano', () => {
@@ -49,12 +49,15 @@ describe('convite', () => {
     const agora = Date.parse('2027-01-20T12:00:00-03:00');
     expect(diasDoConvite('2027-01-22T10:00:00-03:00', agora)).toBe(2); expect(diasDoConvite('2027-01-20T13:00:00-03:00', agora)).toBe(1);
     expect(diasDoConvite('2027-01-20T11:00:00-03:00', agora)).toBe(0); expect(diasDoConvite(undefined, agora)).toBe(0);
-    expect(CATALOGO.slice(1).map((c) => comDesconto(c.preco))).toEqual(['R$ 31,92', 'R$ 55,92', 'R$ 87,92', 'R$ 159,92']);
+    expect(CATALOGO.slice(1).map((c) => comDesconto(c.preco))).toEqual(['R$ 39,92', 'R$ 63,92', 'R$ 95,92', 'R$ 167,92']);
     expect(g.CUPOM).toMatchObject(DESCONTO);
   });
 });
 describe('pagamento', () => {
   it('o preço da tela é o cobrado', () => {
+    for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(precoAnual(c.preco).ano.replace(/\D/g, '')).toBe(String(g.precoDoCiclo(c.id, 'anual').centavos));
+    expect(precoAnual('R$ 119,90')).toEqual({ ano: 'R$ 1.294,92', mes: 'R$ 107,91' });
+    expect(g.lerAssinatura({ id: 's', customer: 'c', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_mais_anual_129492' }, current_period_end: S + 9 }] } }, AGORA)).toMatchObject({ plano: 'ia_mais' });
     for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(c.preco).toBe(`R$ ${(g.PRECOS[c.id].centavos / 100).toFixed(2).replace('.', ',')}`);
   });
   it('só aceita aviso assinado e recente', async () => {
@@ -66,7 +69,7 @@ describe('pagamento', () => {
     expect(await g.avisoValido(corpo, `t=${t},v1=${sig}`, '', AGORA)).toBe(false);
     expect(await g.avisoValido(corpo, '', 'whsec_x', AGORA)).toBe(false);
   });
-  const sub = (x: any = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_6990' }, current_period_start: S - 100, current_period_end: S + 1000 }] }, ...x });
+  const sub = (x: any = {}) => ({ id: 'sub_1', customer: 'cus_1', status: 'active', metadata: { user_id: U }, items: { data: [{ price: { lookup_key: 'ritual_ia_7990' }, current_period_start: S - 100, current_period_end: S + 1000 }] }, ...x });
   const dias = (r: any) => Math.round((Date.parse(r.ate) - AGORA) / 1000);
   it('lê plano e validade em cada situação', () => {
     expect(g.lerAssinatura(sub(), AGORA)).toMatchObject({ user: U, plano: 'ia', ref: 'sub_1', cliente: 'cus_1' });

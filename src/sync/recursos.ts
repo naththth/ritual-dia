@@ -2,7 +2,7 @@
 // (supabase/sql/planos.sql): sem ela, ou sem sessão, nada disso aparece no app.
 import { create } from 'zustand';
 import type { AreaAcomp, ModuleId } from '../db/types';
-import { PLANOS_VALIDOS, type Plano, type PlanoPago } from '../domain/planos';
+import { PLANOS_VALIDOS, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
 import { supabase, useSync } from './sync';
 
 export type { Plano };
@@ -80,11 +80,11 @@ export async function fecharCortesia(area: AreaAcomp) {
 }
 
 /** Endereço da página da Stripe, para assinar ou para trocar, cancelar e ver recibos. */
-export async function paginaDePagamento(action: 'assinar' | 'gerenciar', plano?: PlanoPago): Promise<string> {
-  const f = (window as any).__RITUAL_TEST_PAGAR as undefined | ((a: string, p?: string) => string);
-  if (f) return f(action, plano);
+export async function paginaDePagamento(action: 'assinar' | 'gerenciar', plano?: PlanoPago, ciclo: Ciclo = 'mensal'): Promise<string> {
+  const f = (window as any).__RITUAL_TEST_PAGAR as undefined | ((a: string, p?: string, c?: string) => string);
+  if (f) return f(action, plano, ciclo);
   if (!supabase || !navigator.onLine) throw new Error('Sem conexão agora.');
-  const { data, error } = await supabase.functions.invoke('ritual-pagar', { body: { action, plano } });
+  const { data, error } = await supabase.functions.invoke('ritual-pagar', { body: { action, plano, ciclo } });
   if (error) { const b = await (error as any).context?.json?.().catch(() => null); throw new Error(b?.error ?? 'Não consegui abrir o pagamento. Tente de novo.'); }
   if (!/^https:\/\/[a-z]+\.stripe\.com\//.test(String(data?.url))) throw new Error('Não consegui abrir o pagamento. Tente de novo.');
   return data.url;

@@ -6,11 +6,11 @@ import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
-import { CATALOGO, DESCONTO, MAX_AREAS, comDesconto, diasDoConvite, SEMPRE, SO_COM_IA, type Plano, type PlanoPago } from '../domain/planos';
+import { CATALOGO, DESCONTO, DESCONTO_ANUAL, MAX_AREAS, comDesconto, diasDoConvite, precoAnual, reais, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
-import { afterSheetClose, useConfirm } from '../ui/ui';
+import { Chip, afterSheetClose, useConfirm } from '../ui/ui';
 
 const DE_FORA: Partial<Record<Plano, [string, string]>> = {
   dona: ['Você administra o Rittu', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
@@ -109,19 +109,20 @@ export function PlanosScreen() {
     const t = setInterval(() => { if (useRecursos.getState().paga || ++n > 10) clearInterval(t); else void atualizarRecursos(); }, 3000);
     return () => clearInterval(t);
   }, [voltou]);
+  const [ciclo, setCiclo] = useState<Ciclo>('mensal');
+  const anual = ciclo === 'anual';
   const abrir = async (acao: 'assinar' | 'gerenciar', plano?: PlanoPago) => {
     if (acao === 'assinar') {
       const c = CATALOGO.find((x) => x.id === plano)!;
-      if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${r.desconto ? `${comDesconto(c.preco)} por mês nos ${DESCONTO.meses} primeiros meses e ${c.preco} depois,` : `${c.preco} por mês`} no cartão, com renovação automática. Cancele quando quiser. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
+      if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${anual ? `${precoAnual(c.preco).ano} por ano, cobrados de uma vez` : r.desconto ? `${comDesconto(c.preco)} por mês nos ${DESCONTO.meses} primeiros meses e ${c.preco} depois,` : `${c.preco} por mês`} no cartão, com renovação automática. Cancele quando quiser. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
     }
     setIndo(plano ?? 'gerenciar');
-    try { const url = await paginaDePagamento(acao, plano); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
+    try { const url = await paginaDePagamento(acao, plano, ciclo); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
   };
   const [cancelada, setCancelada] = useState<string>();
   const [porEmail, setPorEmail] = useState(false);
-  const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
   const cancelar = async () => {
-    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e você recebe o valor de volta: na primeira assinatura o reembolso é pedido na hora, nas seguintes ele é feito em até 5 dias. Depois disso, não renova, e o plano continua até o fim do mês já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
+    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e você recebe o valor de volta: na primeira assinatura o reembolso é pedido na hora, nas seguintes ele é feito em até 5 dias. Depois disso, não renova, e o plano continua até o fim do período já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
     setIndo('cancelar');
     try {
       const { reembolso, pendente, ate } = await cancelarAssinatura();
@@ -144,17 +145,22 @@ export function PlanosScreen() {
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
       {porEmail && <a className="btn btn-ink btn-block" href="mailto:nath@autherahub.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
-      {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale nos {DESCONTO.meses} primeiros meses da sua primeira assinatura, em qualquer plano pago. Depois, o valor normal.</p></section>}
+      {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale nos {DESCONTO.meses} primeiros meses, em qualquer plano pago, se a sua primeira assinatura for mensal. O anual já tem {DESCONTO_ANUAL}% de desconto no ano todo.</p></section>}
       <UsoDaIA />
       {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
       <h2 className="set-group">{r.plano === 'convite' && r.conviteAte ? 'Para depois dos 14 dias' : fora ? 'Os planos' : 'Escolha o seu'}</h2>
+      <div className="chips" role="group" aria-label="Como pagar" style={{ marginBottom: 12 }}>
+        <Chip on={!anual} onClick={() => setCiclo('mensal')} testId="ciclo-mensal">Mensal</Chip>
+        <Chip on={anual} onClick={() => setCiclo('anual')} testId="ciclo-anual">Anual, {DESCONTO_ANUAL}% a menos</Chip>
+      </div>
       <div className="pl-lista">
         {CATALOGO.map((c) => {
           const meu = r.plano === c.id;
           return (
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
-              <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
-              {r.desconto && c.id !== 'gratis' && <p className="small" data-testid="preco-convite" style={{ margin: '2px 0 6px' }}>Com o convite, <b>{comDesconto(c.preco)}</b> por mês nos {DESCONTO.meses} primeiros meses.</p>}
+              <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{anual && c.id !== 'gratis' ? precoAnual(c.preco).mes : c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
+              {anual && c.id !== 'gratis' && <p className="small" data-testid="preco-ano" style={{ margin: '2px 0 6px' }}><b>{precoAnual(c.preco).ano}</b> por ano, cobrados de uma vez.</p>}
+              {r.desconto && !anual && c.id !== 'gratis' && <p className="small" data-testid="preco-convite" style={{ margin: '2px 0 6px' }}>Com o convite, <b>{comDesconto(c.preco)}</b> por mês nos {DESCONTO.meses} primeiros meses.</p>}
               <p className="pl-acesso">{c.id === 'gratis' ? 'Sem pagar, você acessa:' : 'Com esse valor, você acessa:'}</p>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
               {c.nota && <p className="pl-nota small muted">{c.nota}</p>}
@@ -166,11 +172,11 @@ export function PlanosScreen() {
         })}
       </div>
       {r.gerencia && !r.paga && <p className="small" data-testid="plano-parado">Sua assinatura está parada. Se o cartão foi recusado, atualize abaixo.</p>}
-      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão e recibos'}</button>}
+      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e troca de plano'}</button>}
       {r.gerencia && <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => void cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</button>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
-      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, o plano continua até o fim do mês pago. Nos dois casos, nenhum registro se perde.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, o plano continua até o fim do período pago. Nos dois casos, nenhum registro se perde.</p>}
       <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
       {confirmEl}
     </div>
