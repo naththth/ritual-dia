@@ -44,7 +44,7 @@ test('cria o link só com o que ela marcou, recebe o plano de volta e usa', asyn
   await s.getByRole('button', { name: 'Treino a treino' }).click(); // fica de fora
   await page.getByTestId('link-para').fill('Prof. Teste');
   await page.getByTestId('link-criar').click();
-  await expect(page.getByTestId('link-url')).toHaveText(new RegExp(`/ritual-dia/profissional\\.html#${CHAVE}$`));
+  await expect(page.getByTestId('link-url')).toHaveText(new RegExp(`4174/profissional\\.html#${CHAVE}$`));
   if (process.env.SHOTS) { await s.scrollIntoViewIfNeeded(); await page.waitForTimeout(600); await page.screenshot({ path: '/home/claude/shots/l-1.png' }); }
   const pedido = await page.evaluate(() => (window as any).__pedidos.find((c: any) => c.acao === 'criar'));
   expect(pedido.resumo.secoes.map((x: any) => x.titulo)).not.toContain('Treino a treino');

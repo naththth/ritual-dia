@@ -8,7 +8,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4174/ritual-dia/',
+    baseURL: 'http://localhost:4174/',
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     viewport: { width: 393, height: 852 },
@@ -19,5 +19,5 @@ export default defineConfig({
     // Sem acesso ao download do Playwright, dá para apontar para um Chrome já instalado.
     launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}
   },
-  webServer: { command: 'npx vite preview --port 4174 --strictPort', url: 'http://localhost:4174/ritual-dia/', reuseExistingServer: true }
+  webServer: { command: 'npx vite preview --port 4174 --strictPort', url: 'http://localhost:4174/', reuseExistingServer: true }
 });

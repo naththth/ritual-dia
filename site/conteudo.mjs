@@ -69,6 +69,5 @@ export const PAGINAS = {
   planos: ['Planos - Rittu', 'Começo, Rotina, Ritmo, Rito e Rito Livre: o que cada plano do Rittu inclui e o que vem com o convite.', 'Planos'],
   duvidas: ['Dúvidas - Rittu', 'Instalação, preço, conta Google, internet, integrações e dados: as perguntas antes de pedir o convite.', 'Dúvidas'],
   convite: ['Peça o seu convite - Rittu', 'Deixe o seu e-mail Google e entre na lista do Rittu.', 'Pedir convite'],
-  assinar: ['Assinar - Rittu', 'Confira o plano, o valor mensal ou anual e as regras de cancelamento antes de assinar o Rittu.', 'Assinar'],
-  entrar: ['Entrar no Rittu', 'Entre no Rittu com a sua conta Google.', 'Entrar']
+  assinar: ['Assinar - Rittu', 'Confira o plano, o valor mensal ou anual e as regras de cancelamento antes de assinar o Rittu.', 'Assinar']
 };

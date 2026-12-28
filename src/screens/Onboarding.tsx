@@ -49,8 +49,8 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
       <div className="ent-txt">
       <div className="hero">
         <Wordmark />
-        <h1 style={{ marginTop: 36 }}>Seu dia,<b>do seu jeito.</b></h1>
-        <p>Treino, dieta, cuidados, mente, tarefas, notícias ou só um hábito. Você escolhe o que acompanhar e o app se monta em volta disso.</p>
+        <h1 style={{ marginTop: 36 }}>Bom te ver<b>hoje.</b></h1>
+        <p>Entre com a conta Google do e-mail que recebeu o convite. Seu dia está onde você deixou.</p>
       </div>
       <div className="stack" style={{ marginTop: 28 }}>
         {supabase && (
@@ -59,6 +59,7 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
             try { await signInWithGoogle(); } catch (e: any) { toast(`Não foi possível entrar: ${e?.message ?? 'erro'}`, undefined, 'error'); setBusy(false); }
           }}>Entrar com Google</button>
         )}
+        <p className="small" style={{ textAlign: 'center', margin: '8px 0 12px' }}>Ainda não tem convite? <a className="lk" href="https://rittuapp.com.br/convite/" data-testid="pedir-convite">Peça o seu</a></p>
         <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>
         <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>
         <Instalar />

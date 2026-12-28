@@ -7,7 +7,7 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 ## Onde estão as coisas
 
 - Código: este repositório (naththth/ritual-dia). React + TypeScript + Vite + Dexie; PWA. Siga o README: comentários em português, nada de dado pessoal no repositório, datas YYYY-MM-DD locais.
-- App publicado: GitHub Pages, branch `gh-pages`, sem CI.
+- App publicado em https://app.rittuapp.com.br: GitHub Pages, branch `gh-pages`, sem CI. O `CNAME` sai de `public/`; sem ele na `gh-pages`, o endereço cai. O endereço antigo (naththth.github.io/ritual-dia) só redireciona.
 - Banco e servidor: Supabase, projeto `bgpnnlumyiqxgkqjicbn` (ferramentas do conector Supabase; carregue com ToolSearch se estiverem adiadas). Dados em `public.records` (discriminador `kind`, `data` em JSONB, exclusão lógica em `deleted`).
 - Funções em `supabase/functions`:
   - `ritual-ai` (verify_jwt true): especialistas de treino, alimentação e pele.
@@ -41,12 +41,12 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 6. Conte a ela, em português e sem jargão: o que mudou e onde ela vê, o que não deu para testar e o que depende dela no celular (em geral, atualizar o app quando aparecer o aviso de versão nova).
 
 ## Site de apresentação (`site/`)
-Página de fora do app, para o domínio próprio: apresentação, pedido de convite e a porta de entrada (`site/entrar`). Sem React; textos repetidos em `site/conteudo.mjs`, o resto em `site/index.html`.
+Página de fora do app, para o domínio próprio: apresentação, pedido de convite. Sem React; textos repetidos em `site/conteudo.mjs`, o resto em `site/index.html`.
 - `npm run site` gera `dist-site/`; `npm run site:e2e` gera e testa. `SITE_NO_AR=1 npm run site` é a montagem do domínio (CNAME, robots, sitemap, aberta a buscadores). Sem isso sai com `noindex`.
-- O site no domínio é publicado no repositório `naththth/rittu-site` (branch `main`, raiz): rode `SITE_NO_AR=1 npm run site`, troque o conteúdo de lá pelo de `dist-site/` (com `CNAME` e `.nojekyll`) e faça push. A cópia em `gh-pages/site/` é só prévia, sem buscadores.
+- O site no domínio é publicado no repositório `naththth/rittu-site` (branch `main`, raiz): rode `SITE_NO_AR=1 npm run site`, troque o conteúdo de lá pelo de `dist-site/` (com `CNAME` e `.nojekyll`) e faça push. Não há mais cópia do site na `gh-pages`.
 - O formulário de convite só aparece a partir de 18/01/2027, 8h (`ABRE` em `site/src/inicio.ts`); antes, a página mostra a data.
-- O site não pode ocupar o endereço do app: domínio próprio neste repositório redireciona `/ritual-dia/` e quem já instalou perde a instalação. Fica num repositório só dele, ou em `/ritual-dia/site/` enquanto é prévia (ao publicar o `gh-pages`, manter a pasta `site/`).
-- Entrar: o site abre o app com `?entrar=google`, que segue direto para o Google (`pediuEntrada`, em `sync.ts`). `APP_URL` na montagem muda o endereço do app.
+- O site e o app ficam em repositórios diferentes: cada um publica em um domínio só.
+- Entrar: o site só tem o link; a porta de entrada é a primeira tela do app (`Start`, em `Onboarding.tsx`). A contratação abre o app com `?entrar=google&plano=&ciclo=`, que segue direto para o Google (`pediuEntrada`, em `sync.ts`). `APP_URL` na montagem muda o endereço do app. Login em endereço novo precisa ser autorizado no Supabase, em Authentication, URL Configuration.
 - Pedidos: `pedir_convite` grava em `ritual.pedidos` (`supabase/sql/pedidos.sql`); a conta que administra vê a fila e convida em Ajustes, Convites. Mudou o que o formulário pede, mude a seção "Se você pediu convite pelo site" da política.
 - Telas e vídeos são do app de verdade com uma pessoa fictícia: `site/gravar/` (app em 4174: `gravar.mjs`; imagem do link, com o site em 4180: `previa.mjs`). Mudou uma tela que aparece lá, grave de novo.
 - Páginas curtas, uma por item do menu (`PAGINAS` e `MENU`), sem rolagem longa: pedido dela em 28/12/2026. O teste limita a altura e confere que o essencial cabe na primeira tela do computador.

@@ -30,7 +30,7 @@ Branch: o trabalho pelo Cowork é direto em `main`, como manda `docs/ajustes-cla
 | Ponta a ponta (Playwright, `tests/e2e`) | `npm run build && npm run e2e` |
 
 Notas:
-- O e2e roda contra o build em `vite preview`, porta 4174, base `/ritual-dia/`, viewport de celular. Rode a suíte completa, sem filtro, antes de publicar; para iterar, rode um arquivo: `npx playwright test tests/e2e/<arquivo>.spec.ts`.
+- O e2e roda contra o build em `vite preview`, porta 4174, base `/`, viewport de celular. Rode a suíte completa, sem filtro, antes de publicar; para iterar, rode um arquivo: `npx playwright test tests/e2e/<arquivo>.spec.ts`.
 - Se o Chromium do Playwright não for o esperado, use `CHROME_PATH=/opt/pw-browsers/chromium` (e `--trace off`).
 - Não há CI nem linter configurados; a verificação é `tsc` + `npm test` + `npm run build` + e2e.
 

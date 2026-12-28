@@ -227,7 +227,7 @@ export function erroDeEntrada(busca: string, hash: string): string | undefined {
   return 'Não consegui entrar com Google. Tente de novo.';
 }
 
-/** O site abre o app com ?entrar=google (site/entrar). */
+/** O site abre o app com ?entrar=google (contratação, em site/assinar). */
 export const pediuEntrada = (busca: string) => new URLSearchParams(busca).get('entrar') === 'google';
 
 export async function initSync() {

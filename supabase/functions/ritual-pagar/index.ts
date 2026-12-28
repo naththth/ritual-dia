@@ -35,7 +35,7 @@ const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { sta
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 /** Teste e produção da Stripe têm portal e avisos próprios: cada chave guarda os seus. */
 const modo = () => (/^(sk|rk)_test_/.test(Deno.env.get('STRIPE_SECRET_KEY') ?? '') ? '_teste' : '');
-const APP = () => Deno.env.get('APP_URL') ?? 'https://naththth.github.io/ritual-dia/';
+const APP = () => Deno.env.get('APP_URL') ?? 'https://app.rittuapp.com.br/';
 
 /* pagar:início — testado em tests/unit/planos.test.ts. Os valores também aparecem em src/domain/planos.ts. */
 const PRECOS: Record<string, { nome: string; centavos: number }> = {
@@ -204,10 +204,11 @@ async function preparar() {
   for (const ciclo of CICLOS) await garantirCupom(ciclo);
   // O portal que já existe também recebe os preços de agora: sem isso, a troca de plano cobraria os antigos.
   const features = { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: false }, subscription_update: { enabled: true, default_allowed_updates: ['price'], proration_behavior: 'always_invoice', products: produtos } };
+  const enderecos = { business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos` };
   const existente = await segredo(`stripe_portal${modo()}`);
-  if (existente) await stripe('POST', `billing_portal/configurations/${existente}`, { features });
+  if (existente) await stripe('POST', `billing_portal/configurations/${existente}`, { ...enderecos, features });
   else {
-    const portal = await stripe('POST', 'billing_portal/configurations', { business_profile: { privacy_policy_url: `${APP()}privacidade.html` }, default_return_url: `${APP()}#/planos`, features });
+    const portal = await stripe('POST', 'billing_portal/configurations', { ...enderecos, features });
     await guardarSegredo(`stripe_portal${modo()}`, portal.id);
   }
   if (!(await segredo(`stripe_aviso${modo()}`))) {

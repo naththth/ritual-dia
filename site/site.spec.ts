@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './assinar/', './entrar/'];
+const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './assinar/'];
 // Os testes rodam com os pedidos já abertos; o de antes da abertura muda o relógio.
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2027-01-20T10:00:00-03:00')); });
 const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => m.type() === 'error' && e.push(m.text())); return e; };
@@ -22,7 +22,7 @@ for (const [w, h] of [[320, 568], [360, 740], [390, 844], [768, 1024], [844, 390
 
 test('no computador, a primeira tela de cada página mostra o essencial inteiro', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  for (const [u, alvos] of [['./', ['.abre h1', '.abre .acoes', '.abre .fone']], ['./como-funciona/', ['.horas', '.passo h2', '.dia .fone']], ['./areas/', ['h1', '.abas', '.area h3', '.area ul']], ['./ia/', ['h1', '.tons', '.fala', '.tres']], ['./planos/', ['h1', '.ciclos', '.compara thead']], ['./convite/', ['h1', '#email', '#pedido [type=submit]']], ['./entrar/', ['h1', '.caixa']]] as const) {
+  for (const [u, alvos] of [['./', ['.abre h1', '.abre .acoes', '.abre .fone']], ['./como-funciona/', ['.horas', '.passo h2', '.dia .fone']], ['./areas/', ['h1', '.abas', '.area h3', '.area ul']], ['./ia/', ['h1', '.tons', '.fala', '.tres']], ['./planos/', ['h1', '.ciclos', '.compara thead']], ['./convite/', ['h1', '#email', '#pedido [type=submit]']]] as const) {
     await page.goto(u); await page.waitForTimeout(700);
     for (const a of alvos) { const b = (await page.locator(a + ':visible').first().boundingBox())!; expect(b.y, `${u} ${a}`).toBeGreaterThan(60); expect(b.y + b.height, `${u} ${a}`).toBeLessThanOrEqual(768); }
   }
@@ -32,7 +32,7 @@ test('menu: todas as páginas a um toque, no computador e no celular', async ({ 
   await page.getByRole('button', { name: 'Abrir o menu' }).click(); await page.locator('#menu').getByText('planos').click(); await expect(page).toHaveURL(/planos\/$/); await expect(page.locator('#menu [aria-current=page]')).toHaveText('planos');
   await page.setViewportSize({ width: 1366, height: 768 });
   for (const [n, u] of [['Como funciona', 'como-funciona'], ['Áreas', 'areas'], ['IA', 'ia'], ['Planos', 'planos'], ['Dúvidas', 'duvidas']]) { await page.locator('.topo-n').getByText(n, { exact: true }).click(); await expect(page).toHaveURL(new RegExp(`/${u}/$`)); await expect(page.locator('.topo-n [aria-current=page]')).toHaveText(n); }
-  await page.locator('.topo').getByText('Pedir convite').click(); await expect(page.locator('#email')).toBeVisible(); await page.locator('.topo').getByText('Entrar').click(); await expect(page.getByRole('link', { name: 'Entrar com Google' })).toHaveAttribute('href', /\?entrar=google$/);
+  await page.locator('.topo').getByText('Pedir convite').click(); await expect(page.locator('#email')).toBeVisible(); await expect(page.locator('.topo').getByText('Entrar', { exact: true })).toHaveAttribute('href', 'https://app.rittuapp.com.br/'); await page.request.get(new URL('../entrar/', page.url()).href).then(async (r) => expect(await r.text()).toContain('url=https://app.rittuapp.com.br/'));
 });
 test('áreas têm endereço próprio, e as horas passam sozinhas até o primeiro toque', async ({ page }) => {
   await page.goto('./areas/#leitura'); await expect(page.locator('#area-leitura')).toBeVisible();

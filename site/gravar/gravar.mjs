@@ -4,7 +4,7 @@ import { semear, HOJE } from './semear.mjs';
 const FORA = 'site/public/telas'; fs.mkdirSync(FORA, { recursive: true });
 const quero = process.argv.slice(2), sim = (n) => !quero.length || quero.includes(n);
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const abrir = async (op, dpr = 2) => { const c = await b.newContext({ baseURL: 'http://localhost:4174/ritual-dia/', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport: { width: 393, height: 852 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); const p = await c.newPage(); await semear(p, op); return p; };
+const abrir = async (op, dpr = 2) => { const c = await b.newContext({ baseURL: 'http://localhost:4174/', locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport: { width: 393, height: 852 }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); const p = await c.newPage(); await semear(p, op); return p; };
 const ir = async (p, r) => { await p.goto('./' + r); await p.reload(); await p.waitForTimeout(1100); };
 
 const FOTOS = { hoje: ['#/'], treino: ['#/treino'], dieta: ['#/alimentacao'], cuidados: ['#/pele?p=pm'], mente: ['#/mente'], habitos: ['#/rastreadores'], tarefas: ['#/listas'], pauta: ['#/pauta'], carreira: ['#/carreira/crescer'], leitura: ['#/leitura'], ciclo: ['#/ciclo'] };
