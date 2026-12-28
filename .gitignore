@@ -7,3 +7,4 @@ playwright-report
 # dados pessoais NUNCA entram no repositório
 DADOS_PESSOAIS*.json
 *_PRIVADA*.json
+dist-site

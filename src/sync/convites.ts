@@ -4,7 +4,7 @@ import { supabase } from './sync';
 export interface Convite { email: string; criado_em: string; entrou: boolean }
 const fake = () => (window as any).__RITUAL_TEST_CONVITES as undefined | ((fn: string, args?: any) => any);
 
-async function rpc(fn: 'convites_listar' | 'convidar' | 'desconvidar', args?: { p_email: string }): Promise<any> {
+async function rpc(fn: 'convites_listar' | 'convidar' | 'desconvidar' | 'pedidos_listar' | 'pedido_apagar', args?: { p_email: string }): Promise<any> {
   const f = fake();
   if (f) { const r = await f(fn, args); if (r?.error) throw new Error(r.error); return r; }
   if (!supabase || !navigator.onLine) throw new Error('Sem conexão agora.');
@@ -16,5 +16,9 @@ async function rpc(fn: 'convites_listar' | 'convidar' | 'desconvidar', args?: { 
 export const listarConvites = async (): Promise<Convite[]> => (await rpc('convites_listar')) ?? [];
 export const convidar = (email: string) => rpc('convidar', { p_email: email });
 export const desconvidar = (email: string) => rpc('desconvidar', { p_email: email });
+/** Pedidos feitos no site (supabase/sql/pedidos.sql), do mais antigo ao mais novo: é a ordem da fila. */
+export interface Pedido { email: string; areas: string[]; indicado_por?: string | null; pedido_em: string; convidado: boolean }
+export const listarPedidos = async (): Promise<Pedido[]> => (await rpc('pedidos_listar')) ?? [];
+export const apagarPedido = (email: string) => rpc('pedido_apagar', { p_email: email });
 export const textoDoConvite = (email: string) =>
   `Te convidei para usar o Rittu. Abra ${location.href.split('#')[0].split('?')[0]} e toque em entrar com Google usando o e-mail ${email}. Dá para instalar pelo próprio navegador.`;

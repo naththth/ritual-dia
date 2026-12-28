@@ -10,6 +10,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "demo": "vite build -c demo/vite.config.ts",
+    "site": "vite build -c site/vite.config.mjs",
+    "site:e2e": "npm run site && playwright test -c site/playwright.config.mjs",
     "demo:e2e": "npm run demo && playwright test -c demo/playwright.config.ts"
   },
   "dependencies": {
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@playwright/test": "1.56.1",
     "@types/node": "^22.20.8",
     "@types/react": "18.3.10",

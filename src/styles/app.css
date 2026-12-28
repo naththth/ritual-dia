@@ -1303,6 +1303,8 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 .rh-sub { display: block; font-size: 14px; opacity: .92; line-height: 1.35; }
 .rh-go { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.22); display: grid; place-items: center; flex: 0 0 auto; position: relative; }
 .rh-go svg { position: relative; z-index: 1; }
+/* Em Leitura o botão tem texto: pílula, não círculo (antes o "Registrar página" saía cortado). */
+.read-hero .rh-go { width: auto; height: 40px; border-radius: 999px; padding: 0 16px; margin-top: 10px; justify-self: start; align-self: flex-start; font-size: 14px; font-weight: 650; white-space: nowrap; }
 
 /* ---------- Rittu (tela) ---------- */
 .ritual { min-height: 100svh; padding: calc(10px + var(--safe-t)) 18px calc(24px + var(--safe-b)); display: flex; flex-direction: column; color: var(--ink); }

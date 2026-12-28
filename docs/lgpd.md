@@ -9,6 +9,7 @@
 | Dado | Finalidade | Base | Onde | Prazo |
 |---|---|---|---|---|
 | Conta | acesso e convite | contrato | Supabase (São Paulo) | enquanto houver conta |
+| Pedido de convite (e-mail, áreas, quem indicou) | organizar a fila e avisar | consentimento | Supabase | até criar a conta ou 12 meses |
 | Registros | funcionamento do app | contrato | Supabase e aparelho | enquanto houver conta |
 | Saúde | funcionamento do app | consentimento específico | Supabase, aparelho, provedor de IA | enquanto houver conta |
 | Plano do profissional (texto e aplicativo de origem) | passar o plano ao app; origem somada, para decidir integrações | consentimento | Supabase, aparelho, provedor de IA (arquivo só na leitura) | enquanto houver conta |

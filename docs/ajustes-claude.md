@@ -40,6 +40,15 @@ Como o Claude faz ajustes no Ritual. A Nathalie pede o ajuste direto na conversa
 
 6. Conte a ela, em português e sem jargão: o que mudou e onde ela vê, o que não deu para testar e o que depende dela no celular (em geral, atualizar o app quando aparecer o aviso de versão nova).
 
+## Site de apresentação (`site/`)
+Página de fora do app, para o domínio próprio: apresentação, pedido de convite e a porta de entrada (`site/entrar`). Sem React; textos repetidos em `site/conteudo.mjs`, o resto em `site/index.html`.
+- `npm run site` gera `dist-site/`; `npm run site:e2e` gera e testa. `SITE_NO_AR=1 npm run site` é a montagem do domínio (CNAME, robots, sitemap, aberta a buscadores). Sem isso sai com `noindex`.
+- O site não pode ocupar o endereço do app: domínio próprio neste repositório redireciona `/ritual-dia/` e quem já instalou perde a instalação. Fica num repositório só dele, ou em `/ritual-dia/site/` enquanto é prévia (ao publicar o `gh-pages`, manter a pasta `site/`).
+- Entrar: o site abre o app com `?entrar=google`, que segue direto para o Google (`pediuEntrada`, em `sync.ts`). `APP_URL` na montagem muda o endereço do app.
+- Pedidos: `pedir_convite` grava em `ritual.pedidos` (`supabase/sql/pedidos.sql`); a conta que administra vê a fila e convida em Ajustes, Convites. Mudou o que o formulário pede, mude a seção "Se você pediu convite pelo site" da política.
+- Telas e vídeos são do app de verdade com uma pessoa fictícia: `site/gravar/` (app em 4174: `gravar.mjs`; imagem do link, com o site em 4180: `previa.mjs`). Mudou uma tela que aparece lá, grave de novo.
+- Desenho: cor em campo cheio, Unbounded com o peso contando a história, e um só ponto laranja (o hoje) que anda entre as âncoras `data-hoje`. Sem valores nos planos.
+
 ## Protótipo do primeiro acesso (`demo/`)
 O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar como uma pessoa nova entra, sem conta e sem dados reais. `npm run demo` gera `dist-demo/`; `npm run demo:e2e` gera e testa. As funções de IA (`ritual-ai`, `ritual-mind`, `ritual-plan`) rodam como estão, com o Claude da própria página no lugar da chave. Fica numa página privada do claude.ai ("Ritual: primeiro acesso"); depois de mudar a entrada do app, gere de novo e atualize a mesma página. Não vai para o `gh-pages`.
 

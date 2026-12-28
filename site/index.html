@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--trava--><!--robos-->
+<title>Rittu - o dia inteiro, num lugar só</title>
+<meta name="description" content="Treino, dieta, cuidados, mente, tarefas e hábitos no dia em que acontecem. O Rittu abre por convite: peça o seu.">
+<meta name="theme-color" content="#3D130D">
+<link rel="canonical" href="https://rittuapp.com.br/">
+<link rel="icon" href="%RAIZ%icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="%RAIZ%icone-180.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Rittu">
+<meta property="og:title" content="hoje dá."><meta property="og:description" content="Treino, dieta, cuidados, mente, tarefas e hábitos no dia em que acontecem. Peça o seu convite.">
+<meta property="og:url" content="https://rittuapp.com.br/"><meta property="og:image" content="https://rittuapp.com.br/previa.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<script src="%RAIZ%js.js" vite-ignore></script><noscript><style>.area[hidden]{display:grid!important}</style></noscript>
+<link rel="stylesheet" href="./src/site.css">
+<script type="module" src="./src/inicio.ts"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo" id="topo">
+  <a class="topo-m" href="#conteudo" aria-label="Rittu, início"><!--marca--></a>
+  <nav class="topo-n" aria-label="Seções"><a href="#dia">Como funciona</a><a href="#areas">Áreas</a><a href="#ia">IA</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
+  <a class="bt vazado" href="%RAIZ%entrar/">Entrar</a><a class="bt cheio" href="#convite"><span class="lg">Pedir convite</span><span class="pq">Convite</span></a>
+  <button class="menu-b" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i></i><i></i></button>
+</header>
+<div class="menu" id="menu" hidden><nav aria-label="Menu"><a href="#dia">como funciona</a><a href="#areas">áreas</a><a href="#ia">a sua ia</a><a href="#cores">cores</a><a href="#planos">planos</a><a href="#duvidas">dúvidas</a><a href="#convite">pedir convite</a><a href="%RAIZ%entrar/">entrar</a></nav></div>
+<i id="hoje" aria-hidden="true"></i>
+
+<main id="conteudo">
+<section class="abre c-vinho">
+  <div class="w abre-g">
+    <h1 class="tit"><span class="ontem" aria-hidden="true"><b>se</b><b>gun</b><b>da</b><br><b>eu</b> <b>co</b><b>me</b><b>ço</b></span><span class="agora">hoje dá<i class="ponto" data-hoje><span class="so-leitor">.</span></i></span></h1>
+    <div class="abre-t">
+      <p class="g">Treino, comida, cuidados, cabeça e tarefas no mesmo lugar, no único dia em que dá para fazer alguma coisa.</p>
+      <div class="acoes"><a class="bt cheio" href="#convite">Pedir convite</a><a class="bt vazado" href="#dia">Ver como funciona</a></div>
+      <p class="p" data-fase="antes">Abre em 18 de janeiro, por convite.</p><p class="p" data-fase="depois" hidden>Aberto por convite.</p>
+    </div>
+    <div class="fone abre-f"><video data-src="%RAIZ%telas/v-hoje.mp4" poster="%RAIZ%telas/v-hoje-capa.webp" width="590" height="1280" muted loop playsinline aria-label="Gravação do Rittu: a tela Hoje, com dieta, água, treino e tarefas do dia"></video></div>
+  </div>
+</section>
+
+<section class="cena avisos c-uva" data-cena="avisos">
+  <div class="palco">
+    <div class="pilha" aria-hidden="true"><!--p:avisos--></div>
+    <div class="w falas"><h2 class="tit t1">sete aplicativos avisaram.</h2><p class="tit t2">nenhum percebeu que você dormiu mal<i class="ponto" data-hoje data-em=".84"><span class="so-leitor">.</span></i></p></div>
+  </div>
+</section>
+
+<section class="cena dia" id="dia" data-cena="dia" data-passo="0">
+  <div class="palco">
+    <i class="sol s0" data-hoje data-em="0.1"></i><i class="sol s1" data-hoje data-em="0.3"></i><i class="sol s2" data-hoje data-em="0.5"></i><i class="sol s3" data-hoje data-em="0.7"></i><i class="sol s4" data-hoje data-em="0.9"></i>
+    <div class="w dia-g">
+      <div class="dia-t">
+        <h2 class="so-leitor">Como funciona: um dia só</h2>
+        <article class="on"><p class="hora">7h</p><h3 class="tit">abre de manhã.</h3><p class="g">Como você acordou, o básico e até três coisas para segurar o dia. Leva um café.</p></article>
+        <article><p class="hora">12h</p><h3 class="tit">um toque e está feito.</h3><p class="g">Água, refeição, remédio, página lida. Você registra no intervalo entre uma coisa e outra.</p></article>
+        <article><p class="hora">18h</p><h3 class="tit">treina sem procurar print.</h3><p class="g">A carga de hoje e uma marca por série. O que você fez fica registrado e o plano continua intacto.</p></article>
+        <article><p class="hora">22h</p><h3 class="tit">fecha à noite.</h3><p class="g">Como foi, o que ficou e o que muda amanhã. Depois, o celular pode ir dormir também.</p></article>
+        <article><p class="hora">domingo</p><h3 class="tit">e a semana faz sentido.</h3><p class="g">Sono, humor, treino e comida lado a lado, para ver o que puxa o quê.</p></article>
+      </div>
+      <div class="fone"><div class="pilha-v"><!--p:clipes--></div></div>
+      <div class="horas" role="group" aria-label="Momentos do dia"><button aria-current="true">7h</button><button>12h</button><button>18h</button><button>22h</button><button>domingo</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="bloco c-creme" id="areas">
+  <div class="w">
+    <h2 class="tit">monte o seu, não o nosso<i class="ponto" data-hoje><span class="so-leitor">.</span></i></h2>
+    <p class="g lado">São dez áreas. Ligue duas, sete ou só uma: o resto some do app. Se mudar de ideia, o que você registrou continua guardado.</p>
+    <div class="abas" role="tablist" aria-label="Áreas do Rittu"><!--p:abas--></div>
+    <!--p:areas-->
+  </div>
+</section>
+
+<section class="bloco c-salvia" id="ia">
+  <div class="w ia-g">
+    <div><h2 class="tit">a mesma noite mal dormida<i class="ponto" data-hoje><span class="so-leitor">.</span></i></h2>
+    <p class="g lado">Quatro jeitos de a sua IA dizer isso. Você escolhe o tom, e o nome também.</p>
+    <div class="tons" role="group" aria-label="Jeito de falar"><!--p:tons--></div></div>
+    <blockquote class="fala" aria-live="polite"><p>Hoje pede treino leve. Você dormiu 5 horas.</p></blockquote>
+    <ul class="tres"><li><h3>ela olha o dia inteiro</h3><p>Uma noite curta muda o treino, e ela explica por quê. Nada no seu plano muda sem você aprovar.</p></li><li><h3>mostra o que sabe</h3><p>Tudo o que aprende sobre você fica à vista, para corrigir ou apagar.</p></li><li><h3>e dá para desligar</h3><p>O app continua inteiro para registrar, e nada é enviado aos provedores de IA.</p></li></ul>
+    <p class="p">A IA faz parte da fase de convite e dos planos com IA.</p>
+  </div>
+</section>
+
+<section class="bloco c-rosa" id="profissional">
+  <div class="w">
+    <h2 class="tit">quem manda no seu plano<span class="q"><b>?</b><i class="ponto" data-hoje></i></span></h2>
+    <div class="quem"><div><h3>quem cuida de você</h3><p>Tem nutricionista, treinador ou dermatologista? Traga o PDF, a foto ou o print. O Rittu passa o plano para o app como ele está, sem trocar nem acrescentar.</p></div><div><h3>o app</h3><p>Não tem? A IA monta com você a semana de treino, a dieta ou a rotina de pele, a partir do que você contou.</p></div><div><h3>você</h3><p>Só quer anotar o que fez? Também serve. E pode misturar: dieta com a nutri, treino pelo app, pele por sua conta.</p></div></div>
+  </div>
+</section>
+
+<section class="bloco c-caramelo denovo" id="constancia">
+  <div class="w denovo-g">
+    <h2 class="tit pesos"><span>de novo</span><span aria-hidden="true">de novo</span><span aria-hidden="true">de novo</span><span aria-hidden="true">de novo</span><span aria-hidden="true">de novo<i class="ponto" data-hoje></i></span></h2>
+    <div><p class="num">60%</p><p class="g">do seu dia cumprido já mantém a sequência. Descanso previsto conta como parte do plano, e ninguém precisa ser perfeito para continuar.</p><p class="g">Tem dia em que cuidar de si é pedir menos. O dia leve encolhe a tela e cala os lembretes que podem esperar. Amanhã tudo volta sozinho.</p></div>
+  </div>
+</section>
+
+<section class="bloco cores" id="cores">
+  <div class="w cores-g">
+    <div><h2 class="tit">que cor é a sua<span class="q"><b>?</b><i class="ponto" data-hoje></i></span></h2><p class="g">São cinco paletas, em tema claro ou escuro. O app fica com a sua cara antes mesmo de ter os seus dados.</p><div class="amostras" role="group" aria-label="Paletas"><!--p:cores--></div></div>
+    <div class="fone"><div class="pilha-v"><!--p:telascores--></div></div>
+  </div>
+</section>
+
+<section class="bloco c-vinho" id="planos">
+  <div class="w">
+    <h2 class="tit">cinco jeitos de usar<i class="ponto" data-hoje><span class="so-leitor">.</span></i></h2>
+    <p class="g lado">Quem entra por convite não precisa escolher agora: usa todas as áreas, com IA, sem pagar nada.</p>
+    <div class="planos"><!--p:planos--></div>
+    <p class="p">Os valores serão divulgados quando as assinaturas abrirem. Ninguém será cobrado sem escolher um plano.</p>
+  </div>
+</section>
+
+<section class="bloco c-creme" id="duvidas">
+  <div class="w duv-g"><h2 class="tit">antes de pedir o convite<i class="ponto" data-hoje><span class="so-leitor">.</span></i></h2><div class="duvidas"><!--p:duvidas--></div></div>
+</section>
+
+<section class="bloco c-laranja" id="convite">
+  <i class="cheia" data-hoje data-cheia></i>
+  <div class="w conv-g">
+    <div>
+      <h2 class="tit">peça o seu convite.</h2>
+      <p class="g" data-fase="antes">O Rittu abre em 18 de janeiro com 49 lugares, em sete grupos de sete.</p><p class="g" data-fase="depois" hidden>São 49 lugares em janeiro, em sete grupos de sete.</p>
+      <p>Aos poucos porque sete pessoas dá para ouvir. O que cada grupo contar melhora o app antes de o próximo entrar.</p>
+      <div class="lugares" role="img" aria-label="49 lugares, em sete grupos de sete"></div>
+    </div>
+    <div class="caixa">
+      <form id="pedido" novalidate>
+        <label class="rot" for="email">Seu e-mail Google</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="200" required aria-describedby="email-d email-e">
+        <p class="dica" id="email-d">É com a conta Google deste e-mail que você vai entrar.</p><p class="erro" id="email-e" hidden></p>
+        <fieldset><legend class="rot">O que você quer cuidar primeiro? <span>(opcional)</span></legend><div class="chips"><!--p:chips--></div></fieldset>
+        <label class="rot" for="indicado">Quem indicou? <span>(opcional)</span></label>
+        <input id="indicado" name="indicado" type="text" autocomplete="off" maxlength="120" aria-describedby="ind-d"><p class="dica" id="ind-d">O nome ou o e-mail de quem já usa.</p>
+        <p class="pote" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></p>
+        <label class="aceite"><input type="checkbox" name="contato" aria-describedby="contato-e"><span>Autorizo o Rittu a guardar estes dados e a me escrever sobre o convite. <a href="%RAIZ%privacidade.html#lista">Como cuidamos disso</a></span></label><p class="erro" id="contato-e" hidden></p>
+        <button class="bt escuro" type="submit">Pedir convite</button><p class="erro" id="geral-e" role="alert" hidden></p>
+      </form>
+      <div class="feito" id="feito" tabindex="-1" hidden><svg viewBox="0 0 100 100" aria-hidden="true"></svg><h3 class="tit">pedido na lista.</h3><p>Guardamos <b id="feito-email"></b>. Quando chegar a sua vez, o convite vai para esse e-mail. Você não precisa fazer mais nada.</p><p>Mudou de ideia? Dá para sair da lista pelo contato que está na <a href="%RAIZ%privacidade.html#lista">política de privacidade</a>.</p><button class="bt escuro" type="button" id="chamar">Chamar alguém</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="fim c-vinho"><div class="w">
+  <div class="fim-m"><!--marca--><i class="sol pingo-h" data-hoje></i></div>
+  <p class="tit">a semana tem sete hojes.</p>
+  <div class="fim-l"><nav aria-label="Rodapé"><a href="#convite">Pedir convite</a><a href="%RAIZ%entrar/">Entrar</a><a href="https://www.instagram.com/rittu.app/" rel="noopener">Instagram</a></nav><nav aria-label="Documentos"><a href="%RAIZ%privacidade.html">Privacidade e contato</a><a href="%RAIZ%termos.html">Termos de uso</a><a href="%RAIZ%faq.html">Assinatura e reembolso</a></nav><button class="bt vazado" id="parar" aria-pressed="false">Pausar movimento</button></div>
+  <p class="p">As telas são do aplicativo, com uma pessoa fictícia. Notícias e produtos são exemplos.</p>
+</div></footer>
+</body></html>

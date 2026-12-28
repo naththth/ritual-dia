@@ -152,6 +152,7 @@ test('quem administra convida e retira; quem não administra não vê', async ({
     (window as any).__RITUAL_TEST_CONVITES = (fn: string, a: any) => {
       if (fn === 'convidar') l = [{ email: a.p_email, criado_em: '2026-12-21', entrou: false }, ...l];
       if (fn === 'desconvidar') l = l.filter((x) => x.email !== a.p_email);
+      if (fn === 'pedidos_listar') return { error: 'função ausente' }; // sem pedidos.sql, os convites seguem funcionando
       return fn === 'convites_listar' ? l : null;
     };
   });
@@ -165,6 +166,30 @@ test('quem administra convida e retira; quem não administra não vê', async ({
   await page.getByRole('button', { name: 'Retirar', exact: true }).click();
   await page.locator('.sheet, [role=dialog]').getByRole('button', { name: 'Retirar' }).last().click();
   await expect(page.getByTestId('convite-linha')).toHaveCount(0);
+});
+
+test('pedidos do site: aparecem na ordem da fila, viram convite e podem ser apagados', async ({ page }) => {
+  await page.addInitScript(() => {
+    const conv: string[] = []; let ped = [{ email: 'primeira@exemplo.com', areas: ['treino', 'pele', 'nada'], indicado_por: 'amiga@exemplo.com', pedido_em: '2026-12-20T12:00:00Z' }, { email: 'segunda@exemplo.com', areas: [], indicado_por: null, pedido_em: '2026-12-21T12:00:00Z' }];
+    (window as any).__RITUAL_TEST_CONVITES = (fn: string, a: any) => {
+      if (fn === 'convidar') conv.push(a.p_email);
+      if (fn === 'pedido_apagar') ped = ped.filter((x) => x.email !== a.p_email);
+      return fn === 'pedidos_listar' ? ped.map((x) => ({ ...x, convidado: conv.includes(x.email) })) : fn === 'convites_listar' ? conv.map((email) => ({ email, criado_em: '2026-12-21', entrou: false })) : null;
+    };
+  });
+  await semear(page, { links: true, convites: true, plano: 'dona' });
+  await page.goto('./#/ajustes');
+  await page.getByTestId('convites-fold').getByText('Convites').click();
+  const l = page.getByTestId('pedido-linha');
+  await expect(l).toHaveCount(2);
+  await expect(l.first()).toContainText('1. primeira@exemplo.com'); await expect(l.first()).toContainText('Treino, Cuidados'); await expect(l.first()).toContainText('Indicação de amiga@exemplo.com');
+  if (process.env.SHOTS) { await page.getByTestId('pedidos').scrollIntoViewIfNeeded(); await page.screenshot({ path: '/home/claude/shots/pedidos.png' }); }
+  await l.first().getByTestId('pedido-convidar').click();
+  await expect(l).toHaveCount(1);
+  await expect(page.getByTestId('convite-linha')).toContainText('primeira@exemplo.com');
+  await l.getByTestId('pedido-apagar').click();
+  await page.locator('.sheet, [role=dialog]').getByRole('button', { name: 'Apagar' }).last().click();
+  await expect(page.getByTestId('pedidos')).toHaveCount(0);
 });
 
 test('plano grátis: escolhe 2 áreas, troca uma e o resto fica guardado', async ({ page }) => {

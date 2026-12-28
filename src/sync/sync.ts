@@ -223,9 +223,12 @@ export function erroDeEntrada(busca: string, hash: string): string | undefined {
   const q = new URLSearchParams(busca), h = new URLSearchParams(hash.replace(/^#\/?/, ''));
   const d = q.get('error_description') ?? h.get('error_description');
   if (!d && !q.get('error') && !h.get('error')) return undefined;
-  if (/signups? not allowed|database error saving new user|cadastro fechado/i.test(d ?? '')) return 'Esse e-mail ainda não foi convidado. Peça o convite a quem te indicou o Rittu e entre de novo.';
+  if (/signups? not allowed|database error saving new user|cadastro fechado/i.test(d ?? '')) return 'Esse e-mail ainda não foi convidado. Peça o seu convite no site do Rittu e entre quando ele chegar.';
   return 'Não consegui entrar com Google. Tente de novo.';
 }
+
+/** O site abre o app com ?entrar=google (site/entrar). */
+export const pediuEntrada = (busca: string) => new URLSearchParams(busca).get('entrar') === 'google';
 
 export async function initSync() {
   const recusa = erroDeEntrada(window.location.search, window.location.hash);
@@ -233,12 +236,17 @@ export async function initSync() {
     window.history.replaceState(window.history.state, '', window.location.pathname + '#/');
     toast(recusa, undefined, 'error', { sticky: true });
   }
+  const doSite = pediuEntrada(window.location.search);
+  // Sai do endereço antes de tudo: voltar ou recarregar não dispara o login outra vez.
+  if (doSite) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash);
   if (!supabase) { useSync.setState({ ready: true, state: 'local' }); return; }
   // getSession pode demorar (renovação do login sem rede); não deixa a sincronização travar por isso.
   const { data } = await Promise.race([
     supabase.auth.getSession(),
     new Promise<{ data: { session: null } }>((r) => setTimeout(() => r({ data: { session: null } }), 6000))
   ]) as any;
+  // Veio do botão "Entrar com Google" do site e ainda não tem sessão: segue direto para o Google.
+  if (doSite && !data.session && navigator.onLine) await signInWithGoogle().catch((e) => { console.error(e); toast('Não consegui abrir o Google. Toque em Entrar com Google.', undefined, 'error'); });
   useSync.setState({ session: data.session, state: data.session ? 'pending' : 'local', ready: true });
   // limpa ?code= da URL após o retorno do login
   if (window.location.search.includes('code=')) {
