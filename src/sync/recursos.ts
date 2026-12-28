@@ -13,12 +13,14 @@ export interface Recursos {
   /** Sem IA no plano: áreas em que ainda dá para ler e passar o plano do profissional. */ cortesia?: AreaAcomp[];
   /** Só no grátis: as áreas escolhidas e se a troca do mês já foi usada. */ areas?: ModuleId[]; trocou?: boolean;
   /** A venda está aberta; a assinatura está em dia; já houve assinatura (mostra recibos e cartão, mesmo em atraso). */ venda?: boolean; paga?: boolean; gerencia?: boolean;
+  /** Entrou por convite: até quando o período completo vale e se ainda há desconto na primeira assinatura. */ conviteAte?: string; desconto?: boolean;
 }
-const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined, livre: undefined, cortesia: undefined };
+const NADA: Recursos = { links: false, convites: false, plano: undefined, teto: undefined, usos: undefined, areas: undefined, trocou: undefined, venda: undefined, paga: undefined, gerencia: undefined, livre: undefined, cortesia: undefined, conviteAte: undefined, desconto: undefined };
 const ler = (d: any): Recursos => ({
   links: !!d?.links, convites: !!d?.convites, plano: PLANOS_VALIDOS.includes(d?.plano) ? d.plano : undefined,
   teto: typeof d?.teto === 'number' ? d.teto : undefined, usos: Number(d?.usos) || 0, areas: Array.isArray(d?.areas) ? d.areas : undefined,
-  trocou: !!d?.trocou, livre: !!d?.livre, cortesia: Array.isArray(d?.cortesia) ? d.cortesia : undefined, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia
+  trocou: !!d?.trocou, livre: !!d?.livre, cortesia: Array.isArray(d?.cortesia) ? d.cortesia : undefined, venda: !!d?.venda, paga: !!d?.paga, gerencia: !!d?.gerencia,
+  conviteAte: typeof (d?.convite_ate ?? d?.conviteAte) === 'string' ? d.convite_ate ?? d.conviteAte : undefined, desconto: !!d?.desconto
 });
 const CHAVE = 'ritual:recursos';
 const teste = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_RECURSOS as Recursos | undefined : undefined);

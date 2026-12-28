@@ -39,11 +39,13 @@ const APP = () => Deno.env.get('APP_URL') ?? 'https://naththth.github.io/ritual-
 
 /* pagar:início — testado em tests/unit/planos.test.ts. Os valores também aparecem em src/domain/planos.ts. */
 const PRECOS: Record<string, { chave: string; nome: string; centavos: number }> = {
-  completo: { chave: 'ritual_completo_3990', nome: 'Completo', centavos: 3990 },
-  ia: { chave: 'ritual_ia_6990', nome: 'IA', centavos: 6990 },
-  ia_mais: { chave: 'ritual_ia_mais_10990', nome: 'IA Mais', centavos: 10990 },
-  ilimitado: { chave: 'ritual_ilimitado_19990', nome: 'Ilimitado', centavos: 19990 }
+  completo: { chave: 'ritual_completo_3990', nome: 'Rotina', centavos: 3990 },
+  ia: { chave: 'ritual_ia_6990', nome: 'Ritmo', centavos: 6990 },
+  ia_mais: { chave: 'ritual_ia_mais_10990', nome: 'Rito', centavos: 10990 },
+  ilimitado: { chave: 'ritual_ilimitado_19990', nome: 'Rito Livre', centavos: 19990 }
 };
+/** Quem entrou por convite: 20% nos 3 primeiros meses da primeira assinatura. Igual a DESCONTO, em src/domain/planos.ts. */
+const CUPOM = { id: 'rittu_convite_20_3m', porcento: 20, meses: 3 };
 /** Dias a mais depois do vencimento, para o cartão ser cobrado de novo sem cortar a pessoa. */
 const FOLGA = 3 * 86_400;
 /** Confere a assinatura do aviso (HMAC-SHA256 de "t.corpo") e recusa aviso com mais de 5 minutos. */
@@ -167,7 +169,14 @@ async function gravar(ref: string) {
   if (error) throw error;
 }
 
+/** Cria o cupom do convite se faltar. Procura na lista: pedir direto um cupom que não existe volta como erro. */
+async function garantirCupom() {
+  const cupons = (await stripe('GET', 'coupons', { limit: 100 })).data ?? [];
+  if (!cupons.some((c: any) => c.id === CUPOM.id)) await stripe('POST', 'coupons', { id: CUPOM.id, name: 'Convite Rittu', percent_off: CUPOM.porcento, duration: 'repeating', duration_in_months: CUPOM.meses }, `cupom-${CUPOM.id}`);
+}
+
 async function preparar() {
+  await garantirCupom();
   const produtos: { product: string; prices: string[] }[] = [];
   for (const [plano, p] of Object.entries(PRECOS)) {
     let preco = (await stripe('GET', 'prices', { lookup_keys: [p.chave], active: true, limit: 1 })).data?.[0];
@@ -224,7 +233,7 @@ Deno.serve(async (req) => {
     }
     if (action !== 'assinar' || !PRECOS[plano]) return json({ error: 'Pedido desconhecido.' }, 400);
     if (!a.venda) return json({ error: 'A assinatura ainda não está à venda.' }, 503);
-    if (['dona', 'convite'].includes(a.plano)) return json({ error: 'A sua conta já tem a IA incluída, sem custo.' }, 409);
+    if (['dona', 'convite'].includes(a.plano)) return json({ error: a.plano === 'dona' ? 'A sua conta já tem a IA incluída, sem custo.' : 'Seus 14 dias completos ainda estão valendo, sem custo. Assine quando eles terminarem.' }, 409);
     // Quem já assina troca de plano no portal: abrir outra compra criaria duas cobranças.
     // O cliente nasce antes da compra e com chave repetível: duas abas abertas caem no mesmo, e a segunda compra é barrada aqui.
     // Vai para o banco na hora: quem apagar a conta no meio da compra também tem a cobrança encerrada.
@@ -232,11 +241,14 @@ Deno.serve(async (req) => {
     if (!a.cliente) { const g = await admin.rpc('assinatura_cliente', { p_user: user.id, p_cliente: cliente }); if (g.error) throw new Aviso('Não consegui preparar a compra. Tente de novo.'); }
     const abertas = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 20 })).data ?? [];
     if (abertas.some((s: any) => ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status))) return json({ url: await portal(cliente) });
+    // Só a primeira assinatura leva o desconto do convite; compra que não chegou a ser paga não conta.
+    const desconto = !!a.convidada && !abertas.some((s: any) => !String(s.status).startsWith('incomplete'));
+    if (desconto) await garantirCupom();
     // Compra aberta em outra aba é encerrada: só uma pode ser paga.
     for (const s of (await stripe('GET', 'checkout/sessions', { customer: cliente, status: 'open', limit: 20 })).data ?? []) await stripe('POST', `checkout/sessions/${s.id}/expire`);
     const sessao = await stripe('POST', 'checkout/sessions', {
       mode: 'subscription', locale: 'pt-BR', payment_method_types: ['card'], line_items: [{ price: await precoDe(plano), quantity: 1 }],
-      customer: cliente, client_reference_id: user.id, subscription_data: { metadata: { user_id: user.id } },
+      customer: cliente, client_reference_id: user.id, discounts: desconto ? [{ coupon: CUPOM.id }] : undefined, subscription_data: { metadata: { user_id: user.id } },
       success_url: `${APP()}#/planos?ok=1`, cancel_url: `${APP()}#/planos`
     });
     return json({ url: sessao.url });

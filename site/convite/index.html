@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!--trava--><!--robos-->
+<!--cabeca-->
+<link rel="stylesheet" href="../src/site.css"><script type="module" src="../src/inicio.ts"></script>
+</head>
+<body>
+<!--topo-->
+<main id="conteudo">
+<section class="dobra c-laranja" id="convite"><div class="w conv-g">
+  <div class="conv-t"><h1 class="tit">peça o seu convite.</h1>
+    <p class="g" data-fase="antes">O Rittu abre em 18 de janeiro com 49 lugares, em sete grupos de sete.</p><p class="g" data-fase="depois" hidden>São 49 lugares em janeiro, em sete grupos de sete.</p>
+    <p>Você entra com 14 dias de tudo liberado, inclusive a IA, sem pagar nada.</p>
+    <div class="lugares" role="img" aria-label="49 lugares, em sete grupos de sete"></div></div>
+    <div class="caixa">
+      <form id="pedido" novalidate>
+        <label class="rot" for="email">Seu e-mail Google</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="200" required aria-describedby="email-d email-e">
+        <p class="dica" id="email-d">É com a conta Google deste e-mail que você vai entrar.</p><p class="erro" id="email-e" hidden></p>
+        <fieldset><legend class="rot">O que você quer cuidar primeiro? <span>(opcional)</span></legend><div class="chips"><!--p:chips--></div></fieldset>
+        <label class="rot" for="indicado">Quem indicou? <span>(opcional)</span></label>
+        <input id="indicado" name="indicado" type="text" autocomplete="off" maxlength="120" aria-describedby="ind-d"><p class="dica" id="ind-d">O nome ou o e-mail de quem já usa.</p>
+        <p class="pote" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></p>
+        <label class="aceite"><input type="checkbox" name="contato" aria-describedby="contato-e"><span>Autorizo o Rittu a guardar estes dados e a me escrever sobre o convite. <a href="%RAIZ%privacidade.html#lista">Como cuidamos disso</a></span></label><p class="erro" id="contato-e" hidden></p>
+        <button class="bt escuro" type="submit">Pedir convite</button><p class="erro" id="geral-e" role="alert" hidden></p>
+      </form>
+      <div class="feito" id="feito" tabindex="-1" hidden><svg viewBox="0 0 100 100" aria-hidden="true"></svg><h3 class="tit">pedido na lista.</h3><p>Guardamos <b id="feito-email"></b>. Quando chegar a sua vez, o convite vai para esse e-mail. Você não precisa fazer mais nada.</p><p>Mudou de ideia? Dá para sair da lista pelo contato que está na <a href="%RAIZ%privacidade.html#lista">política de privacidade</a>.</p><button class="bt escuro" type="button" id="chamar">Chamar alguém</button></div>
+    </div>
+</div></section>
+</main>
+<!--rodape-->
+</body></html>

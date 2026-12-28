@@ -1,4 +1,4 @@
-// Os quatro planos, como a pessoa vê. Quem decide e confere é o banco (supabase/sql/planos.sql); a cobrança, a função ritual-pagar.
+// Os planos, como a pessoa vê. Nomes escolhidos por ela em 28/12/2026 (antes: Grátis, Completo, IA, IA Mais, Ilimitado); os ids não mudam. Quem decide e confere é o banco (supabase/sql/planos.sql); a cobrança, a função ritual-pagar.
 import type { ModuleId } from '../db/types';
 
 export type PlanoPago = 'completo' | 'ia' | 'ia_mais' | 'ilimitado';
@@ -20,12 +20,18 @@ const CORTESIA = 'Cortesia da IA, uma vez por área: traz o plano do seu profiss
 const DIVIDE = 'Outras respostas da IA, como as do Rittu da manhã e da noite, saem destas mesmas quantidades.';
 
 export const CATALOGO: ItemDoCatalogo[] = [
-  { id: 'gratis', nome: 'Grátis', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', CORTESIA] },
-  { id: 'completo', nome: 'Completo', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', CORTESIA, 'Sem outros recursos de IA'] },
-  { id: 'ia', nome: 'IA', preco: 'R$ 69,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
-  { id: 'ia_mais', nome: 'IA Mais', preco: 'R$ 109,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
-  { id: 'ilimitado', nome: 'Ilimitado', preco: 'R$ 199,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
+  { id: 'gratis', nome: 'Começo', preco: 'R$ 0', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', CORTESIA] },
+  { id: 'completo', nome: 'Rotina', preco: 'R$ 39,90', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', CORTESIA, 'Sem outros recursos de IA'] },
+  { id: 'ia', nome: 'Ritmo', preco: 'R$ 69,90', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ia_mais', nome: 'Rito', preco: 'R$ 109,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], nota: DIVIDE },
+  { id: 'ilimitado', nome: 'Rito Livre', preco: 'R$ 199,90', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], nota: 'Para uso pessoal, com proteção contra uso automatizado.' }
 ];
+/** Quem entrou por convite: 14 dias com tudo e, na primeira assinatura, desconto nos primeiros meses (regras em planos.sql e ritual-pagar). */
+export const DESCONTO = { porcento: 20, meses: 3 };
+export const comDesconto = (preco: string) => `R$ ${(Math.round(Number(preco.replace(/[^\d]/g, '')) * (100 - DESCONTO.porcento) / 100) / 100).toFixed(2).replace('.', ',')}`;
+/** Dias que faltam do período completo, contando o de hoje; 0 = acabou. */
+export const diasDoConvite = (ate?: string, agora = Date.now()) => (ate ? Math.max(0, Math.ceil((Date.parse(ate) - agora) / 86_400_000)) : 0);
+
 /** Avisos calculados por regra citam as especialistas da IA. No plano sem IA, a mesma orientação sai sem elas. */
 const SEM_ELAS: [RegExp, string][] = [
   [/a treinadora sugere trocar/g, 'vale trocar'], [/a treinadora pode deixar a sessão mais leve/g, 'deixe a sessão mais leve'], [/Peça à treinadora para trocar/g, 'Vale trocar'],

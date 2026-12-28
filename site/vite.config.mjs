@@ -4,7 +4,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AREAS, AVISOS, CLIPES, DUVIDAS, PALETAS, PLANOS, TONS } from './conteudo.mjs';
+import { AREAS, AVISOS, CLIPES, DUVIDAS, PAGINAS, PALETAS, PLANOS, TONS } from './conteudo.mjs';
 const aqui = path.dirname(fileURLToPath(import.meta.url)), noAr = process.env.SITE_NO_AR === '1', DOMINIO = 'rittuapp.com.br';
 const li = (x) => x.map((i) => `<li>${i}</li>`).join('');
 
@@ -16,11 +16,24 @@ const partes = {
   tons: () => TONS.map(([n, t], i) => `<button aria-pressed="${!i}" data-fala="${t}">${n}</button>`).join(''),
   cores: () => PALETAS.map(([n, f, t, p], i) => `<button aria-pressed="${!i}" data-cor="${n}" data-f="${f}" data-t="${t}" data-p="${p}"><i style="background:${n === 'vinho' ? '#F2743E' : n === 'escuro' ? '#3D130D' : f}"></i>${n}</button>`).join(''),
   telascores: () => PALETAS.map(([n], i) => `<img${i ? '' : ' class="on"'} data-tela="${n}" src="%RAIZ%telas/cor-${n}.webp" width="590" height="1279" alt="${i ? '' : 'Tela Hoje do Rittu'}" loading="lazy">`).join(''),
-  planos: () => PLANOS.map((p) => `<details name="planos"><summary><span class="pl-n" style="font-weight:${p.peso}">${p.nome}</span><span class="pl-f">${p.frase}</span><i class="mais" aria-hidden="true"></i></summary><ul>${li(p.itens)}</ul></details>`).join(''),
+  planos: () => PLANOS.map((p) => `<details class="plano" open><summary><svg viewBox="0 0 100 100" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => { const a = (-90 + i * 360 / 7) * Math.PI / 180; return `<circle cx="${(50 + 37 * Math.cos(a)).toFixed(1)}" cy="${(51 + 37 * Math.sin(a)).toFixed(1)}" r="${i ? 8.5 : 12}"${i < p.dias ? '' : ' class="v"'}/>`; }).join('')}</svg><h2 style="font-weight:${p.peso}">${p.nome}</h2><p class="pl-f">${p.frase}</p><i class="mais" aria-hidden="true"></i></summary><ul>${li(p.itens)}</ul></details>`).join(''),
   duvidas: () => DUVIDAS.map(([q, r]) => `<details name="duvidas"><summary>${q}<i class="mais" aria-hidden="true"></i></summary><p>${r.replaceAll('{raiz}', '%RAIZ%')}</p></details>`).join(''),
   chips: () => AREAS.map((a) => `<label class="chip"><input type="checkbox" name="areas" value="${a.id === 'cuidados' ? 'pele' : a.id}"><span>${a.nome}</span></label>`).join('')
 };
 const marca = readFileSync(path.join(aqui, 'marca.svg'), 'utf8').trim();
+
+const MENU = ['', 'como-funciona', 'areas', 'ia', 'planos', 'duvidas'];
+const cabeca = (pg, raiz) => { const [t, d] = PAGINAS[pg], u = `https://${DOMINIO}/${pg && pg + '/'}`; return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${t}</title><meta name="description" content="${d}"><meta name="theme-color" content="${['convite', 'entrar'].includes(pg) ? '#F2743E' : '#3D130D'}"><link rel="canonical" href="${u}">
+<link rel="icon" href="${raiz}icone.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${raiz}icone-180.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Rittu"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:url" content="${u}"><meta property="og:image" content="https://${DOMINIO}/previa.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<script src="${raiz}js.js" vite-ignore></script><noscript><style>.area[hidden],.passo[hidden]{display:grid!important}.menu-b{display:none}</style></noscript>`; };
+const topo = (pg, raiz) => { const a = (p, c = '') => `<a href="${raiz}${p && p + '/'}"${c}${p === pg ? ' aria-current="page"' : ''}>`; return `<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">${a('', ' class="topo-m" aria-label="Rittu, início"').replace(' aria-current="page"', '')}${marca}</a><nav class="topo-n" aria-label="Páginas">${MENU.map((p) => `${a(p)}${PAGINAS[p][2]}</a>`).join('')}</nav>${a('entrar', ' class="bt vazado"')}Entrar</a>${a('convite', ' class="bt cheio"')}<span class="lg">Pedir convite</span><span class="pq">Convite</span></a><button class="menu-b" aria-expanded="false" aria-controls="menu" aria-label="Abrir o menu"><i></i><i></i></button></header>
+<div class="menu" id="menu" hidden><nav aria-label="Menu">${[...MENU, 'convite', 'entrar'].map((p) => `${a(p)}${PAGINAS[p][2].toLowerCase()}</a>`).join('')}</nav></div><i id="hoje" aria-hidden="true"></i>`; };
+/** Leva à página seguinte do menu, para ninguém precisar voltar ao topo. */
+const proxima = (pg, raiz) => { const p = [...MENU, 'convite'][MENU.indexOf(pg) + 1]; return `<a class="segue" href="${raiz}${p}/"><span class="w"><span>${p === 'convite' ? 'Gostou?' : 'A seguir'}</span><b class="tit">${PAGINAS[p][2].toLowerCase()}</b><i class="seta" aria-hidden="true"></i></span></a>`; };
+const rodape = (raiz) => `<footer class="fim c-vinho"><div class="w fim-g"><div><div class="fim-m">${marca}<i class="sol pingo-h" data-hoje></i></div><p class="tit">a semana tem sete hojes.</p></div><div class="fim-l"><nav aria-label="Rodapé">${MENU.map((p) => `<a href="${raiz}${p && p + '/'}">${PAGINAS[p][2]}</a>`).join('')}</nav><nav aria-label="Conta e documentos"><a href="${raiz}convite/">Pedir convite</a><a href="${raiz}entrar/">Entrar</a><a href="https://www.instagram.com/rittu.app/" rel="noopener">Instagram</a><a href="${raiz}privacidade.html">Privacidade e contato</a><a href="${raiz}termos.html">Termos de uso</a><a href="${raiz}faq.html">Assinatura e reembolso</a></nav></div><p class="p">As telas são do aplicativo, com uma pessoa fictícia. Notícias e produtos são exemplos.</p><button class="bt vazado" id="parar" aria-pressed="false">Pausar movimento</button></div></footer>`;
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.join(aqui, '..'), 'VITE_SUPABASE_');
@@ -29,12 +42,13 @@ export default defineConfig(({ mode }) => {
   return {
     root: aqui, base: './', publicDir: path.join(aqui, 'public'),
     define: { __APP__: JSON.stringify(app), __BANCO__: JSON.stringify(banco), __CHAVE__: JSON.stringify(env.VITE_SUPABASE_KEY) },
-    build: { outDir: path.join(aqui, '../dist-site'), emptyOutDir: true, assetsInlineLimit: 0, rollupOptions: { input: { inicio: path.join(aqui, 'index.html'), entrar: path.join(aqui, 'entrar/index.html'), perdida: path.join(aqui, '404.html') } } },
+    build: { outDir: path.join(aqui, '../dist-site'), emptyOutDir: true, assetsInlineLimit: 0, rollupOptions: { input: Object.fromEntries([...Object.keys(PAGINAS).map((p) => [p || 'inicio', path.join(aqui, p, 'index.html')]), ['perdida', path.join(aqui, '404.html')]]) } },
     plugins: [{
       name: 'partes',
       transformIndexHtml: { order: 'pre', handler(html, ctx) {
-        const raiz = ctx.path.includes('entrar') ? '../' : './';
-        return html.replace(/<!--p:(\w+)-->/g, (_, n) => partes[n]()).replaceAll('<!--marca-->', marca).replaceAll('%RAIZ%', raiz).replaceAll('%APP%', app)
+        const pg = ctx.path.replace(/^\/|\/?index\.html$/g, ''), raiz = pg && pg in PAGINAS ? '../' : './';
+        return html.replace('<!--cabeca-->', () => cabeca(pg, raiz)).replace('<!--topo-->', () => topo(pg, raiz)).replace('<!--proxima-->', () => proxima(pg, raiz)).replace('<!--rodape-->', () => rodape(raiz))
+          .replace(/<!--p:(\w+)-->/g, (_, n) => partes[n]()).replaceAll('<!--marca-->', marca).replaceAll('%RAIZ%', raiz).replaceAll('%APP%', app)
           .replace('<!--robos-->', noAr && !ctx.path.includes('404') ? '' : '<meta name="robots" content="noindex">')
           .replace('<!--trava-->', ctx.server ? '' : `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${banco}; object-src 'none'; base-uri 'self'; form-action 'self'">`);
       } }
@@ -50,7 +64,7 @@ export default defineConfig(({ mode }) => {
         const e = path.join(fora, '404.html'); writeFileSync(e, readFileSync(e, 'utf8').replaceAll('"./', '"/'));
         writeFileSync(path.join(fora, 'CNAME'), DOMINIO + '\n');
         writeFileSync(path.join(fora, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: https://${DOMINIO}/sitemap.xml\n`);
-        writeFileSync(path.join(fora, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', 'entrar/'].map((p) => `<url><loc>https://${DOMINIO}/${p}</loc></url>`).join('')}</urlset>\n`);
+        writeFileSync(path.join(fora, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(PAGINAS).map((p) => `<url><loc>https://${DOMINIO}/${p && p + '/'}</loc></url>`).join('')}</urlset>\n`);
       }
     }]
   };

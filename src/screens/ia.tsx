@@ -82,7 +82,7 @@ function Conteudo({ s }: { s: Settings }) {
 
       {plano && <>
         <h2 className="set-group">Plano</h2>
-        {semIANoPlano(plano) && <p className="small" data-testid="ia-sem-plano">A IA faz parte dos planos IA, IA Mais e Ilimitado.</p>}
+        {semIANoPlano(plano) && <p className="small" data-testid="ia-sem-plano">A IA faz parte dos planos Ritmo, Rito e Rito Livre.</p>}
         <UsoDaIA />
         <a className="lib-item" href="#/planos" data-testid="ia-plano"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Ver planos</b><br /><span className="small muted">O que cada um inclui e como trocar</span></span><ChevronRight size={18} aria-hidden /></a>
       </>}

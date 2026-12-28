@@ -168,7 +168,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
   const plano = useRecursos((x) => x.plano), semIA = useSemIA();
   const marcar = (id: ModuleId) => {
     if (r.mods.includes(id)) { set({ mods: r.mods.filter((x) => x !== id) }); return; }
-    if (plano === 'gratis' && id !== SEMPRE && r.mods.filter((x) => x !== SEMPRE).length >= MAX_AREAS) { toast(`O plano Grátis tem ${MAX_AREAS} áreas. Desmarque uma para escolher outra.`, undefined, 'default', { important: true }); return; }
+    if (plano === 'gratis' && id !== SEMPRE && r.mods.filter((x) => x !== SEMPRE).length >= MAX_AREAS) { toast(`O plano Começo tem ${MAX_AREAS} áreas. Desmarque uma para escolher outra.`, undefined, 'default', { important: true }); return; }
     set({ mods: [...r.mods, id] });
   };
   const tr = p.training ?? {}, diet = p.diet ?? { restrictions: [] }, skin = p.skin ?? { concerns: [] }, cyc = p.cycle ?? {};
@@ -189,7 +189,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Rittu para importar</button>
     </>;
     case 'modulos': return <>
-      <Lead>{plano === 'gratis' ? `No plano Grátis, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>
+      <Lead>{plano === 'gratis' ? `No plano Começo, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>
       <ModulosGrid on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
     </>;
     case 'corpo': return <>

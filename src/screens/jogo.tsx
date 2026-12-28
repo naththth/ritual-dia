@@ -125,7 +125,7 @@ function Painel({ e, conta }: { e: Estado; conta: boolean }) {
       {premio ? (
         <button className="jg-chamada" onClick={() => nav('/loja')} data-testid="jg-ir-loja"><Gift size={22} aria-hidden /><span><b>Loja</b><span>{mira ? `Na sua mira: ${mira.nome}` : 'Troque selos e ritos por produtos Rittu'}</span></span><ArrowRight size={18} aria-hidden /></button>
       ) : (
-        <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Prêmios a partir do plano Completo</b><span>Sua sequência e seus selos seguem no grátis</span></span><ArrowRight size={18} aria-hidden /></button>
+        <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Prêmios a partir do plano Rotina</b><span>Sua sequência e seus selos seguem no Começo</span></span><ArrowRight size={18} aria-hidden /></button>
       )}
 
       <OQueConta e={e} k={hoje} titulo={premio ? `Hoje: ${moedasDoDia(d)} ritos` : 'Hoje'} premio={premio} />
@@ -315,7 +315,7 @@ export function LojaScreen() {
           <div><b className="num"><Trophy size={20} aria-hidden /><Conta valor={selos} /></b><span>selos</span></div>
         </div>
       ) : (
-        <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Trocas a partir do plano Completo</b><span>No grátis dá para ver os prêmios</span></span><ArrowRight size={18} aria-hidden /></button>
+        <button className="jg-chamada" onClick={() => nav('/planos')} data-testid="jg-assinar"><Lock size={22} aria-hidden /><span><b>Trocas a partir do plano Rotina</b><span>No Começo dá para ver os prêmios</span></span><ArrowRight size={18} aria-hidden /></button>
       )}
       <div className="jg-filtro" role="group" aria-label="Filtrar produtos">
         <button className={`chip ${soFavoritos ? '' : 'on'}`} aria-pressed={!soFavoritos} onClick={() => setSoFavoritos(false)}>Todos</button>

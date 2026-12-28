@@ -74,3 +74,20 @@ test('cancela a assinatura pelo app e a tela confirma o reembolso', async ({ pag
   await expect(page.getByTestId('plano-cancelado')).toContainText('R$ 69,90');
   await shot(page, 'cancelada');
 });
+
+test('convite: vê até quando vale, o desconto e, quando acaba, escolhe as 2 áreas pelo Hoje', async ({ page }) => {
+  const em = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
+  await abrirPlanos(page, { plano: 'convite', teto: 200, usos: 10, conviteAte: em(1.5), desconto: true, venda: true });
+  await expect(page.getByTestId('plano-fora')).toContainText('Seus 14 dias completos'); await expect(page.getByTestId('plano-fora')).toContainText('segue no Começo');
+  await expect(page.getByTestId('plano-desconto')).toContainText('20%'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 55,92'); await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
+  await shot(page, 'convite');
+  await page.goto('./#/'); await expect(page.getByTestId('aviso-convite')).toContainText('Mais 2 dias'); await shot(page, 'convite-hoje');
+  await page.addInitScript((ate) => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0, venda: true, conviteAte: ate, desconto: true }; }, em(-1));
+  await page.reload(); await page.getByTestId('aviso-convite').click();
+  await expect(page.getByTestId('areas-gratis')).toContainText('Escolha 2 áreas');
+  await page.getByTestId('assinar-ia').click(); await expect(page.getByText('R$ 55,92 por mês nos 3 primeiros meses e R$ 69,90 depois')).toBeVisible();
+});
+test('quem não veio por convite não vê desconto nem aviso', async ({ page }) => {
+  await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
+  await expect(page.getByTestId('plano-desconto')).toHaveCount(0); await page.goto('./#/'); await expect(page.getByTestId('day-title')).toBeVisible(); await expect(page.getByTestId('aviso-convite')).toHaveCount(0);
+});

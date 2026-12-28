@@ -124,7 +124,7 @@ export function SpecialistLink({ domain, label }: { domain: ChatDomain; label: s
   );
 }
 
-/** No Hoje: a porta de entrada para a IA pessoal. No Grátis, diz que é dos planos com IA e leva a eles; no Completo, que já é pago, não aparece. */
+/** No Hoje: a porta de entrada para a IA pessoal. No Começo, diz que é dos planos com IA e leva a eles; no Rotina, que já é pago, não aparece. */
 export function FalarComIA() {
   const settings = useSettings();
   const [open, setOpen] = useState(false);

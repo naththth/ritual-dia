@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import ts from 'typescript';
-import { CATALOGO, areasDoPlano } from '../../src/domain/planos';
+import { CATALOGO, DESCONTO, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
 import { TODOS, alternar, definirLimite, modulosDe } from '../../src/domain/modulos';
 
 const fonte = fs.readFileSync('supabase/functions/ritual-pagar/index.ts', 'utf8');
 const bloco = fonte.slice(fonte.indexOf('/* pagar:início'), fonte.indexOf('/* pagar:fim */'));
-const g = new Function(`${ts.transpileModule(bloco, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { PRECOS, avisoValido, lerAssinatura, formulario };`)() as any;
+const g = new Function(`${ts.transpileModule(bloco, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}; return { PRECOS, CUPOM, avisoValido, lerAssinatura, formulario };`)() as any;
 const U = '00000000-0000-0000-0000-000000000003', AGORA = Date.parse('2027-01-10T12:00:00Z'), S = AGORA / 1000;
 
 describe('áreas por plano', () => {
@@ -44,6 +44,15 @@ describe('Pauta por plano', () => {
   });
 });
 
+describe('convite', () => {
+  it('conta os dias que faltam e o preço com desconto', () => {
+    const agora = Date.parse('2027-01-20T12:00:00-03:00');
+    expect(diasDoConvite('2027-01-22T10:00:00-03:00', agora)).toBe(2); expect(diasDoConvite('2027-01-20T13:00:00-03:00', agora)).toBe(1);
+    expect(diasDoConvite('2027-01-20T11:00:00-03:00', agora)).toBe(0); expect(diasDoConvite(undefined, agora)).toBe(0);
+    expect(CATALOGO.slice(1).map((c) => comDesconto(c.preco))).toEqual(['R$ 31,92', 'R$ 55,92', 'R$ 87,92', 'R$ 159,92']);
+    expect(g.CUPOM).toMatchObject(DESCONTO);
+  });
+});
 describe('pagamento', () => {
   it('o preço da tela é o cobrado', () => {
     for (const c of CATALOGO.filter((x) => x.id !== 'gratis')) expect(c.preco).toBe(`R$ ${(g.PRECOS[c.id].centavos / 100).toFixed(2).replace('.', ',')}`);

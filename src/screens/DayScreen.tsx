@@ -29,6 +29,7 @@ import { AjusteDaSemana } from './ajuste-semana';
 import { PlanoChegou } from './link-pro';
 import { PostsNoHoje } from './brand';
 import { FalarComIA } from './specchat';
+import { AvisoDoConvite } from './planos';
 import { PautaToday } from './pauta';
 
 export function DayScreen() {
@@ -47,6 +48,7 @@ export function DayScreen() {
       <UndoSlot scope="workout" />
       <DateHeader />
       {date === todayKey() && cheio && <ConstanciaHoje />}
+      {date === todayKey() && <AvisoDoConvite />}
       {date === todayKey() && cheio && <FalarComIA />}
       {/* Ordem pelo uso: rituais e números do dia, a Pauta recolhida, o que muda hoje (especialistas e radar num bloco só); depois o dia
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}

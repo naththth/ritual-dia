@@ -11,3 +11,9 @@ describe('nome antigo vindo do servidor', () => {
     expect(comNomeNovo('Um ritual antes de dormir')).toBe('Um ritual antes de dormir');
   });
 });
+describe('nomes dos planos que ainda vêm do servidor', () => {
+  it('troca pelos novos', () => {
+    expect(comNomeNovo('A IA faz parte dos planos IA, IA Mais e Ilimitado.')).toBe('A IA faz parte dos planos Ritmo, Rito e Rito Livre.');
+    expect(comNomeNovo('Os prêmios são a partir do plano Completo.')).toBe('Os prêmios são a partir do plano Rotina.');
+  });
+});

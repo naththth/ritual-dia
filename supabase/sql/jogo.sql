@@ -56,7 +56,9 @@ create or replace function public.recursos() returns jsonb language sql stable s
       and not exists (select 1 from ritual.dia_livre l where l.user_id = u.user_id and l.dia = u.day)), 0),
     'areas', a.areas, 'trocou', coalesce(a.trocou_em >= ritual.mes(), false),
     'venda', coalesce((select venda from ritual.abertura), false),
-    'paga', coalesce(s.ate > now() and s.ref is not null, false), 'gerencia', s.ref is not null)
+    'paga', coalesce(s.ate > now() and s.ref is not null, false), 'gerencia', s.ref is not null,
+    -- Convite: até quando vale o período completo e se o desconto da primeira assinatura ainda está de pé.
+    'convite_ate', ritual.convite_ate(auth.uid()), 'desconto', p.plano <> 'dona' and s.ref is null and ritual.convite_ate(auth.uid()) is not null)
   from (select ritual.plano(auth.uid()) as plano) p
     left join ritual.areas a on a.user_id = auth.uid()
     left join ritual.assinaturas s on s.user_id = auth.uid()

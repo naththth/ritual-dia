@@ -7,6 +7,7 @@ import { metasDoJogo, retratoDoDia } from '../domain/jogo-dia';
 import { compressImage } from '../lib/image';
 import { modulosDe } from '../domain/modulos';
 import { todayKey } from '../lib/dates';
+import { comNomeNovo } from '../lib/nomeAntigo';
 import { supabase, syncNow, useSync } from './sync';
 import { atualizarRecursos, useRecursos } from './recursos';
 
@@ -14,7 +15,7 @@ export const useJogo = create<{ estado?: Estado; conta: boolean; erro?: string }
 
 async function chamar(body: Record<string, unknown>): Promise<Estado> {
   const { data, error } = await supabase!.functions.invoke('ritual-jogo', { body: { ...body, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } });
-  if (error) { const b = await (error as any).context?.json?.().catch(() => null); throw new Error(b?.error ?? 'Não consegui agora. Tente de novo.'); }
+  if (error) { const b = await (error as any).context?.json?.().catch(() => null); throw new Error(comNomeNovo(b?.error) ?? 'Não consegui agora. Tente de novo.'); }
   if (!data?.estado) throw new Error('Não consegui agora. Tente de novo.');
   return data.estado as Estado;
 }

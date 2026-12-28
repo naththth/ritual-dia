@@ -1,12 +1,12 @@
 // Planos: o que cada um traz, o uso da IA no mês, as 2 áreas do grátis e a porta para a página da Stripe.
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Check, Ticket } from 'lucide-react';
 import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
-import { CATALOGO, MAX_AREAS, SEMPRE, SO_COM_IA, type Plano, type PlanoPago } from '../domain/planos';
+import { CATALOGO, DESCONTO, MAX_AREAS, comDesconto, diasDoConvite, SEMPRE, SO_COM_IA, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
@@ -14,8 +14,26 @@ import { afterSheetClose, useConfirm } from '../ui/ui';
 
 const DE_FORA: Partial<Record<Plano, [string, string]>> = {
   dona: ['Você administra o Rittu', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
-  convite: ['Convite', 'Todas as áreas e a IA estão incluídas no seu convite, sem custo.']
+  convite: ['Convite', 'Todas as áreas e a IA estão incluídas, sem custo.']
 };
+const SEM_PERDER = 'Depois, você segue no Começo, que é grátis, com 2 áreas à sua escolha. Nada do que registrou se perde.';
+const data = (d: string) => new Date(d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+
+/** No Hoje: avisa nos 3 últimos dias do convite e, quando acaba, leva a escolher as 2 áreas. Escolhidas (ou com assinatura), some. */
+export function AvisoDoConvite() {
+  const r = useRecursos();
+  const nav = useNavigate();
+  const faltam = diasDoConvite(r.conviteAte);
+  const acabou = r.plano === 'gratis' && !!r.conviteAte && !r.areas?.length;
+  if (!acabou && !(r.plano === 'convite' && faltam > 0 && faltam <= 3)) return null;
+  return (
+    <button className="ia-hoje" onClick={() => nav('/planos')} data-testid="aviso-convite">
+      <span className="ia-selo" aria-hidden><Ticket size={18} /></span>
+      <span className="grow"><b>{acabou ? 'Seus 14 dias completos terminaram' : faltam === 1 ? 'Último dia com tudo liberado' : `Mais ${faltam} dias com tudo liberado`}</b><span className="small">{acabou ? 'Escolha as 2 áreas que continuam abertas' : 'Veja o que muda depois'}</span></span>
+      <ArrowRight size={18} aria-hidden />
+    </button>
+  );
+}
 
 export function UsoDaIA() {
   const { teto, usos = 0, plano } = useRecursos();
@@ -57,7 +75,7 @@ export function AreasDoGratis() {
   return (
     <section data-testid="areas-gratis">
       <p className="small muted">{!minhas.length ? `Escolha ${MAX_AREAS} áreas. ${vistas.size > 1 ? 'Enquanto isso, ficam abertas as que você já usava.' : ''}` : minhas.length < MAX_AREAS ? 'Falta escolher mais uma.' : trocou ? 'Você já fez a troca deste mês. A próxima abre no dia 1º.' : 'Dá para trocar uma por mês. O que você registrou fica guardado.'}</p>
-      <div className="ag-grid" role="group" aria-label="Áreas do plano Grátis">
+      <div className="ag-grid" role="group" aria-label="Áreas do plano Começo">
         <span className="ag on fixa"><span aria-hidden>{iconeModulo(SEMPRE, 18)}</span><b>{moduloInfo(SEMPRE).nome}</b><small>Sempre incluído</small></span>
         {MODULOS.filter((m) => m.id !== SEMPRE && m.id !== SO_COM_IA).map((m) => (
           <button key={m.id} className={`ag ${minhas.includes(m.id) ? 'on' : ''}`} aria-pressed={minhas.includes(m.id)} disabled={busy} onClick={() => tocar(m.id)} data-testid={`ag-${m.id}`}><span aria-hidden>{iconeModulo(m.id, 18)}</span><b>{m.nome}</b></button>
@@ -94,7 +112,7 @@ export function PlanosScreen() {
   const abrir = async (acao: 'assinar' | 'gerenciar', plano?: PlanoPago) => {
     if (acao === 'assinar') {
       const c = CATALOGO.find((x) => x.id === plano)!;
-      if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${c.preco} por mês no cartão, com renovação automática. Cancele quando quiser. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
+      if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${r.desconto ? `${comDesconto(c.preco)} por mês nos ${DESCONTO.meses} primeiros meses e ${c.preco} depois,` : `${c.preco} por mês`} no cartão, com renovação automática. Cancele quando quiser. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
     }
     setIndo(plano ?? 'gerenciar');
     try { const url = await paginaDePagamento(acao, plano); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
@@ -125,22 +143,24 @@ export function PlanosScreen() {
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
       {porEmail && <a className="btn btn-ink btn-block" href="mailto:nath@autherahub.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
-      {fora && <section className="block b-paper" data-testid="plano-fora"><b>{fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}</p></section>}
+      {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
+      {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale nos {DESCONTO.meses} primeiros meses da sua primeira assinatura, em qualquer plano pago. Depois, o valor normal.</p></section>}
       <UsoDaIA />
       {r.plano === 'gratis' && <><h2 className="set-group">Suas áreas</h2><AreasDoGratis /></>}
-      <h2 className="set-group">{fora ? 'Para quem entra sem convite' : 'Escolha o seu'}</h2>
+      <h2 className="set-group">{r.plano === 'convite' && r.conviteAte ? 'Para depois dos 14 dias' : fora ? 'Os planos' : 'Escolha o seu'}</h2>
       <div className="pl-lista">
         {CATALOGO.map((c) => {
           const meu = r.plano === c.id;
           return (
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
               <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
+              {r.desconto && c.id !== 'gratis' && <p className="small" data-testid="preco-convite" style={{ margin: '2px 0 6px' }}>Com o convite, <b>{comDesconto(c.preco)}</b> por mês nos {DESCONTO.meses} primeiros meses.</p>}
               <p className="pl-acesso">{c.id === 'gratis' ? 'Sem pagar, você acessa:' : 'Com esse valor, você acessa:'}</p>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
               {c.nota && <p className="pl-nota small muted">{c.nota}</p>}
               {meu ? <span className="pl-meu">Seu plano</span>
                 : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button>
-                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void cancelar()} data-testid="voltar-gratis">Voltar para o Grátis</button> : null}
+                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void cancelar()} data-testid="voltar-gratis">Voltar para o Começo</button> : null}
             </section>
           );
         })}

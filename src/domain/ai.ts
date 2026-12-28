@@ -29,7 +29,7 @@ const CARE_AWARE = new Set<AITask>(['skin_plan', 'skin_coach', 'food_plan', 'foo
 /** Quem prefere não usar IA desliga em Ajustes, Privacidade: nenhum pedido sai do aparelho. */
 let desligada = false;
 export const definirIA = (ligada: boolean) => { desligada = !ligada; };
-/** Plano Grátis ou Completo: sem IA. O servidor confere de novo a cada pedido. */
+/** Plano Começo ou Rotina: sem IA. O servidor confere de novo a cada pedido. */
 let semPlano = false;
 export const definirPlano = (semIA: boolean) => { semPlano = semIA; };
 /** Sem IA no plano, ler e passar para o app o plano do profissional é cortesia, uma vez por área. O servidor confere e conta. */
@@ -70,7 +70,7 @@ function friendly(msg: string) {
 
 export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
-  if (semPlano && !cortesiaDoPedido(task, context)) throw new Error('A IA faz parte dos planos IA, IA Mais e Ilimitado. Veja em Ajustes, Planos.');
+  if (semPlano && !cortesiaDoPedido(task, context)) throw new Error('A IA faz parte dos planos Ritmo, Rito e Rito Livre. Veja em Ajustes, Planos.');
   const fake = testAI();
   if (!fake) {
     if (!supabase) throw new Error('Sincronização não configurada.');
@@ -146,9 +146,9 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
   if (error) {
     let msg = error.message;
     try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* */ }
-    throw new Error(friendly(msg));
+    throw new Error(comNomeNovo(friendly(msg)));
   }
-  if (data?.error) throw new Error(friendly(data.error));
+  if (data?.error) throw new Error(comNomeNovo(friendly(data.error)));
   return comNomeNovo(data.result) as T;
 }
 

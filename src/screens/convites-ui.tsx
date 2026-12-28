@@ -28,7 +28,7 @@ export function Convites() {
   const fila = pedidos.filter((p) => !p.convidado);
   return (
     <div data-testid="convites">
-      <p className="small" style={{ marginTop: 0 }}>Só entra quem tem o e-mail nesta lista, com a conta Google desse e-mail. A IA de quem entra é paga por você, com limite diário por pessoa.</p>
+      <p className="small" style={{ marginTop: 0 }}>Só entra quem tem o e-mail nesta lista, com a conta Google desse e-mail. São 14 dias com tudo liberado, com a IA paga por você e limite diário por pessoa. Depois, a pessoa segue no plano Começo.</p>
       <form onSubmit={(e) => { e.preventDefault(); void liberar(); }}>
         <label className="label" htmlFor="convite-email">E-mail Google da pessoa</label>
         <input id="convite-email" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="convite-email" />

@@ -42,6 +42,19 @@ describe('ritual-pagar', () => {
     const compra = decodeURIComponent(pedidos.at(-1)!);
     expect(compra).toContain(`subscription_data[metadata][user_id]=${U}`); expect(compra).toContain('customer=cus_1'); expect(compra).toContain('payment_method_types[0]=card');
   });
+  it('convite: 20% nos 3 primeiros meses, só na primeira assinatura', async () => {
+    const compra = () => decodeURIComponent(pedidos.at(-1)!);
+    await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).not.toContain('discounts');
+    conta = { ...conta, convidada: true, cliente: 'cus_1' };
+    await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).toContain('discounts[0][coupon]=rittu_convite_20_3m');
+    const antes = stripe, com = (status: string) => { stripe = (m, c) => c.startsWith('subscriptions?') ? { data: [{ status }] } : antes(m, c); };
+    com('incomplete_expired'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).toContain('discounts');
+    com('canceled'); await pedir({ action: 'assinar', plano: 'ia' }); expect(compra()).not.toContain('discounts');
+    stripe = (m, c) => c.startsWith('coupons?') ? { data: [{ id: 'rittu_convite_20_3m' }] } : antes(m, c); pedidos = [];
+    await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' }); expect(fez('POST coupons')).toBe(false);
+    stripe = antes; await pedir({ action: 'preparar' }, { 'x-cron-secret': 'c' });
+    expect(decodeURIComponent(pedidos.find((x) => x.startsWith('POST coupons'))!)).toContain('percent_off=20&duration=repeating&duration_in_months=3');
+  });
   it('quem já assina, mesmo com cartão recusado, vai ao portal em vez de comprar de novo', async () => {
     conta.cliente = 'cus_1'; const antes = stripe; stripe = (m, c) => c.startsWith('subscriptions?') ? { data: [{ status: 'past_due' }] } : antes(m, c);
     expect((await pedir({ action: 'assinar', plano: 'ia_mais' })).url).toContain('billing.stripe.com');

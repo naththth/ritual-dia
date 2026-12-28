@@ -35,7 +35,7 @@ export function iniciarPedido() {
   });
   feito.querySelector('svg')!.innerHTML = Array.from({ length: 7 }, (_, i) => { const a = (-90 + i * 360 / 7) * Math.PI / 180; return `<circle cx="${50 + 36 * Math.cos(a)}" cy="${52 + 36 * Math.sin(a)}" r="${i ? 8 : 12}" fill="${i ? '#3D130D' : '#F2743E'}"/>`; }).join('');
   const chamar = id<HTMLButtonElement>('chamar'); chamar.addEventListener('click', async () => {
-    const url = location.href.split('#')[0].split('?')[0], text = 'Pedi meu convite para o Rittu, um app que junta treino, comida, cuidados e tarefas no mesmo dia.';
+    const url = new URL('../', location.href).href, text = 'Pedi meu convite para o Rittu, um app que junta treino, comida, cuidados e tarefas no mesmo dia.';
     try { if (navigator.share) await navigator.share({ title: 'Rittu', text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); chamar.textContent = 'Link copiado'; } } catch { /* a pessoa fechou */ }
   });
 }

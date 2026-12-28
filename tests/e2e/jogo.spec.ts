@@ -59,7 +59,7 @@ test('plano grátis: sequência e selos, sem rito, foto ou troca', async ({ page
   await expect(page.getByTestId('jg-agua')).toContainText('Feito');
   await expect(page.getByTestId('jg-saldo')).toHaveCount(0);
   await expect(page.getByTestId('jg-prova-agua')).toHaveCount(0);
-  await expect(page.getByTestId('jg-assinar')).toContainText('plano Completo');
+  await expect(page.getByTestId('jg-assinar')).toContainText('plano Rotina');
   await foto(page, 'gratis');
   await page.goto('./#/loja');
   await expect(page.getByTestId('jg-vale-leitura')).toContainText('Kit Leitura Rittu');
