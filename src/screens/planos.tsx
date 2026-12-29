@@ -35,20 +35,6 @@ export function AvisoDoConvite() {
   );
 }
 
-/** No Hoje: sempre diz em qual plano a pessoa está. No convite, mostra os dias que faltam e o que vem depois. */
-export function PlanoNoHoje() {
-  const r = useRecursos();
-  const nav = useNavigate();
-  if (!r.plano) return null;
-  return (
-    <button className="plano-hoje" onClick={() => nav('/planos')} data-testid="plano-hoje" data-plano={r.plano}>
-      <span className="ia-selo" aria-hidden><Ticket size={16} /></span>
-      <span className="grow"><b>Plano {nomeDoPlano(r.plano, r.conviteAte)}</b><span className="small">{resumoDoPlano(r.plano, r.conviteAte)}</span></span>
-      <ArrowRight size={16} aria-hidden />
-    </button>
-  );
-}
-
 export function UsoDaIA() {
   const { teto, usos = 0, plano } = useRecursos();
   // No Ilimitado o teto é só uma trava contra abuso: não há o que acompanhar.
