@@ -1,4 +1,5 @@
 // Chamadas aos serviços do servidor: notificações.
+import { aparelho, notificacaoBloqueada, semNotificacao } from '../lib/aparelho';
 import { supabase, useSync, syncNow } from './sync';
 import { get } from '../db/db';
 
@@ -35,10 +36,10 @@ export async function pushStatus(): Promise<'unsupported' | 'denied' | 'off' | '
 }
 
 export async function enablePush() {
-  if (!pushSupported()) throw new Error('Este navegador não aceita notificações. No Android, instale o app pela tela inicial.');
+  if (!pushSupported()) throw new Error(semNotificacao(aparelho(), window.matchMedia('(display-mode: standalone)').matches));
   try { localStorage.removeItem('push-off'); } catch { /* */ }
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Permissão de notificação negada. Libere nas configurações do Android para o Rittu.');
+  if (perm !== 'granted') throw new Error(notificacaoBloqueada(aparelho()));
   const reg = await navigator.serviceWorker.ready;
   const { key } = await svc<{ key: string }>('vapid');
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(key) }));

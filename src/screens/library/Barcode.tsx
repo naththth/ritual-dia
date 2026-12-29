@@ -1,4 +1,4 @@
-// Leitor de código de barras pela câmera (Chrome no Android tem leitor nativo). Sem leitor, dá para digitar o código.
+// Leitor de código de barras pela câmera: o do navegador, quando existe (Chrome no Android), ou o nosso (iPhone e computador). Sem câmera, dá para digitar.
 import { useEffect, useRef, useState } from 'react';
 import { ScanBarcode } from 'lucide-react';
 import { Sheet } from '../../ui/ui';
@@ -26,7 +26,7 @@ function BarcodeSheet({ open, onClose, onFound, semTabela }: { open: boolean; se
   const [status, setStatus] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const supported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
+  const supported = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
   const find = async (c: string) => {
     const clean = c.replace(/\D/g, '');
@@ -47,17 +47,27 @@ function BarcodeSheet({ open, onClose, onFound, semTabela }: { open: boolean; se
     let stop = false;
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (!video.current) return;
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+        if (stop || !video.current) { stream.getTracks().forEach((t) => t.stop()); return; }
         video.current.srcObject = stream;
         await video.current.play();
-        const det = new (window as any).BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+        const v = video.current;
+        let ler: () => Promise<string | undefined>;
+        if ('BarcodeDetector' in window) {
+          const det = new (window as any).BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+          ler = async () => (await det.detect(v))?.[0]?.rawValue;
+        } else {
+          const m = await import('../../lib/codigoDeBarras').catch(() => undefined);
+          if (!m) { stream.getTracks().forEach((t) => t.stop()); if (!stop) setStatus('Não consegui abrir o leitor. Confira a internet ou digite o código.'); return; }
+          ler = async () => m.lerQuadro(v);
+        }
+        if (stop) return;
         setStatus('Aponte para o código de barras.');
         const loop = async () => {
           if (stop || !video.current) return;
           try {
-            const r = await det.detect(video.current);
-            if (r?.[0]?.rawValue) { stop = true; navigator.vibrate?.(60); await find(r[0].rawValue); return; }
+            const lido = await ler();
+            if (lido && !stop) { stop = true; navigator.vibrate?.(60); await find(lido); return; }
           } catch { /* quadro ruim */ }
           setTimeout(loop, 250);
         };

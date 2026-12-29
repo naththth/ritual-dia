@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAll, useSettings } from '../db/hooks';
 import { get, remove, update, upsert } from '../db/db';
 import { Chip, Sheet, NumberInput } from '../ui/ui';
+import { selecionarTudo } from '../lib/aparelho';
 import { toast } from '../state/store';
 import { addDays, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import type { CycleDay, Flow, Profile } from '../db/types';
@@ -199,7 +200,7 @@ export function PeriodSheet({ open, period, onClose }: { open: boolean; period?:
         </label>
         <label style={{ display: 'block', flex: 1, minWidth: 110 }}>
           <span className="label" style={{ marginTop: 0 }}>Dias de fluxo</span>
-          <input type="tel" inputMode="numeric" value={days} onFocus={(e) => e.target.select()} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} aria-label="Dias de fluxo" data-testid="period-days" />
+          <input type="tel" inputMode="numeric" value={days} onFocus={selecionarTudo} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} aria-label="Dias de fluxo" data-testid="period-days" />
         </label>
       </div>
       <p className="label" style={{ marginTop: 14 }}>Fluxo na maior parte dos dias</p>

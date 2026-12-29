@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { Sheet } from '../ui/ui';
+import { selecionarTudo } from '../lib/aparelho';
 import { MicButton, appendText } from '../ui/Dictation';
 import { toast } from '../state/store';
 import { aiPlate, type PlateGuess } from '../domain/ai';
@@ -81,7 +82,7 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
                     {n && r.on && <MacroLine n={n} className="tiny" />}
                   </div>
                   <label className="pg-g">
-                    <input type="tel" inputMode="numeric" value={r.grams || ''} onFocus={(e) => e.target.select()} onChange={(e) => setRow(r.key, { grams: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label={`Gramas de ${r.name}`} />
+                    <input type="tel" inputMode="numeric" value={r.grams || ''} onFocus={selecionarTudo} onChange={(e) => setRow(r.key, { grams: Number(e.target.value.replace(/\D/g, '')) || 0 })} aria-label={`Gramas de ${r.name}`} />
                     <span>g</span>
                   </label>
                   <span className="plate-kcal num" style={{ width: 62, textAlign: 'right' }}>{n && r.on ? `${fmt(n.kcal)} kcal` : ''}</span>

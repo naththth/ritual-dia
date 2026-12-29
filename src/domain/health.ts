@@ -1,4 +1,5 @@
 // Exames, bioimpedância e prescrições: o arquivo vai para o armazenamento privado e a IA extrai o que importa.
+import { aparelho } from '../lib/aparelho';
 import { supabase, useSync } from '../sync/sync';
 import { create, remove, update } from '../db/db';
 import { aiAvailable, askAI } from './ai';
@@ -58,9 +59,14 @@ export async function readHealthDoc(doc: HealthDoc) {
 
 export async function openHealthDoc(d: HealthDoc) {
   if (!supabase || !d.storagePath) return;
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(d.storagePath, 120);
-  if (error || !data) throw new Error('Não consegui abrir o arquivo.');
-  window.open(data.signedUrl, '_blank');
+  // A aba abre já no toque: o Safari bloqueia a que só abre depois de esperar o servidor.
+  // No app instalado do iPhone não há abas: o arquivo abre por cima, com botão de voltar. No Android, a aba pode esperar.
+  const onde = aparelho(), noApp = matchMedia('(display-mode: standalone)').matches;
+  const aba = onde === 'android' || (onde === 'iphone' && noApp) ? null : window.open('', '_blank');
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(d.storagePath, 120).catch((e) => ({ data: null, error: e }));
+  if (error || !data) { aba?.close(); throw new Error('Não consegui abrir o arquivo.'); }
+  if (onde === 'android') window.open(data.signedUrl, '_blank');
+  else if (aba) { aba.opener = null; aba.location.href = data.signedUrl; } else window.location.assign(data.signedUrl);
 }
 
 export async function deleteHealthDoc(d: HealthDoc) {

@@ -18,9 +18,11 @@ export function MicButton({ onText, label = 'Falar', compact = false }: { onText
     r.onresult = (e: any) => {
       for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onText(e.results[i][0].transcript.trim());
     };
-    r.onerror = (e: any) => { if (e.error === 'not-allowed') toast('Libere o microfone para o Rittu nas permissões do site.', undefined, 'error'); setOn(false); };
+    r.onerror = (e: any) => { if (e.error === 'service-not-allowed') toast('O ditado está desligado neste aparelho. Use o microfone do teclado.', undefined, 'error');
+      else if (e.error === 'not-allowed') toast('Libere o microfone para o Rittu nas permissões do site.', undefined, 'error'); setOn(false); };
     r.onend = () => setOn(false);
-    rec.current = r; r.start(); setOn(true);
+    rec.current = r;
+    try { r.start(); setOn(true); } catch { toast('O ditado não abriu aqui. Use o microfone do teclado.', undefined, 'error'); }
   };
   return (
     <button type="button" className={`mic-btn ${on ? 'on' : ''} ${compact ? 'mic-compact' : ''}`} onClick={() => (on ? rec.current?.stop() : start())} aria-pressed={on} aria-label={on ? 'Parar de gravar' : label} data-testid="mic">

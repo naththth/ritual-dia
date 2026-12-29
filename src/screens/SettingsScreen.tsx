@@ -188,7 +188,7 @@ export function SettingsScreen() {
 
       <h2 className="set-group">Dados e aparelho</h2>
       <Fold title="Backup e restauração" icon={<Download size={19} />} testId="set-backup" summary={lastBackup ? `Último backup em ${new Date(lastBackup).toLocaleDateString('pt-BR')}` : 'Nenhum backup neste aparelho'}>
-        <p className="small" style={{ marginTop: 4 }}>{lastBackup ? `Último backup: ${new Date(lastBackup).toLocaleDateString('pt-BR')}.` : 'Nenhum backup feito neste aparelho.'} No Android, o backup abre o compartilhamento para você salvar no Drive.</p>
+        <p className="small" style={{ marginTop: 4 }}>{lastBackup ? `Último backup: ${new Date(lastBackup).toLocaleDateString('pt-BR')}.` : 'Nenhum backup feito neste aparelho.'} No celular, o backup abre o compartilhamento para você guardar onde quiser.</p>
         <div className="row wrap">
           <button className="btn btn-ink btn-sm" onClick={() => exportBackup(false)} data-testid="backup-export"><Download size={16} />Fazer backup</button>
           <button className="btn btn-soft btn-sm" onClick={() => exportBackup(true)}><Download size={16} />Com fotos</button>

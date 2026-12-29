@@ -7,6 +7,8 @@ import { update, uid } from '../db/db';
 import type { Reminders } from '../db/types';
 import { Chip, TimeInput, Fold, Switch } from '../ui/ui';
 import { toast } from '../state/store';
+import { aparelho, notificacaoBloqueada, semNotificacao } from '../lib/aparelho';
+import { instalado } from '../ui/Instalar';
 import { disablePush, enablePush, pushStatus, testPush, syncIntervalsNow, saveDevRoutine, removeDevRoutine, testDevRoutine } from '../sync/services';
 import { useSync } from '../sync/sync';
 import { conectar, desconectar } from '../sync/conexoes';
@@ -47,9 +49,9 @@ export function RemindersSection() {
               <button className="btn btn-soft btn-sm" onClick={async () => { await disablePush(); setStatus('off'); toast('Notificações desligadas neste aparelho'); }}><BellOff size={15} />Desligar</button>
             </>
           ) : status === 'unsupported' ? (
-            <span className="small">Abra o Rittu pelo app instalado no Android para ativar as notificações.</span>
+            <span className="small">{semNotificacao(aparelho(), instalado())}</span>
           ) : status === 'denied' ? (
-            <span className="small">As notificações estão bloqueadas. Libere em Configurações do Android, Apps, Rittu, Notificações.</span>
+            <span className="small">{notificacaoBloqueada(aparelho())}</span>
           ) : (
             <button className="btn btn-ink btn-sm" disabled={busy} onClick={async () => {
               setBusy(true);
@@ -146,7 +148,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
       </div>
       <button className="btn btn-ink btn-block" style={{ marginTop: 12 }} onClick={organize} data-testid="sleep-organize">Organizar meus horários pelo sono</button>
       <p className="field-hint">Ajusta pele da manhã, café, abertura do dia, fechar o dia e pele da noite em volta desses horários. Almoço, lanche e jantar ficam como estão.</p>
-      {sp.alarm && <p className="field-hint">O alarme do Rittu é uma notificação que toca e vibra até você tocar nela. O Android pode segurá-la no modo Não perturbe ou na economia de bateria, então deixe também o despertador do celular às {sp.wake} como garantia.</p>}
+      {sp.alarm && <p className="field-hint">O alarme do Rittu é uma notificação que toca e vibra até você tocar nela. {aparelho() === 'iphone' ? 'O iPhone pode silenciá-la no modo Foco e não a deixa vibrar sem parar' : 'O Android pode segurá-la no modo Não perturbe ou na economia de bateria'}, então deixe também o despertador do celular às {sp.wake} como garantia.</p>}
     </Fold>
   );
 }

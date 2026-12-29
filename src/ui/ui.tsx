@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNo
 import { createPortal } from 'react-dom';
 import { Check as CheckIcon, X } from 'lucide-react';
 import { useApp, type UndoScope } from '../state/store';
+import { selecionarTudo } from '../lib/aparelho';
 
 /* ----- Folha inferior com integração ao botão voltar do Android ----- */
 let sheetDepth = 0;
@@ -267,7 +268,7 @@ export function NumberInput({ value, onChange, min, max, int, optional, lazy, la
   return (
     <input type={int ? 'tel' : 'text'} inputMode={int ? 'numeric' : 'decimal'} autoComplete="off" value={txt} placeholder={placeholder}
       aria-label={label} className={className} style={style} data-testid={testId}
-      onFocus={(e) => { focused.current = true; e.target.select(); }}
+      onFocus={(e) => { focused.current = true; selecionarTudo(e); }}
       onChange={(e) => {
         const clean = int ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^\d,.]/g, '').replace(/([,.].*)[,.]/, '$1');
         setTxt(clean);
@@ -364,7 +365,7 @@ export function TimeInput({ value, onChange, label, style }: { value: string; on
   };
   return (
     <input type="tel" inputMode="numeric" autoComplete="off" placeholder="hh:mm" maxLength={5} value={v} aria-label={label} style={style}
-      onFocus={(e) => e.target.select()}
+      onFocus={selecionarTudo}
       onChange={(e) => setV(format(e.target.value))}
       onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />

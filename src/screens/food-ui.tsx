@@ -7,6 +7,7 @@ import { foodThumbFromFile, searchFoodImage, setFoodImage } from '../domain/food
 import { toast } from '../state/store';
 import { useSettings } from '../db/hooks';
 import { Sheet } from '../ui/ui';
+import { selecionarTudo } from '../lib/aparelho';
 import type { Food, MealItem, Nutr } from '../db/types';
 import { displayFood, fmt, fmtQ, itemFromUnit, pluralize, scale, unitOfItem, unitsFor } from '../domain/nutrition';
 
@@ -193,7 +194,7 @@ export function FoodSheet({ food, item, mealLabel, onClose, onSave, onRemove }: 
       <span className="label" style={{ marginTop: 12 }}>Quantidade</span>
       {u.grams ? (
         <div className="fs-qty">
-          <input ref={inputRef} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} aria-label="Quantidade" data-testid="qty-input" />
+          <input ref={inputRef} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={selecionarTudo} aria-label="Quantidade" data-testid="qty-input" />
           <span className="fs-unit">{u.key === 'g' ? 'g' : n > 1 ? pluralize(u.label) : u.label}</span>
         </div>
       ) : <p style={{ fontWeight: 700, fontSize: 18, margin: '6px 0' }}>{u.label}</p>}

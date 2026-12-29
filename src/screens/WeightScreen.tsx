@@ -4,6 +4,7 @@ import { Pencil, Plus, Target } from 'lucide-react';
 import { useAll, useSettings } from '../db/hooks';
 import { get, update, upsert } from '../db/db';
 import { Sheet, Chip } from '../ui/ui';
+import { selecionarTudo } from '../lib/aparelho';
 import { toast } from '../state/store';
 import { addDays, shortLabel, todayKey, type DateKey } from '../lib/dates';
 import type { Profile, Wellness } from '../db/types';
@@ -161,7 +162,7 @@ function EntrySheet({ entry, onClose, profile, latest }: { entry: { date: DateKe
         <label style={{ display: 'block', flex: 1, minWidth: 150 }}><span className="label" style={{ marginTop: 0 }}>Dia</span>
           <input type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Dia da pesagem" /></label>
         <label style={{ display: 'block', flex: 1, minWidth: 120 }}><span className="label" style={{ marginTop: 0 }}>Peso (kg)</span>
-          <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} placeholder="Ex.: 88,6" aria-label="Peso em kg" data-testid="weight-input" /></label>
+          <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={selecionarTudo} placeholder="Ex.: 88,6" aria-label="Peso em kg" data-testid="weight-input" /></label>
       </div>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 1, minWidth: 130 }}><span className="label">Gordura corporal (%)</span>

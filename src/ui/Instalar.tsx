@@ -1,6 +1,7 @@
 // Instalar pelo navegador: no Android e no computador, com um toque; no iPhone, com o passo a passo (a Apple não deixa abrir sozinho).
 import { useSyncExternalStore } from 'react';
 import { Download, Share } from 'lucide-react';
+import { aparelho } from '../lib/aparelho';
 
 let convite: any = null;
 const ouvintes = new Set<() => void>();
@@ -10,7 +11,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('appinstalled', () => { convite = null; avisar(); });
 }
 export const instalado = () => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-const iphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const iphone = () => aparelho() === 'iphone';
 export const useConvite = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, () => convite);
 export async function pedirInstalacao() { const c = convite; if (!c) return; convite = null; avisar(); await c.prompt(); }
 

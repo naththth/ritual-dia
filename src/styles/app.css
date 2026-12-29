@@ -105,6 +105,13 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { border-color: var(--ink-2); }
 textarea { min-height: 88px; resize: vertical; }
+/* Lista suspensa igual em todo navegador: o Safari desenha a dele, com brilho cinza */
+select { -webkit-appearance: none; appearance: none; padding-right: 34px !important;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 18px center, right 13px center; background-size: 5px 5px; background-repeat: no-repeat; }
+/* iPhone: data e hora no tamanho e no alinhamento dos outros campos */
+input::-webkit-date-and-time-value { text-align: left; }
+@supports (-webkit-touch-callout: none) { input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-width: 0; } }
 :focus-visible { outline: 2.5px solid var(--wine); outline-offset: 2px; }
 /* Campos de texto: o anel encosta na borda, sem folga (a folga deixava uma faixa clara fora do contorno arredondado) */
 input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible, select:focus-visible, textarea:focus-visible { outline: 2.5px solid color-mix(in srgb, var(--wine) 55%, transparent); outline-offset: 0; border-color: var(--wine); }
@@ -1852,7 +1859,7 @@ body:has(.save-bar) .fab-float, body:has(.chat-input) .fab-float, body:has(.ritu
 .dh-greet { display: block; font-family: var(--f-display); font-weight: 700; font-size: 48px; line-height: .95; letter-spacing: -.035em; }
 .dh-light { font-weight: 400; color: var(--ink-2); }
 .dh-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 15px; color: var(--ink-2); font-weight: 500; }
-.ws2 { grid-template-columns: 22px repeat(7, 1fr) 22px; gap: 5px; margin: 16px -4px 0; }
+.ws2 { grid-template-columns: 24px repeat(7, 1fr) 24px; gap: 5px; margin: 16px -4px 0; }
 .ws2 .nav { height: 72px; color: var(--ink-3); }
 .ws2 .wd { height: 72px; border-radius: 999px; background: color-mix(in srgb, var(--card) 75%, transparent); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 12px; color: var(--ink-2); position: relative; }
 .ws2 .wd .n { font-size: 17px; font-weight: 700; color: var(--ink); margin: 0; }

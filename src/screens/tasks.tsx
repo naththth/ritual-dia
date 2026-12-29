@@ -5,6 +5,7 @@ import { create, update, uid } from '../db/db';
 import type { Category, ExecMode, Priority, Task, TaskStatus } from '../db/types';
 import { PRIORITIES } from '../db/types';
 import { Check, Chip, Empty, Seg, Sheet, useConfirm, ArtLeaf, NumberInput } from '../ui/ui';
+import { abrirCalendario } from '../lib/aparelho';
 import { matchesSearch } from '../domain/rules';
 import { planTask, toggleTaskDone, deleteRecord, withUndo } from '../domain/actions';
 import { shortLabel, todayKey, type DateKey } from '../lib/dates';
@@ -156,7 +157,7 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
         <Chip on={d.plannedDate === date} onClick={() => set({ plannedDate: date })}>{shortLabel(date)}</Chip>
         <label className="chip" style={{ position: 'relative' }}>
           {d.plannedDate && d.plannedDate !== date ? shortLabel(d.plannedDate) : 'Outro dia'}
-          <input type="date" value={d.plannedDate ?? ''} onChange={(e) => set({ plannedDate: e.target.value || null })} style={{ position: 'absolute', inset: 0, opacity: 0, minHeight: 0 }} aria-label="Escolher outro dia" />
+          <input type="date" value={d.plannedDate ?? ''} onChange={(e) => set({ plannedDate: e.target.value || null })} onClick={abrirCalendario} style={{ position: 'absolute', inset: 0, opacity: 0, minHeight: 0 }} aria-label="Escolher outro dia" />
         </label>
       </div>
       {d.plannedDate && (

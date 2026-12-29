@@ -13,6 +13,10 @@
   .sheet { max-width: 620px; }
   .md-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* O gráfico cresce com a tela; letra, linha e pontos não */
+  .weight-chart .wc-lbl { font-size: 7px; }
+  .weight-chart .wc-line { stroke-width: 1.2; }
+  .weight-chart .wc-dot { r: 1.6px; }
 }
 
 @media (min-width: 1000px) {
@@ -37,6 +41,7 @@
   .app.largo:has(.ritual)::before, .app.largo:has(.ritual)::after { display: none; }
   .cal-grid { max-width: 640px; }
   .cal-day { min-height: 64px; }
+  .weight-chart .wc-lbl { font-size: 6px; }
 
   /* Telas de painel: cabeçalho de ponta a ponta e blocos em duas colunas, na ordem de leitura */
   .duas { column-count: 2; column-gap: 20px; }

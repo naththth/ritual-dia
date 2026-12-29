@@ -18,6 +18,7 @@ import { TaskRow, TaskSheet } from './tasks';
 import { BrandPosts } from './brand';
 import { MenuButton } from './common';
 import { Chip } from '../ui/ui';
+import { abrirCalendario } from '../lib/aparelho';
 import { haptic, toast, useApp } from '../state/store';
 import type { CareerBase, DevItem, Opp, PickLink, Task } from '../db/types';
 
@@ -53,7 +54,7 @@ export function QuickAdd({ categoryId, alt, autoFocus, onAdded }: { categoryId?:
         <Chip on={day === addDays(today, 1)} onClick={() => setDay(addDays(today, 1))}>Amanhã</Chip>
         <label className={`chip ${day && day > addDays(today, 1) ? 'on' : ''}`} style={{ position: 'relative' }}>
           {day && day > addDays(today, 1) ? shortLabel(day) : 'Outro dia'}
-          <input type="date" value={day ?? ''} onChange={(e) => setDay(e.target.value || null)} style={{ position: 'absolute', inset: 0, opacity: 0, minHeight: 0 }} aria-label="Escolher dia" />
+          <input type="date" value={day ?? ''} onChange={(e) => setDay(e.target.value || null)} onClick={abrirCalendario} style={{ position: 'absolute', inset: 0, opacity: 0, minHeight: 0 }} aria-label="Escolher dia" />
         </label>
         <Chip on={!day} onClick={() => setDay(null)}>Sem dia</Chip>
         {day && <label className={`chip qa-time ${time ? 'on' : ''}`}><BellRing size={14} /><input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Lembrar às" data-testid="qa-time" /></label>}

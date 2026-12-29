@@ -155,6 +155,8 @@ Tela, botão ou texto que dependa de IA usa `useSemIA()` (`src/ui/semia.ts`): no
 
 ## Encaixe nas telas
 `tests/e2e/responsivo.spec.ts` abre todas as telas em sete tamanhos (320 a 844 px) e acusa texto cortado, sobreposto ou fora da tela (`fixtures/encaixe.ts`). Tela nova entra na lista `ROTAS`.
+
+`npm run e2e:iphone` (config `playwright.iphone.config.ts`) repete o encaixe no motor do Safari, com medidas de iPhone, tablet e Mac. Instale uma vez com `npx playwright install --with-deps webkit`. `aparelhos.spec.ts` confere o que muda entre aparelhos. Regras: campo com menos de 16 px faz o iPhone dar zoom; campo de número usa `selecionarTudo` (o Safari desfaz `select()`); aba nova abre no próprio toque, antes de esperar o servidor; orientação que cita aparelho passa por `src/lib/aparelho.ts`. O leitor de código de barras próprio (`src/lib/codigoDeBarras.ts`) entra onde o navegador não tem um.
 - Nada flutua por cima do conteúdo à espera de um toque (pedido dela em 28/12/2026): aviso que espera a pessoa (`sticky`, como a versão nova) sai em `AvisoFixo`, no topo e dentro da página. Aviso passageiro (`Toasts`) mede o que está preso no pé da tela (`NO_PE`, em `ui.tsx`) e fica acima; barra nova no rodapé entra nessa lista. O mesmo texto nunca aparece duas vezes. `avisos.spec.ts` confere em sete tamanhos, com atualização de verdade.
 
 - Loja (27/12/2026): um produto Rittu por área, desenhado em `src/screens/produto.tsx` (prévias; não há fornecedor definido), com favoritos em `settings.jogo.quero`. A troca gera um cupom. Selo e produto só avançam com a área ligada (`areaLigada`).
