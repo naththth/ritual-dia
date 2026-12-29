@@ -29,7 +29,7 @@ import { AjusteDaSemana } from './ajuste-semana';
 import { PlanoChegou } from './link-pro';
 import { PostsNoHoje } from './brand';
 import { FalarComIA } from './specchat';
-import { AvisoDoConvite } from './planos';
+import { AvisoDoConvite, SeloDoConvite } from './planos';
 import { PautaToday } from './pauta';
 
 export function DayScreen() {
@@ -42,7 +42,7 @@ export function DayScreen() {
   const cheio = !leve;
   return (
     <div className="screen duas" data-testid="day-screen">
-      <TopBar />
+      <TopBar right={<SeloDoConvite />} />
       <UndoSlot scope="task" />
       <UndoSlot scope="skin" />
       <UndoSlot scope="workout" />

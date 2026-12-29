@@ -300,3 +300,7 @@ html, body, #root { overflow-x: clip; }
 @media (max-width: 359px) {
   .hoje-par .ia-hoje { flex-basis: 72px; width: 72px; }
 }
+
+/* Selo dos dias do convite, no canto direito do topo do Hoje: pequeno, para não pesar na home. */
+.selo-convite { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--honey) 32%, var(--card)); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.selo-convite:active { transform: scale(.97); }

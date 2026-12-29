@@ -35,6 +35,21 @@ export function AvisoDoConvite() {
   );
 }
 
+/** No canto do topo do Hoje, só para quem está nos 14 dias completos do convite: quantos dias faltam. Toque abre Planos. */
+export function SeloDoConvite() {
+  const r = useRecursos();
+  const nav = useNavigate();
+  if (r.plano !== 'convite' || !r.conviteAte) return null;
+  const n = diasDoConvite(r.conviteAte);
+  if (n <= 0) return null;
+  const txt = n === 1 ? 'Último dia' : `${n} dias`;
+  return (
+    <button className="selo-convite" onClick={() => nav('/planos')} data-testid="selo-convite" aria-label={`Período de convite: ${n === 1 ? 'último dia' : `faltam ${n} dias`} com tudo liberado. Ver planos`}>
+      <Ticket size={14} aria-hidden /><span>{txt}</span>
+    </button>
+  );
+}
+
 export function UsoDaIA() {
   const { teto, usos = 0, plano } = useRecursos();
   // No Ilimitado o teto é só uma trava contra abuso: não há o que acompanhar.
