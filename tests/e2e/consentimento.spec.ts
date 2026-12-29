@@ -28,7 +28,7 @@ test('retirar a autorização trava o app; aceitar de novo libera', async ({ pag
   await expect(page.getByTestId('consentimento')).toHaveCount(0);
 });
 
-const PAGINAS: [string, string, number][] = [['termos.html', 'Termos de uso do Rittu', 9], ['privacidade.html', 'Privacidade no Rittu', 12], ['faq.html', 'Perguntas frequentes', 10]];
+const PAGINAS: [string, string, number][] = [['termos.html', 'Termos de uso do Rittu', 9], ['privacidade.html', 'Privacidade no Rittu', 7], ['faq.html', 'Perguntas frequentes', 10]];
 for (const [arq, titulo, n] of PAGINAS) {
   test(`${arq}: os temas abrem ao toque, os atalhos levam à resposta e nada é cortado`, async ({ page }) => {
     for (const width of [320, 393, 1280]) {

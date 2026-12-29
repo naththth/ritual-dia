@@ -17,6 +17,23 @@
 | Assinatura | cobrança | contrato e obrigação legal | Stripe e Supabase | prazos fiscais |
 | Dados técnicos | segurança e custo | legítimo interesse | Supabase | o mínimo necessário |
 
+## Quem recebe dados (lista completa)
+Desde 29/12/2026 a política traz só os principais nomes e os tipos de serviço, em duas frases (pedido dela, para enxugar). Esta lista responde a quem pedir por e-mail (art. 18, VII). Serviço novo entra aqui; de tipo novo, entra também na política.
+- Supabase hospeda a conta, os registros e os arquivos, em servidores em São Paulo. Cada conta só acessa o que é dela.
+- Anthropic, Google ou OpenAI recebem o necessário para responder quando a IA é usada. A leitura do dia, a Pauta e a semana de treino rodam sozinhas se estiverem ligadas.
+- Stripe recebe nome, e-mail e dados do cartão, se você assinar um plano. O número do cartão não passa pelo Rittu.
+- Open-Meteo recebe a posição da cidade informada, para o clima.
+- Open Food Facts recebe o nome ou o código de barras do alimento pesquisado.
+- Google Books e Open Library recebem o título, o autor ou o ISBN do livro pesquisado.
+- Amazon e Open Library entregam imagens de capas de livros e, para isso, veem o ISBN e o endereço de internet do aparelho.
+- Microsoft Bing recebe o nome do produto na busca de fotos, enviado pelo servidor, sem seu nome ou e-mail.
+- GDELT recebe os temas da Pauta na busca de notícias, enviados pelo servidor, sem seu nome ou e-mail.
+- GitHub hospeda as páginas do app e registra o endereço de internet de quem acessa.
+- O serviço de notificações do navegador (Google, Apple ou Mozilla, conforme o aparelho) entrega os lembretes, se você os ligar.
+- Os serviços que você conectar (intervals.icu, Google Tasks, Todoist, Hevy, agendas) trocam dados com a sua conta neles. O intervals.icu também recebe alimentação, água, café, peso, check-in e ciclo registrados.
+- Quem te acompanha, só se você criar um link: vê o resumo que você escolheu, até a data marcada. Dá para cancelar quando quiser.
+- Autoridades, quando houver obrigação legal ou ordem judicial.
+
 ## Se houver incidente
 1. Conter: trocar as chaves afetadas, fechar o acesso (cadastro e funções) e guardar os registros do servidor.
 2. Avaliar: quais dados, de quantas pessoas, desde quando, e se há dado sensível.
