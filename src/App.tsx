@@ -2,7 +2,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Drawer, Lateral } from './screens/drawer';
 import { CareerWorkPage, CareerBrandPage, CareerGrowPage } from './screens/career';
 import { lazy, Suspense, useEffect, useState, useRef } from 'react';
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './state/store';
 import { AddButton } from './screens/common';
 import { ensureDefaults } from './domain/defaults';
@@ -12,6 +12,7 @@ import { moduloDaRota } from './domain/modulos';
 import { definirCortesias, definirPlano, definirIA } from './domain/ai';
 import { useLargo } from './ui/largura';
 import { useAbrirNoTopo } from './ui/topo';
+import { Roteador } from './ui/Roteador';
 import { aplicarPaleta } from './domain/paletas';
 import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
@@ -99,9 +100,9 @@ export function App() {
   }, []);
   if (!booted) return <div className="app" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 22, minHeight: '100svh' }}><RitualMark size={72} ring="var(--ink)" /><Wordmark /></div>;
   return (
-    <HashRouter>
+    <Roteador>
       <Shell />
-    </HashRouter>
+    </Roteador>
   );
 }
 

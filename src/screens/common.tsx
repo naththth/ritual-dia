@@ -1,5 +1,6 @@
 import { cloneElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { marcarVolta } from '../ui/Roteador';
 import { ArrowLeft, BookOpen, Brain, Briefcase, ChevronLeft, ChevronRight, Droplet, Dumbbell, House, ListChecks, Menu, Newspaper, Plus, Sparkles, Target, Utensils, Activity, ChartNoAxesColumn, Scale } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useModulos, useSettings } from '../db/hooks';
@@ -162,7 +163,7 @@ export function PageHead({ title, withDate = true, right, back }: { title: strin
 /** Volta uma tela; se não houver para onde voltar dentro do app, vai para o Dia. */
 export function useBack() {
   const nav = useNavigate();
-  return () => whenHistoryIdle(() => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : nav('/', { replace: true })));
+  return () => whenHistoryIdle(() => ((window.history.state?.idx ?? 0) > 0 ? nav(-1) : (marcarVolta(), nav('/', { replace: true }))));
 }
 
 /** Tudo o que é número mora em Indicadores: as telas de acompanhamento são abas da mesma área. */

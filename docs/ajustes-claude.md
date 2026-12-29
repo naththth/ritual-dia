@@ -82,6 +82,9 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 ## Rolagem ao abrir telas
 Tela aberta por toque começa em cima (`src/ui/topo.ts`, ligado no `Shell`); voltar devolve ao ponto anterior. Tela com passos na mesma rota, como o ritual, chama `irAoTopo` a cada passo. `topo.spec.ts` confere.
 
+## Voltar de tela
+Pedido dela em 29/12/2026: voltar suave, como no aplicativo do Claude. `src/ui/Roteador.tsx` (no lugar do `HashRouter`) desliza a tela atual para fora e mostra a anterior por baixo, no ponto em que estava, com a transição de telas do navegador; o desenho está no fim de `vida.css` (`.voltando`). Vale para o botão Voltar e o do aparelho. Não anima ao fechar folha, com "reduzir movimento", nem quando o próprio navegador já anima o gesto. A rolagem de cada tela é guardada ali (`scrollRestoration` manual). `voltar.spec.ts` confere.
+
 ## Menu
 No celular, Áreas fica sempre aberta; Organizar e Você abrem um por vez (o grupo da tela atual já vem aberto). No computador o menu fica todo à vista. Personalizar, Integrações e Planos ficam dentro de Ajustes. "Suas informações" virou o primeiro bloco do Perfil (`/informacoes` redireciona).
 

@@ -332,3 +332,23 @@ html, body, #root { overflow-x: clip; }
 .es-onde { margin-top: 12px; }
 .es-onde ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .es-onde li p { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* Voltar de tela (src/ui/Roteador.tsx): a tela atual sai para a direita e a anterior aparece por baixo, chegando ao lugar.
+   As barras fixas ficam paradas. No computador, onde deslizar a página inteira pesa, só um passo curto com troca suave. */
+.voltando { overflow-anchor: none; }
+.voltando .bottombar { view-transition-name: barra; }
+.voltando .app.largo > .lateral { view-transition-name: lateral; }
+.voltando::view-transition { background: var(--paper); pointer-events: none; }
+.voltando::view-transition-group(*) { animation-duration: .34s; animation-timing-function: var(--sai); }
+.voltando::view-transition-image-pair(root) { isolation: auto; }
+.voltando::view-transition-old(root), .voltando::view-transition-new(root) { mix-blend-mode: normal; animation: .34s var(--sai) both; }
+.voltando::view-transition-old(root) { z-index: 1; animation-name: volta-sai; box-shadow: 0 0 32px color-mix(in srgb, var(--sombra-cor) 22%, transparent); }
+.voltando::view-transition-new(root) { z-index: 0; animation-name: volta-chega; }
+@keyframes volta-sai { to { transform: translateX(104%); } }
+@keyframes volta-chega { from { transform: translateX(-22%); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (min-width: 600px) {
+  .voltando::view-transition-old(root) { animation-name: volta-sai-curta; box-shadow: none; }
+  .voltando::view-transition-new(root) { animation-name: volta-chega-curta; }
+}
+@keyframes volta-sai-curta { to { transform: translateX(28px); opacity: 0; } }
+@keyframes volta-chega-curta { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
