@@ -2,7 +2,7 @@
 // Só o essencial para cada área já abrir funcionando; o detalhe continua no Perfil e nos ajustes de cada uma.
 import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, PautaCapa, PautaLente, Profile, Settings, Tema } from '../db/types';
 
-export type PassoId = 'voce' | 'modulos' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'leitura' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
+export type PassoId = 'voce' | 'modulos' | 'quando' | 'corpo' | 'treino' | 'dieta' | 'pele' | 'ciclo' | 'sono' | 'habitos' | 'trabalho' | 'leitura' | 'pauta' | 'cores' | 'conexoes' | 'pronto';
 
 export interface Respostas {
   aceite?: boolean; nome: string; trat: NonNullable<Settings['tratamento']>; place?: Settings['place'];
@@ -13,6 +13,7 @@ export interface Respostas {
   habitos: string[]; trabalho: string; livros?: number;
   temas: string[]; temaLivre: string; contexto: string; hora: string;
   pal: PaletaId; tema: Tema;
+  /** Áreas agora ou depois. Só "agora" abre as telas de cada área. */ quando?: 'agora';
 }
 export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, planos: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
 
@@ -22,9 +23,16 @@ export const POLITICA = '2026-12-29.1';
 export const faltaAceite = (c: { v: string; revogado?: number } | undefined, comConta: boolean) => (c ? !!c.revogado || c.v < POLITICA : comConta);
 
 /** Telas desta pessoa, na ordem. Integrações só com conta, porque a chave fica no servidor. */
-export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {
+export function passosDe(mods: ModuleId[], comConta: boolean, quando?: 'agora'): PassoId[] {
+  const areas = telasDasAreas(mods);
+  // Antes de escolher, só o básico: voce, modulos e a pergunta. Quem deixa para depois vai dali direto para o Hoje.
+  if (areas.length && !quando) return ['voce', 'modulos', 'quando'];
+  return ['voce', 'modulos', ...(areas.length ? ['quando' as const] : []), ...areas, 'cores', ...(comConta ? ['conexoes' as const] : []), 'pronto'];
+}
+/** As telas de pergunta das áreas escolhidas, na ordem. São as que podem ficar para depois. */
+export function telasDasAreas(mods: ModuleId[]): PassoId[] {
   const on = new Set(mods);
-  const p: PassoId[] = ['voce', 'modulos'];
+  const p: PassoId[] = [];
   if (on.has('treino') || on.has('dieta')) p.push('corpo');
   if (on.has('treino')) p.push('treino');
   if (on.has('dieta')) p.push('dieta');
@@ -35,11 +43,13 @@ export function passosDe(mods: ModuleId[], comConta: boolean): PassoId[] {
   if (on.has('carreira')) p.push('trabalho');
   if (on.has('leitura')) p.push('leitura');
   if (on.has('pauta')) p.push('pauta');
-  p.push('cores');
-  if (comConta) p.push('conexoes');
-  p.push('pronto');
   return p;
 }
+/** O que ainda falta configurar: ficou para depois, a área segue ligada e a pessoa não preencheu por outro caminho. */
+export const areasPendentes = (adiadas: string[] | undefined, mods: ModuleId[], preenchidas: string[]) =>
+  adiadas?.length ? telasDasAreas(mods).filter((x) => adiadas.includes(x) && !preenchidas.includes(x)) : [];
+/** Rascunho de antes de a pergunta existir, já no meio das áreas: segue de onde parou. */
+export const quandoDoRascunho = (r: Respostas, passo: PassoId) => r.quando ?? (['voce', 'modulos', 'quando'].includes(passo) ? undefined : 'agora' as const);
 
 /** Áreas a que as perguntas de uma tela servem, entre as que ela escolheu. Vazio = vale para o app todo. */
 const AREAS_DO_PASSO: Partial<Record<PassoId, ModuleId[]>> = {

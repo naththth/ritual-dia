@@ -86,7 +86,7 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 .cena-t { font-size: 14px; font-weight: 700; fill: var(--b); }
 .cena-fala { position: absolute; left: 14px; right: 43%; top: 2px; font-family: var(--f-display); font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -.035em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding-bottom: 6px; }
 .cena-centro { position: absolute; inset: 0; display: grid; place-items: center; }
-.cena-modulos .cena-d, .cena-pronto .cena-d { margin: 0 0 12px; }
+.cena-modulos .cena-d, .cena-quando .cena-d, .cena-pronto .cena-d { margin: 0 0 12px; }
 .cena-n { font-family: var(--f-display); font-size: 40px; font-weight: 700; letter-spacing: -.03em; }
 .cena-l { font-size: 14px; font-weight: 650; }
 .cena-ok { display: grid; animation: brota .6s .5s var(--mola) both; }
@@ -355,3 +355,12 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 }
 @keyframes volta-sai-curta { to { transform: translateX(28px); opacity: 0; } }
 @keyframes volta-chega-curta { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Áreas deixadas para depois: mesma forma do selo do convite, na cor de ação. Com os dois lado a lado, os textos encurtam. */
+.selo-areas { background: var(--wine); color: var(--wine-ink); }
+.selo-convite:has(+ .selo-areas) svg, .selo-convite + .selo-areas .selo-resto { display: none; }
+@media (max-width: 379px) { .selo-convite:has(+ .selo-areas), .selo-convite + .selo-areas { padding: 0 9px; gap: 4px; } .selo-convite + .selo-areas svg { display: none; } }
+@media (max-width: 339px) { .topbar:has(.selo-convite + .selo-areas) .sync-dot { display: none; } }
+.wz-foot.duas-linhas { flex-wrap: wrap; }
+.wz-foot.duas-linhas > .btn-ink { flex: 1 0 100%; order: -1; }
+.wz-depois { align-self: flex-start; margin: 22px 0 6px; }
+.wz-quando { margin: 14px 0 0; line-height: 1.5; }

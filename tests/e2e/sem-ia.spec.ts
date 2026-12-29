@@ -4,7 +4,7 @@ import { semear } from './fixtures/semear';
 
 const ROTAS = ['#/', '#/treino', '#/treino/plano', '#/treino/sessoes', '#/treino/registrar', '#/cuidados', '#/cuidados/rotina', '#/cuidados/produtos', '#/pele?p=am', '#/alimentacao', '#/alimentacao/plano', '#/alimentacao/alimentos', '#/alimentacao/refeicoes', '#/alimentacao/refeicao?m=almoco',
   '#/mente', '#/mente/checkin', '#/mente/tomo', '#/mente/ajustes', '#/ritual/pm', '#/ritual/am', '#/indicadores', '#/evolucao', '#/peso', '#/ciclo', '#/habitos', '#/rastreadores', '#/listas', '#/leitura', '#/calendario', '#/semana',
-  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/integracoes', '#/minha-constancia', '#/loja', '#/informacoes', '#/mais', '#/resumo/treino', '#/resumo/dieta'];
+  '#/carreira', '#/carreira/marca', '#/carreira/crescer', '#/pauta', '#/perfil', '#/ajustes', '#/personalizar', '#/integracoes', '#/configurar', '#/minha-constancia', '#/loja', '#/informacoes', '#/mais', '#/resumo/treino', '#/resumo/dieta'];
 /** O que só faz sentido para quem tem IA. "Seu nutricionista" e afins são pessoas de verdade e podem aparecer. */
 const PROMESSA = /\bIA\b|treinadora|nutricionista esportiva|tricologista|mentora|(com|para) a (nutricionista|dermatologista)\b|especialistas?\b|entre com google/i;
 /** O que pode citar: a cortesia, a privacidade, o prêmio do dia livre, o convite do Grátis e o login que os testes não têm. */

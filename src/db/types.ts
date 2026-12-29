@@ -60,7 +60,7 @@ export interface Settings extends Base {
   /** Fuso do aparelho (IANA). Lembretes, Pauta e relógio no servidor seguem este horário. */
   tz?: string;
   /** Primeira configuração: quando terminou e se dispensou os primeiros passos. */
-  setup?: { at: number; dispensado?: boolean };
+  setup?: { at: number; dispensado?: boolean; /** Telas de área deixadas para depois na entrada (PassoId). */ pendentes?: string[] };
   /** Dispensou a sugestão de rastreadores no Hoje. */
   rastreadoresVistos?: boolean;
   /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Rittu. */

@@ -4,7 +4,7 @@ import { BookOpen, Briefcase, Check, ChevronRight, Droplet, Dumbbell, Link2, Map
 import type { ReactNode } from 'react';
 import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
 import { cycleStats } from '../domain/cycle';
-import { corpoCompleto } from '../domain/jornada';
+import { areasPendentes, corpoCompleto, type PassoId } from '../domain/jornada';
 import { rotuloCidade } from '../domain/cidades';
 import { sleepPlan } from '../domain/sleep';
 import { DIAS, GOALS } from '../ui/campos';
@@ -35,6 +35,12 @@ export function useInformacoes(): Info[] | undefined {
   const c = s.conexoes ?? {};
   out.push({ id: 'conexoes', icone: <Link2 size={20} />, titulo: 'Aplicativos conectados', onde: 'Ajustes, em Integrações', to: '/integracoes', valor: [s.intervals?.connected && 'Relógio', c.hevy?.on && 'Hevy', c.agenda?.on && 'Agenda', c.todoist?.on && 'Todoist'].filter(Boolean).join(', ') || undefined, opcional: true });
   return out;
+}
+
+/** Telas de área deixadas para depois na entrada e ainda sem resposta. Vazio enquanto carrega. */
+export function useAreasPendentes(): PassoId[] {
+  const s = useSettings(), on = useModulos(), info = useInformacoes();
+  return s && info ? areasPendentes(s.setup?.pendentes, [...on], info.filter((i) => i.valor).map((i) => i.id)) : [];
 }
 
 /** `ir`: cada linha abre o lugar de mudar. Sem ele, só ensina o caminho (fim da entrada). */

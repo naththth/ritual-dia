@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { CalendarDays, Check, Dumbbell, ListChecks, Watch } from 'lucide-react';
 import type { ModuleId } from '../db/types';
 import type { PassoId, Respostas } from '../domain/jornada';
-import { TEMAS } from '../domain/jornada';
+import { TEMAS, telasDasAreas } from '../domain/jornada';
 import { AREA_COR } from '../domain/anel';
 import { TODOS } from '../domain/modulos';
 import { bedFor, DEFAULT_SLEEP } from '../domain/sleep';
@@ -54,6 +54,13 @@ function Desenho({ passo, r }: { passo: PassoId; r: Respostas }) {
         </Anel>
       </span>
     );
+    case 'quando': { const n = telasDasAreas(r.mods).length; return (
+      <span className="cena-centro">
+        <Anel size={132} grosso={8} pedacos={r.mods.map((m) => ({ id: m, nome: m, cor: AREA_COR[m].forte, cheio: 0.35 }))}>
+          <b className="cena-n num">{n}</b><span className="cena-l">{n === 1 ? 'tela' : 'telas'}</span>
+        </Anel>
+      </span>
+    ); }
     case 'corpo': {
       const h = Math.min(220, Math.max(120, p.heightCm ?? 165));
       return <>

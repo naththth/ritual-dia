@@ -9,6 +9,7 @@ import { useSync, signInWithGoogle, supabase } from '../sync/sync';
 import { acompDe } from '../domain/modulos';
 import { corpoCompleto } from '../domain/jornada';
 import { toast } from '../state/store';
+import { useAreasPendentes } from './informacoes';
 
 interface Passo { id: string; titulo: string; sub: string; feito: boolean; ir: () => void }
 export function PrimeirosPassos() {
@@ -20,7 +21,9 @@ export function PrimeirosPassos() {
   const session = useSync((x) => x.session);
   const plans = useAll('plan'), products = useAll('product'), habits = useAll('habit'), trackers = useAll('tracker');
   const prefs = useRecord<'newsprefs'>('newsprefs'), ciclo = useAll('cycle'), base = useRecord<'careerbase'>('careerbase');
-  if (!s?.setup || s.setup.dispensado || !plans || !products || !habits || !trackers || prefs === undefined || !ciclo || base === undefined) return null;
+  // Com áreas deixadas para depois, quem lembra é o selo do topo: um lembrete só.
+  const adiadas = useAreasPendentes();
+  if (!s?.setup || s.setup.dispensado || adiadas.length > 0 || !plans || !products || !habits || !trackers || prefs === undefined || !ciclo || base === undefined) return null;
   const tem = (d: string) => plans.some((p) => p.domain === d);
   const treino = acompDe(s, 'treino'), dieta = acompDe(s, 'dieta'), pele = acompDe(s, 'pele');
   const chegou = (a: typeof treino) => a?.modo === 'pro' && !!a.plano?.trim();

@@ -30,6 +30,7 @@ import { PlanoChegou } from './link-pro';
 import { PostsNoHoje } from './brand';
 import { FalarComIA } from './specchat';
 import { AvisoDoConvite, SeloDoConvite } from './planos';
+import { SeloDasAreas } from './configurar';
 import { PautaToday } from './pauta';
 
 export function DayScreen() {
@@ -39,7 +40,7 @@ export function DayScreen() {
   const settings = useSettings();
   return (
     <div className="screen duas" data-testid="day-screen">
-      <TopBar right={<SeloDoConvite />} />
+      <TopBar right={<><SeloDoConvite /><SeloDasAreas /></>} />
       <UndoSlot scope="task" />
       <UndoSlot scope="skin" />
       <UndoSlot scope="workout" />

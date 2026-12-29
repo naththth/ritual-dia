@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESPOSTAS_INICIAIS, corpoCompleto, juntarPerfil, lentesDe, passosDe } from '../../src/domain/jornada';
+import { RESPOSTAS_INICIAIS, areasPendentes, corpoCompleto, juntarPerfil, lentesDe, passosDe, quandoDoRascunho } from '../../src/domain/jornada';
 import { nuvemVence } from '../../src/sync/sync';
 import { readFileSync } from 'node:fs';
 import { filtrarCidades } from '../../src/domain/cidades';
@@ -24,9 +24,20 @@ it('cada tela diz a que áreas escolhidas ela serve', () => {
 describe('entrada de uma pessoa nova', () => {
   it('pergunta só o que as áreas escolhidas precisam', () => {
     expect(passosDe(['tarefas'], false)).toEqual(['voce', 'modulos', 'cores', 'pronto']);
-    expect(passosDe(['dieta', 'pauta'], true)).toEqual(['voce', 'modulos', 'corpo', 'dieta', 'pauta', 'cores', 'conexoes', 'pronto']);
-    expect(passosDe(['ciclo'], false)).toContain('ciclo');
-    expect(passosDe(['pele'], false)).not.toContain('corpo');
+    expect(passosDe(['dieta', 'pauta'], true)).toEqual(['voce', 'modulos', 'quando']);
+    expect(passosDe(['dieta', 'pauta'], true, 'agora')).toEqual(['voce', 'modulos', 'quando', 'corpo', 'dieta', 'pauta', 'cores', 'conexoes', 'pronto']);
+    expect(passosDe(['ciclo'], false, 'agora')).toContain('ciclo');
+    expect(passosDe(['pele'], false, 'agora')).not.toContain('corpo');
+  });
+  it('área deixada para depois some ao ser preenchida ou desligada', () => {
+    const adiadas = ['corpo', 'treino', 'dieta', 'sono'];
+    expect(areasPendentes(adiadas, ['treino', 'dieta'], [])).toEqual(adiadas);
+    expect(areasPendentes(adiadas, ['dieta'], ['corpo'])).toEqual(['dieta']);
+    expect(areasPendentes(undefined, ['treino'], [])).toEqual([]);
+  });
+  it('rascunho antigo, no meio das áreas, continua de onde parou', () => {
+    expect(quandoDoRascunho(RESPOSTAS_INICIAIS, 'treino')).toBe('agora');
+    expect(quandoDoRascunho(RESPOSTAS_INICIAIS, 'modulos')).toBeUndefined();
   });
   it('temas viram lentes, com os escritos à mão', () => {
     expect(lentesDe(['ciencia'], 'vinhos, , agro').map((l) => l.nome)).toEqual(['Ciência', 'vinhos', 'agro']);

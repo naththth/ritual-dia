@@ -47,6 +47,7 @@ import { PlanScreen } from './screens/PlanScreen';
 import { TrainingPlanPage, TrainingSessionsPage, FoodPlanPage, FoodsPage, MealsPage, CareTodayPage, CarePlanPage, CareProductsPage, HabitsGoalsPage } from './screens/areas';
 import { RastreadoresScreen } from './screens/rastreadores-ui';
 import { Onboarding } from './screens/Onboarding';
+import { ConfigurarScreen } from './screens/configurar';
 import { Consentimento } from './screens/Consentimento';
 import { faltaAceite } from './domain/jornada';
 import { ProductReview } from './screens/ProductReview';
@@ -175,6 +176,8 @@ function Shell() {
   if (loc.pathname.startsWith('/admin') && administra) {
     return (<><ErrorBoundary key={loc.pathname} inline><Suspense fallback={<div className="app"><p className="screen muted" role="status">Abrindo o admin…</p></div>}><Admin /></Suspense></ErrorBoundary><Toasts /></>);
   }
+  // As telas da entrada que ficaram para depois: tela cheia, sem a barra de baixo, como na entrada.
+  if (loc.pathname === '/configurar') return (<div className="app"><AvisoFixo /><ConfigurarScreen /><Toasts /></div>);
   // Cada área tem a cor do brilho no topo da tela.
   const p = loc.pathname;
   const area = p === '/' ? 'hoje' : p.startsWith('/mente') ? 'mente' : p.startsWith('/cuidados') || p.startsWith('/pele') ? 'cuidados' : p.startsWith('/evolucao') || p.startsWith('/indicadores') ? 'evolucao' : p.startsWith('/treino') ? 'treino' : p.startsWith('/alimentacao') ? 'comida' : p.startsWith('/semana') ? 'semana' : 'geral';

@@ -8,7 +8,7 @@ import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
 import type { AreaAcomp, ModuleId, Profile, Settings } from '../db/types';
 import { ACOMP, TODOS, comAcomp, moduloInfo } from '../domain/modulos';
-import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, type PassoId, type Respostas } from '../domain/jornada';
+import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, quandoDoRascunho, telasDasAreas, type PassoId, type Respostas } from '../domain/jornada';
 import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
 import { aplicarPaleta } from '../domain/paletas';
 import { IDEIAS, criarIdeia } from '../domain/rastreadores';
@@ -38,39 +38,44 @@ import { Conexoes } from './integracoes';
 import { ListaInformacoes } from './informacoes';
 import { DEFAULT_REMINDERS } from './settings-extra';
 
-const TITULO: Record<PassoId, string> = {
-  voce: 'Quem é você?', modulos: 'O que quer acompanhar?', corpo: 'Seu corpo e objetivo', treino: 'Como você treina?', dieta: 'Como você come?', pele: 'Como é sua pele?', ciclo: 'Como é seu ciclo?', sono: 'Como você dorme?',
+export const TITULO: Record<PassoId, string> = {
+  voce: 'Quem é você?', modulos: 'O que quer acompanhar?', quando: 'Configurar as áreas agora?', corpo: 'Seu corpo e objetivo', treino: 'Como você treina?', dieta: 'Como você come?', pele: 'Como é sua pele?', ciclo: 'Como é seu ciclo?', sono: 'Como você dorme?',
   habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Seu Rittu está pronto'
 };
 /** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
 const META = 'jornada';
-interface Rascunho { r: Respostas; passo: PassoId; salvo?: boolean }
+interface Rascunho { r: Respostas; passo: PassoId; salvo?: boolean; /** Telas por que já passou. */ feitos?: PassoId[] }
 
-/** Grava tudo de uma vez, cada resposta no lugar em que o app já procura por ela. */
-async function salvar(r: Respostas, base: Settings) {
-  const on = new Set(r.mods);
+/** Grava as respostas das telas `passos`, cada uma no lugar em que o app já procura por ela. O resto fica como estava. */
+export async function gravarAreas(r: Respostas, base: Settings, passos: PassoId[], junto: Partial<Settings> = {}) {
+  const tem = new Set(passos);
   let s: Settings = { ...((await get<'settings'>('settings')) ?? base) };
   s = { ...s, profile: { ...juntarPerfil(s.profile, r), updatedAt: Date.now() } };
-  for (const a of ['treino', 'dieta', 'pele'] as const) if (on.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), ...(r.ac[a] === 'pro' ? r.planos[a] : {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
-  const sono = r.acordar && (on.has('mente') || on.has('treino'))
+  for (const a of ['treino', 'dieta', 'pele'] as const) if (tem.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), ...(r.ac[a] === 'pro' ? r.planos[a] : {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
+  const sono = r.acordar && tem.has('sono')
     ? { reminders: { ...DEFAULT_REMINDERS, ...(s.reminders ?? {}), sleep: { ...DEFAULT_SLEEP, alarm: false, ...(s.reminders?.sleep ?? {}), wake: r.acordar, hours: r.horas } } } : {};
-  await update<'settings'>('settings', {
-    callMe: r.nome.trim() || s.callMe, tratamento: r.trat, modules: TODOS.filter((m) => on.has(m)), bar: undefined, acomp: s.acomp, profile: s.profile, palette: r.pal, theme: r.tema,
-    ...(r.place ? { place: r.place } : {}), ...(on.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, setup: { at: Date.now() }, consent: { at: Date.now(), v: POLITICA }
-  });
-  if (on.has('treino') && r.perfil.training?.sports?.length) await garantirModalidades(r.perfil.training.sports);
-  if (on.has('ciclo') && r.cicloInicio) { // sem os dias de fluxo, só o início: nada que ela não tenha dito
+  await update<'settings'>('settings', { acomp: s.acomp, profile: s.profile, ...(tem.has('leitura') && r.livros ? { readingGoal: r.livros } : {}), ...sono, ...junto });
+  if (tem.has('treino') && r.perfil.training?.sports?.length) await garantirModalidades(r.perfil.training.sports);
+  if (tem.has('ciclo') && r.cicloInicio) { // sem os dias de fluxo, só o início: nada que ela não tenha dito
     for (let i = 0; i < Math.min(12, Math.max(1, r.cicloDias ?? 1)); i++) { const d = addDays(r.cicloInicio, i); if (d <= todayKey()) await setCycleDay(d, { flow: 'medio' }); }
   }
-  if (on.has('habitos')) { let ordem = 1; for (const i of IDEIAS.filter((x) => r.habitos.includes(x.nome))) await criarIdeia(i, ordem++); }
-  if (on.has('carreira')) await definirTrabalho(r.trabalho);
-  const lentes = on.has('pauta') ? lentesDe(r.temas, r.temaLivre) : [];
+  if (tem.has('habitos')) { let ordem = 1; for (const i of IDEIAS.filter((x) => r.habitos.includes(x.nome))) await criarIdeia(i, ordem++); }
+  if (tem.has('trabalho')) await definirTrabalho(r.trabalho);
+  const lentes = tem.has('pauta') ? lentesDe(r.temas, r.temaLivre) : [];
   if (lentes.length) {
     await savePrefs({ ...PREFS_PADRAO, hora: r.hora, lentes, contexto: r.contexto.trim() });
     // A primeira edição já começa a ser montada enquanto ela termina.
     if (useSync.getState().session) void requestPauta().catch(() => undefined);
   }
 }
+/** Fim da entrada: o básico, as áreas respondidas e a lista das que ficaram para depois. */
+const salvar = (r: Respostas, base: Settings, adiadas: PassoId[]) => gravarAreas(r, base, telasDasAreas(r.mods).filter((x) => !adiadas.includes(x)), {
+  ...(r.nome.trim() ? { callMe: r.nome.trim() } : {}), tratamento: r.trat, modules: TODOS.filter((m) => r.mods.includes(m)), bar: undefined, palette: r.pal, theme: r.tema,
+  ...(r.place ? { place: r.place } : {}), setup: { at: Date.now(), ...(adiadas.length ? { pendentes: adiadas } : {}) }, consent: { at: Date.now(), v: POLITICA }
+});
+/** Quem monta cada plano, dentro do que o plano da pessoa permite: sem IA, só o profissional, a cortesia ou registrar. */
+export const acPermitido = (ac: Respostas['ac'], semIA: boolean, cortesia?: string[]): Respostas['ac'] => semIA
+  ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, ac[a] === 'pro' ? 'pro' : a !== 'pele' && cortesia?.includes(a) ? ac[a] ?? 'ia' : 'livre'])) as Respostas['ac'] : ac;
 
 export function Jornada({ onImportar }: { onImportar: () => void }) {
   const nav = useNavigate();
@@ -83,24 +88,24 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const sentido = useRef(false); // voltando? a tela entra pelo outro lado
   const [pendente, setPendente] = useState(false); // cidade digitada e ainda não escolhida na lista
   const [lendo, setLendo] = useState(false); // plano do profissional sendo lido: espera o texto antes de seguir
-  useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
+  useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r, quando: quandoDoRascunho(x.r, x.passo) } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
   useEffect(() => { if (d?.passo) anotarMarco('entrada', d.passo); }, [d?.passo]);
   if (!d || !settings) return null;
   // O plano limita a escolha: no grátis, 2 áreas além de hábitos; sem IA, nada de Pauta nem de plano montado pelo app.
-  const ac = semIA ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, d.r.ac[a] === 'pro' ? 'pro' : a !== 'pele' && cortesia?.includes(a) ? d.r.ac[a] ?? 'ia' : 'livre'])) as Respostas['ac'] : d.r.ac;
+  const ac = acPermitido(d.r.ac, semIA, cortesia);
   const r: Respostas = { ...d.r, mods: areasDoPlano(d.r.mods, plano), ac };
   const set = (x: Partial<Respostas>) => setD((o) => o && { ...o, r: { ...o.r, ...x } });
   const setP = (x: Partial<Profile>) => setD((o) => o && { ...o, r: { ...o.r, perfil: { ...o.r.perfil, ...x } } });
   const setPlano = (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => setD((o) => o && { ...o, r: { ...o.r, planos: { ...o.r.planos, [a]: typeof x === 'function' ? x(o.r.planos[a] ?? {}) : x } } });
-  const passos = passosDe(r.mods, !!session);
+  const passos = passosDe(r.mods, !!session, r.quando), areas = telasDasAreas(r.mods);
   // Voltando da autorização do Google, a conta demora um instante: quem já guardou nunca recomeça do zero.
   // Sem o aceite não se passa da primeira tela, nem com um rascunho de antes de ele existir.
   const achado = r.aceite || d.salvo ? passos.indexOf(d.passo) : 0;
   const pos = achado >= 0 ? achado : d.salvo ? passos.length - 1 : 0;
   const passo = passos[pos];
-  const ir = (n: number) => { sentido.current = n < pos; setD((o) => o && { ...o, passo: passos[n] }); };
+  const ir = (n: number) => { sentido.current = n < pos; setD((o) => o && { ...o, passo: passos[n], feitos: n > pos ? [...new Set([...(o.feitos ?? []), passo])] : o.feitos }); };
   const abrir = async () => {
     await update<'settings'>('settings', { onboarded: true });
     await setMeta(META, null);
@@ -108,21 +113,25 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     nav('/', { replace: true });
     window.scrollTo(0, 0);
   };
+  const guardar = async (adiadas: PassoId[]) => {
+    setOcupado(true);
+    try {
+      await salvar(r, settings, adiadas);
+      // Se o banco não responder agora, o app abre com as mesmas áreas e a escolha é refeita em Planos.
+      if (plano === 'gratis') await escolherAreas(r.mods.filter((m) => m !== SEMPRE)).catch((e) => console.error(e));
+      return true;
+    } catch (e: any) { toast(`Não consegui guardar as respostas: ${e?.message ?? 'erro'}. Tente de novo.`, undefined, 'error'); return false; }
+    finally { setOcupado(false); }
+  };
   const seguir = async () => {
     if (passo === 'pronto') { await abrir(); return; }
-    if (passo === 'cores' && !d.salvo) {
-      setOcupado(true);
-      try {
-        await salvar(r, settings);
-        // Se o banco não responder agora, o app abre com as mesmas áreas e a escolha é refeita em Planos.
-        if (plano === 'gratis') await escolherAreas(r.mods.filter((m) => m !== SEMPRE)).catch((e) => console.error(e));
-        setD({ ...d, salvo: true, passo: passos[pos + 1] }); }
-      catch (e: any) { toast(`Não consegui guardar as respostas: ${e?.message ?? 'erro'}. Tente de novo.`, undefined, 'error'); }
-      finally { setOcupado(false); }
-      return;
-    }
+    if (passo === 'quando') { sentido.current = false; setD({ ...d, r: { ...d.r, quando: 'agora' }, passo: areas[0] }); return; }
+    if (passo === 'cores' && !d.salvo) { if (await guardar([])) setD({ ...d, salvo: true, passo: passos[pos + 1] }); return; }
     ir(pos + 1);
   };
+  // Vale na pergunta e no meio do caminho: o que já respondeu fica, o resto vai para o selo do Hoje.
+  const depois = async () => { if (await guardar(areas.filter((x) => !d.feitos?.includes(x)))) await abrir(); };
+  const naArea = areas.includes(passo) && !d.salvo;
   const pode = passo === 'voce' ? !!r.aceite : passo === 'pauta' ? lentesDe(r.temas, r.temaLivre).length > 0 : passo !== 'modulos' || r.mods.some((m) => plano !== 'gratis' || m !== SEMPRE); // no grátis, hábitos já vêm; a Pauta pede ao menos um tema
   // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.
   const volta = pos > 0 && !d.salvo;
@@ -135,17 +144,19 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
         <h1 className="page-big">{TITULO[passo]}</h1>
         <Vale passo={passo} mods={r.mods} />
         <Tela passo={passo} r={r} set={set} setP={setP} setPlano={setPlano} onLendo={setLendo} onImportar={onImportar} onPendente={setPendente} />
+        {naArea && <Acao className="link small wz-depois" disabled={ocupado || lendo} onClick={() => depois()} data-testid="wz-depois">Configurar o resto depois</Acao>}
       </div>
-      <div className="wz-foot">
+      <div className={`wz-foot ${passo === 'quando' ? 'duas-linhas' : ''}`}>
         {volta && <button className="btn btn-soft" disabled={lendo} onClick={() => ir(pos - 1)}>Voltar</button>}
-        <Acao className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</Acao>
+        {passo === 'quando' && <Acao className="btn btn-soft grow" disabled={ocupado} onClick={() => depois()} data-testid="wz-depois">Configurar depois</Acao>}
+        <Acao className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : passo === 'quando' ? 'Configurar agora' : 'Continuar'}</Acao>
       </div>
     </div>
   );
 }
 
 /** De quem são estas perguntas: a área que ela escolheu, com o mesmo ícone e nome da tela de escolha. */
-function Dimensao({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
+export function Dimensao({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
   const areas = areasDoPasso(passo, mods);
   if (!areas.length) return <p className="wz-dim"><span className="wz-dim-t">{GERAL[passo]}</span></p>;
   return (
@@ -156,18 +167,18 @@ function Dimensao({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
   );
 }
 /** Até onde vão estas respostas, dito em uma linha. */
-function Vale({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
+export function Vale({ passo, mods }: { passo: PassoId; mods: ModuleId[] }) {
   const n = areasDoPasso(passo, mods).map((a) => moduloInfo(a).nome);
   return n.length ? <p className="small muted wz-vale" data-testid="wz-vale">Vale só para {n.join(' e ')}.</p> : null;
 }
 const corDoPasso = (p: PassoId, mods: ModuleId[]) => { const a = areasDoPasso(p, mods)[0]; return a ? AREA_COR[a].forte : 'var(--wine-m)'; };
-const GERAL: Partial<Record<PassoId, string>> = { voce: 'Sobre você', modulos: 'Suas áreas', cores: 'Aparência do app', conexoes: 'Para o app todo', pronto: 'Resumo' };
+const GERAL: Partial<Record<PassoId, string>> = { voce: 'Sobre você', modulos: 'Suas áreas', quando: 'Suas áreas', cores: 'Aparência do app', conexoes: 'Para o app todo', pronto: 'Resumo' };
 
 const Rot = ({ children, extra }: { children: ReactNode; extra?: string }) => <span className="label">{children}{extra && <span className="muted small"> ({extra})</span>}</span>;
 const Lead = ({ children }: { children: ReactNode }) => <p className="small muted wz-lead">{children}</p>;
 const alterna = (l: string[] = [], v: string) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v]);
 
-function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }: { setPlano: (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => void; onLendo: (x: boolean) => void; onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
+export function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }: { setPlano: (a: AreaAcomp, x: PlanoTrazido | ((antes: PlanoTrazido) => PlanoTrazido)) => void; onLendo: (x: boolean) => void; onPendente: (p: boolean) => void; passo: PassoId; r: Respostas; set: (x: Partial<Respostas>) => void; setP: (x: Partial<Profile>) => void; onImportar: () => void }) {
   const p = r.perfil;
   const plano = useRecursos((x) => x.plano), semIA = useSemIA();
   const marcar = (id: ModuleId) => {
@@ -195,9 +206,13 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
       <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Rittu para importar</button>
     </>;
     case 'modulos': return <>
-      <Lead>{plano === 'gratis' ? `No plano Começo, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>
+      <Lead>{plano === 'gratis' ? `No plano Começo, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Dá para mudar quando quiser.'}</Lead>
       <ModulosGrid de={{ profile: { sex: p.sex ?? 'M' } }} on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
     </>;
+    case 'quando': { const n = telasDasAreas(r.mods).length; return <>
+      <Lead>{n === 1 ? 'É uma tela curta' : `São ${n} telas curtas`}, para cada área já abrir do seu jeito.</Lead>
+      <p className="small wz-quando">Se preferir entrar logo, deixe para depois: o app abre agora e o botão <b>Configurar</b> fica no alto do Hoje. Você faz uma área por vez, na ordem que quiser.</p>
+    </>; }
     case 'corpo': return <>
       <Lead>Base das suas metas e dos seus planos. Não sabe? Deixe em branco.</Lead>
       <div className="pf-grid" style={{ marginTop: 14 }}>
