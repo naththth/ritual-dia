@@ -1,31 +1,117 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Perguntas frequentes do Rittu</title>
-<style>body{margin:0;background:#F5EFEA;color:#3D130D;font:17px/1.6 Figtree,system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:40px 22px 72px}h1{font-size:36px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}h2{font-size:21px;margin:34px 0 6px}p,ul{margin:8px 0}li{margin:6px 0}small{color:#6A5444}a{color:#9E4320}</style></head>
-<body><main>
-<h1>Perguntas frequentes</h1><small>Assinatura, cancelamento e reembolso. Atualizadas em 28 de dezembro de 2026</small>
-<h2>O que vem com o convite?</h2>
-<p>14 dias com todas as áreas e a IA, sem pagar nada e sem pedir cartão. Depois, você segue no Começo, que é grátis, com 2 áreas à sua escolha, e nada do que registrou se perde. Se assinar um plano pago, tem 20% de desconto na primeira assinatura: nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual. Depois vale o preço normal.</p>
-<h2>A assinatura renova sozinha?</h2>
-<p>Sim. Ela pode ser mensal ou anual, no cartão, pela Stripe, e renova até você cancelar. A anual é cobrada de uma vez, a cada ano, e tem 10% de desconto para quem assinar até o Carnaval, 9 de fevereiro de 2027. O preço de cada plano aparece na tela Planos antes do pagamento.</p>
-<h2>Como cancelo?</h2>
-<p>No app, abra Ajustes, depois Planos, toque em <b>Cancelar assinatura</b> e confirme. A assinatura deixa de renovar, não há nova cobrança e o plano continua até o fim do mês ou do ano já pago. Seus registros ficam guardados.</p>
-<h2>Posso desistir depois de assinar?</h2>
-<p>Pode. Você tem <b>7 dias a partir da contratação</b> para desistir, sem precisar explicar o motivo, e recebe de volta tudo o que pagou. É o direito de arrependimento do artigo 49 do Código de Defesa do Consumidor, que vale para compras pela internet. Ao desistir, o plano é encerrado quando o valor é devolvido. Passar do mensal para o anual, na mesma assinatura, não abre um prazo novo.</p>
-<h2>Como peço o reembolso?</h2>
-<p>Dentro dos 7 dias da contratação, escreva para <a href="mailto:contato@rittuapp.com.br?subject=Reembolso%20do%20Rittu">contato@rittuapp.com.br</a> com o assunto <b>Reembolso do Rittu</b>, de preferência pelo mesmo e-mail da sua conta. O botão <b>Cancelar assinatura</b>, no app, só desliga a renovação e não devolve o valor.</p>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#3D130D"><title>Perguntas frequentes do Rittu</title>
+<style>
+@font-face{font-family:Titulos;src:url(fontes/titulos.woff2) format('woff2');font-weight:100 900;font-display:swap;size-adjust:82%}
+@font-face{font-family:Texto;src:url(fontes/texto.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--papel:#F5EFEA;--card:#FCF9F8;--vinho:#3D130D;--tinta-2:#65433E;--linha:rgba(101,67,62,.18);--laranja:#F2743E;--link:#974325;--mel:#F0D3A6;--salvia:#D8DCBA;--pessego:#F4C5B0;--sai:cubic-bezier(.2,.8,.2,1);interpolate-size:allow-keywords}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--papel);color:var(--vinho);font:17px/1.55 Texto,system-ui,sans-serif}
+h1,h2{font-family:Titulos,Texto,sans-serif;font-weight:500;margin:0;text-wrap:balance}
+a{color:var(--link);text-underline-offset:3px}:focus-visible{outline:3px solid var(--laranja);outline-offset:3px;border-radius:8px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.capa{position:relative;overflow:hidden;background:var(--vinho);color:var(--papel);padding:26px 22px 78px;border-radius:0 0 32px 32px}
+.w{max-width:640px;margin:0 auto;position:relative}
+.nome{display:inline-block;color:inherit;padding:8px 0}.nome svg{height:28px;width:auto;stroke-width:15}.nome circle{fill:var(--laranja);stroke:none}
+.roda{position:absolute;width:min(52vw,200px);top:16px;right:-58px;fill:#5A2A22;stroke:none}.roda .hoje{fill:var(--laranja)}
+.capa h1{font-size:clamp(34px,10.4vw,50px);line-height:1.08;letter-spacing:-.03em;margin:76px 0 12px}
+.capa p{margin:0;max-width:30em;color:#E6D0B5}
+main{max-width:684px;margin:0 auto;padding:0 22px 56px}
+.fatos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:-48px;position:relative}
+.fato{display:block;border-radius:24px;padding:18px;text-decoration:none;color:var(--vinho);line-height:1.35;font-size:16px;transition:transform .2s var(--sai)}.fato:active{transform:scale(.97)}
+.fato svg{width:28px;height:28px;margin-bottom:14px}.fato b{display:block;font:500 21px/1.2 Titulos,Texto,sans-serif;letter-spacing:-.02em;margin-bottom:8px}
+.mel{--cor:var(--mel)}.salvia{--cor:var(--salvia)}.pessego{--cor:var(--pessego)}.fato{background:var(--cor)}
+h2{font-size:21px;line-height:1.25;letter-spacing:-.02em;margin:38px 0 14px}
+.grupo{background:var(--card);border-radius:26px;overflow:hidden}
+details+details{border-top:1px solid var(--linha)}
+summary{display:grid;grid-template-columns:44px 1fr 28px;gap:14px;align-items:center;min-height:76px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:650;font-size:17.5px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+summary::-webkit-details-marker{display:none}summary:focus-visible{outline-offset:-4px;border-radius:26px}
+.ic{width:44px;height:44px;border-radius:15px;background:var(--cor);display:grid;place-items:center;transition:transform .35s var(--sai)}.ic svg{width:22px;height:22px}
+.abre{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;transition:transform .35s var(--sai),background .2s,color .2s}.abre svg{width:20px;height:20px}
+details[open] .abre{transform:rotate(180deg);background:var(--vinho);color:var(--papel)}details[open] .ic{transform:rotate(-6deg) scale(1.06)}
+details::details-content{height:0;overflow:clip;opacity:0;transition:height .35s var(--sai),opacity .25s,content-visibility .35s allow-discrete}details[open]::details-content{height:auto;opacity:1}
+.resp{padding:2px 20px 22px 74px;color:var(--tinta-2);scroll-margin-top:110px}.resp b{color:var(--vinho);font-weight:650}
+.resp p,.resp ul{margin:0 0 12px}.resp>:last-child{margin-bottom:0}.resp ul{padding-left:18px}.resp li{margin:6px 0}.resp li::marker{color:var(--laranja)}.resp a{overflow-wrap:anywhere}
+.resp .caminho{list-style:none;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px;counter-reset:p}
+.caminho li{counter-increment:p;margin:0;display:flex;align-items:center;gap:8px;background:var(--cor);color:var(--vinho);font-weight:600;font-size:15px;line-height:1.2;border-radius:99px;padding:7px 14px 7px 7px}
+.caminho li::before{content:counter(p);width:22px;height:22px;border-radius:50%;background:var(--vinho);color:var(--papel);display:grid;place-items:center;font-size:13px}
+.fale{margin-top:38px;background:var(--vinho);color:var(--papel);border-radius:28px;padding:26px 22px}.fale h2{margin:0 0 8px}.fale p{margin:0 0 18px;color:#E6D0B5}
+.bt{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:10px 16px;border-radius:99px;background:var(--laranja);color:var(--vinho);font-weight:700;text-decoration:none;overflow-wrap:anywhere}.bt svg{width:20px;height:20px;flex:none}.fale .bt:focus-visible{outline-color:var(--papel);border-radius:99px}
+footer{margin-top:26px;font-size:15px;color:var(--tinta-2)}footer p{margin:0 0 4px}footer a{display:inline-block;padding:8px 18px 8px 0}
+@media(max-width:430px){.resp{padding-left:20px}}
+@media(min-width:700px){.capa{padding-top:34px;padding-bottom:92px}.roda{width:270px;top:28px;right:max(-40px,calc(50vw - 560px))}.fato{padding:22px}.bt{display:inline-flex;padding:10px 26px}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::details-content{transition:none!important}html{scroll-behavior:auto}}
+</style></head>
+<body>
+<header class="capa"><svg class="roda" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50.0" cy="16.0" r="12" class="hoje"/><circle cx="78.1" cy="29.6" r="8"/><circle cx="85.1" cy="60.0" r="8"/><circle cx="65.6" cy="84.4" r="8"/><circle cx="34.4" cy="84.4" r="8"/><circle cx="14.9" cy="60.0" r="8"/><circle cx="21.9" cy="29.6" r="8"/></svg><div class="w">
+<a class="nome" href="./" aria-label="Rittu, início"><svg viewBox="0 14 428 156" aria-hidden="true"><path d="M8 162V62M8 100C8 76 28 61 62 62M100 62V162M148 30V128C148 151 163 162 190 162M134 64H186M236 30V128C236 151 251 162 278 162M222 64H274M322 62V116C322 145 343 162 370 162C397 162 418 145 418 116M418 62V162"/><circle cx="100" cy="28" r="12"/></svg></a>
+<h1>Perguntas frequentes</h1>
+<p>Assinatura, cancelamento e reembolso. Toque na pergunta para ver a resposta.</p>
+</div></header>
+<main>
+<div class="fatos">
+<a class="fato mel" href="#convite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg><b>Tem plano grátis</b>O Começo, com 2 áreas à sua escolha</a>
+<a class="fato salvia" href="#cancelar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg><b>Nada se perde</b>Se você cancelar, seus registros ficam guardados</a>
+</div>
+<h2>Convite e assinatura</h2>
+<div class="grupo mel">
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></span><span>O que vem com o convite?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="convite">
+<p><b>14 dias com todas as áreas e a IA</b>, sem pagar nada e sem pedir cartão. Depois, você segue no Começo, que é grátis, com 2 áreas à sua escolha, e nada do que registrou se perde.</p>
+<p>Se assinar um plano pago, tem <b>20% de desconto na primeira assinatura</b>: nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual. Depois vale o preço normal.</p>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span><span>A assinatura renova sozinha?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="renovacao">
+<p>Sim. Ela pode ser mensal ou anual, no cartão, pela Stripe, e renova até você cancelar.</p>
+<p>A anual é cobrada de uma vez, a cada ano, e tem 10% de desconto para quem assinar até o Carnaval, 9 de fevereiro de 2027. O preço de cada plano aparece na tela Planos antes do pagamento.</p>
+</div></details>
+</div>
+<h2>Cancelamento e reembolso</h2>
+<div class="grupo salvia">
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18"/><path d="m17 22 5-5"/><path d="m17 17 5 5"/></svg></span><span>Como cancelo?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="cancelar">
+<p>No app, siga este caminho e confirme:</p>
+<ol class="caminho"><li>Ajustes</li><li>Planos</li><li>Cancelar assinatura</li></ol>
+<p>A assinatura deixa de renovar, não há nova cobrança e <b>o plano continua até o fim do mês ou do ano já pago</b>. Seus registros ficam guardados.</p>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></span><span>Posso desistir depois de assinar?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="desistir">
+<p>Pode. Você tem <b>7 dias a partir da contratação</b> para desistir, sem precisar explicar o motivo, e recebe de volta tudo o que pagou.</p>
+<p>É o direito de arrependimento do artigo 49 do Código de Defesa do Consumidor, que vale para compras pela internet. Ao desistir, o plano é encerrado quando o valor é devolvido. Passar do mensal para o anual, na mesma assinatura, não abre um prazo novo.</p>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span>Como peço o reembolso?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="reembolso">
+<p>Dentro dos 7 dias da contratação, escreva para <a href="mailto:contato@rittuapp.com.br?subject=Reembolso%20do%20Rittu">contato@rittuapp.com.br</a> com o assunto <b>Reembolso do Rittu</b>, de preferência pelo mesmo e-mail da sua conta.</p>
+<p>O botão <b>Cancelar assinatura</b>, no app, só desliga a renovação e não devolve o valor.</p>
 <ul>
 <li>Por e-mail, você recebe a confirmação de que o pedido chegou e a resposta em até 5 dias.</li>
 <li>O valor volta para o mesmo cartão.</li>
 <li>A data em que o crédito aparece na fatura depende do banco ou da operadora do cartão.</li>
 </ul>
-<h2>E depois dos 7 dias?</h2>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/></svg></span><span>E depois dos 7 dias?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="depois">
 <p>Você pode cancelar quando quiser, e o cancelamento vale para as cobranças seguintes. Se houver cobrança errada ou problema no serviço, escreva: seus direitos pelo Código de Defesa do Consumidor continuam valendo.</p>
-<h2>Meu cartão foi recusado. E agora?</h2>
+</div></details>
+</div>
+<h2>Cartão, conta e dados</h2>
+<div class="grupo pessego">
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></span><span>Meu cartão foi recusado. E agora?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="cartao">
 <p>O plano continua por mais 3 dias. Atualize o cartão em Planos, no botão <b>Cartão, recibos e troca de plano</b>.</p>
-<h2>Excluir a conta cancela a assinatura?</h2>
-<p>Sim. Em Ajustes, Privacidade, <b>Excluir minha conta</b>, a cobrança é encerrada na hora e os dados são apagados. Se ainda estiver nos 7 dias e quiser o dinheiro de volta, peça o reembolso por e-mail antes de excluir a conta.</p>
-<h2>Onde vejo o que é feito com meus dados?</h2>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" x2="22" y1="8" y2="13"/><line x1="22" x2="17" y1="8" y2="13"/></svg></span><span>Excluir a conta cancela a assinatura?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="excluir">
+<p>Sim. A cobrança é encerrada na hora e os dados são apagados. O caminho é:</p>
+<ol class="caminho"><li>Ajustes</li><li>Privacidade</li><li>Excluir minha conta</li></ol>
+<p>Se ainda estiver nos 7 dias e quiser o dinheiro de volta, <b>peça o reembolso por e-mail antes</b> de excluir a conta.</p>
+</div></details>
+<details><summary><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span>Onde vejo o que é feito com meus dados?</span><span class="abre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary>
+<div class="resp" id="dados">
 <p>Na <a href="privacidade.html">política de privacidade</a>. As regras do serviço estão nos <a href="termos.html">termos de uso</a>.</p>
-<h2>Como falo com quem cuida do Rittu?</h2>
-<p>Nathalie Ribeiro, <a href="mailto:contato@rittuapp.com.br">contato@rittuapp.com.br</a>.</p>
+</div></details>
+</div>
+<section class="fale"><h2>Ficou alguma dúvida?</h2>
+<p>Quem cuida do Rittu é Nathalie Ribeiro. Escreva, e a resposta vem por e-mail.</p>
+<a class="bt" href="mailto:contato@rittuapp.com.br"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>contato@rittuapp.com.br</a></section>
+<footer><p>Atualizadas em 28 de dezembro de 2026</p><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a></footer>
 </main></body></html>
