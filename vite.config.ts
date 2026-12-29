@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
         filename: 'sw.ts',
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,png,svg,json}', '**/unbounded-latin-500*.woff2', '**/figtree-latin-wght*.woff2'],
-          globIgnores: ['**/*latin-ext*']
+          globIgnores: ['**/*latin-ext*', '**/data/marcas.json'] // marcas: só na primeira busca (nutrition.ts)
         },
         includeAssets: ['icons/*.png', 'icons/*.svg'],
         manifest: {

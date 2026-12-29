@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ScanBarcode } from 'lucide-react';
 import { Sheet } from '../../ui/ui';
 import { toast } from '../../state/store';
-import { lookupBarcode, type OffFood } from '../../domain/nutrition';
+import { lookupBarcode, temTabela, type OffFood } from '../../domain/nutrition';
 
-export function BarcodeButton({ onFound, label, tile }: { onFound: (o: OffFood) => void; label?: string; tile?: boolean }) {
+export function BarcodeButton({ onFound, label, tile, semTabela }: { onFound: (o: OffFood) => void; label?: string; tile?: boolean; /** Aceita produto sem tabela nutricional (o cadastro completa). */ semTabela?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -16,12 +16,12 @@ export function BarcodeButton({ onFound, label, tile }: { onFound: (o: OffFood) 
           <ScanBarcode size={20} />{label}
         </button>
       )}
-      <BarcodeSheet open={open} onClose={() => setOpen(false)} onFound={(o) => { setOpen(false); onFound(o); }} />
+      <BarcodeSheet open={open} semTabela={semTabela} onClose={() => setOpen(false)} onFound={(o) => { setOpen(false); onFound(o); }} />
     </>
   );
 }
 
-function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () => void; onFound: (o: OffFood) => void }) {
+function BarcodeSheet({ open, onClose, onFound, semTabela }: { open: boolean; semTabela?: boolean; onClose: () => void; onFound: (o: OffFood) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState('');
   const [code, setCode] = useState('');
@@ -34,7 +34,8 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
     setBusy(true); setStatus(`Procurando ${clean}…`);
     try {
       const o = await lookupBarcode(clean);
-      if (o && o.name) onFound(o);
+      if (o && o.name && (semTabela || temTabela(o))) onFound(o);
+      else if (o && o.name) setStatus(`Achei ${o.name}, mas a base não tem a tabela nutricional dele. Toque em "Rótulo ou nome" para ler a tabela da embalagem ou usar os valores de um parecido.`);
       else setStatus('Esse produto ainda não está na base. Cadastre pelo "Novo alimento" e leia a tabela nutricional pela foto.');
     } catch { setStatus('Não consegui buscar agora. Confira a internet.'); }
     finally { setBusy(false); }

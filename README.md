@@ -36,3 +36,11 @@ npm run build
 1. Abra o endereço publicado no Chrome do celular.
 2. Toque no menu ⋮ e depois em **Instalar app** (ou use o botão Instalar em Ajustes).
 3. Abra o Ritual pela tela inicial, entre com Google e importe o arquivo de dados.
+
+## Dados de alimentos
+
+- `public/data/taco.json`: TACO 4ª edição (NEPA/UNICAMP).
+- `public/data/alimentos.json`: IBGE (composição da POF 2008-2009 e medidas caseiras da POF 2017-2018) e uma seleção da USDA FoodData Central (domínio público), com nomes traduzidos.
+- `public/data/marcas.json`: produtos do Brasil do [Open Food Facts](https://openfoodfacts.org), sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Esta base derivada segue a mesma licença.
+
+Como gerar de novo: cabeçalhos de `scripts/alimentos/gerar.py` e `scripts/alimentos/marcas.py`.

@@ -1,17 +1,17 @@
-// Foto do prato: a IA reconhece os alimentos e estima o peso; os nutrientes vêm da TACO. Ela revisa antes de entrar no prato.
+// Foto do prato: a IA reconhece os alimentos e estima o peso; os nutrientes vêm das tabelas (TACO, IBGE, USDA). Ela revisa antes de entrar no prato.
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { Sheet } from '../ui/ui';
 import { MicButton, appendText } from '../ui/Dictation';
 import { toast } from '../state/store';
 import { aiPlate, type PlateGuess } from '../domain/ai';
-import { fmt, scale, ZERO, add as addN, type TacoFood } from '../domain/nutrition';
+import { fmt, NOME_TABELA, scale, ZERO, add as addN, type TacoFood } from '../domain/nutrition';
 import type { Nutr } from '../db/types';
 import { MacroLine, MacroRing } from './food-ui';
 
 export interface PlateRow extends PlateGuess { key: string; taco?: TacoFood; on: boolean }
 
-/** Nutrientes de uma linha: TACO quando houver correspondência, senão a referência que a IA informou. */
+/** Nutrientes de uma linha: a tabela quando houver correspondência, senão a referência que a IA informou. */
 export function rowNutr(r: PlateRow): Nutr | undefined {
   const per100 = r.taco?.n ?? (r.est ? { ...r.est } : undefined);
   return per100 && r.grams > 0 ? scale(per100 as Nutr, r.grams) : undefined;
@@ -58,7 +58,7 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
           <textarea className="pf-text" rows={2} value={note} onChange={(e) => setNote(e.target.value)} aria-label="O que tem no prato"
             placeholder="Ex.: arroz integral, frango grelhado, salada com um fio de azeite; restaurante por quilo, 480 g na balança" />
           <div style={{ marginTop: 8 }}><MicButton label="Contar por voz" onText={(t) => setNote((x) => appendText(x, t))} /></div>
-          <p className="field-hint">A IA identifica cada alimento e estima o peso pela foto. Calorias e macros vêm da tabela TACO. Se o restaurante pesou o prato, diga o peso: a conta fica bem mais precisa.</p>
+          <p className="field-hint">A IA identifica cada alimento e estima o peso pela foto. Calorias e macros vêm das tabelas TACO, IBGE e USDA. Se o restaurante pesou o prato, diga o peso: a conta fica bem mais precisa.</p>
         </>
       ) : (
         <>
@@ -77,7 +77,7 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
                 <div key={r.key} className={`plate-guess ${r.on ? '' : 'off'}`}>
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div className="plate-name">{r.name}{r.confidence === 'baixa' ? <span className="muted small"> - confira</span> : null}</div>
-                    <div className="plate-sub">{!n ? 'Sem valores nutricionais: refaça com outra explicação ou tire este item' : r.taco ? `TACO: ${r.taco.name}` : 'Valores de referência (sem item na TACO)'}{r.household ? ` - ${r.household}` : ''}</div>
+                    <div className="plate-sub">{!n ? 'Sem valores nutricionais: refaça com outra explicação ou tire este item' : r.taco ? `${NOME_TABELA[r.taco.src ?? 'taco']}: ${r.taco.name}` : 'Estimativa da IA (sem item nas tabelas)'}{r.household ? ` - ${r.household}` : ''}</div>
                     {n && r.on && <MacroLine n={n} className="tiny" />}
                   </div>
                   <label className="pg-g">

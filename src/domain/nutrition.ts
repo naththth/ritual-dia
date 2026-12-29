@@ -1,7 +1,11 @@
-// Nutrição: tabela TACO (local, offline), Open Food Facts (marcas, online) e cálculo por porção.
+// Nutrição: tabelas TACO, IBGE e USDA (locais, offline), marcas do Open Food Facts (base do Brasil no app e busca online) e cálculo por porção.
+// As bases saem de scripts/alimentos (fontes e licenças lá).
 import type { Food, MealItem, Measure, Nutr } from '../db/types';
 
-export interface TacoFood { id: number; name: string; cat: string; n: Nutr | null }
+export type Tabela = 'taco' | 'ibge' | 'usda';
+/** Alimento de uma das tabelas de referência. Sem `src`, é da TACO. */
+export interface TacoFood { id: number; name: string; cat: string; n: Nutr | null; src?: Tabela; ref?: string; measures?: Measure[]; type?: string }
+export const NOME_TABELA: Record<Tabela, string> = { taco: 'TACO', ibge: 'IBGE', usda: 'USDA' };
 
 let tacoCache: Promise<TacoFood[]> | null = null;
 export function loadTaco(): Promise<TacoFood[]> {
@@ -16,16 +20,66 @@ export function loadTaco(): Promise<TacoFood[]> {
   return tacoCache;
 }
 
+/** Todas as tabelas juntas. IBGE e USDA ganham id a partir de 10000 (vale só na sessão; o que se grava é a `ref`). */
+let tabelasCache: Promise<TacoFood[]> | null = null;
+export function loadTabelas(): Promise<TacoFood[]> {
+  if (!tabelasCache) {
+    const base = (import.meta as any).env?.BASE_URL ?? '/';
+    const extra = fetch(`${base}data/alimentos.json`).then((r) => r.json()).then((d) => d.foods.map((f: any[], i: number): TacoFood => ({
+      id: 10000 + i, ref: f[0], name: f[1], src: f[2] === 'u' ? 'usda' : 'ibge', cat: '', type: f[10],
+      n: { kcal: f[3], p: f[4], c: f[5], f: f[6], fib: f[7] ?? undefined, na: f[8] ?? undefined },
+      measures: f[9].map(([label, grams]: [string, number]) => ({ label, grams }))
+    })));
+    tabelasCache = Promise.all([loadTaco(), extra]).then(([a, b]) => [...a, ...b]).catch((e) => { tabelasCache = null; throw e; });
+  }
+  return tabelasCache;
+}
+
+/** O mais comido do dia a dia, já pronto: sobe na busca, para "arroz" não abrir com arroz-doce nem "ovo" com ovo de Páscoa. */
+const COMUNS = new Set(['1', '3', '7', '52', '53', '77', '78', '88', '91', '93', '100', '109', '110', '129', '140', '157', '179', '182', '214', '222', '225', '226', '260', '261', '326', '346', '358', '377', '383', '408', '410', '413', '448', '449',
+  '461', '463', '464', '467', '468', '469', '471', '488', '490', '551', '561', '567', '6503401-99', '7104301-99', '7900101-99', '7903601-99', '7903702-99', '8504201-99', '2707200', '2708358', '2706287', '2706320']);
+export const comum = (t: TacoFood) => COMUNS.has(t.ref ?? String(t.id));
+/** Busca nas tabelas: primeiro o comum do dia a dia, depois a ordem normal. */
+export function searchTabelas(all: TacoFood[], q: string, limit = 10): TacoFood[] {
+  const r = searchList(all, q, (t) => t.name, 200);
+  return [...r.filter(comum), ...r.filter((t) => !comum(t))].slice(0, limit);
+}
+
+/** O que vai para a IA reconhecer o prato: TACO e USDA inteiras e, do IBGE, só pratos prontos, massas, pães, doces e laticínios (o resto repete a TACO). */
+export const paraFoto = (all: TacoFood[]) => all.filter((t) => t.src !== 'ibge' || (/^(65|69|79|80|85)/.test(t.ref ?? '') && !/\b(diet|light)\b/i.test(t.name)));
+
 export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-/** Busca por palavras em qualquer ordem; nomes que começam com o termo vêm primeiro. */
+/** Grafias do mesmo alimento que as tabelas e os rótulos escrevem de jeitos diferentes. */
+const GRAFIAS: [RegExp, string][] = [
+  [/\b(mucarela|muzzarela|muzarela|mozarela|mozzarella|mozzarela)\b/g, 'mussarela'],
+  [/\b(hommus|hummus|humus)\b/g, 'homus'],
+  [/\b(esfirra|sfiha|esfihas|esfirras)\b/g, 'esfiha'],
+  [/\b(kibe|kibes)\b/g, 'quibe'],
+  [/\b(nigiri|niguiris)\b/g, 'niguiri'],
+  [/\b(gyoza|guiozas|gyosa)\b/g, 'guioza'],
+  [/\bbaba ?gan(oush|ush|uch|oosh|uche)\b/g, 'babaganuche'],
+  [/\blinguica\b/g, 'linguica'],
+  [/\bstrogonoff|strogonof|estrogonofe\b/g, 'estrogonofe']
+];
+const chave = (s: string) => GRAFIAS.reduce((x, [re, v]) => x.replace(re, v), norm(s));
+const chaves = new Map<string, string>();
+/** Nome pronto para comparar, guardado porque a base de marcas tem dezenas de milhares de itens. */
+const chaveDe = (s: string) => { let k = chaves.get(s); if (k === undefined) { k = chave(s); chaves.set(s, k); } return k; };
+const LIGACAO = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'ao']);
+
+/** Busca por palavras em qualquer ordem, sem ligar para acento, "de/do/da", plural e grafias parecidas. Primeiro os que começam com o termo, depois os que têm a palavra inteira. */
 export function searchList<T>(items: T[], q: string, name: (t: T) => string, limit = 8): T[] {
-  const words = norm(q).split(/[\s,]+/).filter(Boolean);
+  const todas = chave(q).split(/[\s,]+/).filter(Boolean);
+  const uteis = todas.filter((w) => !LIGACAO.has(w));
+  const words = (uteis.length ? uteis : todas).map((w) => (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w));
   if (!words.length) return [];
+  const inicio = words.map((w) => new RegExp(`(^|[^a-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   return items
-    .map((t) => ({ t, n: norm(name(t)) }))
+    .map((t) => ({ t, n: chaveDe(name(t)) }))
     .filter((x) => words.every((w) => x.n.includes(w)))
-    .sort((a, b) => Number(!b.n.startsWith(words[0])) - Number(!a.n.startsWith(words[0])) || a.n.length - b.n.length)
+    .map((x) => ({ ...x, s: (words.some((w) => x.n.startsWith(w)) ? 1 : 0) + (x.n.startsWith(words[0]) ? 1 : 0) + 2 * (inicio.every((re) => re.test(x.n)) ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s || a.n.length - b.n.length)
     .slice(0, limit)
     .map((x) => x.t);
 }
@@ -46,6 +100,47 @@ export function typeFromTacoCat(cat: string): string {
 
 /* ---------- Open Food Facts (produtos de marca) ---------- */
 export interface OffFood { code: string; name: string; brand?: string; n: Nutr | null; serving?: Measure }
+export const semZeros = (code: string) => code.replace(/^0+/, '');
+/** Produtos cadastrados com a tabela errada na origem (ex.: valores da porção no lugar dos de 100 g). Vêm junto com a base de marcas. */
+let errados = new Set<string>();
+/** Sem energia ou com a tabela sabidamente errada, o produto não serve para somar: fica fora da busca. */
+export const temTabela = (o: OffFood) => !!o.n && !errados.has(semZeros(o.code)) && Number.isFinite(o.n.kcal) && (o.n.kcal > 0 || o.n.p + o.n.c + o.n.f <= 2);
+
+/* Base de marcas do Brasil: grande demais para vir na instalação, então chega na primeira busca e fica guardada no aparelho. */
+const MARCAS_VERSAO = '2026-12-29';
+const COFRE = 'rittu-marcas';
+let marcasCache: Promise<OffFood[]> | null = null;
+async function baixarMarcas(url: string): Promise<any> {
+  try {
+    const c = await caches.open(COFRE);
+    const tem = await c.match(url);
+    if (tem) return await tem.json();
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('marcas');
+    for (const k of await c.keys()) await c.delete(k); // versão antiga
+    await c.put(url, r.clone());
+    return await r.json();
+  } catch {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('marcas');
+    return r.json();
+  }
+}
+export function loadMarcas(): Promise<OffFood[]> {
+  if (!marcasCache) {
+    const base = (import.meta as any).env?.BASE_URL ?? '/';
+    marcasCache = baixarMarcas(`${base}data/marcas.json?v=${MARCAS_VERSAO}`).then((d) => { errados = new Set((d.errados ?? []).map(semZeros)); return d.foods.map((f: any[]): OffFood => ({
+      code: f[0], name: f[1], brand: f[2] || undefined, n: { kcal: f[3], p: f[4], c: f[5], f: f[6], fib: f[7] ?? undefined, na: f[8] ?? undefined },
+      serving: f[9] ? { label: `1 porção (${fmt(f[9])} g)`, grams: f[9] } : undefined
+    })); }).catch((e) => { marcasCache = null; throw e; });
+  }
+  return marcasCache;
+}
+/** Marcas da base guardada no app: resposta na hora, todas com tabela nutricional. */
+export async function searchMarcas(q: string, limit = 12): Promise<OffFood[]> {
+  return searchList(await loadMarcas(), q, (o) => `${o.name} ${o.brand ?? ''}`, limit);
+}
+
 /** Busca de marcas: pelo servidor do Rittu (sem bloqueio do navegador, Brasil primeiro); sem login, direto no Open Food Facts. */
 export async function searchOFF(q: string, signal?: AbortSignal): Promise<OffFood[]> {
   const { supabase, useSync } = await import('../sync/sync');
@@ -59,6 +154,13 @@ export async function searchOFF(q: string, signal?: AbortSignal): Promise<OffFoo
 
 /** Produto pelo código de barras. */
 export async function lookupBarcode(code: string): Promise<OffFood | null> {
+  const daBase = async () => (await loadMarcas().catch(() => [] as OffFood[])).find((o) => semZeros(o.code) === semZeros(code));
+  const online = await barcodeOnline(code).catch(async (e) => { const o = await daBase(); if (o) return o; throw e; });
+  const base = await daBase(); // também carrega a lista dos errados
+  if (online && temTabela(online)) return online;
+  return base ?? (online ? { ...online, n: null } : null);
+}
+async function barcodeOnline(code: string): Promise<OffFood | null> {
   const { supabase, useSync } = await import('../sync/sync');
   if (supabase && useSync.getState().session) {
     const { data, error } = await supabase.functions.invoke('ritual-food', { body: { action: 'barcode', code } });

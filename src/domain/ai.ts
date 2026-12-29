@@ -461,10 +461,10 @@ export async function aiProductInfo(brand: string | undefined, name: string | un
 /* ---------- Foto do prato ---------- */
 export interface PlateGuess { name: string; grams: number; household?: string; tacoId?: number; est?: { kcal: number; p: number; c: number; f: number }; confidence?: 'alta' | 'media' | 'baixa' }
 
-/** A IA reconhece o que está no prato e estima o peso; os nutrientes vêm da TACO pelo id que ela escolher. */
+/** A IA reconhece o que está no prato e estima o peso; os nutrientes vêm das tabelas (TACO, IBGE e USDA) pelo id que ela escolher. */
 export async function aiPlate(images: { mime: string; data: string }[], note: string, mealLabel: string) {
-  const { loadTaco } = await import('./nutrition');
-  const taco = await loadTaco();
+  const { loadTabelas, paraFoto } = await import('./nutrition');
+  const taco = paraFoto(await loadTabelas());
   const r = await askAI<any>('plate_read', {
     refeicao: mealLabel, hora: new Date().toTimeString().slice(0, 5), o_que_ela_contou: note.trim() || undefined,
     // Evita trocar leite, iogurte ou suco líquido pela versão em pó (centenas de kcal a mais).

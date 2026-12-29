@@ -340,8 +340,8 @@ export interface Food extends Base {
   portions: string[];
   kcal?: number; // legado
   n?: Nutr; // por 100 g, de fonte rastreável ou digitado por ela
-  source?: 'taco' | 'off' | 'manual';
-  sourceRef?: string; // id TACO ou código de barras
+  source?: 'taco' | 'ibge' | 'usda' | 'off' | 'manual';
+  sourceRef?: string; // id na TACO, código no IBGE ou na USDA, ou código de barras
   measures?: Measure[]; // medidas caseiras com peso (ex.: 1 un. = 50 g)
   archived?: boolean;
   sourceId?: string;

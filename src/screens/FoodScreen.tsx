@@ -17,7 +17,7 @@ import type { Food, MealItem, MealTemplate } from '../db/types';
 import { addDays, shortLabel } from '../lib/dates';
 import { FoodForm, FoodSuggest, foodFromTaco, foodFromOff } from './library/FoodForm';
 import { BarcodeButton } from './library/Barcode';
-import { defaultItem, displayFood, fmt, itemNutr, portionText, totals } from '../domain/nutrition';
+import { defaultItem, displayFood, fmt, itemNutr, norm, portionText, totals } from '../domain/nutrition';
 import { FoodSheet, FoodThumb, MacroLine, MacroRing } from './food-ui';
 import { planFor, plannedFood } from '../domain/rules';
 import { PlateCoach, useFuel } from './fuel-ui';
@@ -108,17 +108,17 @@ export function FoodScreen() {
     setQ('');
     open(f);
   };
-  /** Itens confirmados da foto: usa o alimento da TACO já cadastrado ou cadastra; sem TACO, cria um item estimado. */
+  /** Itens confirmados da foto: usa o alimento da tabela já cadastrado ou cadastra; sem tabela, cria um item estimado. */
   const addFromPlate = async (rows: PlateRow[]) => {
     const add: MealItem[] = [];
     for (const r of rows) {
       let f: Food | undefined;
       if (r.taco) {
-        f = activeFoods.find((x) => x.source === 'taco' && x.sourceRef === String(r.taco!.id));
+        f = activeFoods.find((x) => x.source === (r.taco!.src ?? 'taco') && x.sourceRef === (r.taco!.ref ?? String(r.taco!.id)));
         if (!f) f = await create('food', { ...(foodFromTaco(r.taco) as Food), favorite: false });
       } else {
         const name = `${r.name} (estimado)`;
-        f = activeFoods.find((x) => x.name === name) ?? await create('food', { name, type: 'Outros', n: r.est ? { ...r.est, fib: undefined, na: undefined } : undefined, source: 'manual', portions: [], measures: [{ label: '100 g', grams: 100 }], favorite: false } as any);
+        f = activeFoods.find((x) => norm(x.name) === norm(name)) ?? await create('food', { name, type: 'Outros', n: r.est ? { ...r.est, fib: undefined, na: undefined } : undefined, source: 'manual', portions: [], measures: [{ label: '100 g', grams: 100 }], favorite: false } as any);
       }
       const prev = add.find((x) => x.foodId === f!.id) ?? items.find((x) => x.foodId === f!.id);
       const grams = r.grams + (prev?.grams ?? 0);
@@ -284,10 +284,11 @@ export function FoodScreen() {
       <UndoSlot scope="meal" />
 
       {/* Rodapé fixo */}
-      <div className="save-bar">
+      {/* Durante a busca a barra sai: ficava por cima dos resultados */}
+      {!q && <div className="save-bar">
         {meal && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada', 'meal'); setItems([]); }}><Trash2 size={18} /></button>}
         <button className="btn btn-ink grow" onClick={back} data-testid="meal-save">Pronto{showN && mealTot && items.length && mealTot.n.kcal > 0 ? ` - ${fmt(mealTot.n.kcal)} kcal` : ''}</button>
-      </div>
+      </div>}
 
       {sheet && <FoodSheet food={sheet.food} item={sheet.item} mealLabel={typeLabel} onClose={() => setSheet(null)}
         onSave={(it) => { putItem(it); setSheet(null); }}
