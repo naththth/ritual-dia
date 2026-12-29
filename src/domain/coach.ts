@@ -9,8 +9,9 @@ import { portionText, totals } from './nutrition';
 import { wellnessForAI } from './wellness';
 import { askAI } from './ai';
 import { exerciseVolume, repsPerSet, topLoad } from './strength';
-import { clashes, existingSession } from './trainingOps';
-import type { AnyRecord, Intensity, TrainingRule, Workout, WorkoutStep } from '../db/types';
+import { clashes, existingSession, STRENGTH_MODS } from './trainingOps';
+import { lerExercicios, notaSemLista } from './treino-print';
+import type { AnyRecord, Intensity, StrengthExercise, TrainingRule, Workout, WorkoutStep } from '../db/types';
 
 /** Treino que a treinadora montou para um dia e espera o aprovo dela antes de entrar no app e no MyWhoosh. */
 export interface CoachProposal {
@@ -21,6 +22,10 @@ export interface CoachProposal {
   intensity: Intensity;
   time?: string;
   steps?: WorkoutStep[];
+  /** Força: os exercícios, um a um. */
+  exercises?: StrengthExercise[];
+  /** 'dia' (padrão) vale só na data; 'semana' entra no plano, no mesmo dia de toda semana, a partir da data. */
+  scope?: 'dia' | 'semana';
   note?: string;
   /** Treinos daquele dia que saem para este entrar (do plano semanal ou avulsos de antes). */
   replaces: string[];
@@ -32,6 +37,8 @@ export interface CoachProposal {
 export interface CoachMsg {
   from: 'ai' | 'me';
   text: string;
+  /** Miniaturas das fotos e prints que ela mandou, só para mostrar na conversa. */
+  images?: string[];
   /** O que foi feito no app, em frases curtas. */
   done?: string[];
   /** O que ela pediu e não deu para fazer. */
@@ -65,15 +72,15 @@ export async function loadCoachSessions(): Promise<CoachSession[]> {
 
 /** Resume a conversa em assunto (a primeira fala dela) e no que de fato mudou no app (sem o que foi desfeito). */
 export function summarizeSession(msgs: CoachMsg[]): CoachSession {
-  const first = msgs.find((m) => m.from === 'me')?.text.trim() ?? '';
+  const first = msgs.find((m) => m.from === 'me')?.text.trim() || (msgs.some((m) => m.images?.length) ? 'Foto' : '');
   const done = msgs.flatMap((m) => (m.undone ? [] : m.done ?? []));
   const start = msgs[0]?.at ?? Date.now();
   return {
     id: `cs${start.toString(36)}`, start, end: msgs[msgs.length - 1]?.at ?? start,
     title: first.length > 70 ? `${first.slice(0, 68).trimEnd()}…` : first,
     done: Array.from(new Set(done)).slice(0, 12),
-    // Guardada para consulta; sem as cópias de registros do desfazer, que só valem na conversa aberta.
-    msgs: msgs.map(({ undo, ...m }) => m)
+    // Guardada para consulta; sem as cópias de registros do desfazer, que só valem na conversa aberta, e sem as fotos, que pesam.
+    msgs: msgs.map(({ undo, images, ...m }) => (images?.length ? { ...m, text: m.text || '(foto)' } : m))
   };
 }
 
@@ -96,7 +103,15 @@ export async function openCoachChat(now = Date.now()): Promise<CoachMsg[]> {
 
 const hhmm = (iso?: string) => { if (!iso) return undefined; const d = new Date(iso); return Number.isNaN(d.getTime()) ? undefined : d.toTimeString().slice(0, 5); };
 
-async function context(text: string, history: CoachMsg[]) {
+/** Proposta como a treinadora lê na conversa: sem isto, "muda para quarta" não teria de onde partir. */
+const propostaParaIA = (p: CoachProposal) => ({
+  situacao: p.status ?? 'esperando o aprovo dela', data: p.date, nome: p.name, modalidade_id: p.modalityId, minutos: p.minutes, intensidade: p.intensity, horario: p.time, nota: p.note,
+  repete: p.exercises ? p.scope ?? 'dia' : undefined, do_treinador: p.exercises?.some((e) => e.coach) || undefined,
+  blocos: p.steps?.map((s) => ({ rotulo: s.label, minutos: s.minutes, pct: s.pct, alvo: s.target })),
+  exercicios: p.exercises?.map((e) => ({ nome: e.name, grupo: e.group, series: e.sets, reps: e.reps, reps_por_serie: e.setReps, carga_kg: e.loadKg, cargas_por_serie: e.setLoads, como_fazer: e.how }))
+});
+
+async function context(text: string, history: CoachMsg[], fotos?: number) {
   const today = todayKey();
   const [mods, plans, tmpls, settings] = await Promise.all([all('modality'), all('plan'), all('wtemplate'), get<'settings'>('settings')]);
   const workouts = (await byDateRange('workout', addDays(today, -21), today)).sort((a, b) => (a.startTime ?? a.date).localeCompare(b.startTime ?? b.date));
@@ -110,10 +125,10 @@ async function context(text: string, history: CoachMsg[]) {
   return {
     hoje: today,
     dia_semana_hoje: isoWeekday(today),
-    fala_dela: text,
+    fala_dela: text, fotos_nesta_mensagem: fotos || undefined,
     // Só a conversa aberta vai inteira; das anteriores, o assunto e o que mudou.
     conversas_anteriores: sessions.map((c) => ({ data: new Date(c.start).toISOString().slice(0, 10), assunto: c.title, mudou_no_app: c.done.slice(0, 6) })),
-    conversa: history.slice(-12).map((m) => ({ quem: m.from === 'me' ? 'ela' : 'treinadora', texto: m.text, feito: m.done })),
+    conversa: history.slice(-12).map((m) => ({ quem: m.from === 'me' ? 'ela' : 'treinadora', texto: m.text, feito: m.done, com_foto: m.images?.length ? true : undefined, proposta: m.proposal ? propostaParaIA(m.proposal) : undefined })),
     modalidades: mods.filter((m) => !m.archived).map((m) => ({ id: m.id, nome: m.name })),
     treinos_recentes: workouts.map((w) => ({
       id: w.id, data: w.date, dia_semana: isoWeekday(w.date), horario: hhmm(w.startTime), nome: w.name ?? tname(w.templateId),
@@ -181,9 +196,9 @@ const HM = /^\d{2}:\d{2}$/;
 const INT = ['leve', 'moderada', 'intensa'];
 
 /** Manda a fala para a treinadora e aplica no app o que ela decidiu. */
-export async function askCoach(text: string, history: CoachMsg[]): Promise<CoachMsg> {
-  const ctx = await context(text, history);
-  const r = await askAI<any>('training_coach', ctx);
+export async function askCoach(text: string, history: CoachMsg[], images?: { mime: string; data: string }[]): Promise<CoachMsg & { more?: CoachProposal[] }> {
+  const ctx = await context(text, history, images?.length);
+  const r = await askAI<any>('training_coach', ctx, images);
   const mods = await all('modality');
   const modName = (id?: string) => mods.find((m) => m.id === id)?.name ?? id ?? '';
   const done: string[] = [];
@@ -194,7 +209,8 @@ export async function askCoach(text: string, history: CoachMsg[]): Promise<Coach
   const label = (w: Workout) => `${modName(w.modalityId)} de ${DAY[isoWeekday(w.date)]} ${w.date.slice(8, 10)}/${w.date.slice(5, 7)}`;
   let rulesChanged = false;
   let ftpChanged = false;
-  let proposal: CoachProposal | undefined;
+  // Um print pode trazer mais de um treino: cada um vira uma proposta, aprovada à parte.
+  const proposals: CoachProposal[] = [];
   let planMoved = false;
   const ddmm = (d: DateKey) => `${DAY[isoWeekday(d)]} ${d.slice(8, 10)}/${d.slice(5, 7)}`;
   const isDate = (d: unknown): d is DateKey => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -314,21 +330,29 @@ export async function askCoach(text: string, history: CoachMsg[]): Promise<Coach
           done.push(`Guardei para os próximos planos: ${t.replace(/\.$/, '')}.`);
         }
       } else if (a?.tipo === 'propor_treino') {
-        const date = String(a.data ?? '') as DateKey;
+        // Print sem dia (ou com dia que já passou) começa em hoje: ela escolhe o dia no próprio card.
+        const comExercicios = Array.isArray(a.exercicios) && a.exercicios.length > 0;
+        const date = (comExercicios && !(isDate(a.data) && a.data >= todayKey()) ? todayKey() : String(a.data ?? '')) as DateKey;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayKey()) { failed.push('A proposta veio sem uma data válida.'); continue; }
-        const modalityId = validMod(a.modalidade_id) ? a.modalidade_id : 'mod:ciclismo';
+        const modalityId = validMod(a.modalidade_id) ? a.modalidade_id : comExercicios ? 'mod:musculacao' : 'mod:ciclismo';
         const steps: WorkoutStep[] = (Array.isArray(a.blocos) ? a.blocos : [])
           .map((b: any) => ({ label: String(b?.rotulo ?? '').trim() || 'Bloco', minutes: Number(b?.minutos), pct: Number(b?.pct), target: String(b?.alvo ?? '').trim() || undefined }))
           .filter((b: WorkoutStep) => b.minutes > 0 && b.minutes <= 240 && b.pct >= 30 && b.pct <= 200)
           // Alvo escrito (FC, esforço, esteira) só na corrida; no pedal o alvo é o % do FTP.
           .map((b: WorkoutStep) => { const { target, ...rest } = b; return { ...rest, minutes: Math.round(b.minutes * 100) / 100, pct: Math.round(b.pct), ...(modalityId === 'mod:corrida' && target ? { target } : {}) }; });
         if (modalityId === 'mod:ciclismo' && !steps.length) { failed.push('A proposta de pedal veio sem blocos.'); continue; }
-        const minutes = steps.length ? Math.round(steps.reduce((t, b) => t + b.minutes, 0)) : Math.round(Number(a.minutos) || 0);
+        const forca = STRENGTH_MODS.includes(modalityId);
+        const exercises = forca ? lerExercicios(a.exercicios, a.do_treinador === true) : [];
+        const lidos = forca && Array.isArray(a.exercicios) ? a.exercicios.length : 0;
+        if (lidos > exercises.length) failed.push(`${lidos - exercises.length === 1 ? 'Um exercício ficou' : `${lidos - exercises.length} exercícios ficaram`} de fora por falta de séries ou repetições legíveis. Confira antes de aprovar.`);
+        if (lidos && !exercises.length) continue;
+        const minutes = steps.length ? Math.round(steps.reduce((t, b) => t + b.minutes, 0)) : Math.round(Number(a.minutos) || 0) || (exercises.length ? Math.max(20, Math.round((exercises.reduce((t, e) => t + e.sets, 0) * 2.5) / 5) * 5) : 0);
         if (!minutes) { failed.push('A proposta veio sem duração.'); continue; }
         const tmpls = await all('wtemplate');
         // Pediu uma sessão que já existe no plano (ex.: "puxa a musculação de volta"): reativa a original em vez de criar cópia.
         const dayBase = planFor(await all('plan'), 'training', date)?.training?.[isoWeekday(date)] ?? [];
-        const same = existingSession({ name: String(a.nome ?? ''), modalityId, steps: steps.length ? steps : undefined }, dayBase, tmpls);
+        // Treino que chegou com exercícios é uma versão nova, mesmo com o nome de um que já existe.
+        const same = exercises.length ? undefined : existingSession({ name: String(a.nome ?? ''), modalityId, steps: steps.length ? steps : undefined }, dayBase, tmpls);
         if (same) {
           const day = await plannedOn(date);
           for (const id of (Array.isArray(a.substitui_template_ids) ? a.substitui_template_ids : []).map(String)) if (id !== same.id && day.includes(id)) {
@@ -343,15 +367,16 @@ export async function askCoach(text: string, history: CoachMsg[]): Promise<Coach
           planMoved = true;
           continue;
         }
-        proposal = {
-          date, modalityId, minutes, steps: steps.length ? steps : undefined,
+        proposals.push({
+          date, modalityId, minutes, steps: steps.length && !exercises.length ? steps : undefined,
+          ...(exercises.length ? { exercises, scope: a.repete === 'semana' ? 'semana' as const : 'dia' as const } : {}),
           name: String(a.nome ?? '').trim() || `${modName(modalityId)} ${minutes} min`,
           intensity: INT.includes(a.intensidade) ? a.intensidade : 'moderada',
           time: HM.test(a.horario ?? '') ? a.horario : undefined,
-          note: String(a.nota ?? '').trim() || undefined,
+          note: exercises.length ? notaSemLista(a.nota) : String(a.nota ?? '').trim() || undefined,
           // Só sai o que está naquele dia; treino de outro dia não é substituído por aqui (para isso há mover_treino).
           replaces: await (async () => { const day = await plannedOn(date); return (Array.isArray(a.substitui_template_ids) ? a.substitui_template_ids : []).map(String).filter((id: string) => tmpls.some((t) => t.id === id) && day.includes(id)); })()
-        };
+        });
       } else if (a?.tipo === 'refazer_semana') {
         const tw = await import('./trainingWeek');
         if (!(await tw.loadMacro())) { failed.push('Ainda não há um ciclo de treino para refazer a semana.'); continue; }
@@ -438,12 +463,14 @@ export async function askCoach(text: string, history: CoachMsg[]): Promise<Coach
     } catch { failed.push('Não consegui atualizar o intervals agora; vai na próxima sincronização.'); }
   }
 
+  const [proposal, ...more] = proposals;
   return {
     from: 'ai', at: Date.now(),
     // Se nada do que ela pediu deu certo, a resposta não pode dizer que deu: o app fala por si.
     text: failed.length && !done.length && !proposal ? 'Não consegui fazer essa mudança no app. Veja o motivo abaixo e me conte de novo, se quiser.'
       : String(r?.mensagem ?? '').trim() || (done.length || proposal ? 'Feito.' : 'Não entendi o que mudar. Pode contar de outro jeito?'),
     proposal,
+    ...(more.length ? { more } : {}),
     done: done.length ? done : undefined,
     failed: failed.length ? failed : undefined,
     suggestion: String(r?.sugestao_plano ?? '').trim() || undefined,
@@ -463,6 +490,7 @@ export async function approveProposal(p: CoachProposal): Promise<{ undo: { id: s
   const snap = async (id: string) => { if (!undo.some((u) => u.id === id)) undo.push({ id, before: await db.records.get(id) }); };
   const done: string[] = [];
   const day = `${DAY[isoWeekday(p.date)]} ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`;
+  if (p.exercises?.length && p.scope === 'semana') return approveWeekly(p);
   // Uma versão nova de uma proposta já aprovada no mesmo dia substitui a anterior, mesmo que a IA esqueça de dizer; e musculação e LPO não ficam juntas.
   const tmplsNow = await all('wtemplate');
   const dayExtras = (await byDateRange('extra', p.date, p.date)).filter((e) => (e.domain ?? 'training') === 'training');
@@ -484,6 +512,7 @@ export async function approveProposal(p: CoachProposal): Promise<{ undo: { id: s
   const tplId = uid('wtemplate');
   undo.push({ id: tplId });
   await upsert('wtemplate', tplId, { name: p.name, modalityId: p.modalityId, duration: p.minutes, intensity: p.intensity, time: p.time, note: p.note, oneOff: p.date, archived: true,
+    ...(p.exercises?.length ? { exercises: p.exercises, muscles: gruposDe(p.exercises) } : {}),
     // Corrida guarda os blocos em 'runSteps' (alvo por FC), como a semana periodizada; pedal em 'steps' (% do FTP).
     ...(p.modalityId === 'mod:corrida' ? { runSteps: p.steps } : { steps: p.steps }) });
   const extraId = `extra:${p.date}:training:${tplId}`;
@@ -491,6 +520,7 @@ export async function approveProposal(p: CoachProposal): Promise<{ undo: { id: s
   await upsert('extra', extraId, { date: p.date, domain: 'training', ref: tplId, by: 'treinadora' });
   done.push(`${p.name} entrou em ${day}.`);
 
+  if (p.exercises?.length) import('../sync/services').then((x) => x.pushTrainingSoon()).catch(() => {});
   let sent: CoachProposal['sent'] = 'sem_conexao';
   const settings = await get<'settings'>('settings');
   const goes = !!p.steps?.length && (p.modalityId === 'mod:ciclismo' || p.modalityId === 'mod:corrida');
@@ -505,4 +535,62 @@ export async function approveProposal(p: CoachProposal): Promise<{ undo: { id: s
     } catch { sent = 'falhou'; }
   }
   return { undo, done, sent };
+}
+
+const gruposDe = (exs: StrengthExercise[]) => Array.from(new Set(exs.map((e) => e.group)));
+const DIA_LONGO = ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+/** "toda segunda", "todo sábado". */
+export const todaSemana = (d: DateKey) => { const n = isoWeekday(d); return `${n >= 6 ? 'todo' : 'toda'} ${DIA_LONGO[n]}`; };
+
+/** Treino de força que passa a valer toda semana: entra no plano no lugar da sessão de força daquele dia, e no ciclo,
+ *  para as próximas semanas já nascerem com ele. O treino que sai continua no catálogo, com o histórico. */
+async function approveWeekly(p: CoachProposal): Promise<{ undo: { id: string; before?: AnyRecord }[]; done: string[]; sent: CoachProposal['sent'] }> {
+  const undo: { id: string; before?: AnyRecord }[] = [];
+  const snap = async (id: string) => { if (!undo.some((u) => u.id === id)) undo.push({ id, before: await db.records.get(id) }); };
+  const wd = isoWeekday(p.date);
+  const tmpls = await all('wtemplate');
+  const novo = { id: 'novo', modalityId: p.modalityId };
+  const sai = (id: string) => { const t = tmpls.find((x) => x.id === id); return !!t && (p.replaces.includes(id) || clashes(novo, t)); };
+  const saiu = new Set<string>();
+
+  const tplId = uid('wtemplate');
+  undo.push({ id: tplId });
+  await upsert('wtemplate', tplId, { name: p.name, modalityId: p.modalityId, duration: p.minutes, intensity: p.intensity, time: p.time, note: p.note, exercises: p.exercises, muscles: gruposDe(p.exercises!) });
+  const troca = (ids: string[] = []) => { ids.filter(sai).forEach((id) => saiu.add(id)); return [...ids.filter((id) => !sai(id)), tplId]; };
+
+  const plans = (await all('plan')).filter((x) => x.domain === 'training');
+  const atual = planFor(plans, 'training', p.date);
+  const futuros = plans.filter((x) => x.validFrom > p.date);
+  // O mesmo dia da semana já passou neste plano: começa uma versão nova, e o que passou fica como era.
+  if (!atual || addDays(p.date, -7) >= atual.validFrom) {
+    const id = uid('plan');
+    undo.push({ id });
+    await upsert('plan', id, { domain: 'training', validFrom: p.date, training: { ...(atual?.training ?? {}), [wd]: troca(atual?.training?.[wd]) } });
+  } else futuros.push(atual);
+  for (const x of futuros) { await snap(x.id); await update<'plan'>(x.id, { training: { ...(x.training ?? {}), [wd]: troca(x.training?.[wd]) } }); }
+
+  // Avulso de força combinado para aquela data também dá lugar.
+  for (const e of await byDateRange('extra', p.date, p.date)) if ((e.domain ?? 'training') === 'training' && sai(e.ref)) { await snap(e.id); await remove(e.id); saiu.add(e.ref); }
+
+  const { MACRO_ID } = await import('./trainingWeek');
+  const macro = await get<'macro'>(MACRO_ID);
+  if (macro?.active) {
+    await snap(macro.id);
+    const dia = macro.frame[String(wd)] ?? [];
+    await update<'macro'>(macro.id, { frame: { ...macro.frame, [String(wd)]: [{ key: p.modalityId === 'mod:lpo' ? 'lpo' : 'strength', templateId: tplId }, ...dia.filter((s) => s.key !== 'strength' && s.key !== 'lpo')] } });
+    // Semana proposta e ainda não aprovada traria o treino antigo de volta: troca nela também.
+    for (const tw of await all('tweek')) if (tw.status === 'proposta' && addDays(tw.date, wd - 1) >= p.date) {
+      const chave = p.modalityId === 'mod:lpo' ? 'lpo' as const : 'strength' as const;
+      const fora = tw.sessions.filter((s) => s.day === wd && (s.key === 'strength' || s.key === 'lpo'));
+      if (!fora.length) continue;
+      await snap(tw.id);
+      const nova = { day: wd, key: chave, templateId: tplId, name: p.name, modalityId: p.modalityId, duration: p.minutes, intensity: p.intensity, time: p.time };
+      await update<'tweek'>(tw.id, { sessions: tw.sessions.flatMap((s) => (s === fora[0] ? [nova] : fora.includes(s) ? [] : [s])) });
+    }
+  }
+  const ddmm = `${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`;
+  const done = [...saiu].map((id) => `${tmpls.find((t) => t.id === id)?.name ?? 'Treino'} deu lugar ao novo.`);
+  done.push(`${p.name} vale ${todaSemana(p.date)}, a partir de ${ddmm}.`);
+  import('../sync/services').then((x) => x.pushTrainingSoon()).catch(() => {});
+  return { undo, done, sent: 'sem_conexao' };
 }

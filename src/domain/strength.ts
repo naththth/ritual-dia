@@ -45,6 +45,9 @@ const GROUP_HINTS: [RegExp, string][] = [
   [/dead bug|prancha|abdominal|pallof|eleva[çc][ãa]o de pernas/i, 'Core']
 ];
 
+/** Grupo de um exercício fora do catálogo, pelo nome. */
+export const guessGroup = (name: string): string | undefined => exerciseGroupOf(name) ?? GROUP_HINTS.find(([re]) => re.test(name))?.[1];
+
 /** Lê o roteiro escrito no treino ("1. Agachamento goblet ou livre 3x6-10") e devolve os exercícios.
  *  Com "A ou B", fica o que casa com o catálogo (senão o primeiro); repetições = topo da faixa. */
 export function parseNoteLine(line: string): StrengthExercise | undefined {

@@ -65,6 +65,10 @@ O app de verdade com um servidor de mentira (`demo/servidor.ts`), para testar co
 - Modelo do Gemini: `gemini-4-hydrogen` primeiro (pedido dela em 25/12/2026, para ganhar velocidade); se falhar, `GEMINI_MODEL` ou `gemini-flash-latest` e depois as versões Flash. O log das funções traz modelo, status e tempo de cada chamada. Para medir um modelo sozinho: `ritual-ai` com o segredo do agendador e `medir: "<modelo>"`.
   Resultado medido em 25/12/2026: não ficou mais rápido. O Google devolveu 503 (sobrecarga) em todas as versões testadas, e o Hydrogen levou cerca de 30 s nas duas respostas que chegaram.
 
+## Fotos e prints nas conversas
+- Todas as conversas com as IAs aceitam até 4 imagens por mensagem (`src/ui/anexos.tsx`). Print comprido é cortado em pedaços, na ordem (`fotosParaIA`, em `src/lib/image.ts`): reduzido inteiro, o texto fica ilegível. O servidor aceita 10 pedaços nas tarefas de `AREA_DA_TAREFA`. A imagem só vai na mensagem em que foi enviada; nas seguintes, a treinadora lê a proposta que já fez.
+- Treino do treinador por print: `propor_treino` com `exercicios` (`src/domain/treino-print.ts`). No card ela escolhe o dia e se vale só nele ou toda semana (`approveWeekly`, que troca no plano e no ciclo). Um print com vários treinos vira uma proposta para cada.
+
 ## Desenho e movimento
 Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - O movimento responde a um toque e mostra o que mudou. Só transform, opacity e traço; as curvas são `--mola` e `--sai`. A regra de "reduzir movimento" vale para tudo.

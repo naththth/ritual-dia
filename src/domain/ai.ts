@@ -13,7 +13,7 @@ import { planFor, plannedSkin, plannedTraining } from './rules';
 export type AITask = 'post_read' | 'captura' | 'plano_ler' | 'career_picks' | 'workout_feedback' | 'meal_advice' | 'skin_plan' | 'training_plan' | 'food_plan' | 'day_brief' | 'training_review' | 'week_review' | 'wellness_read' | 'label_read' | 'targets' | 'doc_read' | 'product_read' | 'plate_read' | 'plan_chat' | 'training_coach' | 'skin_coach' | 'food_coach' | 'skin_layers' | 'mind_coach' | 'mind_care' | 'week_cross' | 'ritual_am' | 'ritual_pm' | 'career_coach' | 'training_week' | 'ia_pessoal' | 'ia_aprender';
 
 /** Só nos testes automáticos: uma IA simulada injetada pela página de teste. */
-const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_AI as ((task: string, ctx: any) => any) | undefined : undefined);
+const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_TEST_AI as ((task: string, ctx: any, images?: unknown[]) => any) | undefined : undefined);
 
 /** Vai junto com estado_mente: as regras que valem para todas as especialistas quando há dados da área Mente. */
 const MIND_RULES = 'Ela acompanha humor, sono e remédios na área Mente. Nunca sugira iniciar, parar, trocar ou mudar dose de remédio, nem compensar dose esquecida; padrão preocupante = falar com o psiquiatra. Não diagnostique fase. Se houver aviso importante em avisos_ativos, mencione esse ponto primeiro, em 1 frase. Com humor instável (|humor| >= 2), sono curto ou aviso importante, não proponha déficit maior, treino mais pesado nem nada que encurte a noite: a prioridade é estabilidade. Use com naturalidade, sem dramatizar.';
@@ -137,7 +137,7 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
     ctx = { ...(escrita ? { regras_de_escrita: escrita } : {}), ...extra, ...(ctx as object) };
   }
   // Nos testes, a IA simulada recebe o mesmo contexto que iria para o servidor.
-  if (fake) return fake(task, ctx) as T;
+  if (fake) return fake(task, ctx, images) as T;
   if (!supabase) throw new Error('Sincronização não configurada.');
   const { data, error } = await Promise.race([
     supabase.functions.invoke(task === 'mind_coach' || task === 'mind_care' || task === 'week_cross' || task === 'ritual_am' || task === 'ritual_pm' || task === 'career_coach' || task === 'career_picks' ? 'ritual-mind' : task === 'training_week' ? 'ritual-plan' : 'ritual-ai', { body: { task, context: ctx, images, files } }),

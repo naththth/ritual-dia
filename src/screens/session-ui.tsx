@@ -262,6 +262,7 @@ function PlanExerciseCard({ n, l, why, marks, skipped, onMark, onSkip }: {
           <span className="ss-line"><b className="num">{e.sets}×{l.reps}</b>{l.extra ? <span className="tp-extra">{l.extra}</span> : null}</span>
         </span>
       </div>
+      {e.how && <p className="tp-dica" data-testid="ex-how">{e.how}</p>}
       {/* Planejado em cima, realizado embaixo: uma linha por série, com o ✓ para "fiz como planejado"
           e os campos para escrever o que fez quando foi diferente. Tudo grava sozinho. */}
       <div className="tp-setbox">

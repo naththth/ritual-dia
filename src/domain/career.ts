@@ -47,16 +47,16 @@ export async function careerContext(today: DateKey = todayKey()) {
   };
 }
 
-export async function askCareer(text: string, history: SpecMsg[]): Promise<SpecMsg> {
+export async function askCareer(text: string, history: SpecMsg[], images?: { mime: string; data: string }[]): Promise<SpecMsg> {
   const settings = await get<'settings'>('settings');
   const ctx: any = {
     ...(await careerContext()),
-    fala_dela: text,
+    fala_dela: text, fotos_nesta_mensagem: images?.length || undefined,
     ...(await chatMemory('career', history, 'especialista')),
     preferencias_dela: settings?.aiPrefs?.career ?? ''
   };
   ctx.linkedin.ritmo = settings?.brand && !settings.brand.off ? { posts_por_semana: settings.brand.perWeek, dias: settings.brand.days } : undefined;
-  const r = await askAI<any>('career_coach', ctx);
+  const r = await askAI<any>('career_coach', ctx, images);
   const { undo, snap } = undoLog();
   const done: string[] = [];
   const base = await get<'careerbase'>(CAREER_ID);

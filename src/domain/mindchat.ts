@@ -23,7 +23,7 @@ async function registeredMind(today: DateKey) {
   }));
 }
 
-export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg> {
+export async function askMind(text: string, history: SpecMsg[], images?: { mime: string; data: string }[]): Promise<SpecMsg> {
   const today = todayKey();
   const [settings, mind, intakes, logs, changes, moods] = await Promise.all([
     get<'settings'>('settings'), loadMind(today, 42), all('intake'), byDateRange('intakelog', addDays(today, -13), today), all('medchange'), byDateRange('mood', addDays(today, -29), today)
@@ -34,7 +34,7 @@ export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg
   const others = await otherSpecialists('mente');
   const ctx = {
     hoje: today, hora_agora: new Date().toTimeString().slice(0, 5),
-    fala_dela: text,
+    fala_dela: text, fotos_nesta_mensagem: images?.length || undefined,
     ...(await chatMemory('mind', history, 'especialista')),
     escala_humor: '-3 muito para baixo, 0 estável (o normal dela), +3 muito acelerada; energia, irritabilidade, ansiedade e pensamento acelerado de 0 a 4',
     dias: mind.days.slice(-30).map((d) => ({
@@ -64,7 +64,7 @@ export async function askMind(text: string, history: SpecMsg[]): Promise<SpecMsg
     conversas_com_as_outras_especialistas: others,
     observacao_sobre_os_dados: 'treino_planejado_min já desconta o que ela pulou. Antes de afirmar algo sobre treino ou alimentação de hoje, confira hoje_e_proximos_dias e as conversas com as outras especialistas: elas mostram o estado atual do app.'
   };
-  const r = await askAI<any>('mind_coach', ctx);
+  const r = await askAI<any>('mind_coach', ctx, images);
   const { undo, snap } = undoLog();
   const done: string[] = [];
   const failed: string[] = [];

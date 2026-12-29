@@ -391,6 +391,8 @@ export interface StrengthExercise {
   /** Prescrito pelo treinador dela (powerlifting, LPO): o app mostra exatamente o programado, sem sugerir subida ou descida de carga
    *  pelo histórico e sem oferecer outras variações do exercício. Só o treinador muda. */
   coach?: boolean;
+  /** Como fazer este exercício, nas palavras do treinador (esforço, descanso, execução). */
+  how?: string;
   /** Carga de cada série, na ordem (ela sobe de série para série). Sem isto, todas as séries usam loadKg. */
   setLoads?: number[];
   /** Séries regressivas: repetições de cada série, na ordem (ex.: 12, 10, 8). Sem isto, todas as séries usam reps.

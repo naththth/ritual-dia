@@ -26,8 +26,8 @@ interface AppState {
   toast: (text: string, undo?: Toast['undo'], tone?: Toast['tone'], opts?: ToastOpts) => void;
   dismiss: (id: number) => void;
   /** Pedido para abrir uma especialista com o texto já escrito (vindo da leitura da semana ou do conselho). */
-  ask?: { domain: 'training' | 'skin' | 'food' | 'mind'; text: string };
-  setAsk: (a?: { domain: 'training' | 'skin' | 'food' | 'mind'; text: string }) => void;
+  ask?: { domain: 'training' | 'skin' | 'food' | 'mind'; text: string; files?: File[] };
+  setAsk: (a?: { domain: 'training' | 'skin' | 'food' | 'mind'; text: string; files?: File[] }) => void;
   /** Menu lateral aberto. */
   menu: boolean;
   setMenu: (v: boolean) => void;

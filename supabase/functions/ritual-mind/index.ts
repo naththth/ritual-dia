@@ -91,6 +91,7 @@ artigo: um texto de fundo, pode ser mais antigo, de fonte de referência (ex.: H
 livro: um livro real, com título e autoria exatos, que exista à venda; prefira os que têm edição em português e diga o título em português se houver. Nada de autoajuda genérica.
 Para notícia e artigo, 'url' é o endereço exato da página que você encontrou na busca; nunca monte nem adivinhe endereço. 'data' AAAA-MM-DD quando souber. 'resumo': 1 ou 2 frases do que o texto diz, com fato ou número. 'porque': 1 frase de por que isso serve a ela agora, ligado à base dela, sem elogio. Para o livro, 'sinopse' em 2 ou 3 frases e 'porque' em 1 frase.
 Formato: {"noticia":{"titulo":"","fonte":"","data":"","url":"","resumo":"","porque":""},"artigo":{"titulo":"","fonte":"","data":"","url":"","resumo":"","porque":""},"livro":{"titulo":"","autor":"","ano":"","sinopse":"","porque":""}}.`;
+const COM_FOTO = `Esta mensagem traz imagem (contexto.fotos_nesta_mensagem diz quantas; print comprido chega em pedaços, na ordem). Leia o que está nela e responda sobre isso, dentro da sua área. Não invente o que não dá para ler e não tire conclusão sobre saúde, humor ou aparência a partir de foto de pessoa. Mensagem só com imagem, sem texto: diga o que viu e, se não for óbvio, pergunte o que ela quer.`;
 const TASKS: Record<string, string> = { mind_coach: TASK, mind_care: CARE, week_cross: WEEK, ritual_am: RAM, ritual_pm: RPM, career_coach: CAREER_TASK, career_picks: PICKS_TASK };
 const PERSONA: Record<string, string> = { week_cross: TEAM, ritual_am: TEAM, ritual_pm: TEAM, career_coach: CAREER, career_picks: CAREER };
 
@@ -415,16 +416,19 @@ Deno.serve(async (req: Request) => {
     if (!(await dentroDoTeto(user === 'cron' ? '' : user))) return new Response(JSON.stringify({ error: 'O limite de uso da IA foi atingido. No convite e no plano com IA, ele renova no dia 1º do mês.' }), { status: 429, headers: J });
     const provider = pickProvider();
     if (!provider) return new Response(JSON.stringify({ error: 'A chave da IA ainda não foi configurada no Supabase.' }), { status: 503, headers: J });
-    const { task, context } = await req.json();
+    const { task, context, images } = await req.json();
     if (!TASKS[task]) return new Response(JSON.stringify({ error: 'Tarefa desconhecida' }), { status: 400, headers: J });
     const ctx = JSON.stringify(context ?? {});
     if (ctx.length > 150000) return new Response(JSON.stringify({ error: 'Contexto grande demais' }), { status: 413, headers: J });
-    const system = [BASE, LIMITES, PERSONA[task] ?? SPECIALIST, TASKS[task], await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
+    // Só as conversas recebem foto ou print.
+    const imgs: Img[] = AREA_DA_TAREFA[task] && Array.isArray(images) ? images.filter((i: any) => typeof i?.data === 'string' && /^image\/(jpeg|png|webp)$/.test(i?.mime)).slice(0, 10) : [];
+    if (imgs.reduce((a, i) => a + i.data.length, 0) > 19_000_000) return new Response(JSON.stringify({ error: 'Imagens grandes demais' }), { status: 413, headers: J });
+    const system = [BASE, LIMITES, PERSONA[task] ?? SPECIALIST, TASKS[task], imgs.length ? COM_FOTO : '', await sobre(user === 'cron' ? '' : user)].filter(Boolean).join('\n\n');
     const picks = task === 'career_picks';
     // Conversa livre: a triagem corre junto com a resposta. Se barrar, a resposta da IA é descartada; se falhar, valem os LIMITES da instrução.
     const livre = falaParaTriagem(String(task), context);
-    const barrado = livre ? triar(provider.call, livre, false) : Promise.resolve(null);
-    const resposta = provider.call(system, `Contexto (JSON):\n${ctx}`, [], { level: 'low', search: picks });
+    const barrado = livre ? triar(provider.call, livre, imgs.length > 0) : Promise.resolve(null);
+    const resposta = provider.call(system, `Contexto (JSON):\n${ctx}`, imgs, { level: 'low', search: picks });
     resposta.catch(() => undefined); // se a triagem barrar, um erro aqui não importa
     const nao = await barrado;
     if (nao) return new Response(JSON.stringify({ result: respostaDaGuarda(nao), provider: provider.name }), { headers: J });

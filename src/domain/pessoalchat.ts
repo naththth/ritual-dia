@@ -11,21 +11,21 @@ import { chatMemory, rollbackAction, undoLog, type SpecMsg } from './specchat';
 const ESPECIALISTA = { training: 'treino', food: 'dieta', skin: 'pele', mind: 'mente' } as const;
 export type Encaminhar = { domain: keyof typeof ESPECIALISTA; text: string };
 
-export async function askPessoal(text: string, history: SpecMsg[]): Promise<SpecMsg> {
+export async function askPessoal(text: string, history: SpecMsg[], images?: { mime: string; data: string }[]): Promise<SpecMsg> {
   const today = todayKey();
   const s = await get<'settings'>('settings');
   const on = modulosDe(s);
   const fatos = await fatosVisiveis(s);
   const { base, ctx: registrar } = await contextoDeRegistro();
   const r = await askAI<any>('ia_pessoal', {
-    hoje: today, dia_da_semana: WEEKDAY_LONG[isoWeekday(today)], hora_agora: new Date().toTimeString().slice(0, 5), fala_dela: text,
+    hoje: today, dia_da_semana: WEEKDAY_LONG[isoWeekday(today)], hora_agora: new Date().toTimeString().slice(0, 5), fala_dela: text, fotos_nesta_mensagem: images?.length || undefined,
     ...(await chatMemory('pessoal', history, 'você')),
     ja_sabe: fatos.map((f) => ({ id: f.id, area: f.area, texto: f.texto })),
     hoje_e_proximos_dias: on.has('treino') || on.has('dieta') ? await todayDetail(today) : undefined,
     ultimos_28_dias: await retrato(),
     para_registrar: registrar,
     especialistas: Object.entries(ESPECIALISTA).filter(([, m]) => on.has(m)).map(([k]) => k)
-  });
+  }, images);
   const { undo, snap } = undoLog();
   const done: string[] = [], failed: string[] = [];
   // Esquecer vem antes: numa troca, o antigo abre espaço para o novo.
