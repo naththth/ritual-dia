@@ -147,3 +147,11 @@ test('página aberta na noite do Carnaval troca o preço do anual sozinha', asyn
   await page.clock.install({ time: new Date('2027-02-09T23:59:50-03:00') }); await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click();
   const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 862,92 por ano', { useInnerText: true }); await page.clock.runFor(15_000); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true });
 });
+
+test('dúvidas: reembolso só na última pergunta, e ninguém fala em desistir', async ({ page }) => {
+  for (const u of ['./duvidas/', './planos/']) { await page.goto(u); expect(await page.locator('main').textContent()).not.toMatch(/desist/i); }
+  await page.goto('./duvidas/');
+  const itens = await page.locator('.duvidas details').allTextContents();
+  expect(itens.pop()).toMatch(/reembolso.*7 dias/s);
+  expect(itens.join(' ')).not.toMatch(/reembols|7 dias/i);
+});

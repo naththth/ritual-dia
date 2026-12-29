@@ -47,13 +47,14 @@ export const COMPARA = [
 export const DUVIDAS = [
   ['Tem na App Store ou na Play Store?', 'Não. O Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
   ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês.' + promo(' Até o Carnaval, 9 de fevereiro, o anual sai 10% mais barato.') + ' Quem veio por convite tem 20% de desconto na primeira assinatura: nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual.'],
-  ['Posso cancelar quando quiser?', 'Sim, no próprio app. A assinatura deixa de renovar, e você usa até o fim do mês ou do ano que já pagou. Nos primeiros 7 dias depois de contratar, dá para desistir e receber tudo de volta, pedindo por e-mail. Passar do mensal para o anual não abre um prazo novo.'],
+  ['Posso cancelar quando quiser?', 'Sim, no próprio app. A assinatura deixa de renovar, e você usa até o fim do mês ou do ano que já pagou.'],
   ['Preciso ter conta Google?', 'Sim. O convite vale para um e-mail, e é com a conta Google desse e-mail que você entra. Serve Gmail ou e-mail próprio que use o Google.'],
   ['Funciona sem internet?', 'Funciona para registrar e consultar: uma cópia fica no seu aparelho e sobe quando a conexão volta. O que depende de IA precisa de rede.'],
   ['Com o que ele se conecta?', 'Com intervals.icu (que recebe Garmin e outros relógios), Hevy com assinatura Pro, Google Tasks, Todoist e as agendas do Google, Outlook e Apple, só para leitura. Também lê arquivos .fit e o CSV do MyFitnessPal, Cronometer e Lose It.'],
   ['Quem vê os meus dados?', 'Eles ficam na sua conta. Não há anúncio e nada é vendido. Quando você usa a IA, ela recebe só o necessário para responder, e dá para desligá-la. Está tudo na <a href="{raiz}privacidade.html">política de privacidade</a>.'],
-  ['E se eu desistir?', 'Você exclui a conta em Ajustes, Privacidade, e os registros são apagados na hora. Antes, dá para baixar tudo.'],
-  ['O Rittu substitui nutricionista, treinador ou médico?', 'Não. Ele organiza, mostra e sugere. Quem decide sobre a sua saúde é você, com quem acompanha você.']
+  ['O Rittu substitui nutricionista, treinador ou médico?', 'Não. Ele organiza, mostra e sugere. Quem decide sobre a sua saúde é você, com quem acompanha você.'],
+  // Sempre a última e sem falar em desistir (pedido dela em 28/12/2026); o prazo de 7 dias a lei manda informar.
+  ['Como excluo minha conta ou peço reembolso?', 'A conta é excluída no app, em Ajustes, Privacidade, e os registros são apagados na hora. Antes, dá para baixar tudo. O reembolso de uma assinatura pode ser pedido em até 7 dias da contratação, sem explicar o motivo, pelo e-mail <a href="mailto:contato@rittuapp.com.br?subject=Reembolso%20do%20Rittu">contato@rittuapp.com.br</a>. Peça antes de excluir a conta. Passar do mensal para o anual não abre um prazo novo.']
 ];
 
 export const PALETAS = [['vinho', '#D8DCBA', '#3D130D', '#F2743E'], ['mar', '#5CC8C0', '#0F2A36', '#0F2A36'], ['mata', '#C9E45A', '#1F2A17', '#1F2A17'], ['ameixa', '#F08CA0', '#321A3A', '#321A3A'], ['grafite', '#B7C4CF', '#17191B', '#FF7A45'], ['escuro', '#1D0906', '#F5EFEA', '#F2743E']];
