@@ -28,31 +28,67 @@ test('retirar a autorização trava o app; aceitar de novo libera', async ({ pag
   await expect(page.getByTestId('consentimento')).toHaveCount(0);
 });
 
-test('termos e política abrem', async ({ page }) => {
-  for (const [arq, titulo] of [['termos.html', 'Termos de uso do Rittu'], ['privacidade.html', 'Privacidade no Rittu'], ['faq.html', 'Perguntas frequentes']]) {
+const PAGINAS: [string, string, number][] = [['termos.html', 'Termos de uso do Rittu', 9], ['privacidade.html', 'Privacidade no Rittu', 12], ['faq.html', 'Perguntas frequentes', 10]];
+for (const [arq, titulo, n] of PAGINAS) {
+  test(`${arq}: os temas abrem ao toque, os atalhos levam à resposta e nada é cortado`, async ({ page }) => {
+    for (const width of [320, 393, 1280]) {
+      await page.setViewportSize({ width, height: 852 });
+      await page.goto(`./${arq}`);
+      await expect(page.locator('h1')).toHaveText(titulo);
+      const itens = page.locator('details');
+      await expect(itens).toHaveCount(n);
+      await expect(page.locator('details[open]')).toHaveCount(0);
+      expect(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').length))).toBe(2);
+      for (let i = 0; i < n; i++) {
+        await itens.nth(i).locator('summary').click();
+        await expect(itens.nth(i).locator('.resp')).toBeVisible();
+      }
+      await page.waitForTimeout(500);
+      expect(await medirEncaixe(page)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await expect(page.locator('.voltar')).toBeInViewport();
+    }
     await page.goto(`./${arq}`);
-    await expect(page.locator('h1')).toHaveText(titulo);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  }
+    for (const fato of await page.locator('.fato').all()) {
+      await fato.click();
+      await expect(page.locator((await fato.getAttribute('href'))!)).toBeVisible();
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    }
+  });
+}
+
+test('perguntas: cancelar, excluir e reembolso só na última (pedido dela em 28/12/2026)', async ({ page }) => {
+  await page.goto('./faq.html');
+  await expect(page.locator('.resp').last()).toHaveAttribute('id', 'encerrar');
+  const texto = (await page.locator('main').textContent())!;
+  expect(texto.split('Como cancelo a assinatura')[0]).not.toMatch(/desist|cancel|reembols|7 dias/i);
+  expect(texto).not.toMatch(/desist/i);
 });
 
-test('perguntas frequentes: abrem ao toque, os atalhos levam à resposta e nada é cortado', async ({ page }) => {
-  for (const width of [320, 393, 1280]) {
-    await page.setViewportSize({ width, height: 852 });
-    await page.goto('./faq.html');
-    const itens = page.locator('details');
-    await expect(itens).toHaveCount(9);
-    await expect(page.locator('details[open]')).toHaveCount(0);
-    expect(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').length))).toBe(2);
-    for (let i = 0; i < 9; i++) {
-      await itens.nth(i).locator('summary').click();
-      await expect(itens.nth(i).locator('.resp')).toBeVisible();
-    }
-    await page.waitForTimeout(500);
-    expect(await medirEncaixe(page)).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  }
-  await page.goto('./faq.html');
-  await page.locator('.fato[href="#cancelar"]').click();
-  await expect(page.locator('#cancelar')).toBeVisible();
+test('termos e privacidade: abrir tudo, e link direto para um tema', async ({ page }) => {
+  await page.goto('./privacidade.html#lista');
+  await expect(page.locator('#lista')).toBeInViewport();
+  await page.locator('[data-tudo]').click();
+  await expect(page.locator('details:not([open])')).toHaveCount(0);
+  await page.locator('[data-tudo]').click();
+  await expect(page.locator('details[open]')).toHaveCount(0);
+});
+
+test('voltar: retoma a tela de origem, fecha a janela do aceite e, sem origem, vai ao início', async ({ page, context }) => {
+  await page.goto('./');
+  await page.locator('a[href="privacidade.html"]').click();
+  await expect(page.locator('h1')).toHaveText('Privacidade no Rittu');
+  await page.locator('footer a[href="termos.html"]').click();
+  await page.locator('.voltar').click();
+  await expect(page.locator('h1')).toHaveText('Privacidade no Rittu');
+  await page.locator('.voltar').click();
+  await page.getByTestId('start-novo').click();
+  await page.getByTestId('wz-nome').fill('Alex');
+  const [outra] = await Promise.all([context.waitForEvent('page'), page.locator('a[href="termos.html"]').click()]);
+  await outra.waitForLoadState();
+  await Promise.all([outra.waitForEvent('close'), outra.locator('.voltar').click()]);
+  await expect(page.getByTestId('wz-nome')).toHaveValue('Alex');
+  await page.goto('about:blank'); await page.goto('./faq.html');
+  await page.locator('.voltar').click();
+  await expect(page.getByTestId('start-novo')).toBeVisible();
 });

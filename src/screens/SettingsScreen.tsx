@@ -222,7 +222,7 @@ export function SettingsScreen() {
       </Fold>
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
-        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> - <a className="lk" href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
+        <p className="small" style={{ marginBottom: 0 }}>Quando você usa a IA, o que é necessário para responder vai para o provedor do modelo (Anthropic, Google ou OpenAI). Integrações só valem se você ligar. <a className="lk" href="privacidade.html">Política de privacidade</a> - <a className="lk" href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
         <span className="label">Inteligência artificial</span>
         <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
         <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>

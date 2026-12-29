@@ -66,7 +66,7 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
         {SEM_CONTA && <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>}
         {SEM_CONTA && <button className="btn btn-ghost btn-block" onClick={onLocal} data-testid="start-local">Tenho um arquivo para importar</button>}
         <Instalar />
-        <p className="small muted" style={{ textAlign: 'center' }}>Seus registros ficam na sua conta e aparecem em qualquer aparelho. <a className="lk" href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></p>
+        <p className="small muted" style={{ textAlign: 'center' }}>Seus registros ficam na sua conta e aparecem em qualquer aparelho. <a className="lk" href="privacidade.html">Como cuidamos dos seus dados</a></p>
       </div>
       </div>
       <Vitrine />

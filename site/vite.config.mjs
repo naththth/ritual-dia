@@ -38,7 +38,7 @@ const topo = (pg, raiz) => { const a = (p, c = '') => `<a href="${raiz}${p && p 
 <div class="menu" id="menu" hidden><nav aria-label="Menu">${[...MENU, 'convite'].map((p) => `${a(p)}${PAGINAS[p][2].toLowerCase()}</a>`).join('')}<a href="%APP%">entrar</a></nav></div><i id="hoje" aria-hidden="true"></i>`; };
 /** Leva à página seguinte do menu, para ninguém precisar voltar ao topo. */
 const proxima = (pg, raiz) => { const p = [...MENU, 'convite'][MENU.indexOf(pg) + 1]; return `<a class="segue" href="${raiz}${p}/"><span class="w"><span>${p === 'convite' ? 'Gostou?' : 'A seguir'}</span><b class="tit">${PAGINAS[p][2].toLowerCase()}</b><i class="seta" aria-hidden="true"></i></span></a>`; };
-const rodape = (raiz) => `<footer class="fim c-vinho"><div class="w fim-g"><div><div class="fim-m">${marca}<i class="sol pingo-h" data-hoje></i></div><p class="tit">a semana tem sete hojes.</p></div><div class="fim-l"><nav aria-label="Rodapé">${MENU.map((p) => `<a href="${raiz}${p && p + '/'}">${PAGINAS[p][2]}</a>`).join('')}</nav><nav aria-label="Conta e documentos"><a href="${raiz}convite/">Pedir convite</a><a href="%APP%">Entrar</a><a href="https://www.instagram.com/rittu.app/" rel="noopener">Instagram</a><a href="${raiz}privacidade.html">Privacidade e contato</a><a href="${raiz}termos.html">Termos de uso</a><a href="${raiz}faq.html">Assinatura e reembolso</a><a class="mail" href="mailto:contato@rittuapp.com.br">contato@rittuapp.com.br</a></nav></div><p class="p">As telas são do aplicativo, com uma pessoa fictícia. Notícias e produtos são exemplos.</p><button class="bt vazado" id="parar" aria-pressed="false">Pausar movimento</button></div></footer>`;
+const rodape = (raiz) => `<footer class="fim c-vinho"><div class="w fim-g"><div><div class="fim-m">${marca}<i class="sol pingo-h" data-hoje></i></div><p class="tit">a semana tem sete hojes.</p></div><div class="fim-l"><nav aria-label="Rodapé">${MENU.map((p) => `<a href="${raiz}${p && p + '/'}">${PAGINAS[p][2]}</a>`).join('')}</nav><nav aria-label="Conta e documentos"><a href="${raiz}convite/">Pedir convite</a><a href="%APP%">Entrar</a><a href="https://www.instagram.com/rittu.app/" rel="noopener">Instagram</a><a href="${raiz}privacidade.html">Privacidade e contato</a><a href="${raiz}termos.html">Termos de uso</a><a href="${raiz}faq.html">Perguntas frequentes</a><a class="mail" href="mailto:contato@rittuapp.com.br">contato@rittuapp.com.br</a></nav></div><p class="p">As telas são do aplicativo, com uma pessoa fictícia. Notícias e produtos são exemplos.</p><button class="bt vazado" id="parar" aria-pressed="false">Pausar movimento</button></div></footer>`;
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.join(aqui, '..'), 'VITE_SUPABASE_');
@@ -62,7 +62,7 @@ export default defineConfig(({ mode }) => {
       closeBundle() {
         const fora = path.join(aqui, '../dist-site');
         // Política, termos e perguntas da assinatura são os mesmos do app: uma fonte só.
-        for (const f of ['privacidade.html', 'termos.html', 'faq.html']) cpSync(path.join(aqui, '../public', f), path.join(fora, f));
+        for (const f of ['privacidade.html', 'termos.html', 'faq.html', 'paginas.css', 'paginas.js']) cpSync(path.join(aqui, '../public', f), path.join(fora, f));
         cpSync(path.join(aqui, '../public/fontes'), path.join(fora, 'fontes'), { recursive: true });
         writeFileSync(path.join(fora, '.nojekyll'), '');
         if (!noAr) return;

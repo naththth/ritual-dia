@@ -201,7 +201,7 @@ export function PlanosScreen() {
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
       {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Ao cancelar, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nenhum registro se perde.</p>}
-      <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
+      <p className="small"><a className="lk" href="faq.html" data-testid="planos-faq">Perguntas frequentes</a></p>
       {confirmEl}
     </div>
   );
