@@ -1,7 +1,7 @@
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { Drawer, Lateral } from './screens/drawer';
 import { CareerWorkPage, CareerBrandPage, CareerGrowPage } from './screens/career';
-import { useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useEffect, useState, useRef } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './state/store';
 import { AddButton } from './screens/common';
@@ -57,6 +57,10 @@ import { CheckinScreen, IntakeScreen, MindPanelPage, MindScreen, MindSettingsPag
 import { registerSW } from 'virtual:pwa-register';
 import { toast } from './state/store';
 import { RitualMark, Wordmark } from './ui/Brand';
+import { anotarTela } from './sync/uso';
+
+/** Só a conta que administra abre. O servidor confere de novo em cada chamada. */
+const Admin = lazy(() => import('./screens/admin'));
 
 export function App() {
   const [booted, setBooted] = useState(false);
@@ -154,6 +158,9 @@ function Shell() {
   // Plano escolhido no site: abre em Planos assim que a entrada e o aceite estiverem concluídos.
   const pronta = !!settings?.onboarded && !!plano && (!session || !!lastSync) && !faltaAceite(settings.consent, !!session);
   useEffect(() => { const e = pronta ? pegarEscolha() : undefined; if (e) window.location.hash = `#/planos?ver=${e.plano}&ciclo=${e.ciclo}`; }, [pronta]);
+  const administra = useRecursos((r) => r.convites);
+  const contar = !!settings?.onboarded && !loc.pathname.startsWith('/admin');
+  useEffect(() => { if (contar) anotarTela(loc.pathname); }, [loc.pathname, contar]);
   const largo = useLargo();
   if (!settings) return null;
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');
@@ -163,6 +170,9 @@ function Shell() {
   // Com conta, só decide depois da primeira leitura da nuvem, onde o aceite pode já estar.
   if ((!session || lastSync) && faltaAceite(settings.consent, !!session)) {
     return (<div className="app"><AvisoFixo /><Consentimento retirado={!!settings.consent?.revogado} /><Toasts /></div>);
+  }
+  if (loc.pathname.startsWith('/admin') && administra) {
+    return (<><ErrorBoundary key={loc.pathname} inline><Suspense fallback={<div className="app"><p className="screen muted" role="status">Abrindo o admin…</p></div>}><Admin /></Suspense></ErrorBoundary><Toasts /></>);
   }
   // Cada área tem a cor do brilho no topo da tela.
   const p = loc.pathname;

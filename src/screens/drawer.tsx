@@ -1,8 +1,9 @@
 // Menu lateral: todas as áreas e telas do app, agrupadas. A barra de baixo fica com as quatro mais usadas.
 import { useSemIA } from '../ui/semia';
+import { useRecursos } from '../sync/recursos';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Activity, ChartNoAxesColumn, Scale, BookOpen, Bot, Brain, Briefcase, CalendarDays, Droplet, Dumbbell, Flame, Gauge, Gift, ListChecks, Newspaper, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, ChevronDown } from 'lucide-react';
+import { Activity, ChartNoAxesColumn, Scale, ShieldCheck, BookOpen, Bot, Brain, Briefcase, CalendarDays, Droplet, Dumbbell, Flame, Gauge, Gift, ListChecks, Newspaper, Plus, Settings, Sparkles, Sun, Target, UserRound, Utensils, X, ChevronDown } from 'lucide-react';
 import { useModulos, useRecord } from '../db/hooks';
 import { moduloDaRota } from '../domain/modulos';
 import { itensOf, pautaId, readCount } from '../domain/pauta';
@@ -55,6 +56,7 @@ function Itens({ recolhe }: { recolhe?: boolean }) {
   const base = useRecord<'careerbase'>('careerbase');
   const modulos = useModulos();
   const semIA = useSemIA();
+  const administra = useRecursos((r) => r.convites);
   const visivel = (i: Item) => { const m = moduloDaRota(i.to); return i.to === '/ia' && semIA ? false : !m || modulos.has(m); };
   const pauta = useRecord<'pauta'>(pautaId(todayKey()));
   const novas = itensOf(pauta).length - readCount(pauta);
@@ -96,6 +98,7 @@ function Itens({ recolhe }: { recolhe?: boolean }) {
         })}
         <div className="dr-group">
           <button className={`dr-item ${EM_AJUSTES.includes(loc.pathname) ? 'on' : ''}`} onClick={() => nav('/ajustes')} data-testid="dr-ajustes"><Settings size={20} /><span>Ajustes</span></button>
+          {administra && <button className="dr-item" onClick={() => nav('/admin')} data-testid="dr-admin"><ShieldCheck size={20} /><span>Admin</span></button>}
         </div>
   </>;
 }

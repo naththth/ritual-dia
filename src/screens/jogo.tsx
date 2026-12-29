@@ -9,7 +9,7 @@ import {
   RITOS_COM_SELOS, RITOS_SEM_SELOS, SELOS, SELOS_PARA_TROCAR, TROCAS_POR_ANO, emRitmo, metricas, moedasDoDia, podeTrocar, provaDe,
   areaLigada, saldo, seloDaArea, selosConquistados, sequencias, temPremio, valeEm, type Dia, type Estado, type Produto
 } from '../domain/jogo';
-import { atualizarJogo, comprovar, comprovarItem, enviarCupom, gastar, lerResgates, pedirTroca, useJogo, type Resgate } from '../sync/jogo';
+import { atualizarJogo, comprovar, comprovarItem, gastar, lerResgates, pedirTroca, useJogo, type Resgate } from '../sync/jogo';
 import { metasDoJogo, type MetaDoJogo } from '../domain/jogo-dia';
 import { usePhotoPicker } from '../ui/PhotoPicker';
 import { useRecursos } from '../sync/recursos';
@@ -290,18 +290,18 @@ function Poderes({ e, conta, semIA }: { e: Estado; conta: boolean; semIA: boolea
 /* ---------- Loja ---------- */
 export function LojaScreen() {
   const { estado, conta } = useJogo();
-  const plano = useRecursos((r) => r.plano), premio = temPremio(plano), dona = plano === 'dona';
+  const plano = useRecursos((r) => r.plano), premio = temPremio(plano);
   const nav = useNavigate();
-  const [pedidos, setPedidos] = useState<{ meus: Resgate[]; pendentes: Resgate[] }>({ meus: [], pendentes: [] });
+  const [pedidos, setPedidos] = useState<{ meus: Resgate[] }>({ meus: [] });
   const [aviso, setAviso] = useState('');
   const [soFavoritos, setSoFavoritos] = useState(false);
   const on = useModulos(), settings = useSettings();
   const quero = (settings?.jogo?.quero ?? []).filter((id) => produtoDe(id));
   const favoritar = (id: string) => void update<'settings'>('settings', { jogo: { ...settings?.jogo, quero: quero.includes(id) ? quero.filter((x) => x !== id) : [...quero, id] } });
   const vitrine = soFavoritos ? PRODUTOS.filter((p) => quero.includes(p.id)) : PRODUTOS;
-  const ler = () => lerResgates(dona).then(setPedidos).catch((x) => setAviso(x.message));
+  const ler = () => lerResgates(false).then(setPedidos).catch((x) => setAviso(x.message));
   useEffect(() => { void atualizarJogo(); }, []);
-  useEffect(() => { if (conta) void ler(); }, [conta, dona]);
+  useEffect(() => { if (conta) void ler(); }, [conta]);
   if (!estado) return <div className="screen"><TopBar /><h1 className="page-big">Loja</h1><p className="muted">Carregando…</p></div>;
   const hoje = todayKey(), ritos = saldo(estado, hoje), selos = selosConquistados(estado);
   return (
@@ -337,10 +337,6 @@ export function LojaScreen() {
       {pedidos.meus.length > 0 && <>
         <h2 className="section-title jg-h">Seus cupons</h2>
         {pedidos.meus.map((r) => <MeuVale key={r.id} r={r} />)}
-      </>}
-      {dona && pedidos.pendentes.length > 0 && <>
-        <h2 className="section-title jg-h">Pedidos para enviar</h2>
-        {pedidos.pendentes.map((r) => <Pendente key={r.id} r={r} aoEnviar={ler} />)}
       </>}
     </div>
   );
@@ -394,19 +390,5 @@ function MeuVale({ r }: { r: Resgate }) {
       <div><b>{produtoDe(r.produto)?.nome ?? r.produto}</b><span className="jg-codigo">{r.cupom ? r.cupom : `Pedido em ${shortLabel(todayKey(new Date(r.pedido_em)))}. O código aparece aqui.`}</span></div>
       {r.cupom && <button className="btn btn-line btn-sm" onClick={() => { void navigator.clipboard?.writeText(r.cupom!); setCopiado(true); }}><Copy size={14} aria-hidden /> {copiado ? 'Copiado' : 'Copiar'}</button>}
     </div>
-  );
-}
-
-function Pendente({ r, aoEnviar }: { r: Resgate; aoEnviar: () => void }) {
-  const [cupom, setCupom] = useState('');
-  const [aviso, setAviso] = useState('');
-  return (
-    <form className="jg-pedido" onSubmit={async (ev) => { ev.preventDefault(); try { await enviarCupom(r.id, cupom); aoEnviar(); } catch (x: any) { setAviso(x.message); } }}>
-      <b>{produtoDe(r.produto)?.nome ?? r.produto}</b>
-      <span className="small muted">{r.quem}</span>
-      <input value={cupom} onChange={(ev) => setCupom(ev.target.value)} placeholder="Código do cupom" aria-label="Código do cupom" data-testid="jg-cupom" />
-      <button className="btn btn-wine btn-sm" disabled={cupom.trim().length < 3} data-testid="jg-enviar">Enviar</button>
-      {aviso && <span className="small" role="alert">{aviso}</span>}
-    </form>
   );
 }

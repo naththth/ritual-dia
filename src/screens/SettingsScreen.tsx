@@ -4,7 +4,7 @@ import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, CreditCard, ListChecks } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, CreditCard, ListChecks } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -15,17 +15,17 @@ import { applyImport, parseImport } from '../domain/import';
 import { db, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
 import { Instalar } from '../ui/Instalar';
-import { Chip, useConfirm, NumberInput, Fold, FoldLink } from '../ui/ui';
+import { Chip, useConfirm, NumberInput, Fold, FoldLink, Switch } from '../ui/ui';
 import { useRecursos } from '../sync/recursos';
 import { nomeDoPlano, resumoDoPlano } from '../domain/planos';
-import { Convites } from './convites-ui';
+import { pararMedicao, useMedicao } from '../sync/uso';
 import { RemindersSection, DevAssistSection } from './settings-extra';
 
 export function SettingsScreen() {
   const semIA = useSemIA();
   const nav = useNavigate();
   const settings = useSettings();
-  const administra = useRecursos((r) => r.convites);
+  const medicao = useMedicao((m) => !!m.ligada);
   const comPlano = useRecursos((r) => !!r.plano);
   const planoAtual = useRecursos((r) => nomeDoPlano(r.plano, r.conviteAte));
   const planoResumo = useRecursos((r) => resumoDoPlano(r.plano, r.conviteAte));
@@ -226,6 +226,7 @@ export function SettingsScreen() {
         <span className="label">Inteligência artificial</span>
         <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
         <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>
+        {medicao && <Switch on={!settings?.semMedicao} label="Ajudar a melhorar o Rittu" hint="Conta só as áreas que você abre, nunca o que registra ou conversa." onChange={(v) => { void update<'settings'>('settings', { semMedicao: !v }); if (!v) void pararMedicao(); }} testId="medicao" />}
         {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
         {settings?.consent && (
           <button className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="retirar-consentimento" onClick={async () => {
@@ -246,9 +247,6 @@ export function SettingsScreen() {
           }}>Excluir minha conta</button>
         )}
       </Fold>
-      {administra && (
-        <Fold title="Convites" icon={<Users size={19} />} summary="Quem pode entrar" testId="convites-fold"><Convites /></Fold>
-      )}
       <p className="tiny muted" style={{ textAlign: 'center' }}>Rittu 1.0</p>
       {confirmEl}
     </div>
