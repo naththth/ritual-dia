@@ -11,6 +11,7 @@ export function medirEncaixe(page: Page) {
     const els = Array.from(document.querySelectorAll('button, a, h1, h2, h3, p, b, span, small, label, input, select, textarea, li'));
     for (const el of els) {
       if (!visivel(el) || rola(el)) continue;
+      if (el.matches('.tn-art')) continue; // desenho do prato no próximo item: sangra de propósito e o card recorta
       const b = el.getBoundingClientRect(), s = getComputedStyle(el);
       if (b.right > innerWidth + 1 || b.left < -1) { out.push(`sai da tela (${Math.round(b.left)} a ${Math.round(b.right)}): ${nome(el)}`); continue; }
       const temTexto = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim());

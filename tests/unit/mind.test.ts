@@ -13,7 +13,7 @@ const day = (date: string, p: Partial<MindDay> = {}): MindDay => ({
 /** 40 dias terminando em T; f muda cada dia (i = 0 é hoje). */
 const series = (f: (i: number, d: MindDay) => Partial<MindDay> = () => ({})) =>
   Array.from({ length: 40 }, (_, k) => { const i = 39 - k; const d = day(addDays(T, -i)); return { ...d, ...f(i, d) }; });
-const ctx = { today: T, nowMin: 22 * 60, bed: '22:00', medChanges: [], caffeineSensitive: false };
+const ctx = { today: T, nowMin: 22 * 60, bed: '22:00', medChanges: [], caffeineSensitive: false, oscila: true };
 const withMood = (i: number) => ({ checkinPm: true, moodPm: 0, moodAm: 0 });
 
 describe('o que tomar', () => {
@@ -58,6 +58,20 @@ describe('avisos', () => {
     expect(a[0].id).toBe('sono-curto');
     expect(a[0].level).toBe('importante');
     expect(a[0].text).toMatch(/psiquiatra/);
+  });
+
+  it('versão geral: nada de fase nem psiquiatra; cinco registros difíceis viram um aviso neutro', () => {
+    const g = { ...ctx, oscila: false };
+    const antes = series((i) => ({ ...withMood(i), tags: i === 0 ? ['Gasto impulsivo'] : [], ...(i <= 1 ? { sleepH: 5.5, wake: 'acelerada', moodAm: 2 } : {}) }));
+    expect(computeAlerts(antes, g).some((x) => /psiquiatra|fase|subida/i.test(x.title + x.text))).toBe(false);
+    const ruins = series((i) => (i < 5 ? { checkinPm: true, mentePm: 2 } : { checkinPm: true, mentePm: 4 }));
+    const a = computeAlerts(ruins, g).find((x) => x.id === 'dias-dificeis')!;
+    expect(a.level).toBe('importante');
+    expect(a.text).toMatch(/alguém de confiança.*188/);
+    expect(a.text).not.toMatch(/psiquiatra/);
+    expect(computeAlerts(series((i) => ({ checkinPm: true, mentePm: i === 2 ? 3 : 2 })), g).some((x) => x.id === 'dias-dificeis')).toBe(false);
+    expect(computeAlerts(series(() => ({ checkinPm: true, mentePm: 5 })), g)).toEqual([]);
+    expect(computeAlerts(ruins, ctx).some((x) => x.id === 'dias-dificeis')).toBe(false);
   });
 
   it('sem linha de base, o mesmo padrão não dispara aviso de humor', () => {

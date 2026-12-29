@@ -3,6 +3,7 @@
 import { get, getMeta, setMeta, update } from '../db/db';
 import { todayKey, type DateKey } from '../lib/dates';
 import { askAI } from './ai';
+import { legendaIA, oscilaDe } from './checkin';
 import type { MindAlert, MindDay } from './mind';
 
 export interface BreathPhase { acao: string; segundos: number }
@@ -24,6 +25,8 @@ export function careSignal(day: MindDay | undefined, alerts: MindAlert[]): strin
   if (imp) return imp.title;
   if (!day) return undefined;
   const mood = day.moodPm ?? day.moodAm;
+  const mente = day.mentePm ?? day.menteAm;
+  if (mood == null && mente != null && mente <= 2) return mente === 1 ? 'dia difícil para a mente' : 'mente pesada hoje';
   if (mood != null && mood <= -2) return 'humor bem para baixo hoje';
   if (mood != null && mood >= 2) return 'humor acelerado hoje';
   if ((day.anxiety ?? 0) >= 3) return 'ansiedade alta hoje';
@@ -46,7 +49,7 @@ export async function askCare(reason: string, day: MindDay | undefined, notes: s
   const fb = s?.mind?.careFeedback ?? [];
   const r = await askAI<any>('mind_care', {
     hoje: todayKey(), hora_agora: new Date().toTimeString().slice(0, 5), motivo: reason,
-    humor: day?.moodPm ?? day?.moodAm, energia: day?.energy, ansiedade: day?.anxiety, irritabilidade: day?.irritability, pensamento_acelerado: day?.racing,
+    ...(oscilaDe(s) ? { humor: day?.moodPm ?? day?.moodAm } : { mente: day?.mentePm ?? day?.menteAm, corpo: day?.corpo }), como_ler: legendaIA(oscilaDe(s)), energia: day?.energy, ansiedade: day?.anxiety, irritabilidade: day?.irritability, pensamento_acelerado: day?.racing,
     sono_h: day?.sleepH, eventos: day?.tags, o_que_ela_escreveu_hoje: notes.length ? notes : undefined,
     gostou: fb.filter((f) => f.liked).slice(-12).map((f) => f.item),
     nao_gostou: fb.filter((f) => !f.liked).slice(-12).map((f) => f.item),

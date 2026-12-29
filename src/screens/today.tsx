@@ -1,4 +1,5 @@
 // O dia como linha do tempo: "Agora" no topo e o resto em ordem de horário.
+import { ESCALAS, oscilaDe, palavraMente } from '../domain/checkin';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Check as CheckIcon, Dumbbell, Flame, Moon, NotebookPen, Pill, Sunrise, Sun, Utensils } from 'lucide-react';
@@ -155,8 +156,9 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
   // Fechar o dia = check-in da noite da Mente (humor, energia e o que marcou o dia).
   const evening = (settings.reminders?.evening ?? '21:45') || '21:45';
   const pm = moods.find((m) => m.period === 'pm');
+  const osc = oscilaDe(settings);
   const sgn = (n?: number) => (n == null ? '' : n > 0 ? `+${n}` : String(n));
-  items.push({ key: 'journal', time: evening, mod: 'journal', icon: <NotebookPen size={18} />, title: 'Fechar o dia', detail: pm ? [pm.mood != null && `humor ${sgn(pm.mood)}`, pm.energy != null && `energia ${pm.energy}`, pm.tags.join(', ')].filter(Boolean).join(', ') || 'Registrado' : 'Humor, energia e o que marcou o dia', done: !!pm, open: date === todayKey() ? '/ritual/pm' : `/mente/checkin?p=pm&d=${date}` });
+  items.push({ key: 'journal', time: evening, mod: 'journal', icon: <NotebookPen size={18} />, title: 'Fechar o dia', detail: pm ? [...(osc ? [pm.mood != null && `humor ${sgn(pm.mood)}`, pm.energy != null && `energia ${pm.energy}`] : [pm.mente != null && `mente ${palavraMente(pm.mente)}`, pm.energy != null && `energia ${ESCALAS[0].palavras[pm.energy]?.toLowerCase()}`]), pm.tags.join(', ')].filter(Boolean).join(', ') || 'Registrado' : osc ? 'Humor, energia e o que marcou o dia' : 'Energia, corpo, mente e o que marcou o dia', done: !!pm, open: date === todayKey() ? '/ritual/pm' : `/mente/checkin?p=pm&d=${date}` });
 
   // Remédios e vitaminas, agrupados por horário.
   for (const s of slotsFor(dosesFor(intakes, intakeLogs, date))) {
@@ -178,7 +180,7 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
     const bed = bedFor(sp, date);
     items.push({ key: 'wake', time: wake, mod: 'sleep', icon: <Sunrise size={18} />, title: 'Acordar', detail: wakeDetail(sp.hours, well ?? undefined), done: false, marker: true, open: '/ajustes' });
     const am = moods.find((m) => m.period === 'am');
-    items.push({ key: 'checkin-am', time: fromMin((tmin(wake) ?? 360) + 10), mod: 'mind', icon: <Sun size={18} />, title: 'Como acordou', detail: am ? [am.wake, am.mood != null && `humor ${sgn(am.mood)}`].filter(Boolean).join(', ') || 'Registrado' : 'Sono e humor em 20 segundos', done: !!am, open: date === todayKey() ? '/ritual/am' : `/mente/checkin?p=am&d=${date}` });
+    items.push({ key: 'checkin-am', time: fromMin((tmin(wake) ?? 360) + 10), mod: 'mind', icon: <Sun size={18} />, title: 'Como acordou', detail: am ? (osc ? [am.wake, am.mood != null && `humor ${sgn(am.mood)}`] : [am.mente != null && `mente ${palavraMente(am.mente)}`, am.energy != null && `energia ${ESCALAS[0].palavras[am.energy]?.toLowerCase()}`]).filter(Boolean).join(', ') || 'Registrado' : osc ? 'Sono e humor em 20 segundos' : 'Sono, energia, corpo e mente', done: !!am, open: date === todayKey() ? '/ritual/am' : `/mente/checkin?p=am&d=${date}` });
     items.push({ key: 'bed', time: bed, mod: 'sleep', icon: <Moon size={18} />, title: 'Deitar', detail: sp.bedGoal ? `Meta em etapas${sp.bedFinal && sp.bedFinal !== sp.bedGoal ? `, até chegar às ${sp.bedFinal}` : ''}. Acordar às ${wakeFor(sp, addDays(date, 1))}` : `Luz apagada para dormir ${hoursLabel(sp.hours)} e acordar às ${wakeFor(sp, addDays(date, 1))}`, done: false, open: '/ajustes' });
   }
 

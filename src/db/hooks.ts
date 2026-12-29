@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { definirLimite, modulosDe } from '../domain/modulos';
+import { definirLimite, modulosDe, temCiclo } from '../domain/modulos';
 import { useRecursos } from '../sync/recursos';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { all, byDate, byDateRange, db, get } from './db';
@@ -29,7 +29,7 @@ export function useSettings(): Settings | undefined {
 export function useModulos() {
   const s = useSettings();
   const { plano, areas } = useRecursos();
-  const k = `${s?.modules?.join()}|${plano}|${areas?.join()}`;
+  const k = `${temCiclo(s)}|${s?.modules?.join()}|${plano}|${areas?.join()}`;
   definirLimite(plano, areas); // quem lê fora do React (IA, captura) usa o mesmo limite
   return useMemo(() => modulosDe(s), [k]); // eslint-disable-line react-hooks/exhaustive-deps
 }

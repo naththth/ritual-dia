@@ -138,6 +138,8 @@ export interface LinkedinProfile {
   buscas?: number; buscasPeriodo?: string;
 }
 export interface MindSettings {
+  /** Acompanhar oscilações de humor: escala de -3 a +3, perguntas e avisos próprios. Ausente = versão geral. */
+  oscila?: boolean;
   pinHash?: string;
   drinks?: Drink[];
   /** id do aviso -> dia em que ela dispensou (volta a aparecer no dia seguinte, se o padrão continuar). */
@@ -673,6 +675,8 @@ export interface MoodCheckin extends Base {
   wake?: WakeFeeling;
   /** Corpo, nas mesmas escalas do intervals.icu (1 a 4). Fadiga também preenche 'energy'. */
   sleepQuality?: number; soreness?: number; fatigue?: number; stress?: number; motivation?: number; injury?: number;
+  /** Versão geral (src/domain/checkin.ts): corpo e mente de 1 a 5, um momento com sentido e as respostas das áreas (id da pergunta -> posição da opção). */
+  corpo?: number; mente?: number; sentido?: 'sim' | 'pouco' | 'nao'; areas?: Record<string, number>;
   tags: string[];
   note?: string; // fica no app; não vai para a IA
 }

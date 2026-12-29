@@ -183,6 +183,8 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
       <input id="wz-nome" value={r.nome} onChange={(e) => set({ nome: e.target.value })} placeholder="Seu nome ou apelido" autoComplete="given-name" data-testid="wz-nome" />
       <Rot>{semIA ? 'Como falar com você' : 'Como a IA fala com você'}</Rot>
       <Tratamento value={r.trat} onChange={(trat) => set({ trat })} />
+      <Rot extra="para as metas e o ciclo">Sexo biológico</Rot>
+      <Opts label="Sexo biológico" value={p.sex} onChange={(v) => set({ perfil: { ...p, sex: v }, mods: v === 'F' ? r.mods : r.mods.filter((m) => m !== 'ciclo') })} options={[['F', 'Feminino'], ['M', 'Masculino']]} cols={2} />
       <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
       <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
       <Aceite on={!!r.aceite} onChange={(aceite) => set({ aceite })} />
@@ -190,7 +192,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
     </>;
     case 'modulos': return <>
       <Lead>{plano === 'gratis' ? `No plano Começo, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Cada área tem uma tela curta de perguntas.'}</Lead>
-      <ModulosGrid on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
+      <ModulosGrid de={{ profile: { sex: p.sex ?? 'M' } }} on={new Set(r.mods)} onToggle={marcar} semPauta={semIANoPlano(plano)} />
     </>;
     case 'corpo': return <>
       <Lead>Base das suas metas e dos seus planos. Não sabe? Deixe em branco.</Lead>
@@ -199,8 +201,6 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
         <NumField label="Peso" unit="kg" value={p.weightKg} onChange={(v) => setP({ weightKg: v })} decimal />
         <NumField label="Ano de nascimento" unit="" value={p.birthYear} onChange={(v) => setP({ birthYear: v })} />
       </div>
-      <Rot extra="para o cálculo de gasto">Sexo biológico</Rot>
-      <Opts label="Sexo biológico" value={p.sex} onChange={(v) => setP({ sex: v })} options={[['F', 'Feminino'], ['M', 'Masculino']]} cols={2} />
       <Rot>Objetivo</Rot>
       <Opts label="Objetivo" value={p.goal} onChange={(v) => setP({ goal: v })} cols={1} options={GOALS} />
       <Rot>Atividade fora dos treinos</Rot>

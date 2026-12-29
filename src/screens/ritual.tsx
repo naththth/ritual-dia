@@ -4,12 +4,14 @@ import { useSemIA } from '../ui/semia';
 import { BodyCheck } from './BodyCheck';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { irAoTopo } from '../ui/topo';
+import { CheckinGeral } from './checkin-geral';
+import { camposDoCheckin, oscilaDe, palavraMente } from '../domain/checkin';
 import { PautaRitualLine } from './pauta';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RingArt } from '../ui/Brand';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Bath, Check, ChevronRight, Coffee, Dumbbell, Moon, Pill, RefreshCw, Sparkles, Sun, Sunrise, Target, Utensils, X } from 'lucide-react';
-import { useAll, useByDate, useRecord, useSettings } from '../db/hooks';
+import { useModulos, useAll, useByDate, useRecord, useSettings } from '../db/hooks';
 import { addDays, todayKey, WEEKDAY_LONG, isoWeekday, type DateKey } from '../lib/dates';
 import { planFor, plannedFood, suggestTasks, tasksForDay, trainingDay } from '../domain/rules';
 import { planTask } from '../domain/actions';
@@ -87,6 +89,8 @@ export function useRitual(date: DateKey, p: P) {
   return { settings, foods, doses, cafe, cafeMeal, training, tomorrow, tomorrowTraining, sp, mood, r, prev: prev ?? undefined, well: well ?? undefined, brand, posts, tasks, dayTasks, suggested, workouts, steps, done, count, complete: count === steps.length };
 }
 type RitualData = NonNullable<ReturnType<typeof useRitual>>;
+/** Estado que escolhe a pergunta do dia. Na versão geral, só o lado difícil muda a pergunta. */
+const estadoDaPergunta = (d: RitualData) => (oscilaDe(d.settings) ? d.mood?.mood : d.mood?.mente != null && d.mood.mente <= 2 ? -1 : undefined);
 
 export function RitualScreen() {
   const { p: raw } = useParams();
@@ -162,6 +166,8 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
   const [st, setSt] = useState<Partial<MoodCheckin>>(d.mood ?? { tags: [] });
   const set = (x: Partial<MoodCheckin>) => setSt((y) => ({ ...y, ...x }));
   const w = d.well;
+  const oscila = oscilaDe(d.settings);
+  const on = useModulos();
   // Deitar e acordar: o relógio só manda a duração. Vem preenchido com o que já existe ou com a meta; ela confirma ou ajusta.
   const [bed, setBed] = useState(w?.sleepStart ?? (d.sp ? bedFor(d.sp, addDays(date, -1)) : '22:00'));
   const [wake, setWake] = useState(w?.sleepEnd ?? (d.sp ? wakeFor(d.sp, date) : '07:00'));
@@ -173,7 +179,7 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
   }, [date, p]);
   const save = async () => {
     if (p === 'am' && bed && wake) await saveSleepTimes(date, bed, wake);
-    await saveCheckin(date, p, { mood: st.mood, energy: st.energy, irritability: st.irritability, anxiety: st.anxiety, racing: st.racing, wake: st.wake, sleepQuality: st.sleepQuality, soreness: st.soreness, fatigue: st.fatigue, stress: st.stress, motivation: st.motivation, injury: st.injury, tags: st.tags ?? [], note: d.mood?.note });
+    await saveCheckin(date, p, { ...camposDoCheckin(st), note: d.mood?.note });
     onDone();
   };
   const carry = p === 'am' ? (d.prev?.ai?.para_amanha || d.prev?.a) : undefined;
@@ -193,6 +199,8 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
           {!w?.sleepH && bedToWakeH(bed, wake) ? <p className="rt-hint" style={{ textAlign: 'left' }}>Sem dado do relógio ainda: {bedToWakeH(bed, wake)!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h na cama.</p> : null}
         </div>
       )}
+      {!oscila && <CheckinGeral p={p} date={date} value={st} onChange={set} />}
+      {oscila && <>
       {p === 'am' && <div className="chips rt-chips">{WAKE_OPTIONS.map((o) => <Chip key={o.id} on={st.wake === o.id} onClick={() => set({ wake: st.wake === o.id ? undefined : o.id })} testId={`rt-wake-${o.id}`}>{o.label}</Chip>)}</div>}
       <span className="rt-label">Humor {p === 'am' ? 'agora' : 'do dia'}</span>
       <div className="mood-scale rt-mood">{[-3, -2, -1, 0, 1, 2, 3].map((n) => <button key={n} className={`ms-btn ${st.mood === n ? 'on' : ''}`} onClick={() => { haptic(8); set({ mood: st.mood === n ? undefined : n }); }} data-testid={`rt-mood-${n}`}>{signed(n)}</button>)}</div>
@@ -203,7 +211,8 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
       {p === 'am' && <BodyCheck value={st} onChange={set} />}
       {p === 'pm' && <>
         <span className="rt-label">O que marcou o dia</span>
-        <div className="chips rt-chips">{CONTEXT_TAGS.map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
+        <div className="chips rt-chips">{CONTEXT_TAGS.filter((t) => t !== 'Menstruação' || on.has('ciclo')).map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
+      </>}
       </>}
       <Foot primary={'Seguir'} onPrimary={() => void save()} testId="rt-checkin-save" />
     </>
@@ -259,7 +268,7 @@ function BasicsStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone:
 /* ---------- Pergunta e foco ---------- */
 function FocusStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: () => void }) {
   const semIA = useSemIA();
-  const ctx = { sleepH: d.well?.sleepH, mood: d.mood?.mood, energy: d.mood?.energy };
+  const ctx = { sleepH: d.well?.sleepH, mood: estadoDaPergunta(d), energy: d.mood?.energy };
   const [shift, setShift] = useState(0);
   const q = shift === 0 && d.r?.q ? d.r.q : questionFor('am', date, ctx, shift);
   const [a, setA] = useState(d.r?.a ?? '');
@@ -388,7 +397,7 @@ function SummaryStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone
 
 function ReflectStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: () => void }) {
   const [shift, setShift] = useState(0);
-  const q = shift === 0 && d.r?.q ? d.r.q : questionFor('pm', date, { mood: d.mood?.mood, energy: d.mood?.energy }, shift);
+  const q = shift === 0 && d.r?.q ? d.r.q : questionFor('pm', date, { mood: estadoDaPergunta(d), energy: d.mood?.energy }, shift);
   const [a, setA] = useState(d.r?.a ?? '');
   const save = async () => {
     await saveRitual(date, 'pm', { q, a: a.trim() || undefined });
@@ -431,7 +440,7 @@ function TomorrowStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDon
 function RitualDone({ p, onClose, onEdit, d }: { p: P; onClose: () => void; onEdit: () => void; d: RitualData }) {
   useEffect(() => { haptic(30); }, []);
   const missing = d.steps.filter((s) => !d.done[s]);
-  const chips = [d.mood?.mood != null ? `Humor ${signed(d.mood.mood)}` : undefined, d.r?.a ? 'Pergunta respondida' : undefined, d.r?.focus?.length ? `${d.r.focus.length} de foco` : undefined, d.r?.trained === 'sim' ? 'Treinou' : undefined].filter((x): x is string => !!x);
+  const chips = [oscilaDe(d.settings) ? (d.mood?.mood != null ? `Humor ${signed(d.mood.mood)}` : undefined) : d.mood?.mente != null ? `Mente ${palavraMente(d.mood.mente)}` : undefined, d.r?.a ? 'Pergunta respondida' : undefined, d.r?.focus?.length ? `${d.r.focus.length} de foco` : undefined, d.r?.trained === 'sim' ? 'Treinou' : undefined].filter((x): x is string => !!x);
   return (
     <div className="rt-done" data-testid="ritual-done">
       <div className="rt-ring">

@@ -1,3 +1,5 @@
+import { CheckinGeral } from './checkin-geral';
+import { camposDoCheckin, leituraDe, oscilaDe, palavraMente } from '../domain/checkin';
 import { useSemIA } from '../ui/semia';
 import { semEspecialista } from '../domain/planos';
 import { deleteRecord } from '../domain/actions';
@@ -9,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Brain, Coffee, FileText, Lock, Moon, Pill, Plus, Trash2, X, ChevronRight, Eye, Wind, Music, Sparkles, Play, Square, ThumbsUp, ThumbsDown, RefreshCw, HeartHandshake } from 'lucide-react';
-import { useAll, useByDate, useByRange, useSettings } from '../db/hooks';
+import { useModulos, useAll, useByDate, useByRange, useSettings } from '../db/hooks';
 import { create, get, remove, update } from '../db/db';
 import { toast } from '../state/store';
 import { addDays, monthEnd, monthStart, MONTHS, shortLabel, todayKey, type DateKey } from '../lib/dates';
@@ -325,6 +327,7 @@ function DosesBlock({ date }: { date: DateKey }) {
 /* ---------------- Check-ins ---------------- */
 function CheckinTiles({ date }: { date: DateKey }) {
   const moods = useByDate('mood', date);
+  const osc = oscilaDe(useSettings());
   const nav = useNavigate();
   if (!moods) return null;
   const am = moods.find((m) => m.period === 'am'), pm = moods.find((m) => m.period === 'pm');
@@ -332,7 +335,7 @@ function CheckinTiles({ date }: { date: DateKey }) {
     <button className={`tile ${m ? 't-lilac' : 'mind-tile-empty'}`} style={{ minHeight: 100 }} onClick={() => nav(`/mente/checkin?p=${p}&d=${date}`)} data-testid={`checkin-${p}`}>
       <span className="tile-ic">{p === 'am' ? <Eye size={18} /> : <Moon size={18} />}</span>
       <span className="tile-l">{p === 'am' ? 'Manhã' : 'Noite'}</span>
-      <span className="tile-s">{m ? (m.mood != null ? `Humor ${m.mood > 0 ? '+' : ''}${m.mood}${p === 'am' && m.wake ? `, ${WAKE_OPTIONS.find((w) => w.id === m.wake)?.label.toLowerCase()}` : ''}` : 'Registrado') : p === 'am' ? 'Como acordou, 20 s' : 'Humor do dia, 30 s'}</span>
+      <span className="tile-s">{!osc ? (m ? (m.mente != null ? `Mente ${palavraMente(m.mente)}` : 'Registrado') : p === 'am' ? 'Como acordou, 20 s' : 'Como foi o dia, 30 s') : m ? (m.mood != null ? `Humor ${m.mood > 0 ? '+' : ''}${m.mood}${p === 'am' && m.wake ? `, ${WAKE_OPTIONS.find((w) => w.id === m.wake)?.label.toLowerCase()}` : ''}` : 'Registrado') : p === 'am' ? 'Como acordou, 20 s' : 'Humor do dia, 30 s'}</span>
     </button>
   );
   return <div className="tile-grid" style={{ marginBottom: 14 }}>{tile('am', am)}{tile('pm', pm)}</div>;
@@ -342,6 +345,9 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 export function CheckinScreen() {
   const semIA = useSemIA();
+  const settings = useSettings();
+  const osc = oscilaDe(settings);
+  const on = useModulos();
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const period = (sp.get('p') === 'am' ? 'am' : 'pm') as 'am' | 'pm';
@@ -352,15 +358,17 @@ export function CheckinScreen() {
   useEffect(() => { void get<'mood'>(`mood:${date}:${period}`).then((m) => { setSt(m ?? { tags: [] }); setLoaded(true); }); }, [date, period]);
   const set = (p: Partial<MoodCheckin>) => setSt((x) => ({ ...x, ...p }));
   // Sem botão de salvar: cada toque grava; a linha de texto grava quando ela para de digitar.
-  const flush = useAutoSave(st, (x) => saveCheckin(date, period, { mood: x.mood, energy: x.energy, irritability: x.irritability, anxiety: x.anxiety, racing: x.racing, wake: x.wake, sleepQuality: x.sleepQuality, soreness: x.soreness, fatigue: x.fatigue, stress: x.stress, motivation: x.motivation, injury: x.injury, tags: x.tags ?? [], note: x.note?.trim() || undefined }), { ready: loaded, scope: `${date}:${period}`, delay: 500 });
+  const flush = useAutoSave(st, (x) => saveCheckin(date, period, { ...camposDoCheckin(x), note: x.note?.trim() || undefined }), { ready: loaded, scope: `${date}:${period}`, delay: 500 });
   const save = async () => { await flush(); nav(-1); };
   const w = wellness?.[0];
-  if (!loaded) return null;
+  if (!loaded || !settings) return null;
   return (
     <div className="screen no-nav" data-testid="checkin-screen">
       <PageHead title={period === 'am' ? 'Como acordou' : 'Fechar o dia'} withDate={false} />
       <>
         <p className="small muted" style={{ marginTop: -4 }}>{date === todayKey() ? 'Hoje' : shortLabel(date)}{period === 'am' && w?.sleepH ? ` - o relógio marcou ${w.sleepH.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h de sono${w.sleepStart ? `, de ${w.sleepStart} a ${w.sleepEnd}` : ''}` : ''}</p>
+        {!osc && <CheckinGeral p={period} date={date} value={st} onChange={set} />}
+        {osc && <>
         {period === 'am' && <>
           <span className="label">Como você acordou?</span>
           <div className="chips">{WAKE_OPTIONS.map((o) => <Chip key={o.id} on={st.wake === o.id} onClick={() => set({ wake: st.wake === o.id ? undefined : o.id })} testId={`wake-${o.id}`}>{o.label}</Chip>)}</div>
@@ -401,7 +409,8 @@ export function CheckinScreen() {
           </section>
         )}
         <span className="label">O que marcou {period === 'am' ? 'a noite' : 'o dia'}</span>
-        <div className="chips">{CONTEXT_TAGS.map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
+        <div className="chips">{CONTEXT_TAGS.filter((t) => t !== 'Menstruação' || on.has('ciclo')).map((t) => <Chip key={t} on={st.tags?.includes(t)} onClick={() => set({ tags: st.tags?.includes(t) ? st.tags.filter((x) => x !== t) : [...(st.tags ?? []), t] })}>{t}</Chip>)}</div>
+        </>}
         <span className="label">Uma linha, se quiser</span>
         <textarea rows={2} value={st.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={semIA ? 'O que quiser lembrar deste momento' : 'A especialista da Mente lê; as outras, não'} data-testid="checkin-note" />
         <button className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={save} data-testid="checkin-save">Pronto</button>
@@ -433,19 +442,20 @@ function SleepStage() {
 
 /* ---------------- Painel de 30 dias ---------------- */
 export function MindChart({ days }: { days: MindDay[] }) {
+  const L_ = leituraDe(oscilaDe(useSettings()));
   const d30 = days.slice(-30);
   const W = 340, H = 206, L = 26, R = 6, top = 8, moodH = 84, sleepTop = 118, sleepH = 56, adhY = 184;
   const step = (W - L - R) / Math.max(1, d30.length);
   const x = (i: number) => L + step * i + step / 2;
-  const yMood = (m: number) => top + ((3 - m) / 6) * moodH;
-  const pts = d30.map((d, i) => (d.moodPm ?? d.moodAm) != null ? [x(i), yMood((d.moodPm ?? d.moodAm)!)] as const : null);
+  const yMood = (m: number) => top + ((L_.hi - m) / (L_.hi - L_.lo)) * moodH;
+  const pts = d30.map((d, i) => L_.dia(d) != null ? [x(i), yMood(L_.dia(d)!)] as const : null);
   const segs: string[] = []; let cur = '';
   pts.forEach((p) => { if (p) cur += `${cur ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; else if (cur) { segs.push(cur); cur = ''; } });
   if (cur) segs.push(cur);
   const maxS = 10;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mind-chart" role="img" aria-label="Humor, sono e remédios nos últimos 30 dias">
-      {[3, 0, -3].map((m) => <g key={m}><line x1={L} x2={W - R} y1={yMood(m)} y2={yMood(m)} className={m === 0 ? 'mc-zero' : 'mc-grid'} /><text x={L - 4} y={yMood(m) + 3.5} className="mc-ax" textAnchor="end">{m > 0 ? `+${m}` : m}</text></g>)}
+    <svg viewBox={`0 0 ${W} ${H}`} className="mind-chart" role="img" aria-label={`${L_.oscila ? 'Humor' : 'Mente'}, sono e remédios nos últimos 30 dias`}>
+      {[L_.hi, L_.meio, L_.lo].map((m) => <g key={m}><line x1={L} x2={W - R} y1={yMood(m)} y2={yMood(m)} className={m === L_.meio ? 'mc-zero' : 'mc-grid'} /><text x={L - 4} y={yMood(m) + 3.5} className="mc-ax" textAnchor="end">{L_.oscila && m > 0 ? `+${m}` : m}</text></g>)}
       {segs.map((s, i) => <path key={i} d={s} className="mc-line" />)}
       {pts.map((p, i) => p && <circle key={i} cx={p[0]} cy={p[1]} r={2.6} className="mc-dot" />)}
       {d30.map((d, i) => d.tags.length ? <circle key={`t${i}`} cx={x(i)} cy={top + moodH + 12} r={2} className="mc-tag" /> : null)}
@@ -461,32 +471,60 @@ export function MindChart({ days }: { days: MindDay[] }) {
 }
 
 function Panel({ days }: { days: MindDay[] }) {
+  const L = leituraDe(oscilaDe(useSettings()));
   const base = moodBaseline(days, todayKey());
   const last7 = days.slice(-7);
   const avg = (xs: (number | undefined)[]) => { const v = xs.filter((n): n is number => n != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined; };
   const sl = avg(last7.map((d) => d.sleepH));
-  const md = avg(last7.map((d) => d.moodPm));
+  const md = avg(last7.map(L.pm));
   const due = last7.reduce((a, d) => a + d.dosesDue, 0), taken = last7.reduce((a, d) => a + d.dosesTaken, 0);
   const caf = avg(last7.map((d) => d.caffeineMg));
   return (
     <section className="block b-paper" data-testid="mind-panel">
       <div className="bh"><h2>Últimos 30 dias</h2></div>
       <MindChart days={days} />
-      <div className="mc-legend tiny"><span><i className="lg-line" />humor</span><span><i className="lg-sleep" />sono</span><span><i className="lg-adh" />remédios em dia</span><span><i className="lg-tag" />evento marcado</span></div>
+      <div className="mc-legend tiny"><span><i className="lg-line" />{L.nome}</span><span><i className="lg-sleep" />sono</span><span><i className="lg-adh" />remédios em dia</span><span><i className="lg-tag" />evento marcado</span></div>
       <div className="mind-stats">
         <div><b className="num">{sl != null ? `${sl.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : '–'}</b><span>sono médio, 7 dias</span></div>
-        <div><b className="num">{md != null ? (md > 0 ? '+' : '') + md.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '–'}</b><span>humor médio</span></div>
+        <div><b className="num">{md != null ? L.fmt(md) : '–'}</b><span>{L.oscila ? 'humor médio' : 'mente, média'}</span></div>
         <div><b className="num">{due ? `${Math.round((taken / due) * 100)}%` : '–'}</b><span>doses tomadas</span></div>
         <div><b className="num">{caf != null ? `${Math.round(caf)} mg` : '–'}</b><span>café por dia</span></div>
       </div>
-      {!base.ready && <p className="tiny muted" style={{ marginTop: 10 }} data-testid="baseline">Linha de base do humor: {base.nights} de 20 noites registradas{base.first ? `, ${base.daysSinceFirst} de 28 dias` : ''}. Até lá, os avisos de humor ficam desligados; os de sono, remédios, café e alimentação já valem.</p>}
+      {L.oscila && !base.ready && <p className="tiny muted" style={{ marginTop: 10 }} data-testid="baseline">Linha de base do humor: {base.nights} de 20 noites registradas{base.first ? `, ${base.daysSinceFirst} de 28 dias` : ''}. Até lá, os avisos de humor ficam desligados; os de sono, remédios, café e alimentação já valem.</p>}
     </section>
   );
 }
 
 /* ---------------- Abas da Mente ---------------- */
 /** Humor de agora num arco de −3 a +3, com sono, energia e ansiedade do dia. Some quando não há check-in recente. */
-function MoodHero({ days, today }: { days: MindDay[]; today: DateKey }) {
+function MoodHero(p: { days: MindDay[]; today: DateKey }) {
+  return oscilaDe(useSettings()) ? <MoodHeroOscila {...p} /> : <MenteHero {...p} />;
+}
+
+/** Versão geral: a mente do último registro, de difícil a ótima, com sono, energia e corpo do dia. */
+function MenteHero({ days, today }: { days: MindDay[]; today: DateKey }) {
+  const last = [...days].filter((d) => d.date <= today && (d.mentePm ?? d.menteAm) != null).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!last) return null;
+  const v = (last.mentePm ?? last.menteAm)!;
+  const palavra = palavraMente(v)!;
+  return (
+    <section className="hero2" data-testid="mood-hero" aria-label="Mente">
+      <div className="row between"><span className="h2-k">Mente {last.date === today ? 'hoje' : `em ${shortLabel(last.date)}`}</span></div>
+      <div className="arc-wrap">
+        <Arc f={(v - 1) / 4} from="#7A3352" to="#EDC15A" label={`Mente ${palavra}, ${v} de 5`} />
+        <div className="arc-mid"><div className="h2-v" style={{ fontSize: 26 }}>{palavra[0].toUpperCase() + palavra.slice(1)}</div></div>
+      </div>
+      <div className="row between small" style={{ margin: '0 18px', color: 'var(--plum-ink)' }}><span>difícil</span><span>ótima</span></div>
+      <div className="h2-stats">
+        <div><b className="num">{last.sleepH != null ? hoursLabel(last.sleepH) : '–'}</b>sono</div>
+        <div><b className="num">{last.energy != null ? `${last.energy + 1}/5` : '–'}</b>energia</div>
+        <div><b className="num">{last.corpo != null ? `${last.corpo}/5` : '–'}</b>corpo</div>
+      </div>
+    </section>
+  );
+}
+
+function MoodHeroOscila({ days, today }: { days: MindDay[]; today: DateKey }) {
   const recent = [...days].filter((d) => d.date <= today && (d.moodPm != null || d.moodAm != null)).sort((a, b) => b.date.localeCompare(a.date));
   const last = recent[0];
   if (!last) return null;
@@ -521,15 +559,17 @@ function MonthDots({ days, today }: { days: MindDay[]; today: DateKey }) {
   const start = monthStart(today);
   const n = Number(monthEnd(today).slice(8, 10));
   const by = new Map(days.map((d) => [d.date, d]));
-  const color = (m?: number) => (m == null ? undefined : m <= -2 ? '#5A1E37' : m === -1 ? '#D18E97' : m === 0 ? '#D9CBAE' : m === 1 ? '#EDC15A' : '#C0582C');
-  const cells = Array.from({ length: n }, (_, i) => { const d = addDays(start, i); const x = by.get(d); return { d, c: d > today ? undefined : color(x?.moodPm ?? x?.moodAm), future: d > today, today: d === today }; });
+  const L = leituraDe(oscilaDe(useSettings()));
+  const color = (n?: number) => tom(n == null || L.oscila ? n : n - 3);
+  const tom = (m?: number) => (m == null ? undefined : m <= -2 ? '#5A1E37' : m === -1 ? '#D18E97' : m === 0 ? '#D9CBAE' : m === 1 ? '#EDC15A' : '#C0582C');
+  const cells = Array.from({ length: n }, (_, i) => { const d = addDays(start, i); const x = by.get(d); return { d, c: d > today ? undefined : color(x && L.dia(x)), future: d > today, today: d === today }; });
   if (!cells.some((c) => c.c)) return null;
   return (
     <section className="block b-paper" data-testid="month-dots">
       <div className="bh"><h2>{MONTHS[Number(today.slice(5, 7)) - 1][0].toUpperCase() + MONTHS[Number(today.slice(5, 7)) - 1].slice(1)}</h2><button className="link" onClick={() => nav('/mente/painel')}>Painel</button></div>
-      <p className="small muted" style={{ margin: '-4px 0 12px' }}>Uma pílula por dia, na cor do humor</p>
+      <p className="small muted" style={{ margin: '-4px 0 12px' }}>Uma pílula por dia, na cor {L.oscila ? 'do humor' : 'da mente'}</p>
       <div className="mdots">{cells.map((c) => <span key={c.d} title={shortLabel(c.d)} className={`${c.future ? 'fut' : ''} ${c.today ? 'tdy' : ''}`} style={c.c ? { background: c.c } : undefined} />)}</div>
-      <div className="row wrap small muted" style={{ gap: 12, marginTop: 12 }}><span><b style={{ color: '#5A1E37' }}>●</b> −2 ou menos</span><span><b style={{ color: '#D18E97' }}>●</b> −1</span><span><b style={{ color: '#C9B691' }}>●</b> 0</span><span><b style={{ color: '#D2A432' }}>●</b> +1</span><span><b style={{ color: '#C0582C' }}>●</b> +2 ou mais</span></div>
+      <div className="row wrap small muted" style={{ gap: 12, marginTop: 12 }}><span><b style={{ color: '#5A1E37' }}>●</b> {L.oscila ? '−2 ou menos' : 'difícil'}</span><span><b style={{ color: '#D18E97' }}>●</b> {L.oscila ? '−1' : 'pesada'}</span><span><b style={{ color: '#C9B691' }}>●</b> {L.oscila ? '0' : 'normal'}</span><span><b style={{ color: '#D2A432' }}>●</b> {L.oscila ? '+1' : 'leve'}</span><span><b style={{ color: '#C0582C' }}>●</b> {L.oscila ? '+2 ou mais' : 'ótima'}</span></div>
     </section>
   );
 }
@@ -609,6 +649,10 @@ export function MindSettingsPage() {
   return (
     <AreaPage area="mente" testId="mind-settings">
       <>
+        <section className="block b-paper">
+          <div className="bh"><h2>Check-in</h2></div>
+          <Switch on={oscilaDe(settings)} onChange={(v) => void update<'settings'>('settings', { mind: { ...(settings.mind ?? {}), oscila: v } })} label="Acompanhar oscilações de humor" hint="Troca as perguntas da manhã e da noite por uma escala de −3 a +3, com irritabilidade, ansiedade e pensamento acelerado, e liga avisos próprios. Útil para quem acompanha isso com um profissional. Dá para ligar e desligar sem perder registros." testId="oscila" />
+        </section>
         <section className="block b-paper">
           <div className="bh"><h2>Cafés</h2><Coffee size={20} /></div>
           <p className="small" style={{ marginTop: 0 }}>Os que aparecem para anotar, com a cafeína estimada de cada um.</p>
@@ -818,7 +862,9 @@ export function ReportScreen() {
   });
   const tagCount = new Map<string, number>();
   for (const d of days) for (const t of new Set(d.tags)) tagCount.set(t, (tagCount.get(t) ?? 0) + 1);
-  const moodDays = days.filter((d) => d.moodPm != null);
+  const osc = data.oscila;
+  const L = leituraDe(osc);
+  const moodDays = days.filter((d) => L.pm(d) != null);
   const notes = moods.filter((m) => m.note).sort((a, b) => a.date.localeCompare(b.date));
   return (
     <div className="screen no-nav report" data-testid="report-screen">
@@ -828,14 +874,16 @@ export function ReportScreen() {
           {[30, 60, 90].map((n) => <Chip key={n} on={span === n} onClick={() => setSpan(n)}>{n} dias</Chip>)}
         </div>
         <button className="btn btn-ink btn-block no-print" style={{ marginBottom: 14 }} onClick={() => window.print()} data-testid="print"><FileText size={18} /> Imprimir ou salvar em PDF</button>
-        <h1 className="report-title">Humor, sono e medicação</h1>
+        <h1 className="report-title">{osc ? 'Humor, sono e medicação' : 'Mente, sono e medicação'}</h1>
         <p className="small">{shortLabel(from)} a {shortLabel(today)} - registrado no app Rittu</p>
         <MindChart days={days.length > 30 ? days : data.days.slice(-30)} />
         <h2 className="report-h">Resumo</h2>
         <ul className="report-list">
-          <li>Humor da noite registrado em {moodDays.length} de {days.length} dias; média {f1(avg(moodDays.map((d) => d.moodPm)))} (escala de −3 a +3). Dias com humor ≥ +2: {moodDays.filter((d) => d.moodPm! >= 2).length}. Dias com humor ≤ −2: {moodDays.filter((d) => d.moodPm! <= -2).length}.</li>
+          {!osc && <li>Mente à noite registrada em {moodDays.length} de {days.length} dias; média {f1(avg(moodDays.map(L.pm)))} (de 1, difícil, a 5, ótima). Dias em 1 ou 2: {moodDays.filter((d) => L.pm(d)! <= 2).length}.</li>}
+          {osc && <li>Humor da noite registrado em {moodDays.length} de {days.length} dias; média {f1(avg(moodDays.map((d) => d.moodPm)))} (escala de −3 a +3). Dias com humor ≥ +2: {moodDays.filter((d) => d.moodPm! >= 2).length}. Dias com humor ≤ −2: {moodDays.filter((d) => d.moodPm! <= -2).length}.</li>}
           <li>Sono médio {f1(avg(days.map((d) => d.sleepH)))} h; noites abaixo de 6 h: {days.filter((d) => d.sleepH != null && d.sleepH < 6).length}.</li>
-          <li>Energia média {f1(avg(days.map((d) => d.energy)))}, irritabilidade {f1(avg(days.map((d) => d.irritability)))}, ansiedade {f1(avg(days.map((d) => d.anxiety)))}, pensamento acelerado {f1(avg(days.map((d) => d.racing)))} (de 0 a 4).</li>
+          {!osc && <li>Energia média {f1(avg(days.map((d) => (d.energy == null ? undefined : d.energy + 1))))} e corpo {f1(avg(days.map((d) => d.corpo)))} (de 1 a 5).</li>}
+          {osc && <li>Energia média {f1(avg(days.map((d) => d.energy)))}, irritabilidade {f1(avg(days.map((d) => d.irritability)))}, ansiedade {f1(avg(days.map((d) => d.anxiety)))}, pensamento acelerado {f1(avg(days.map((d) => d.racing)))} (de 0 a 4).</li>}
           <li>Café anotado em {days.filter((d) => d.caffeineMg > 0).length} dias; média de {Math.round(avg(days.filter((d) => d.caffeineMg > 0).map((d) => d.caffeineMg)) ?? 0)} mg nesses dias.</li>
         </ul>
         <h2 className="report-h">Medicação e suplementos</h2>
@@ -846,7 +894,7 @@ export function ReportScreen() {
         {changes.length > 0 && <><h2 className="report-h">Mudanças do médico</h2><ul className="report-list">{[...changes].sort((a, b) => a.date.localeCompare(b.date)).filter((c) => c.date >= addDays(from, -30)).map((c) => <li key={c.id}>{shortLabel(c.date)}: {c.text}</li>)}</ul></>}
         {tagCount.size > 0 && <><h2 className="report-h">Eventos marcados</h2><p className="small">{Array.from(tagCount.entries()).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} (${n})`).join(', ')}</p></>}
         {notes.length > 0 && <><h2 className="report-h">Anotações</h2><ul className="report-list">{notes.map((m) => <li key={m.id}>{shortLabel(m.date)}{m.period === 'am' ? ', manhã' : ''}: {m.note}</li>)}</ul></>}
-        <p className="tiny muted" style={{ marginTop: 18 }}>Registro feito pela própria paciente. Não substitui avaliação clínica.</p>
+        <p className="tiny muted" style={{ marginTop: 18 }}>Registro feito pela própria pessoa. Não substitui avaliação clínica.</p>
       </>
     </div>
   );

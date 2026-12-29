@@ -14,7 +14,7 @@ for (const largura of [820, 1000, 1440, 1920]) test(`tela larga, ${largura} px: 
     const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
     const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
     const g = st.get('settings'); await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true }); await new Promise((r) => { tx.oncomplete = r; });
+    st.put({ ...g.result, onboarded: true, tratamento: 'f', reviewDone: true }); await new Promise((r) => { tx.oncomplete = r; });
   });
   const ruins: string[] = [];
   for (const r of ROTAS) {

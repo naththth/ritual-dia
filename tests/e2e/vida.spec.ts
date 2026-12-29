@@ -46,7 +46,7 @@ test('cena da entrada acompanha a resposta e o anel do dia enche ao registrar', 
   await page.getByRole('button', { name: /21/ }).first().click();
   await expect(anel).toBeVisible();
   await page.goto('./#/mente/checkin');
-  await page.getByTestId('mood-1').click();
+  await page.getByTestId('g-mente-4').click();
   await page.getByTestId('checkin-save').click();
   await expect(page.getByTestId('day-screen')).toBeVisible();
   await expect(anel).toHaveAccessibleName(/1 de 2 áreas registradas\. Falta Dieta/);

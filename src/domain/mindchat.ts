@@ -3,6 +3,7 @@
 import { all, byDateRange, get, getKind, update, upsert } from '../db/db';
 import { addDays, todayKey, type DateKey } from '../lib/dates';
 import { askAI } from './ai';
+import { estadoParaIA, humorParaMente, legendaIA } from './checkin';
 import { chatMemory, rollbackAction, undoLog, type SpecMsg } from './specchat';
 import { addCaffeine, drinksOf, loadMind, markDose, saveCheckin } from './mindload';
 import { intakeLogId, moodId, observing } from './mind';
@@ -16,7 +17,7 @@ async function registeredMind(today: DateKey) {
   const nm = (id: string) => { const i = intakes.find((x) => x.id === id); return i ? i.alias?.trim() || i.name : '?'; };
   return [from, today].map((d) => ({
     data: d,
-    checkins: moods.filter((m) => m.date === d).map((m) => ({ periodo: m.period, humor: m.mood, energia: m.energy, ansiedade: m.anxiety })),
+    checkins: moods.filter((m) => m.date === d).map((m) => ({ periodo: m.period, humor: m.mood, mente: m.mente, corpo: m.corpo, energia: m.energy, ansiedade: m.anxiety })),
     cafes: coffee.filter((c) => c.date === d).map((c) => `${c.time} ${c.label}`),
     doses: logs.filter((l) => l.date === d).map((l) => `${nm(l.itemId)} ${l.slot}: ${l.status}`),
     sono: well.filter((w) => w.date === d).map((w) => ({ horas_relogio: w.sleepH, horas_dela: w.sleepManualH, deitou: w.sleepStart, acordou: w.sleepEnd }))[0]
@@ -36,9 +37,9 @@ export async function askMind(text: string, history: SpecMsg[], images?: { mime:
     hoje: today, hora_agora: new Date().toTimeString().slice(0, 5),
     fala_dela: text, fotos_nesta_mensagem: images?.length || undefined,
     ...(await chatMemory('mind', history, 'especialista')),
-    escala_humor: '-3 muito para baixo, 0 estável (o normal dela), +3 muito acelerada; energia, irritabilidade, ansiedade e pensamento acelerado de 0 a 4',
+    escala_humor: mind.oscila ? legendaIA(true) : `${legendaIA(false)}. Em registrar_checkin, use humor -2 difícil, -1 pesada, 0 normal, 1 leve e 2 ótima, e não preencha irritabilidade, ansiedade nem pensamento acelerado`,
     dias: mind.days.slice(-30).map((d) => ({
-      data: d.date, humor_manha: d.moodAm, humor_noite: d.moodPm, energia: d.energy, irritabilidade: d.irritability, ansiedade: d.anxiety, pensamento_acelerado: d.racing,
+      data: d.date, ...estadoParaIA(d, mind.oscila), pensamento_acelerado: mind.oscila ? d.racing : undefined,
       acordou: d.wake, eventos: d.tags.length ? d.tags : undefined, o_que_ela_escreveu: d.notes?.length ? d.notes : undefined, sono_h: d.sleepH, inicio_sono: d.sleepStart, acordou_as: d.wakeTime, vfc: d.hrv,
       cafeina_mg: d.caffeineMg || undefined, ultimo_cafe: d.lastCaffeine, treino_min: d.trainMin || undefined, treino_planejado_min: d.plannedMin || undefined,
       kcal: d.mealsLogged ? Math.round(d.kcal ?? 0) : undefined, proteina_g: d.mealsLogged ? Math.round(d.protein ?? 0) : undefined, peso: d.weight,
@@ -88,9 +89,9 @@ export async function askMind(text: string, history: SpecMsg[], images?: { mime:
         const date = a.data, period = a.periodo === 'am' ? 'am' : a.periodo === 'pm' ? 'pm' : undefined;
         if (!isDate(date) || !period) { failed.push('Faltou dizer o dia ou se o check-in é da manhã ou da noite.'); continue; }
         const data: Partial<MoodCheckin> = {};
-        const mood = scale(a.humor, -3, 3); if (mood != null) data.mood = mood;
-        for (const [k, f] of [['energia', 'energy'], ['irritabilidade', 'irritability'], ['ansiedade', 'anxiety'], ['pensamento_acelerado', 'racing']] as const) { const v = scale(a[k], 0, 4); if (v != null) data[f] = v; }
-        if (['descansada', 'ok', 'cansada', 'acelerada'].includes(a.acordou)) data.wake = a.acordou;
+        const mood = scale(a.humor, -3, 3); if (mood != null) { if (mind.oscila) data.mood = mood; else data.mente = humorParaMente(mood); }
+        for (const [k, f] of ([['energia', 'energy'], ['irritabilidade', 'irritability'], ['ansiedade', 'anxiety'], ['pensamento_acelerado', 'racing']] as const).slice(0, mind.oscila ? 4 : 1)) { const v = scale(a[k], 0, 4); if (v != null) data[f] = v; }
+        if (mind.oscila && ['descansada', 'ok', 'cansada', 'acelerada'].includes(a.acordou)) data.wake = a.acordou;
         if (!Object.keys(data).length) continue;
         const id = moodId(date, period);
         await snap(id);

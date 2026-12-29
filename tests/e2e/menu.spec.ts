@@ -6,6 +6,7 @@ async function abrir(page: Page) {
   await page.goto('./');
   await page.getByTestId('start-novo').click();
   await page.getByTestId('wz-nome').fill('Alex');
+  await page.getByRole('radiogroup', { name: 'Sexo biológico' }).getByRole('radio', { name: 'Feminino' }).click();
   await page.getByTestId('wz-aceite').check();
   const w = page.getByTestId('wizard');
   for (let i = 0; i < 20; i++) {

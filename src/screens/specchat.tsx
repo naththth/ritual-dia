@@ -69,7 +69,7 @@ const CONF: Record<ChatDomain, { title: string; sub: string; aria: string; place
     title: 'Acompanhamento', who: 'a especialista da Mente', aria: 'Falar com a especialista da Mente',
     sub: 'Humor, sono, remédios e rotina, olhando tudo junto',
     placeholder: 'Conte como você está…', busy: 'Olhando humor, sono, treino e alimentação…',
-    intro: 'Eu acompanho humor, sono, remédios, café, treino e alimentação juntos, e ajudo a ler o que os dados mostram. O que você me contar de humor, sono, café e remédios eu já lanço no app, com desfazer. Não substituo o seu psiquiatra nem a sua terapeuta: quando algo merece conversa com eles, eu digo, e monto a pauta da consulta para você levar.',
+    intro: 'Eu acompanho humor, sono, remédios, café, treino e alimentação juntos, e ajudo a ler o que os dados mostram. O que você me contar de humor, sono, café e remédios eu já lanço no app, com desfazer. Não substituo um profissional de saúde: quando algo merece essa conversa, eu digo, e monto a pauta da consulta para você levar.',
     examples: [
       'Como foi a minha semana?',
       'Monta a pauta da próxima consulta',

@@ -7,7 +7,7 @@ import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
 import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, nomeDoPlano, precoAnual, resumoDoPlano, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
-import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
+import { TODOS, modulosPara, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
 import { Chip, afterSheetClose, useConfirm } from '../ui/ui';
@@ -92,7 +92,7 @@ export function AreasDoGratis() {
       <p className="small muted">{!minhas.length ? `Escolha ${MAX_AREAS} áreas. ${vistas.size > 1 ? 'Enquanto isso, ficam abertas as que você já usava.' : ''}` : minhas.length < MAX_AREAS ? 'Falta escolher mais uma.' : trocou ? 'Você já fez a troca deste mês. A próxima abre no dia 1º.' : 'Dá para trocar uma por mês. O que você registrou fica guardado.'}</p>
       <div className="ag-grid" role="group" aria-label="Áreas do plano Começo">
         <span className="ag on fixa"><span aria-hidden>{iconeModulo(SEMPRE, 18)}</span><b>{moduloInfo(SEMPRE).nome}</b><small>Sempre incluído</small></span>
-        {MODULOS.filter((m) => m.id !== SEMPRE && m.id !== SO_COM_IA).map((m) => (
+        {modulosPara(s).filter((m) => m.id !== SEMPRE && m.id !== SO_COM_IA).map((m) => (
           <button key={m.id} className={`ag ${minhas.includes(m.id) ? 'on' : ''}`} aria-pressed={minhas.includes(m.id)} disabled={busy} onClick={() => tocar(m.id)} data-testid={`ag-${m.id}`}><span aria-hidden>{iconeModulo(m.id, 18)}</span><b>{m.nome}</b></button>
         ))}
       </div>

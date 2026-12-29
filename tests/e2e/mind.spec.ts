@@ -31,7 +31,7 @@ async function seed(page: Page) {
     st.put({ ...base, id: 'intake:b', kind: 'intake', name: 'Remédio da noite', type: 'medicamento', dose: '1 cápsula', times: ['20:00'], active: true, order: 2 });
     const g = st.get('settings');
     await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true, reminders: { ...(g.result.reminders ?? {}), enabled: true, sleep: { wake: '06:00', hours: 8, latency: 15, alarm: true, bed: true, bedGoal: '22:00', bedFinal: '21:30' } } });
+    st.put({ ...g.result, onboarded: true, reviewDone: true, mind: { oscila: true }, reminders: { ...(g.result.reminders ?? {}), enabled: true, sleep: { wake: '06:00', hours: 8, latency: 15, alarm: true, bed: true, bedGoal: '22:00', bedFinal: '21:30' } } });
     await new Promise((r) => { tx.oncomplete = r; });
   });
   await page.goto('./#/');

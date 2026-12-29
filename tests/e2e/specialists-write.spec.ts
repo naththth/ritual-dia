@@ -59,7 +59,7 @@ async function seed(page: Page) {
     st.put({ ...base, id: 'intake:a', kind: 'intake', name: 'Vitamina D', type: 'vitamina', dose: '1 cápsula', times: ['06:40'], active: true, order: 1, stock: 4 });
     const g = st.get('settings');
     await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true });
+    st.put({ ...g.result, onboarded: true, reviewDone: true, mind: { oscila: true } });
     await new Promise((r) => { tx.oncomplete = r; });
   });
   await page.goto('./#/');

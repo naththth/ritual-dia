@@ -1,5 +1,6 @@
 // Sua semana: números com a semana anterior ao lado, gráfico cruzado, padrões que são só dela e a leitura da equipe
 // com os ajustes da próxima semana, cada um levado à especialista que cuida dele.
+import { leituraDe } from '../domain/checkin';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -99,6 +100,7 @@ export function WeekScreen() {
   useEffect(() => { if (review === null && closed && aiAvailable() && !busy && data && data.stats.days.length) void gen(); }, [review, from, !!data]);
   const semIA = useSemIA(), vista = useSettings()?.semanaVista;
   const s = data?.stats;
+  const L = leituraDe(!!data?.mind.oscila);
   return (
     <div className="screen no-nav week-screen" data-testid="week-screen">
       <PageHead title="Indicadores" withDate={false} />
@@ -127,7 +129,7 @@ export function WeekScreen() {
         <SleepBars days={s.days} />
         <div className="wk-grid">
           <Tile k={0} icon={<Moon size={16} />} v={s.sleep != null ? `${f1(s.sleep)} h` : '–'} l="sono médio" delta={<Delta now={s.sleep} prev={s.sleepPrev} unit=" h" />} />
-          <Tile k={1} icon={<Sun size={16} />} v={s.mood != null ? (s.mood > 0 ? '+' : '') + f1(s.mood) : '–'} l={`humor médio - ${s.checkins} noites`} delta={<Delta now={s.mood} prev={s.moodPrev} good="none" />} />
+          <Tile k={1} icon={<Sun size={16} />} v={s.mood != null ? L.fmt(s.mood) : '–'} l={`${L.oscila ? 'humor médio' : 'mente, média'} - ${s.checkins} noites`} delta={<Delta now={s.mood} prev={s.moodPrev} good={L.oscila ? 'none' : 'up'} />} />
           <Tile k={2} icon={<Dumbbell size={16} />} v={`${s.trainMin} min`} l={s.plannedMin ? `de ${s.plannedMin} planejados` : 'de treino'} delta={<Delta now={s.trainMin} prev={s.trainPrev} unit=" min" />} />
           <Tile k={3} icon={<Utensils size={16} />} v={s.protein != null ? `${Math.round(s.protein)} g` : '–'} l={s.kcal != null ? `proteína - ${Math.round(s.kcal)} kcal` : 'proteína por dia'} />
           <Tile k={4} icon={<Pill size={16} />} v={s.dosesDue ? `${Math.round((s.doses / s.dosesDue) * 100)}%` : '–'} l="doses tomadas" />
@@ -135,7 +137,7 @@ export function WeekScreen() {
         </div>
 
         <section className="block b-paper anim-rise">
-          <div className="bh"><h2>Humor, sono e remédios</h2></div>
+          <div className="bh"><h2>{L.oscila ? 'Humor' : 'Mente'}, sono e remédios</h2></div>
           <MindChart days={s.days} />
         </section>
 

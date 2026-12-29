@@ -153,3 +153,12 @@ Tela, botão ou texto que dependa de IA usa `useSemIA()` (`src/ui/semia.ts`): no
 ## Cancelamento e arrependimento (decisão dela, 28/12/2026)
 - O app tem um só botão, Cancelar assinatura: desliga a renovação e o plano continua até o fim do mês ou do ano pago, em qualquer dia, sem estorno (`cancelar` em `ritual-pagar`; resposta só com `ate`). Como nos SaaS, não há botão de desistir.
 - O direito de arrependimento do art. 49 do CDC continua nos termos e no FAQ: 7 dias da contratação, pedido por e-mail (contato@rittuapp.com.br, assunto "Reembolso do Rittu"), plano encerrado e valor devolvido em até 5 dias. O estorno é feito à mão no painel da Stripe (e o plano é encerrado lá, cancelando a assinatura). Não escreva "sem reembolso" nos textos: contradiz o CDC.
+
+## Check-in: versão geral e oscilações de humor (aprovado por ela em 28/12/2026)
+- O padrão é a versão geral (`src/domain/checkin.ts`, `src/screens/checkin-geral.tsx`): energia, corpo, mente, um momento com sentido à noite e perguntas das áreas ligadas em rodízio (uma de manhã, no máximo duas à noite). Pergunta nova entra em `PERGUNTAS`.
+- `settings.mind.oscila` (Mente, Ajustes) liga a escala de -3 a +3, com as perguntas e os avisos próprios. É opcional para qualquer pessoa e nunca pede diagnóstico.
+- As escalas ficam em campos separados do registro `mood`: `mente` e `corpo` (1 a 5) na geral, `mood` (-3 a +3) na outra. Tela, gráfico, padrão ou contexto de IA novo lê por `leituraDe`, `estadoParaIA` e `legendaIA`; nunca converta uma na outra nos registros.
+- Na versão geral, nenhum texto fala em fase, aceleração ou psiquiatra. Cinco registros difíceis seguidos geram um aviso neutro (`dias-dificeis`). As orientações de crise valem para todos.
+
+## Ciclo menstrual só para mulheres (pedido dela em 28/12/2026)
+`temCiclo` e `modulosPara`, em `src/domain/modulos.ts`, decidem no app inteiro: vale o sexo do Perfil, perguntado na primeira tela da entrada; sem ele, o tratamento no feminino ou o ciclo já acompanhado. Tela, etiqueta ou pergunta nova sobre ciclo olha `useModulos().has('ciclo')`; lista de áreas para escolher usa `modulosPara`.

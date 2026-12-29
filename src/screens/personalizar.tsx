@@ -6,7 +6,7 @@ import { Bot, Check, Feather, ShieldCheck, Share2 } from 'lucide-react';
 import { PageHead, iconeModulo } from './common';
 import { useAll, useModulos, useSettings } from '../db/hooks';
 import { get, update } from '../db/db';
-import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, comAcomp, moduloInfo } from '../domain/modulos';
+import { ACOMP, AREAS_ACOMP, MAX_BARRA, MODULOS, acompDe, alternar, barraDe, comAcomp, moduloInfo, modulosPara } from '../domain/modulos';
 import { AREA_COR } from '../domain/anel';
 import { PALETAS } from '../domain/paletas';
 import { iaPara } from '../domain/ai';
@@ -18,10 +18,10 @@ import { TrazerPlano, type PlanoTrazido } from '../ui/TrazerPlano';
 import type { Acompanhamento, AreaAcomp, ModuleId, PaletaId, Settings, Tema } from '../db/types';
 import { ChatButton, type Domain } from './specialist';
 
-export function ModulosGrid({ on, onToggle, semPauta }: { on: Set<ModuleId>; onToggle: (id: ModuleId) => void; /** Plano sem IA: a Pauta não é oferecida. */ semPauta?: boolean }) {
+export function ModulosGrid({ on, onToggle, semPauta, de }: { /** De quem são as áreas: decide se o ciclo é oferecido. */ de: Parameters<typeof modulosPara>[0]; on: Set<ModuleId>; onToggle: (id: ModuleId) => void; /** Plano sem IA: a Pauta não é oferecida. */ semPauta?: boolean }) {
   return (
     <div className="md-grid" role="group" aria-label="O que você quer acompanhar">
-      {MODULOS.filter((m) => !semPauta || m.id !== SO_COM_IA).map((m) => (
+      {modulosPara(de).filter((m) => !semPauta || m.id !== SO_COM_IA).map((m) => (
         <button key={m.id} className={`md ${on.has(m.id) ? 'on' : ''}`} aria-pressed={on.has(m.id)} style={{ ['--mc-a' as string]: AREA_COR[m.id].fundo, ['--mc-b' as string]: AREA_COR[m.id].tinta, ['--mc-c' as string]: AREA_COR[m.id].forte }} onClick={() => onToggle(m.id)} data-testid={`md-${m.id}`}>
           <span className="md-ic">{iconeModulo(m.id, 20)}</span>
           <span className="md-ok" aria-hidden>{on.has(m.id) && <Check size={14} strokeWidth={3.2} />}</span>
@@ -167,7 +167,7 @@ export function PersonalizarScreen() {
       <PageHead title="Personalizar" withDate={false} />
       <h2 className="set-group" style={{ marginTop: 0 }}>O que você acompanha</h2>
       <p className="small muted">Desligar esconde a área no app todo, inclusive nos lembretes{semIA ? '' : ' e na IA'}. Nada é apagado.</p>
-      {plano === 'gratis' ? <AreasDoGratis /> : <ModulosGrid on={on} onToggle={(id) => update<'settings'>('settings', alternar(s, id))} semPauta={plano === 'completo'} />}
+      {plano === 'gratis' ? <AreasDoGratis /> : <ModulosGrid de={s} on={on} onToggle={(id) => update<'settings'>('settings', alternar(s, id))} semPauta={plano === 'completo'} />}
 
       <h2 className="set-group">Atalhos da barra</h2>
       <p className="small muted">Até {MAX_BARRA}. Hoje e Registrar ficam sempre lá.</p>

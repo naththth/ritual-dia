@@ -17,6 +17,8 @@ const testAI = () => (typeof window !== 'undefined' ? (window as any).__RITUAL_T
 
 /** Vai junto com estado_mente: as regras que valem para todas as especialistas quando há dados da área Mente. */
 const MIND_RULES = 'Ela acompanha humor, sono e remédios na área Mente. Nunca sugira iniciar, parar, trocar ou mudar dose de remédio, nem compensar dose esquecida; padrão preocupante = falar com o psiquiatra. Não diagnostique fase. Se houver aviso importante em avisos_ativos, mencione esse ponto primeiro, em 1 frase. Com humor instável (|humor| >= 2), sono curto ou aviso importante, não proponha déficit maior, treino mais pesado nem nada que encurte a noite: a prioridade é estabilidade. Use com naturalidade, sem dramatizar.';
+/** Versão geral do check-in: as mesmas proteções, sem supor acompanhamento psiquiátrico. */
+const MIND_RULES_GERAL = 'A pessoa registra energia, corpo e mente na área Mente, na escala geral (mente e corpo de 1 a 5; 5 é bom). Nunca sugira iniciar, parar, trocar ou mudar dose de remédio, nem compensar dose esquecida. Não diagnostique, não fale em fase nem em humor acelerado e não cite "seu psiquiatra": se algo preocupar, sugira alguém de confiança ou um profissional de saúde. Se houver aviso importante em avisos_ativos, mencione esse ponto primeiro, em 1 frase. Com mente ou corpo em 1 ou 2, sono curto ou aviso importante, não proponha déficit maior, treino mais pesado nem nada que encurte a noite. Use com naturalidade, sem dramatizar.';
 const MIND_AWARE = new Set<AITask>(['workout_feedback', 'meal_advice', 'skin_plan', 'training_plan', 'food_plan', 'day_brief', 'training_review', 'week_review', 'wellness_read', 'plan_chat', 'training_coach', 'training_week', 'skin_coach', 'food_coach', 'targets', 'ritual_am', 'ritual_pm', 'career_coach', 'ia_pessoal', 'ia_aprender']);
 /** Recebem o que ela escreveu nos rituais (manhã vale para o dia; noite, para o dia seguinte). */
 const RITUAL_AWARE = new Set<AITask>(['day_brief', 'training_coach', 'skin_coach', 'food_coach', 'mind_coach', 'meal_advice', 'workout_feedback', 'plan_chat', 'wellness_read', 'mind_care', 'career_coach', 'ia_pessoal']);
@@ -109,8 +111,8 @@ export async function askAI<T = any>(task: AITask, context: unknown, images?: { 
         const { mindStateForAI } = await import('./mind');
         const today = todayKey();
         const m = await loadMind(today, 42);
-        const state = mindStateForAI(m.days, m.alerts, await all('medchange'), today);
-        if (state) extra.estado_mente = { ...state, como_usar: MIND_RULES };
+        const state = mindStateForAI(m.days, m.alerts, await all('medchange'), today, m.oscila);
+        if (state) extra.estado_mente = { ...state, como_usar: m.oscila ? MIND_RULES : MIND_RULES_GERAL };
       } catch (e) { console.error(e); }
     }
     if (RITUAL_AWARE.has(task) && on.has('mente')) {

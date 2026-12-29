@@ -9,7 +9,8 @@ import { naMeta, resumoRastro } from '../../src/domain/rastreadores';
 
 describe('módulos', () => {
   it('sem escolha, tudo ligado e a barra de sempre', () => {
-    expect(modulosDe({} as any).size).toBe(TODOS.length);
+    expect(modulosDe({ tratamento: 'f' } as any).size).toBe(TODOS.length);
+    expect(modulosDe({} as any).size).toBe(TODOS.length - 1); // o ciclo, só para mulheres
     expect(barraDe({} as any)).toEqual(['treino', 'dieta', 'pele']);
   });
   it('só dieta e notícias', () => {

@@ -43,7 +43,7 @@ export async function careerContext(today: DateKey = todayKey()) {
     conquistas: wins.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30).map((w) => ({ data: w.date, o_que: w.title, impacto: w.impact, onde: w.where })),
     oportunidades: opps.filter((o) => o.stage !== 'encerrada').map((o) => ({ o_que: o.title, onde: o.org, tipo: o.type, etapa: o.stage, proximo_passo: o.next, ate: o.nextDate })),
     desenvolvimento: devs.filter((d) => d.status !== 'feito').map((d) => ({ o_que: d.title, tipo: d.type, status: d.status, ate: d.due })),
-    estado_ultimos_14_dias: { sono_medio_h: avg(last14.map((d) => d.sleepH)), humor_medio: avg(last14.map((d) => d.moodPm ?? d.moodAm)), energia_media: avg(last14.map((d) => d.energy)) }
+    estado_ultimos_14_dias: { sono_medio_h: avg(last14.map((d) => d.sleepH)), ...(mind.oscila ? { humor_medio: avg(last14.map((d) => d.moodPm ?? d.moodAm)) } : { mente_media_1a5: avg(last14.map((d) => d.mentePm ?? d.menteAm)) }), energia_media: avg(last14.map((d) => d.energy)) }
   };
 }
 

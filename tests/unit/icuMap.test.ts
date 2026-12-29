@@ -41,6 +41,11 @@ describe('Ritual e intervals.icu', () => {
     expect(mod.moodToIcu('2026-12-14', moods)).toEqual({ fatigue: 3 });
     expect(mod.moodToIcu('2026-12-13', moods)).toEqual({});
   });
+  it('versão geral: a mente vai de ótima (1) a difícil (4), sem mexer no humor de quem acompanha oscilação', () => {
+    const v = (mente: number, x = {}) => mod.moodToIcu('2026-12-17', [{ date: '2026-12-17', period: 'am', mente, ...x }]);
+    expect([5, 4, 3, 2, 1].map((n) => v(n).mood)).toEqual([1, 2, 3, 4, 4]);
+    expect(v(5, { mood: 3 })).toEqual({});
+  });
   it('respostas de corpo vão como estão, e a fadiga respondida vale sobre a energia', () => {
     const m = [{ date: '2026-12-17', period: 'am', sleepQuality: 2, soreness: 3, fatigue: 2, stress: 1, motivation: 4, injury: 1, energy: 0 }];
     expect(mod.moodToIcu('2026-12-17', m)).toEqual({ sleepQuality: 2, soreness: 3, fatigue: 2, stress: 1, motivation: 4, injury: 1 });

@@ -22,7 +22,7 @@ async function abrir(page: Page, hora: string) {
     const st = tx.objectStore('records');
     const g = st.get('settings');
     await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true });
+    st.put({ ...g.result, onboarded: true, tratamento: 'f', reviewDone: true });
     await new Promise((r) => { tx.oncomplete = r; });
   });
   await page.goto('./#/');

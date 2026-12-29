@@ -417,6 +417,11 @@ test('ciclo: marcar menstruação, ver fase nos Indicadores e previsão', async 
   await onboard(page);
   await expect(page.getByTestId('cycle-card')).toHaveCount(0);
   await page.goto('./#/indicadores');
+  // Sem saber o sexo, o ciclo não aparece; no feminino, sim.
+  await expect(page.getByTestId('cycle-setup')).toHaveCount(0);
+  await page.goto('./#/perfil');
+  await page.getByRole('radio', { name: 'Feminino' }).click();
+  await page.goto('./#/indicadores');
   await page.getByTestId('cycle-setup').click();
   const mark = async (d: string, flow: string) => {
     await page.getByTestId('cycle-sheet').getByLabel('Dia do registro').fill(d);

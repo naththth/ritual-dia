@@ -5,9 +5,10 @@ import type { Intake, MoodCheckin } from '../db/types';
 import { planFor, plannedTraining } from './rules';
 import { totals } from './nutrition';
 import { bedFor, sleepPlan } from './sleep';
+import { oscilaDe } from './checkin';
 import { buildDays, computeAlerts, hm, intakeLogId, moodId, toMin, DEFAULT_DRINKS, type MindDay, type MindAlert } from './mind';
 
-export interface MindData { days: MindDay[]; alerts: MindAlert[]; bed?: string }
+export interface MindData { days: MindDay[]; alerts: MindAlert[]; bed?: string; /** Versão do check-in desta pessoa. */ oscila: boolean }
 
 export async function loadMind(today: DateKey = todayKey(), span = 56): Promise<MindData> {
   const from = addDays(today, -span + 1);
@@ -31,9 +32,10 @@ export async function loadMind(today: DateKey = todayKey(), span = 56): Promise<
   const dismissed = settings?.mind?.dismissed ?? {};
   const alerts = computeAlerts(days, {
     today, nowMin, bed, targets: settings?.targets, medChanges: changes,
+    oscila: oscilaDe(settings),
     caffeineSensitive: intakes.some((i) => i.active && i.caffeineSensitive)
   }).filter((a) => dismissed[a.id] !== today);
-  return { days, alerts, bed };
+  return { days, alerts, bed, oscila: oscilaDe(settings) };
 }
 
 /* ---------------- Gravações ---------------- */

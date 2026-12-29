@@ -1,5 +1,6 @@
 // A leitura curta do ritual: de manhã, frase e foco para o dia; à noite, o fechamento e o que levar para amanhã.
 import { askAI } from './ai';
+import { estadoParaIA, legendaIA } from './checkin';
 import { loadMind } from './mindload';
 import { fallbackLine, lastNight, ritualId, saveRitual, type RP } from './ritual';
 import { get } from '../db/db';
@@ -35,7 +36,7 @@ export async function askRitual(date: DateKey, p: RP, agenda: RitualAgenda): Pro
       trabalho_comeca: '08:30',
       hoje: day && {
         sono_h: day.sleepH, deitou: day.sleepStart, acordou_relogio: day.wakeTime, como_acordou: day.wake,
-        humor_manha: day.moodAm, humor_noite: day.moodPm, energia: day.energy, ansiedade: day.anxiety, irritabilidade: day.irritability,
+        ...estadoParaIA(day, m.oscila), como_ler: legendaIA(m.oscila),
         eventos: day.tags.length ? day.tags : undefined, cafeina_mg: day.caffeineMg || undefined, ultimo_cafe: day.lastCaffeine,
         kcal: day.mealsLogged ? day.kcal : undefined, proteina_g: day.mealsLogged ? day.protein : undefined, refeicoes_registradas: day.mealsLogged,
         treino_feito_min: day.trainMin || undefined, doses: `${day.dosesTaken} de ${day.dosesDue}`

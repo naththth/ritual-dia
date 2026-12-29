@@ -185,6 +185,13 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await shot(page, 'j-cidade');
   await page.getByRole('option', { name: /Recife\s*PE/ }).click();
   await expect(page.getByTestId('wz-cidade')).toHaveValue('Recife, PE');
+  // Ciclo só aparece para mulheres, e some na hora se a resposta mudar.
+  await page.getByRole('radiogroup', { name: 'Sexo biológico' }).getByRole('radio', { name: 'Masculino' }).click();
+  await ate(page, 'modulos');
+  await expect(page.getByTestId('md-treino')).toBeVisible();
+  await expect(page.getByTestId('md-ciclo')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Sexo biológico' }).getByRole('radio', { name: 'Feminino' }).click();
   await ate(page, 'modulos');
   for (const m of ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'pauta', 'carreira', 'leitura', 'ciclo']) await page.getByTestId(`md-${m}`).click();
   await shot(page, 'j-modulos'); await ate(page, 'corpo');
@@ -192,7 +199,7 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await expect(page.getByTestId('wz-vale')).toHaveText('Vale só para Treino e Dieta.');
   await expect(page.getByLabel('Altura')).toHaveAttribute('type', 'tel');
   await page.getByLabel('Altura').fill('170'); await page.getByLabel('Peso').fill('65,5'); await page.getByLabel('Ano de nascimento').fill('1990');
-  await page.getByRole('radio', { name: 'Masculino' }).click(); await page.getByRole('radio', { name: /^Manter/ }).click();
+  await page.getByRole('radio', { name: /^Manter/ }).click();
   await shot(page, 'j-corpo');
   // Fechar no meio não perde nada: volta na mesma tela, com as respostas.
   await page.waitForTimeout(300);

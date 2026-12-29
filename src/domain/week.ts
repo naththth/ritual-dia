@@ -3,6 +3,7 @@
 import { all, byDateRange, get, upsert } from '../db/db';
 import { addDays, isoWeekday, todayKey, weekStart, type DateKey } from '../lib/dates';
 import { askAI } from './ai';
+import { estadoParaIA, legendaIA, leituraDe } from './checkin';
 import { CAFFEINE_CUTOFF_H, toMin, type MindDay } from './mind';
 import { loadMind } from './mindload';
 import type { Review } from '../db/types';
@@ -28,7 +29,8 @@ export interface WeekStats {
   days: MindDay[];
 }
 
-export function weekStats(all: MindDay[], from: DateKey): WeekStats {
+export function weekStats(all: MindDay[], from: DateKey, oscila = false): WeekStats {
+  const { pm } = leituraDe(oscila);
   const to = addDays(from, 6);
   const wk = all.filter((d) => d.date >= from && d.date <= to);
   const pv = all.filter((d) => d.date >= addDays(from, -7) && d.date < from);
@@ -36,7 +38,7 @@ export function weekStats(all: MindDay[], from: DateKey): WeekStats {
   return {
     from, to, days: wk,
     sleep: avg(wk.map((d) => d.sleepH)), sleepPrev: avg(pv.map((d) => d.sleepH)),
-    mood: avg(wk.map((d) => d.moodPm)), moodPrev: avg(pv.map((d) => d.moodPm)),
+    mood: avg(wk.map(pm)), moodPrev: avg(pv.map(pm)),
     trainMin: wk.reduce((a, d) => a + d.trainMin, 0), trainPrev: pv.reduce((a, d) => a + d.trainMin, 0), plannedMin: wk.reduce((a, d) => a + d.plannedMin, 0),
     kcal: avg(wk.filter((d) => d.mealsLogged).map((d) => d.kcal)), protein: avg(wk.filter((d) => d.mealsLogged).map((d) => d.protein)),
     doses: wk.reduce((a, d) => a + d.dosesTaken, 0), dosesDue: wk.reduce((a, d) => a + d.dosesDue, 0),
@@ -58,24 +60,26 @@ function compare(days: MindDay[], split: (d: MindDay) => boolean | undefined, va
   return Math.abs(a - b) >= minDiff ? { a, b, n: A.length + B.length } : undefined;
 }
 
-export function findPatterns(days: MindDay[], bed?: string, proteinTarget?: number): Pattern[] {
+export function findPatterns(days: MindDay[], bed?: string, proteinTarget?: number, oscila = false): Pattern[] {
+  const L = leituraDe(oscila);
+  const nome = oscila ? 'seu humor da noite' : 'a mente à noite';
   const out: Pattern[] = [];
   const byDate = new Map(days.map((d) => [d.date, d]));
   const next = (d: MindDay) => byDate.get(addDays(d.date, 1));
   const cutoff = bed ? toMin(bed)! - CAFFEINE_CUTOFF_H * 60 : 14 * 60;
-  const signed = (x: number) => (x > 0 ? `+${n1(x)}` : n1(x));
+  const signed = L.fmt;
 
   const caf = compare(days, (d) => (d.lastCaffeine ? toMin(d.lastCaffeine)! > cutoff : d.caffeineMg ? false : undefined), (d) => next(d)?.sleepH, 3, 0.25);
   if (caf) out.push({ id: 'cafe-sono', title: 'Café tarde e o seu sono', text: `Nas noites depois de café após as ${String(Math.floor(cutoff / 60)).padStart(2, '0')}:${String(cutoff % 60).padStart(2, '0')}, você dormiu ${Math.round(Math.abs(caf.a - caf.b) * 60)} min ${caf.a < caf.b ? 'a menos' : 'a mais'}.`, a: caf.a, b: caf.b, unit: 'h', labelA: 'café tarde', labelB: 'café cedo', n: caf.n });
 
-  const sm = compare(days, (d) => (d.sleepH == null ? undefined : d.sleepH < 6.5 ? true : d.sleepH >= 7 ? false : undefined), (d) => d.moodPm, 4, 0.5);
-  if (sm) out.push({ id: 'sono-humor', title: 'Sono e humor', text: `Nos dias depois de dormir menos de 6,5 h, seu humor da noite ficou em ${signed(sm.a)}, contra ${signed(sm.b)} quando dormiu 7 h ou mais.`, a: sm.a, b: sm.b, unit: '', labelA: 'menos de 6,5 h', labelB: '7 h ou mais', n: sm.n });
+  const sm = compare(days, (d) => (d.sleepH == null ? undefined : d.sleepH < 6.5 ? true : d.sleepH >= 7 ? false : undefined), L.pm, 4, 0.5);
+  if (sm) out.push({ id: 'sono-humor', title: oscila ? 'Sono e humor' : 'Sono e mente', text: `Nos dias depois de dormir menos de 6,5 h, ${nome} ficou em ${signed(sm.a)}, contra ${signed(sm.b)} quando dormiu 7 h ou mais.`, a: sm.a, b: sm.b, unit: '', labelA: 'menos de 6,5 h', labelB: '7 h ou mais', n: sm.n });
 
-  const tm = compare(days, (d) => (d.checkinPm ? d.trainMin > 0 : undefined), (d) => d.moodPm, 4, 0.5);
-  if (tm) out.push({ id: 'treino-humor', title: 'Treino e humor', text: `Nos dias com treino, seu humor da noite ficou em ${signed(tm.a)}; sem treino, em ${signed(tm.b)}.`, a: tm.a, b: tm.b, unit: '', labelA: 'com treino', labelB: 'sem treino', n: tm.n });
+  const tm = compare(days, (d) => (d.checkinPm ? d.trainMin > 0 : undefined), L.pm, 4, 0.5);
+  if (tm) out.push({ id: 'treino-humor', title: oscila ? 'Treino e humor' : 'Treino e mente', text: `Nos dias com treino, ${nome} ficou em ${signed(tm.a)}; sem treino, em ${signed(tm.b)}.`, a: tm.a, b: tm.b, unit: '', labelA: 'com treino', labelB: 'sem treino', n: tm.n });
 
-  const mm = compare(days, (d) => (d.trainStart ? d.trainStart < '12:00' : undefined), (d) => d.moodPm, 3, 0.5);
-  if (mm) out.push({ id: 'manha-humor', title: 'Treino de manhã ou de tarde', text: `Treinando de manhã, seu humor da noite ficou em ${signed(mm.a)}; à tarde ou à noite, em ${signed(mm.b)}.`, a: mm.a, b: mm.b, unit: '', labelA: 'de manhã', labelB: 'depois', n: mm.n });
+  const mm = compare(days, (d) => (d.trainStart ? d.trainStart < '12:00' : undefined), L.pm, 3, 0.5);
+  if (mm) out.push({ id: 'manha-humor', title: 'Treino de manhã ou de tarde', text: `Treinando de manhã, ${nome} ficou em ${signed(mm.a)}; à tarde ou à noite, em ${signed(mm.b)}.`, a: mm.a, b: mm.b, unit: '', labelA: 'de manhã', labelB: 'depois', n: mm.n });
 
   if (bed) {
     const late = (t: string) => { const m = toMin(t)!; return m < 12 * 60 ? m + 1440 : m; };
@@ -94,8 +98,8 @@ export function findPatterns(days: MindDay[], bed?: string, proteinTarget?: numb
 export async function weekData(from: DateKey) {
   const mind = await loadMind(todayKey(), 70);
   const settings = await get<'settings'>('settings');
-  const stats = weekStats(mind.days, from);
-  const patterns = findPatterns(mind.days, settings?.reminders?.sleep?.bedGoal, settings?.targets?.p);
+  const stats = weekStats(mind.days, from, mind.oscila);
+  const patterns = findPatterns(mind.days, settings?.reminders?.sleep?.bedGoal, settings?.targets?.p, mind.oscila);
   return { mind, stats, patterns, settings };
 }
 
@@ -106,13 +110,13 @@ export async function aiWeekCross(from: DateKey): Promise<Review> {
   const r = await askAI<any>('week_cross', {
     semana: `${from} a ${to}`,
     dias: stats.days.map((d) => ({
-      data: d.date, humor: d.moodPm, energia: d.energy, ansiedade: d.anxiety, irritabilidade: d.irritability, eventos: d.tags.length ? d.tags : undefined, o_que_ela_escreveu: d.notes?.length ? d.notes : undefined,
+      data: d.date, ...estadoParaIA(d, mind.oscila), eventos: d.tags.length ? d.tags : undefined, o_que_ela_escreveu: d.notes?.length ? d.notes : undefined,
       sono_h: d.sleepH, inicio_sono: d.sleepStart, vfc: d.hrv, cafeina_mg: d.caffeineMg || undefined, ultimo_cafe: d.lastCaffeine,
       treino_min: d.trainMin || undefined, treino_planejado_min: d.plannedMin || undefined, kcal: d.mealsLogged ? Math.round(d.kcal ?? 0) : undefined, proteina_g: d.mealsLogged ? Math.round(d.protein ?? 0) : undefined,
       peso: d.weight, doses: d.dosesDue ? `${d.dosesTaken} de ${d.dosesDue}` : undefined
     })),
     resumo: {
-      sono_medio_h: stats.sleep, sono_semana_anterior_h: stats.sleepPrev, humor_medio: stats.mood, humor_semana_anterior: stats.moodPrev,
+      sono_medio_h: stats.sleep, sono_semana_anterior_h: stats.sleepPrev, ...(mind.oscila ? { humor_medio: stats.mood, humor_semana_anterior: stats.moodPrev } : { mente_media: stats.mood, mente_semana_anterior: stats.moodPrev }), como_ler: legendaIA(mind.oscila),
       treino_min: stats.trainMin, treino_planejado_min: stats.plannedMin, treino_semana_anterior_min: stats.trainPrev,
       kcal_media: stats.kcal, proteina_media_g: stats.protein, meta: settings?.targets, cafeina_media_mg: stats.caffeine,
       peso_inicio: stats.weightFrom, peso_fim: stats.weightTo, doses: `${stats.doses} de ${stats.dosesDue}`, checkins_da_noite: stats.checkins

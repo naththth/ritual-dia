@@ -1,0 +1,17 @@
+/* Check-in geral: cinco degraus por escala e respostas curtas em fila. */
+.dg-wrap { display: grid; gap: 20px; margin-top: 18px; }
+.dg-card { display: grid; gap: 20px; padding: 18px 16px; border-radius: 22px; background: var(--card); color: var(--ink); }
+.dg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 16px; }
+.dg-top span { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.dg-top span.on { font-weight: 700; color: var(--ink); }
+.dg-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.dg-row button { height: 52px; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; border-radius: 12px; }
+.dg-row i { display: block; width: 100%; border-radius: 10px; background: var(--paper-2); box-shadow: inset 0 0 0 1.5px var(--line); transition: background-color .2s, transform .4s var(--mola); transform-origin: bottom; }
+.dg-row .fill i { background: var(--lilac-ink); box-shadow: none; }
+.dg-row .on i { transform: scaleY(1.06); }
+.dg-row button:active i { transform: scaleY(.9); }
+.dg-q > b { display: block; font-size: 15.5px; line-height: 1.3; margin-bottom: 9px; }
+.dg-seg { display: grid; gap: 6px; }
+.dg-seg button { min-height: 46px; padding: 6px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font-size: 14px; font-weight: 650; line-height: 1.2; transition: background-color .2s, transform .4s var(--mola); }
+.dg-seg button.on { background: var(--lilac-ink); border-color: var(--lilac-ink); color: var(--lilac); }
+.dg-seg button:active { transform: scale(.96); }

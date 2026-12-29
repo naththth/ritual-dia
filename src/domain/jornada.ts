@@ -71,7 +71,7 @@ export function lentesDe(temas: string[], livre: string): PautaLente[] {
 export function juntarPerfil(antes: Profile | undefined, r: Respostas): Profile {
   const on = new Set(r.mods), n = r.perfil, a = antes ?? {};
   const limpo = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
-  const out: Profile = { ...a };
+  const out: Profile = { ...a, ...(n.sex ? { sex: n.sex } : {}) };
   if (on.has('treino') || on.has('dieta')) { const { diet, training, skin, cycle, ...corpo } = n; void diet; void training; void skin; void cycle; Object.assign(out, limpo(corpo)); }
   if (on.has('treino') && n.training) out.training = { ...a.training, ...limpo(n.training) };
   if (on.has('dieta') && n.diet) out.diet = { restrictions: [], ...a.diet, ...limpo(n.diet) };

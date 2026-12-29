@@ -5,6 +5,7 @@
 import { addDays, diffDays, isoWeekday, toKey, todayKey, type DateKey } from '../lib/dates';
 import type { Caffeine, Drink, Intake, IntakeLog, Meal, MedChange, MoodCheckin, SleepPlan, Wellness, Workout } from '../db/types';
 import { effectiveHrv, effectiveSleep } from './wellness';
+import { legendaIA, leituraDe, PERGUNTAS, SENTIDO } from './checkin';
 
 export const MOOD_LABEL: Record<string, string> = { '-3': 'muito para baixo', '-2': 'para baixo', '-1': 'um pouco para baixo', '0': 'estável', '1': 'um pouco acelerada', '2': 'acelerada', '3': 'muito acelerada' };
 export const SLIDERS = [
@@ -135,6 +136,8 @@ export interface MindDay {
   moodAm?: number;
   moodPm?: number;
   energy?: number; irritability?: number; anxiety?: number; racing?: number;
+  /** Versão geral do check-in (1 a 5). */
+  menteAm?: number; mentePm?: number; corpo?: number; sentido?: string; respostas?: string[];
   wake?: string;
   tags: string[];
   /** O que ela escreveu nos check-ins (só a especialista da Mente lê). */
@@ -187,8 +190,11 @@ export function buildDays(input: MindInput, from: DateKey, to: DateKey, nowMin =
       date: d,
       sleepH: sleep?.h, sleepStart: w?.sleepStart, wakeTime: w?.sleepEnd, hrv: effectiveHrv(w), weight: w?.weight,
       moodAm: am?.mood, moodPm: pm?.mood,
-      energy: pm?.energy, irritability: pm?.irritability, anxiety: pm?.anxiety, racing: pm?.racing,
-      wake: am?.wake, tags: [...(am?.tags ?? []), ...(pm?.tags ?? [])], notes: [am?.note, pm?.note].filter((x): x is string => !!x), checkinPm: !!pm && pm.mood != null,
+      menteAm: am?.mente, mentePm: pm?.mente, corpo: pm?.corpo ?? am?.corpo, sentido: SENTIDO.find((s) => s.id === pm?.sentido)?.label.toLowerCase(),
+      respostas: [am, pm].flatMap((m) => PERGUNTAS.filter((q) => m?.areas?.[q.id] != null).map((q) => `${q.texto} ${q.opcoes[m!.areas![q.id]] ?? ''}`)),
+      // Na versão geral a energia é perguntada nos dois períodos; sem a da noite, vale a da manhã.
+      energy: pm?.energy ?? (am?.mente != null || am?.corpo != null ? am?.energy : undefined), irritability: pm?.irritability, anxiety: pm?.anxiety, racing: pm?.racing,
+      wake: am?.wake, tags: [...(am?.tags ?? []), ...(pm?.tags ?? [])], notes: [am?.note, pm?.note].filter((x): x is string => !!x), checkinPm: !!pm && (pm.mood != null || pm.mente != null),
       caffeineMg: caf.reduce((a, c) => a + c.mg, 0), lastCaffeine: caf[caf.length - 1]?.time, firstCaffeine: caf[0]?.time,
       breakfast: meals.some((m) => m.mealType === 'cafe'),
       kcal: meals.length ? meals.reduce((a, m) => a + (m.kcal ?? 0), 0) : undefined,
@@ -227,6 +233,8 @@ export interface AlertCtx {
   targets?: { kcal?: number; p?: number };
   medChanges: MedChange[];
   caffeineSensitive: boolean;
+  /** A pessoa acompanha oscilações de humor. Sem isso, nenhum aviso fala em fase, aceleração ou psiquiatra. */
+  oscila?: boolean;
 }
 
 const avg = (xs: (number | undefined)[]) => { const v = xs.filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined; };
@@ -235,9 +243,9 @@ const CALL = 'Vale falar com o seu psiquiatra.';
 
 /** Linha de base do humor: 4 semanas desde o primeiro check-in e ao menos 20 noites registradas. Antes disso, os avisos de humor ficam desligados. */
 export function moodBaseline(days: MindDay[], today: DateKey) {
-  const firstIdx = days.findIndex((d) => d.checkinPm);
+  const firstIdx = days.findIndex((d) => d.checkinPm && d.moodPm != null);
   const first = firstIdx >= 0 ? days[firstIdx].date : undefined;
-  const nights = days.filter((d) => d.checkinPm && d.date > addDays(today, -35)).length;
+  const nights = days.filter((d) => d.checkinPm && d.moodPm != null && d.date > addDays(today, -35)).length;
   const sinceFirst = first ? Math.round((new Date(today + 'T12:00:00').getTime() - new Date(first + 'T12:00:00').getTime()) / 86400000) : 0;
   return { ready: sinceFirst >= 28 && nights >= 20, nights, daysSinceFirst: sinceFirst, first };
 }
@@ -254,10 +262,19 @@ export function computeAlerts(days: MindDay[], ctx: AlertCtx): MindAlert[] {
   const sleepRef = avg(last(28, 3).map((d) => d.sleepH));
   const sleepRefN = last(28, 3).filter((d) => d.sleepH != null).length;
   // Humor da noite de ontem e de hoje: o de hoje só existe depois do check-in.
-  const recent = (n: number) => last(n + 1).filter((d) => d.checkinPm).slice(0, n);
+  const recent = (n: number) => last(n + 1).filter((d) => d.checkinPm && d.moodPm != null).slice(0, n);
 
-  /* --- Humor (só com a linha de base pronta) --- */
-  if (base.ready) {
+  /* --- Versão geral: muitos dias difíceis seguidos, em linguagem neutra --- */
+  if (!ctx.oscila) {
+    const n5 = last(8).filter((d) => (d.mentePm ?? d.menteAm) != null).slice(0, 5);
+    if (n5.length === 5 && n5.every((d) => (d.mentePm ?? d.menteAm)! <= 2)) {
+      out.push({ id: 'dias-dificeis', level: 'importante', area: 'humor', title: 'Dias difíceis em sequência',
+        text: 'Você marcou a mente como pesada ou difícil nos últimos cinco registros. Não precisa dar conta disso sem companhia: vale conversar com alguém de confiança ou com um profissional de saúde. Se ficar demais, o CVV atende pelo 188, 24 horas.' });
+    }
+  }
+
+  /* --- Humor (só para quem acompanha oscilações, com a linha de base pronta) --- */
+  if (ctx.oscila && base.ready) {
     const two = last(2);
     if (sleepRef != null && sleepRefN >= 14 && two.length === 2 && two.every((d) => d.sleepH != null && d.sleepH <= sleepRef - 1.5)
       && two.some((d) => d.wake === 'acelerada' || d.wake === 'descansada') && two.some((d) => (d.moodAm ?? d.moodPm ?? 0) >= 1)) {
@@ -316,9 +333,9 @@ export function computeAlerts(days: MindDay[], ctx: AlertCtx): MindAlert[] {
   }
   const hrvRef = avg(last(28, 3).map((d) => d.hrv));
   const hrv3 = last(3).map((d) => d.hrv);
-  if (hrvRef != null && hrv3.every((v) => v != null && v < hrvRef * 0.9) && (today?.moodPm ?? day(1)?.moodPm ?? 1) <= 0) {
+  if (hrvRef != null && hrv3.every((v) => v != null && v < hrvRef * 0.9) && (ctx.oscila ? (today?.moodPm ?? day(1)?.moodPm ?? 1) <= 0 : (today?.mentePm ?? today?.menteAm ?? day(1)?.mentePm ?? 5) <= 2)) {
     out.push({ id: 'recuperacao', level: 'atencao', area: 'treino', title: 'Recuperação baixa',
-      text: `VFC abaixo da sua média (${Math.round(hrvRef)} ms) há 3 dias, com humor abaixo de zero. Peça à treinadora para trocar o treino de hoje por um regenerativo.`, action: { label: 'Falar com a treinadora', to: '/treino' } });
+      text: `VFC abaixo da sua média (${Math.round(hrvRef)} ms) há 3 dias, com ${ctx.oscila ? 'humor abaixo de zero' : 'a mente pesada'}. Peça à treinadora para trocar o treino de hoje por um regenerativo.`, action: { label: 'Falar com a treinadora', to: '/treino' } });
   }
 
   /* --- Remédios --- */
@@ -340,7 +357,7 @@ export function computeAlerts(days: MindDay[], ctx: AlertCtx): MindAlert[] {
 
   /* --- Emagrecimento --- */
   const logged = last(7, 1).filter((d) => d.mealsLogged && d.kcal != null);
-  const unstable = last(3).some((d) => (d.moodPm != null && Math.abs(d.moodPm) >= 2) || (d.sleepH != null && sleepRef != null && d.sleepH <= sleepRef - 1.5));
+  const unstable = last(3).some((d) => (ctx.oscila ? d.moodPm != null && Math.abs(d.moodPm) >= 2 : d.mentePm != null && d.mentePm <= 1) || (d.sleepH != null && sleepRef != null && d.sleepH <= sleepRef - 1.5));
   // Déficit: ela escolheu a meta atual; o aviso só vale quando a média dos dias registrados fica abaixo de 900 kcal.
   if (logged.length >= 3) {
     const k = avg(logged.map((d) => d.kcal))!;
@@ -405,14 +422,14 @@ export function observing(changes: MedChange[], today: DateKey) {
 }
 
 /** Resumo do estado para as outras especialistas: só números e avisos, sem diário nem nomes de remédios. */
-export function mindStateForAI(days: MindDay[], alerts: MindAlert[], changes: MedChange[], today: DateKey) {
+export function mindStateForAI(days: MindDay[], alerts: MindAlert[], changes: MedChange[], today: DateKey, oscila = false) {
   const last3 = days.filter((d) => d.date > addDays(today, -3));
-  if (!last3.some((d) => d.moodPm != null || d.moodAm != null || d.caffeineMg) && !alerts.length) return undefined;
+  if (!last3.some((d) => leituraDe(oscila).dia(d) != null || d.caffeineMg) && !alerts.length) return undefined;
   return {
-    ultimos_dias: last3.map((d) => ({ data: d.date, humor: d.moodPm ?? d.moodAm, energia: d.energy, sono_h: d.sleepH, cafeina_mg: d.caffeineMg || undefined })),
+    ultimos_dias: last3.map((d) => ({ data: d.date, ...(oscila ? { humor: d.moodPm ?? d.moodAm } : { mente: d.mentePm ?? d.menteAm, corpo: d.corpo }), energia: d.energy, sono_h: d.sleepH, cafeina_mg: d.caffeineMg || undefined })),
     avisos_ativos: alerts.map((a) => ({ nivel: a.level, assunto: a.title })),
     ajuste_recente_de_medicacao: observing(changes, today) ? true : undefined,
-    escala_humor: '-3 muito para baixo, 0 estável, +3 muito acelerada'
+    escala_humor: legendaIA(oscila)
   };
 }
 

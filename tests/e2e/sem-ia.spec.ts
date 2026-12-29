@@ -1,6 +1,6 @@
 // Os planos sem IA (Grátis e Completo) em todas as telas: nenhum pedido sai para a IA e nenhum texto promete o que o plano não tem.
 import { test, expect, type Page } from '@playwright/test';
-import path from 'node:path';
+import { semear } from './fixtures/semear';
 
 const ROTAS = ['#/', '#/treino', '#/treino/plano', '#/treino/sessoes', '#/treino/registrar', '#/cuidados', '#/cuidados/rotina', '#/cuidados/produtos', '#/pele?p=am', '#/alimentacao', '#/alimentacao/plano', '#/alimentacao/alimentos', '#/alimentacao/refeicoes', '#/alimentacao/refeicao?m=almoco',
   '#/mente', '#/mente/checkin', '#/mente/tomo', '#/mente/ajustes', '#/ritual/pm', '#/ritual/am', '#/indicadores', '#/evolucao', '#/peso', '#/ciclo', '#/habitos', '#/rastreadores', '#/listas', '#/leitura', '#/calendario', '#/semana',
@@ -9,34 +9,6 @@ const ROTAS = ['#/', '#/treino', '#/treino/plano', '#/treino/sessoes', '#/treino
 const PROMESSA = /\bIA\b|treinadora|nutricionista esportiva|tricologista|mentora|(com|para) a (nutricionista|dermatologista)\b|especialistas?\b|entre com google/i;
 /** O que pode citar: a cortesia, a privacidade, o prêmio do dia livre, o convite do Grátis e o login que os testes não têm. */
 const PODE = [/não vai para a IA/, /^A IA passa este plano/, /com a IA$/, /^A IA segue o que você escrever/, /cortesia/i, /provedor/i, /Inteligência artificial/i, /dia de IA livre/i, /Faz parte dos planos com IA/, /planos com IA/, /^Entre com Google para (conectar seus aplicativos|receber notificações)/, /a dermatologista ou tricologista|Tenho dermatologista ou tricologista/i];
-
-export async function semear(page: Page, recursos: Record<string, unknown>) {
-  await page.addInitScript((r) => {
-    (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, teto: 0, ...r };
-    (window as any).__pedidos = [];
-    (window as any).__RITUAL_TEST_AI = (t: string) => { (window as any).__pedidos.push(t); return {}; };
-  }, recursos);
-  await page.clock.setFixedTime(new Date('2026-12-21T20:10:00-03:00'));
-  await page.goto('./');
-  await page.getByTestId('start-local').click();
-  await page.getByTestId('file-input').setInputFiles(path.resolve('tests/e2e/fixtures/sample.json'));
-  await page.getByTestId('do-import').click();
-  await page.waitForTimeout(500);
-  await page.evaluate(async () => {
-    const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
-    const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
-    const g = st.get('settings'); await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true, callMe: 'Alex', targets: { kcal: 2000, protein: 120 }, waterGoalMl: 2500 });
-    const p = (o: any) => st.put({ createdAt: 5, updatedAt: 5, dirty: 0, deleted: 0, date: '2026-12-21', ...o });
-    p({ id: 'water:1', kind: 'water', ml: 900 });
-    p({ id: 'wtemplate:t1', kind: 'wtemplate', name: 'Força A', modalityId: 'mod:musculacao', duration: 45, intensity: 'moderada' });
-    p({ id: 'plan:t', kind: 'plan', domain: 'training', validFrom: '2026-12-01', training: { 1: ['wtemplate:t1'], 3: ['wtemplate:t1'] } });
-    p({ id: 'workout:1', kind: 'workout', date: '2026-12-20', modalityId: 'mod:corrida', duration: 40, distanceKm: 6, rpe: 6, intensity: 'moderada' });
-    p({ id: 'post:1', kind: 'post', title: 'Post de teste', status: 'agendado', date: '2026-12-20' });
-    for (let d = 1; d <= 20; d++) p({ id: `wellness:2026-12-${String(d).padStart(2, '0')}`, kind: 'wellness', date: `2026-12-${String(d).padStart(2, '0')}`, sleepH: 6 + (d % 3) * 0.5, hrv: 40 + d, restingHR: 60, steps: 5000 + d * 100, weight: 70 - d * 0.05 });
-    await new Promise((r) => { tx.oncomplete = r; });
-  });
-}
 
 for (const [nome, recursos] of [['completo', { plano: 'completo', cortesia: [] }], ['gratis', { plano: 'gratis', areas: ['treino', 'dieta'], cortesia: ['treino', 'dieta'] }]] as const) {
   test(`${nome}: todas as telas abrem sem chamar nem prometer IA`, async ({ page }) => {

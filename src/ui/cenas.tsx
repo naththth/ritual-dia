@@ -49,7 +49,7 @@ function Desenho({ passo, r }: { passo: PassoId; r: Respostas }) {
     }
     case 'modulos': return (
       <span className="cena-centro">
-        <Anel size={132} grosso={8} pedacos={TODOS.map((m) => ({ id: m, nome: m, cor: AREA_COR[m].forte, cheio: r.mods.includes(m) ? 1 : 0 }))}>
+        <Anel size={132} grosso={8} pedacos={TODOS.filter((m) => m !== 'ciclo' || p.sex === 'F').map((m) => ({ id: m, nome: m, cor: AREA_COR[m].forte, cheio: r.mods.includes(m) ? 1 : 0 }))}>
           <b key={r.mods.length} className="vira cena-n num">{r.mods.length}</b><span className="cena-l">{r.mods.length === 1 ? 'área' : 'áreas'}</span>
         </Anel>
       </span>

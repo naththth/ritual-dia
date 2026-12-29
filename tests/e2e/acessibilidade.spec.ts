@@ -20,7 +20,7 @@ async function semear(page: Page, tema: string) {
     const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
     const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
     const g = st.get('settings'); await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true, callMe: 'Alex', theme, targets: { kcal: 2000, protein: 120 }, waterGoalMl: 2500 });
+    st.put({ ...g.result, onboarded: true, tratamento: 'f', reviewDone: true, callMe: 'Alex', theme, targets: { kcal: 2000, protein: 120 }, waterGoalMl: 2500 });
     const p = (o: any) => st.put({ createdAt: 5, updatedAt: 5, dirty: 0, deleted: 0, date: '2026-12-21', ...o });
     p({ id: 'water:1', kind: 'water', ml: 900 }); p({ id: 'mood:2026-12-21:am', kind: 'mood', period: 'am', mood: 1, energy: 3 });
     p({ id: 'wtemplate:t1', kind: 'wtemplate', name: 'Força A', modalityId: 'mod:musculacao', duration: 45, intensity: 'moderada' });

@@ -31,7 +31,7 @@ async function seed(page: Page, when = '2026-11-04T07:30:00-03:00') {
     for (let i = 1; i <= 10; i++) { const d = new Date(Date.UTC(2026, 10, 4 - i)).toISOString().slice(0, 10); st.put({ ...base, id: `wellness:${d}`, kind: 'wellness', date: d, sleepH: 7 + (i % 3) * 0.3, sleepStart: '22:20', sleepEnd: '06:00' }); st.put({ ...base, id: `mood:${d}:pm`, kind: 'mood', date: d, period: 'pm', mood: i % 4 === 0 ? -1 : 0, tags: [] }); }
     const g = st.get('settings');
     await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true, targets: { kcal: 1223, p: 135 }, reminders: { ...(g.result.reminders ?? {}), enabled: true, sleep: { wake: '06:00', hours: 8, latency: 15, alarm: true, bed: true, bedGoal: '22:00', bedFinal: '21:30' } } });
+    st.put({ ...g.result, onboarded: true, reviewDone: true, mind: { oscila: true }, targets: { kcal: 1223, p: 135 }, reminders: { ...(g.result.reminders ?? {}), enabled: true, sleep: { wake: '06:00', hours: 8, latency: 15, alarm: true, bed: true, bedGoal: '22:00', bedFinal: '21:30' } } });
     await new Promise((r) => { tx.oncomplete = r; });
   });
   await page.goto('./#/');

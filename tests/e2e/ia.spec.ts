@@ -34,7 +34,7 @@ async function semear(page: Page, recursos: object) {
     const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
     const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
     const g = st.get('settings'); await new Promise((r) => { g.onsuccess = r; });
-    st.put({ ...g.result, onboarded: true, reviewDone: true, autoBrief: false, modules: ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'carreira'] });
+    st.put({ ...g.result, onboarded: true, tratamento: 'f', reviewDone: true, autoBrief: false, modules: ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas', 'carreira'] });
     const p = (o: any) => st.put({ kind: 'iafato', createdAt: 5, updatedAt: 5, dirty: 0, deleted: 0, ...o });
     p({ id: 'iafato:meu', area: 'geral', texto: 'Trabalha até tarde às sextas', origem: 'contou' });
     p({ id: 'iafato:velho', area: 'treino', texto: 'Costuma pedalar aos domingos', origem: 'percebeu' });

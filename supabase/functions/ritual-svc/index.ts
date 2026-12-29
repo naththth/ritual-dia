@@ -448,6 +448,8 @@ function moodToIcu(date: string, moods: any[]): Record<string, number> {
   }
   const md = typeof m.mood === 'number' ? m.mood : undefined; // -3 (depressão) a +3 (euforia)
   if (md != null && md < 0) out.mood = md <= -2 ? 4 : 3;
+  // Versão geral do check-in: mente de 1 (difícil) a 5 (ótima). Quem acompanha oscilação não tem esse campo.
+  if (md == null && m.mente >= 1 && m.mente <= 5) out.mood = Math.min(4, 6 - m.mente);
   return out;
 }
 /** Fase do ciclo estimada para um dia, pela mesma conta do app (src/domain/cycle.ts): folicular, ovulando ou lútea.

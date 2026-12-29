@@ -45,8 +45,8 @@ export async function buildCouncil(days: MindDay[], alerts: MindAlert[], today: 
   // 1) Recuperação ou humor pedem um dia leve: a treinadora já traz o regenerativo.
   const recoveryAlert = alerts.find((a) => a.id === 'recuperacao' || (a.level === 'importante' && (a.area === 'humor' || a.area === 'cafe')));
   const shortNight = d0?.sleepH != null && d0.sleepH < 6;
-  const lowMood = (d0?.moodAm ?? 0) <= -2;
-  const why = recoveryAlert ? recoveryAlert.title.toLowerCase() : shortNight ? `noite de ${d0!.sleepH!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : lowMood ? 'humor bem para baixo hoje cedo' : '';
+  const lowMood = (d0?.moodAm ?? 0) <= -2 || d0?.menteAm === 1;
+  const why = recoveryAlert ? recoveryAlert.title.toLowerCase() : shortNight ? `noite de ${d0!.sleepH!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : lowMood ? (d0?.menteAm === 1 ? 'a mente difícil hoje cedo' : 'humor bem para baixo hoje cedo') : '';
   const heavy = !doneToday ? planned(today).find(hard) : undefined;
   if (why && heavy) {
     const p = regenFor(heavy, today);
@@ -84,7 +84,7 @@ export async function buildCouncil(days: MindDay[], alerts: MindAlert[], today: 
 
   // 3) Dia instável: a nutricionista segura o déficit.
   const deficit = alerts.find((a) => a.id === 'deficit');
-  const unstable = !!recoveryAlert || shortNight || lowMood || ((d0?.moodPm ?? 0) <= -2);
+  const unstable = !!recoveryAlert || shortNight || lowMood || ((d0?.moodPm ?? 0) <= -2) || d0?.mentePm === 1;
   if (unstable || deficit) {
     out.push({
       id: `council:food:${today}`, who: 'nutricionista', title: 'Hoje não é dia de apertar',

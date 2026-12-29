@@ -19,7 +19,11 @@ export const MODULOS: ModuloInfo[] = [
 export const TODOS: ModuleId[] = MODULOS.map((m) => m.id);
 export const moduloInfo = (id: ModuleId) => MODULOS.find((m) => m.id === id)!;
 
-type S = Pick<Settings, 'modules' | 'bar'> | undefined | null;
+type S = (Pick<Settings, 'modules' | 'bar'> & Partial<Pick<Settings, 'profile' | 'tratamento'>>) | undefined | null;
+/** Ciclo menstrual só aparece para mulheres (pedido dela em 28/12/2026): vale o sexo do Perfil; sem ele, o tratamento no feminino ou o ciclo já acompanhado. */
+export const temCiclo = (s: S) => (s?.profile?.sex ? s.profile.sex === 'F' : s?.tratamento === 'f' || !!s?.profile?.cycle?.tracks);
+/** As áreas que fazem sentido oferecer a esta pessoa. */
+export const modulosPara = (s: S) => MODULOS.filter((m) => m.id !== 'ciclo' || temCiclo(s));
 /** O que a pessoa ligou, sem olhar o plano. É isto que se grava. */
 export const ligadosPor = (s: S): ModuleId[] => (Array.isArray(s?.modules) ? s!.modules.filter((m) => TODOS.includes(m)) : TODOS);
 /** Plano e áreas do grátis, vindos do banco (src/sync/recursos.ts). */
@@ -27,7 +31,9 @@ let limite: { plano?: Plano; areas?: ModuleId[] } = {};
 export const definirLimite = (plano?: Plano, areas?: ModuleId[]) => { limite = { plano, areas }; };
 /** O que aparece no app: o que ela ligou e o plano permite. */
 export function modulosDe(s: S): Set<ModuleId> {
-  return new Set(areasDoPlano(ligadosPor(s), limite.plano, limite.areas));
+  const on = new Set(areasDoPlano(ligadosPor(s), limite.plano, limite.areas));
+  if (!temCiclo(s)) on.delete('ciclo');
+  return on;
 }
 
 /** Módulo dono da rota, quando há um. Serve para um link ou notificação antiga não abrir uma área desligada. */
