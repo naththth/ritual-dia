@@ -106,6 +106,7 @@ A de notificações segue a meta `theme-color`, trocada na hora por `corDaBarra`
 
 ## Privacidade
 Regras da LGPD, registro das operações e roteiro de incidente em `docs/lgpd.md`. Termos em `public/termos.html`.
+Perguntas frequentes em `public/faq.html` (28/12/2026): página solta, sem script, com perguntas que abrem ao toque (`details`) e as letras do app em `public/fontes/`. O site copia a página e as letras na montagem.
 Aceite obrigatório na entrada e na importação (`src/ui/Aceite.tsx`), gravado em `settings.consent` com a versão da política (`POLITICA`, em `jornada.ts`). Mudou o que é guardado ou quem recebe: atualizar `public/privacidade.html` e a versão. `settings.semIA` desliga a IA no app e nas funções (`liberada`).
 
 ## Convites, plano e link do profissional

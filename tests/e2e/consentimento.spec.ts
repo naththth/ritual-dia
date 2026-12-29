@@ -35,3 +35,24 @@ test('termos e política abrem', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   }
 });
+
+test('perguntas frequentes: abrem ao toque, os atalhos levam à resposta e nada é cortado', async ({ page }) => {
+  for (const width of [320, 393, 1280]) {
+    await page.setViewportSize({ width, height: 852 });
+    await page.goto('./faq.html');
+    const itens = page.locator('details');
+    await expect(itens).toHaveCount(9);
+    await expect(page.locator('details[open]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.fonts.ready.then(() => [...document.fonts].filter((f) => f.status === 'loaded').length))).toBe(2);
+    for (let i = 0; i < 9; i++) {
+      await itens.nth(i).locator('summary').click();
+      await expect(itens.nth(i).locator('.resp')).toBeVisible();
+    }
+    await page.waitForTimeout(500);
+    expect(await medirEncaixe(page)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.goto('./faq.html');
+  await page.locator('.fato[href="#cancelar"]').click();
+  await expect(page.locator('#cancelar')).toBeVisible();
+});

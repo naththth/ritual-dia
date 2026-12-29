@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => {
         const fora = path.join(aqui, '../dist-site');
         // Política, termos e perguntas da assinatura são os mesmos do app: uma fonte só.
         for (const f of ['privacidade.html', 'termos.html', 'faq.html']) cpSync(path.join(aqui, '../public', f), path.join(fora, f));
+        cpSync(path.join(aqui, '../public/fontes'), path.join(fora, 'fontes'), { recursive: true });
         writeFileSync(path.join(fora, '.nojekyll'), '');
         if (!noAr) return;
         // No domínio, a página de erro abre em qualquer endereço: os caminhos dela partem da raiz.
