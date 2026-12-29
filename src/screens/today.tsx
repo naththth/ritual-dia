@@ -159,7 +159,7 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
   const pm = moods.find((m) => m.period === 'pm');
   const osc = oscilaDe(settings);
   const sgn = (n?: number) => (n == null ? '' : n > 0 ? `+${n}` : String(n));
-  items.push({ key: 'journal', time: evening, mod: 'journal', icon: <NotebookPen size={18} />, title: 'Fechar o dia', detail: pm ? [...(osc ? [pm.mood != null && `humor ${sgn(pm.mood)}`, pm.energy != null && `energia ${pm.energy}`] : [pm.mente != null && `mente ${palavraMente(pm.mente)}`, pm.energy != null && `energia ${ESCALAS[0].palavras[pm.energy]?.toLowerCase()}`]), pm.tags.join(', ')].filter(Boolean).join(', ') || 'Registrado' : osc ? 'Humor, energia e o que marcou o dia' : 'Energia, corpo, mente e o que marcou o dia', done: !!pm, open: date === todayKey() ? '/ritual/pm' : `/mente/checkin?p=pm&d=${date}` });
+  items.push({ key: 'journal', time: evening, mod: 'journal', icon: <NotebookPen size={18} />, title: 'Fechar o dia', detail: pm ? [...(osc ? [pm.mood != null && `humor ${sgn(pm.mood)}`, pm.energy != null && `energia ${pm.energy}`] : [pm.mente != null && `mente ${palavraMente(pm.mente)}`, pm.energy != null && `energia ${ESCALAS[0].palavras[pm.energy]?.toLowerCase()}`]), pm.tags.join(', ')].filter(Boolean).join(', ') || 'Registrado' : osc ? 'Humor, energia e o que marcou o dia' : 'Energia, corpo, mente e o que marcou o dia', done: !!pm, open: date === todayKey() ? `/ritual/pm?d=${date}` : `/mente/checkin?p=pm&d=${date}` });
 
   // Remédios e vitaminas, agrupados por horário.
   for (const s of slotsFor(dosesFor(intakes, intakeLogs, date))) {
@@ -193,12 +193,9 @@ export function useTimeline(date: DateKey): TLItem[] | undefined {
   // Dentro do mesmo horário, o marco de acordar vem antes; o de deitar, depois.
   // Compromisso de dia todo abre a lista: ele muda como se lê o resto.
   const order = (i: TLItem) => i.mod === 'agenda' && !i.time ? -1 : (toMin(i.time) ?? 24 * 60 + 1) + (i.key === 'wake' ? -0.5 : i.key === 'bed' ? 0.5 : 0);
-  const leve = date === todayKey() && settings.diaLeve === date;
   return items.filter((i) => {
     const m = MODULO[i.mod];
-    if (m && !on.has(m)) return false;
-    // Dia leve: comida e pele só aparecem se já registradas, sem cobrar.
-    return !(leve && !i.done && (i.mod === 'food' || i.mod === 'skin' || i.key === 'checkin-am' || i.key === 'journal'));
+    return !m || on.has(m);
   }).sort((a, b) => order(a) - order(b));
 }
 

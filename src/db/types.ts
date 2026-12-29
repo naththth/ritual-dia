@@ -63,8 +63,6 @@ export interface Settings extends Base {
   setup?: { at: number; dispensado?: boolean };
   /** Dispensou a sugestão de rastreadores no Hoje. */
   rastreadoresVistos?: boolean;
-  /** Dia em que a pessoa pediu só o essencial: o Hoje encolhe e os lembretes não essenciais calam. */
-  diaLeve?: DateKey;
   /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Rittu. */
   tasksApp?: TasksApp;
   /** Integrações por conta (a chave fica só no servidor). */

@@ -194,3 +194,6 @@ Pedido dela em 28/12/2026: bases mais completas que a TACO e nada sem tabela nut
 - Marcas: `marcas.json` fica fora da instalação e chega na primeira busca (guardado no aparelho). Gerou de novo, mude `MARCAS_VERSAO`. A busca pela internet só completa.
 - `scripts/alimentos/marcas.py` tira produto sem energia ou macros, com calorias que não batem com os macros ou com os valores da porção no lugar dos de 100 g (`FAIXA`). Os códigos errados vão em `errados`, para o app também os recusar na busca pela internet e no leitor.
 - TBCA (USP): consulta livre, mas usar a base em outra ferramenta exige licença paga. Não copiar sem a licença.
+
+## Em que dia o registro entra
+O que sai do "+" grava no dia aberto na tela (`useApp.date`), o mesmo escrito no título da folha, nunca no do relógio. A frase sem dia segue essa regra (`dia`, em `Base` de `captura.ts`). Os rituais recebem `?d=`; sem ele, `diaDoRitual` usa hoje e, até as 4h, o da noite é o do dia que acabou. O "Dia leve" saiu do app a pedido dela (29/12/2026): não recriar. A leitura de `diaLeve` que resta em `ritual-svc` está inerte; tire no próximo deploy da função.

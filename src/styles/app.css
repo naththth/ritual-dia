@@ -2970,8 +2970,6 @@ button.wp-nudge { display: flex; align-items: center; gap: 12px; }
 .rk-bars i { background: var(--paper-2); height: 4px; border-radius: 3px; }
 .rk-bars i.on { background: var(--olive-2); }
 .rk-bars i.fora { background: var(--wine-2); }
-.dl { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.dl b { display: flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 4px; }
 .reg-top > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .qd { padding: 14px 16px; }
 .ig-passos { padding-left: 18px; margin: 6px 0 10px; }

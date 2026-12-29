@@ -82,7 +82,7 @@ test('só rastrear: criar um rastreador e registrar pelo Hoje', async ({ page })
   await shot(page, 'habitos');
 });
 
-test('plano do treinador vai para a IA como está; dia leve encolhe o Hoje', async ({ page }) => {
+test('plano do treinador vai para a IA como está', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__RITUAL_TEST_AI = (task: string, ctx: any) => { (window as any).__ctx = ctx; (window as any).__task = task; return task === 'plan_chat' ? { mensagem: 'Li o plano do seu treinador.', perguntas: [{ id: 'q1', texto: 'Quarta é descanso?', opcoes: ['Sim', 'Não'] }] } : {}; }; });
   await comecar(page, ['treino', 'dieta', 'pele', 'mente', 'habitos', 'tarefas'], async () => { await ate(page, 'treino'); await page.getByTestId('ac-treino-pro').click(); await ate(page, 'pele'); await page.getByTestId('ac-pele-livre').click(); });
   await expect(page.getByTestId('day-screen')).toBeVisible();
@@ -99,14 +99,6 @@ test('plano do treinador vai para a IA como está; dia leve encolhe o Hoje', asy
   await page.goto('./#/cuidados/rotina');
   await expect(page.getByTestId('qd-pele')).toContainText('Só registrar');
   await expect(page.getByTestId('ai-build')).toHaveCount(0);
-  await page.goto('./#/');
-  await page.getByTestId('fab').click();
-  await page.getByTestId('reg-leve').click();
-  await expect(page.getByTestId('dia-leve')).toBeVisible();
-  await expect(page.getByTestId('today-stats')).toHaveCount(0);
-  await shot(page, 'dia-leve');
-  await page.getByRole('button', { name: 'Voltar ao normal' }).click();
-  await expect(page.getByTestId('today-stats')).toBeVisible();
 });
 
 test('registrar numa frase: confere, tira o que não quer e grava', async ({ page }) => {
@@ -303,4 +295,43 @@ test('plano grátis na entrada: 2 áreas mais hábitos, sem Pauta e sem o app pr
   await page.evaluate(() => { window.location.hash = '#/personalizar'; });
   await expect(page.getByTestId('ag-dieta')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('ag-leitura')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('registrar em outro dia: fica no dia aberto, mesmo depois da meia-noite', async ({ page }) => {
+  await page.addInitScript(() => { (window as any).__RITUAL_TEST_AI = (task: string) => (task === 'captura' ? { registros: [{ tipo: 'agua', ml: 500, data: null }] } : {}); });
+  await comecar(page, ['dieta', 'mente']);
+  // Terça, 00:19, com a segunda aberta na tela.
+  await page.clock.setFixedTime(new Date('2026-12-22T00:19:00-03:00'));
+  await page.reload();
+  await expect(page.getByTestId('day-title')).toContainText('22 de dezembro');
+  // De madrugada, o cartão do Hoje fecha o dia que acabou.
+  await page.getByTestId('ritual-hero-pm').click();
+  await expect(page.getByTestId('rt-dia')).toContainText('21/12');
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await page.locator('.wd').first().click();
+  await expect(page.getByTestId('day-title')).toContainText('21 de dezembro');
+  await page.getByTestId('fab').click();
+  await expect(page.getByTestId('register-sheet')).toContainText('Em seg, 21/12');
+  await expect(page.getByTestId('reg-leve')).toHaveCount(0);
+  await shot(page, 'registrar-segunda');
+  // A frase sem dia entra na segunda, e a tela não pula para a terça.
+  await page.getByTestId('captura-texto').fill('bebi 500 mL de água');
+  await page.getByTestId('captura-enviar').click();
+  await expect(page.getByTestId('captura-lista')).toContainText('seg, 21/12');
+  await page.getByTestId('captura-ok').click();
+  await expect(page.getByTestId('day-title')).toContainText('21 de dezembro');
+  await expect(page.getByTestId('today-stats')).toContainText('500');
+  // O ritual aberto pela folha é o da segunda.
+  await page.getByTestId('fab').click();
+  await page.getByTestId('reg-ritual-pm').click();
+  await expect(page.getByTestId('rt-dia')).toContainText('21/12');
+  await page.getByTestId('checkin-geral').locator('[data-testid^="g-mente-"]').nth(3).click();
+  await shot(page, 'ritual-segunda');
+  await page.getByTestId('rt-checkin-save').click();
+  const humores = () => page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
+    const ids: any[] = await new Promise((r) => { const q = db.transaction('records').objectStore('records').getAllKeys(); q.onsuccess = () => r(q.result as any[]); });
+    return ids.map(String).filter((k) => k.startsWith('mood:'));
+  });
+  await expect.poll(humores).toEqual(['mood:2026-12-21:pm']);
 });

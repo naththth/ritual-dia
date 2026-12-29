@@ -27,11 +27,13 @@ const texto = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().sli
 const diaValido = (v: unknown): v is DateKey => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T12:00:00Z`)) && new Date(`${v}T12:00:00Z`).toISOString().slice(0, 10) === v;
 const horaValida = (v: unknown): string | undefined => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
 
-export interface Base { hoje: DateKey; foods: Food[]; mealTypes: { id: string; label: string }[]; modalities: { id: string; name: string }[]; habits: Habit[]; trackers: Tracker[]; on: Set<ModuleId> }
+/** `dia` é o dia aberto na tela: vale quando a frase não diz outro. Sem ele, ou se ainda não chegou, vale hoje. */
+export interface Base { hoje: DateKey; dia?: DateKey; foods: Food[]; mealTypes: { id: string; label: string }[]; modalities: { id: string; name: string }[]; habits: Habit[]; trackers: Tracker[]; on: Set<ModuleId> }
 /** Só passa o que o app entende: id que existe, número plausível, dia recente e módulo ligado. O resto volta como não entendido. */
 export function lerRegistros(r: any, b: Base): Registro[] {
   const out: Registro[] = [];
-  const dia = (v: unknown): DateKey => (diaValido(v) && v <= b.hoje && v >= addDays(b.hoje, -7) ? v : b.hoje);
+  const padrao = b.dia && b.dia <= b.hoje ? b.dia : b.hoje;
+  const dia = (v: unknown): DateKey => (diaValido(v) && v <= b.hoje && v >= addDays(b.hoje, -7) ? v : padrao);
   for (const x of Array.isArray(r?.registros) ? r.registros.slice(0, 12) : []) {
     const data = dia(x?.data);
     if (x?.tipo === 'agua') { const ml = num(x.ml, 1, 5000); if (ml) out.push({ tipo: 'agua', data, ml: Math.round(ml) }); }
@@ -76,10 +78,10 @@ export async function contextoDeRegistro() {
   return { base: b, ctx };
 }
 
-export async function entender(fala: string): Promise<{ registros: Registro[]; duvida?: string }> {
+export async function entender(fala: string, dia?: DateKey): Promise<{ registros: Registro[]; duvida?: string }> {
   const { base: b, ctx } = await contextoDeRegistro();
   const r = await askAI<any>('captura', { fala: fala.slice(0, 1500), hoje: b.hoje, hora_agora: new Date().toTimeString().slice(0, 5), ...ctx });
-  return { registros: lerRegistros(r, b), duvida: texto(r?.duvida, 300) || undefined };
+  return { registros: lerRegistros(r, { ...b, dia }), duvida: texto(r?.duvida, 300) || undefined };
 }
 
 export async function gravar(rs: Registro[]) {

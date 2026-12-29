@@ -6,13 +6,13 @@ import { aiAvailable } from '../domain/ai';
 import { entender, gravar, type Registro } from '../domain/captura';
 import { valorTexto } from '../domain/rastreadores';
 import { MicButton, appendText } from '../ui/Dictation';
-import { shortLabel, todayKey } from '../lib/dates';
+import { shortLabel, todayKey, type DateKey } from '../lib/dates';
 import { haptic, toast } from '../state/store';
 import { useModulos } from '../db/hooks';
 
 const n1 = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-export function linha(r: Registro): { t: string; s: string } {
-  const dia = 'data' in r && r.data && r.data !== todayKey() ? shortLabel(r.data) : '';
+export function linha(r: Registro, aberto: DateKey = todayKey()): { t: string; s: string } {
+  const dia = 'data' in r && r.data && r.data !== todayKey() ? shortLabel(r.data) : aberto !== todayKey() ? 'hoje' : '';
   const j = (...x: (string | number | false | undefined)[]) => x.filter(Boolean).join(', ');
   switch (r.tipo) {
     case 'agua': return { t: `Água, ${r.ml} mL`, s: dia };
@@ -26,7 +26,7 @@ export function linha(r: Registro): { t: string; s: string } {
   }
 }
 
-export function CapturaBox({ onDone }: { onDone: () => void }) {
+export function CapturaBox({ date, onDone }: { date: DateKey; onDone: () => void }) {
   const on = useModulos();
   const [txt, setTxt] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export function CapturaBox({ onDone }: { onDone: () => void }) {
     if (!txt.trim() || busy) return;
     setBusy(true); setAviso(''); setLista(null);
     try {
-      const r = await entender(txt.trim());
+      const r = await entender(txt.trim(), date);
       setLista(r.registros.length ? r.registros : null);
       setAviso(r.duvida ?? (r.registros.length ? '' : 'Não encontrei nada para registrar nessa frase. Diga o que fez, com quantidade se souber.'));
     } catch (e: any) { setAviso(e.message); } finally { setBusy(false); }
@@ -61,7 +61,7 @@ export function CapturaBox({ onDone }: { onDone: () => void }) {
       {lista && (
         <div className="cap-lista" data-testid="captura-lista">
           <b className="small">Confira antes de registrar</b>
-          {lista.map((r, i) => { const l = linha(r); return (
+          {lista.map((r, i) => { const l = linha(r, date); return (
             <div key={i} className="cap-item"><span className="grow"><b>{l.t}</b>{l.s && <span className="small">{l.s}</span>}</span>
               <button className="icon-btn" aria-label={`Tirar ${l.t}`} onClick={() => { const n = lista.filter((_, k) => k !== i); setLista(n.length ? n : null); }}><X size={18} /></button></div>
           ); })}

@@ -3,17 +3,17 @@
 import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { BodyCheck } from './BodyCheck';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { irAoTopo } from '../ui/topo';
 import { CheckinGeral } from './checkin-geral';
 import { camposDoCheckin, oscilaDe, palavraMente } from '../domain/checkin';
 import { PautaRitualLine } from './pauta';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RingArt } from '../ui/Brand';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Bath, Check, ChevronRight, Coffee, Dumbbell, Moon, Pill, RefreshCw, Sparkles, Sun, Sunrise, Target, Utensils, X } from 'lucide-react';
 import { useModulos, useAll, useByDate, useRecord, useSettings } from '../db/hooks';
-import { addDays, todayKey, WEEKDAY_LONG, isoWeekday, type DateKey } from '../lib/dates';
+import { addDays, shortLabel, todayKey, WEEKDAY_LONG, isoWeekday, type DateKey } from '../lib/dates';
 import { planFor, plannedFood, suggestTasks, tasksForDay, trainingDay } from '../domain/rules';
 import { planTask } from '../domain/actions';
 import { fmt } from '../domain/nutrition';
@@ -21,7 +21,7 @@ import { dosesFor, toMin, CONTEXT_TAGS, SLIDERS, WAKE_OPTIONS, MOOD_LABEL, type 
 import { loadMind } from '../domain/mindload';
 import { markDose, saveCheckin, saveSleepTimes } from '../domain/mindload';
 import { bedFor, bedToWakeH, sleepPlan, wakeFor } from '../domain/sleep';
-import { brandToday, questionFor, ritualId, saveRitual } from '../domain/ritual';
+import { brandToday, diaDoRitual, questionFor, ritualId, saveRitual } from '../domain/ritual';
 import { agendaSig, askRitual, type RitualAgenda } from '../domain/ritualai';
 import { Chip, TimeInput } from '../ui/ui';
 import { haptic, toast } from '../state/store';
@@ -97,7 +97,10 @@ export function RitualScreen() {
   const { p: raw } = useParams();
   const p: P = raw === 'pm' ? 'pm' : 'am';
   const nav = useNavigate();
-  const date = todayKey();
+  const [params] = useSearchParams();
+  const dia = params.get('d');
+  // O dia fica preso ao abrir: virar a meia-noite no meio não joga a resposta para o dia seguinte.
+  const date = useMemo(() => diaDoRitual(p, dia), [p, dia]);
   const d = useRitual(date, p);
   const [cur, setCur] = useState<StepId | 'fim' | null>(null);
   const [dir, setDir] = useState<'f' | 'b'>('f');
@@ -114,7 +117,7 @@ export function RitualScreen() {
     <div className={`ritual r-${p}`} data-testid={`ritual-${p}`}>
       <div className="rt-top">
         <button className="icon-btn" aria-label="Fechar" onClick={close}><X size={22} /></button>
-        <span className="rt-kicker">{p === 'am' ? <><Sunrise size={16} /> Rittu da manhã</> : <><Moon size={16} /> Rittu da noite</>}</span>
+        <span className="rt-kicker">{p === 'am' ? <><Sunrise size={16} /> Rittu da manhã</> : <><Moon size={16} /> Rittu da noite</>}{date !== todayKey() && <span className="num" data-testid="rt-dia">- {shortLabel(date)}</span>}</span>
         <span className="rt-tally num">{d.count}/{d.steps.length}</span>
       </div>
       {/* Cada passo é um botão: dá para voltar e mexer no que já registrou. */}
@@ -420,7 +423,7 @@ function TomorrowStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDon
   const wake = d.sp ? wakeFor(d.sp, d.tomorrow) : undefined;
   return (
     <>
-      <h1 className="rt-title">Amanhã, {WEEKDAY_LONG[isoWeekday(d.tomorrow)]}</h1>
+      <h1 className="rt-title">{date === todayKey() ? 'Amanhã' : d.tomorrow === todayKey() ? 'Hoje' : 'No dia seguinte'}, {WEEKDAY_LONG[isoWeekday(d.tomorrow)]}</h1>
       {(busy && !ai) ? <div className="rt-quote loading"><span className="shimmer-line" /></div> : <>
         {ai?.fechamento && <p className="rt-read" data-testid="rt-close-read">{ai.fechamento}</p>}
         {ai?.para_amanha && <div className="rt-carry" data-testid="rt-tomorrow-ai"><span className="rt-carry-k">Para amanhã</span>{ai.para_amanha}</div>}
@@ -466,8 +469,9 @@ function RitualDone({ p, onClose, onEdit, d }: { p: P; onClose: () => void; onEd
 export function RitualBar({ date }: { date: DateKey }) {
   const nav = useNavigate();
   const am = useRitual(date, 'am');
-  const pm = useRitual(date, 'pm');
   const [h, setH] = useState(new Date().getHours());
+  // Até as 4h, fechar o dia é fechar o que acabou.
+  const pm = useRitual(h < 4 ? addDays(date, -1) : date, 'pm');
   useEffect(() => { const t = setInterval(() => setH(new Date().getHours()), 60_000); return () => clearInterval(t); }, []);
   if (date !== todayKey() || !am || !pm) return null;
   const active: P | undefined = h >= 4 && h < 12 && !am.complete ? 'am' : (h >= 18 || h < 4) && !pm.complete ? 'pm' : undefined;

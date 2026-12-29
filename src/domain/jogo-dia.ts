@@ -17,14 +17,13 @@ export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Di
   ]);
   const alvo: ItemId[] = [], feitos: ItemId[] = [];
   const conta = (id: ItemId, feito: boolean) => { alvo.push(id); if (feito) feitos.push(id); };
-  const leve = s?.diaLeve === date;
   if (on.has('treino')) {
     // Treino mudado de dia sai da conta; "hoje não" continua contando como não feito.
     const mudou = new Set(skips.filter((k) => k.domain === 'training' && k.movedTo).map((k) => k.ref));
     const planejado = plannedTraining(planFor(plans, 'training', date), date, extras).some((id) => !mudou.has(id));
     if (planejado || workouts.length) conta('treino', workouts.length > 0);
   }
-  if (on.has('dieta') && !leve) {
+  if (on.has('dieta')) {
     const comidas = meals.filter((m) => m.items.length > 0);
     conta('refeicoes', comidas.length >= 2);
     conta('agua', water.reduce((a, w) => a + w.ml, 0) >= (s?.waterGoalMl ?? 2500));
@@ -35,7 +34,7 @@ export async function retratoDoDia(date: DateKey, on: Set<ModuleId>): Promise<Di
       conta('macros', n.kcal >= kcal * 0.9 && n.kcal <= kcal * 1.1 && (!p || n.p >= p * 0.9));
     }
   }
-  if (on.has('pele') && !leve) {
+  if (on.has('pele')) {
     conta('pele_am', skin.some((k) => k.period === 'am' && !k.skipped));
     conta('pele_pm', skin.some((k) => k.period === 'pm' && !k.skipped));
   }

@@ -8,7 +8,6 @@ import { useAll, useByRange, useModulos, useSettings } from '../db/hooks';
 import { habitosNoHoje } from '../domain/modulos';
 import { PrimeirosPassos } from './passos';
 import { RastreadoresHoje } from './rastreadores-ui';
-import { DiaLeve } from './personalizar';
 import { todayKey } from '../lib/dates';
 import { TopBar, DateHeader } from './common';
 import { ConstanciaHoje } from './jogo';
@@ -38,9 +37,6 @@ export function DayScreen() {
   const tasks = useAll('task');
   const on = useModulos();
   const settings = useSettings();
-  // Dia leve: fica o que tem hora marcada, remédio e as tarefas que a pessoa escolheu. O resto espera.
-  const leve = date === todayKey() && settings?.diaLeve === date;
-  const cheio = !leve;
   return (
     <div className="screen duas" data-testid="day-screen">
       <TopBar right={<SeloDoConvite />} />
@@ -49,28 +45,27 @@ export function DayScreen() {
       <UndoSlot scope="workout" />
       <DateHeader />
       {date === todayKey() && <AvisoDoConvite />}
-      {date === todayKey() && cheio && <div className="hoje-par"><ConstanciaHoje /><FalarComIA /></div>}
+      {date === todayKey() && <div className="hoje-par"><ConstanciaHoje /><FalarComIA /></div>}
       {/* Ordem pelo uso: rituais e números do dia, a Pauta recolhida, o que muda hoje (especialistas e radar num bloco só); depois o dia
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}
-      {leve && <DiaLeve />}
-      {date === todayKey() && cheio && <PrimeirosPassos />}
+      {date === todayKey() && <PrimeirosPassos />}
       {date === todayKey() && <PlanoChegou />}
-      {on.has('mente') && cheio && <RitualBar date={date} />}
-      {cheio && <TodayStats date={date} />}
-      {on.has('habitos') && cheio && <RastreadoresHoje date={date} />}
-      {habitosNoHoje(on) && cheio && <HabitsBlock date={date} soComHabito />}
-      {on.has('carreira') && cheio && date === todayKey() && <PostsNoHoje />}
-      {on.has('pauta') && cheio && <PautaToday date={date} />}
-      {on.has('treino') && cheio && date === todayKey() && <AjusteDaSemana />}
-      {on.has('treino') && cheio && <WeekPlanNudge />}
-      {on.has('treino') && cheio && <TestResultCard />}
-      {cheio && (on.has('treino') || on.has('dieta') || on.has('mente')) && !(settings?.setup && Date.now() - settings.setup.at < 5 * 864e5) && <WeekTeaser date={date} />}
-      {cheio && (on.has('treino') || on.has('dieta') || on.has('mente') || on.has('pele')) && <TodayFocus date={date} />}
+      {on.has('mente') && <RitualBar date={date} />}
+      <TodayStats date={date} />
+      {on.has('habitos') && <RastreadoresHoje date={date} />}
+      {habitosNoHoje(on) && <HabitsBlock date={date} soComHabito />}
+      {on.has('carreira') && date === todayKey() && <PostsNoHoje />}
+      {on.has('pauta') && <PautaToday date={date} />}
+      {on.has('treino') && date === todayKey() && <AjusteDaSemana />}
+      {on.has('treino') && <WeekPlanNudge />}
+      {on.has('treino') && <TestResultCard />}
+      {(on.has('treino') || on.has('dieta') || on.has('mente')) && !(settings?.setup && Date.now() - settings.setup.at < 5 * 864e5) && <WeekTeaser date={date} />}
+      {(on.has('treino') || on.has('dieta') || on.has('mente') || on.has('pele')) && <TodayFocus date={date} />}
       <NowAndTimeline date={date} hideNow />
-      {cheio && (on.has('treino') || on.has('pele') || on.has('tarefas')) && <DayBriefBlock date={date} />}
+      {(on.has('treino') || on.has('pele') || on.has('tarefas')) && <DayBriefBlock date={date} />}
       {on.has('tarefas') && <TodayTasks date={date} tasks={tasks} />}
-      {on.has('tarefas') && cheio && <BriefTasks date={date} />}
-      {on.has('tarefas') && cheio && <Suggestion date={date} tasks={tasks} />}
+      {on.has('tarefas') && <BriefTasks date={date} />}
+      {on.has('tarefas') && <Suggestion date={date} tasks={tasks} />}
     </div>
   );
 }

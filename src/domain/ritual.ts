@@ -7,6 +7,14 @@ import type { Post, RitualDay, Settings } from '../db/types';
 export type RP = 'am' | 'pm';
 export const ritualId = (date: DateKey, p: RP) => `ritual:${date}:${p}`;
 
+/** De que dia é o ritual aberto: o que veio no endereço; sem ele, hoje. Depois da meia-noite e antes das 4h,
+ *  o da noite ainda é o do dia que acabou. Dia que não chegou não tem ritual. */
+export function diaDoRitual(p: RP, d?: string | null, now = new Date()): DateKey {
+  const hoje = todayKey(now);
+  if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= hoje) return d;
+  return p === 'pm' && now.getHours() < 4 ? addDays(hoje, -1) : hoje;
+}
+
 export async function saveRitual(date: DateKey, p: RP, patch: Partial<RitualDay>, step?: string) {
   const cur = await get<'ritual'>(ritualId(date, p));
   const seen = step ? Array.from(new Set([...(cur?.seen ?? []), step])) : cur?.seen ?? [];

@@ -3,7 +3,7 @@ import { Acao } from '../ui/acao';
 import { useCortesia, useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Check, Feather, ShieldCheck, Share2 } from 'lucide-react';
+import { Bot, Check, ShieldCheck, Share2 } from 'lucide-react';
 import { PageHead, iconeModulo } from './common';
 import { useAll, useModulos, useSettings } from '../db/hooks';
 import { get, update } from '../db/db';
@@ -140,15 +140,6 @@ export function ModuloDesligado({ id }: { id: ModuleId }) {
         {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <Acao className="btn btn-ink" onClick={async () => { const agora = await get<'settings'>('settings'); if (agora) await update<'settings'>('settings', alternar(agora, id)); }} data-testid="modulo-ligar">Ligar {m.nome}</Acao>}
       </section>
     </div>
-  );
-}
-
-export function DiaLeve() {
-  return (
-    <section className="block b-olive dl" data-testid="dia-leve">
-      <span><b><Feather size={18} />Dia leve</b><span className="small">Só o essencial. Lembretes de refeição, água, pele e os do Rittu da manhã e da noite ficam em silêncio.</span></span>
-      <Acao className="pill-act pa-ghost" onClick={() => update<'settings'>('settings', { diaLeve: undefined })}>Voltar ao normal</Acao>
-    </section>
   );
 }
 

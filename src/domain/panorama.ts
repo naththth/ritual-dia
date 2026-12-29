@@ -141,7 +141,6 @@ export async function panoramaForAI(who: PanoramaWho, today: DateKey = todayKey(
   if (rastros) out.rastreadores_dela = rastros;
   const agenda = (await byDateRange('agenda', today, addDays(today, 2))).filter((d) => d.eventos.length);
   if (agenda.length) out.agenda_externa = agenda.map((d) => ({ data: d.date, compromissos: d.eventos.map((e) => ({ titulo: e.titulo, inicio: e.inicio, fim: e.fim, dia_todo: e.diaTodo })) }));
-  if (st?.diaLeve === today) out.dia_leve = 'Ela pediu um dia leve hoje: só o essencial. Não cobre meta nem proponha tarefa extra.';
   // A Mente já recebe as conversas da treinadora, da nutricionista e da dermatologista pelo próprio contexto.
   const others = await otherSpecialists(who);
   if (others.length) out.conversas_com_as_outras_especialistas = others;

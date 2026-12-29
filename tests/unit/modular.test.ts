@@ -108,6 +108,13 @@ describe('registrar numa frase', () => {
     expect(r.map((x) => x.tipo)).toEqual(['agua', 'treino', 'refeicao', 'rastreador']);
     expect((r[2] as any).itens.map((i: any) => i.nome)).toEqual(['Arroz', 'Farofa']);
   });
+  it('sem dia na frase, vale o dia aberto na tela; dia dito na frase e dia que não chegou respeitam o calendário', () => {
+    const agua = (dia?: string, data?: string) => (lerRegistros({ registros: [{ tipo: 'agua', ml: 200, data }] }, { ...b, dia })[0] as any).data;
+    expect(agua('2026-12-24')).toBe('2026-12-24');
+    expect(agua('2026-12-24', '2026-12-23')).toBe('2026-12-23');
+    expect(agua('2026-12-26')).toBe('2026-12-25');
+    expect(agua()).toBe('2026-12-25');
+  });
   it('data fora da última semana cai em hoje e módulo desligado não registra', () => {
     expect((lerRegistros({ registros: [{ tipo: 'agua', ml: 200, data: '2020-01-01' }] }, b)[0] as any).data).toBe('2026-12-25');
     expect(lerRegistros({ registros: [{ tipo: 'agua', ml: 200 }] }, { ...b, on: new Set(['treino']) })).toEqual([]);
