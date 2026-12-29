@@ -2,7 +2,7 @@
 import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, CalendarDays, Dumbbell, FileUp, ListChecks, Utensils, Hourglass } from 'lucide-react';
+import { Activity, CalendarDays, Dumbbell, FileUp, ListChecks, Utensils } from 'lucide-react';
 import { PageHead } from './common';
 import { Fold, useConfirm } from '../ui/ui';
 import { useModulos, useSettings } from '../db/hooks';
@@ -136,7 +136,6 @@ export function Conexoes() {
 }
 
 export function IntegracoesScreen() {
-  const semIA = useSemIA();
   const nav = useNavigate();
   const s = useSettings();
   const on = useModulos();
@@ -159,12 +158,6 @@ export function IntegracoesScreen() {
       <input ref={fit} type="file" accept=".fit,.zip,application/octet-stream,application/zip" multiple hidden onChange={async (e) => { const fs = e.target.files ? Array.from(e.target.files) : []; e.target.value = ''; if (fs.length) { await importFitFiles(fs, s.ftp); nav('/treino'); } }} />
       <input ref={csv} type="file" accept=".csv,text/csv" hidden data-testid="ig-csv-input" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { toast(await importarDieta(f), undefined, 'default', { important: true }); } catch (x: any) { toast(x.message, undefined, 'error'); } }} />
 
-      <h2 className="set-group">Ainda não dá para conectar</h2>
-      <Fold title="Strava, Health Connect, Fitbit e Apple Saúde" icon={<Hourglass size={19} />} summary="Por que, e o que fazer no lugar" testId="ig-ainda">
-        <p className="small" style={{ marginTop: 4 }}><b>Strava:</b> {semIA ? 'as regras deles limitam o que outros aplicativos podem fazer com os dados.' : 'as regras deles não permitem usar os dados com IA, e o Rittu depende dela.'} Conecte a origem do treino (Garmin, Zwift, Wahoo, Polar, Suunto, Coros) no intervals.icu.</p>
-        <p className="small"><b>Health Connect e Apple Saúde:</b> só aplicativos instalados pela loja têm acesso. Entra em estudo com a versão para Android.</p>
-        <p className="small" style={{ marginBottom: 0 }}><b>Fitbit e Google Saúde:</b> o Google exige uma revisão de segurança do aplicativo antes de liberar.</p>
-      </Fold>
       <p className="tiny muted" style={{ marginTop: 14 }}><Activity size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />Uma conexão que falha tenta de novo sozinha e não atrapalha o resto do app.</p>
     </div>
   );

@@ -187,7 +187,7 @@ export function IntervalsSection() {
         <>
           <p className="small" style={{ marginTop: 4 }}>A ponte é o intervals.icu, gratuito. Ele conversa com Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh, Oura e outros: traz treinos, sono, variação cardíaca e passos, e leva os treinos do Rittu para o relógio e o rolo.</p>
           <ol className="small" style={{ paddingLeft: 18, margin: '6px 0 10px' }}>
-            <li>Crie a conta em intervals.icu. Em Settings, conecte direto o seu relógio e os apps em que treina. Evite passar pelo Strava: ele bloqueia os dados.</li>
+            <li>Crie a conta em intervals.icu. Em Settings, conecte direto o seu relógio e os apps em que treina, sem passar pelo Strava.</li>
             <li>No fim da página Settings, em Developer Settings, gere a <b>API Key</b> e copie o <b>Athlete ID</b> (começa com "i").</li>
             <li>Cole aqui. A chave fica guardada só no servidor.</li>
           </ol>
