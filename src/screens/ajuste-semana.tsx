@@ -1,4 +1,5 @@
 // "A semana mudou": mostra para onde vão os treinos que ficaram para trás e espera o sim.
+import { Acao } from '../ui/acao';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
@@ -34,8 +35,8 @@ export function AjusteDaSemana() {
       <ul className="aj">{p.mudancas.map((m) => <li key={m.ref + m.de}><b>{m.nome}</b><span className="small">{dia(m.de)} <ArrowRight size={14} aria-label="para" /> {m.para === hoje ? 'hoje' : dia(m.para)}, {shortLabel(m.para).split(', ')[1]}</span></li>)}</ul>
       {p.ficam.length > 0 && <span className="small">{p.ficam.map((x) => x.nome).join(', ')}: melhor deixar passar. Não cabe sem juntar treino pesado.</span>}
       <div className="pq-a">
-        <button className="btn btn-ink btn-sm" onClick={() => void aprovar()} data-testid="ajuste-sim"><Check size={17} />Encaixar</button>
-        <button className="btn btn-sm btn-line" onClick={() => void fechar()} data-testid="ajuste-nao">Hoje não</button>
+        <Acao className="btn btn-ink btn-sm" onClick={() => aprovar()} data-testid="ajuste-sim"><Check size={17} />Encaixar</Acao>
+        <Acao className="btn btn-sm btn-line" onClick={() => fechar()} data-testid="ajuste-nao">Hoje não</Acao>
         <button className="btn btn-sm btn-ghost" onClick={() => nav('/treino')} data-testid="ajuste-outro">Ver a semana</button>
       </div>
     </section>

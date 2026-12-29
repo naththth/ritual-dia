@@ -1,4 +1,5 @@
 // O app propõe o que comer: alvo da refeição, o que fecha a conta com os alimentos dela e, se ela quiser, pratos montados pela IA.
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Check, RefreshCw, Sparkles, Target } from 'lucide-react';
 import { FoodThumb } from './food-ui';
@@ -118,10 +119,10 @@ export function FuelNext({ fuel, mealType, label, date }: { fuel: Fuel; mealType
       {picks.length > 0 && (
         <div className="fuel-acts">
           <button className="btn btn-soft" onClick={() => { setSeen((s0) => new Set([...s0, ...picks.map((x) => x.food.id)])); setOff(new Set()); }}><RefreshCw size={16} />Outra sugestão</button>
-          <button className="btn btn-ink" data-testid={`fuel-use-${mealType}`} disabled={!chosen.length}
+          <Acao className="btn btn-ink" data-testid={`fuel-use-${mealType}`} disabled={!chosen.length}
             onClick={() => saveMeal(date, mealType, chosen.map((x) => ({ foodId: x.food.id, portion: `${x.grams} g`, grams: x.grams })))}>
             {chosen.length === picks.length && picks.length > 1 && picks.length <= 4 ? `Registrar ${nums[picks.length]}` : chosen.length === 1 ? 'Registrar este' : `Registrar ${chosen.length} itens`}
-          </button>
+          </Acao>
         </div>
       )}
       {aiAvailable() && <button className="link small fuel-ai" onClick={() => setAi(true)}><Sparkles size={14} />Montar prato com IA</button>}

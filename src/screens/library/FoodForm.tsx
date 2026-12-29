@@ -1,3 +1,4 @@
+import { Acao } from '../../ui/acao';
 import { useSemIA } from '../../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { usePhotoPicker } from '../../ui/PhotoPicker';
@@ -75,7 +76,7 @@ export function FoodSuggest({ q, onPickTaco, onPickOff, onPickMine, excludeMine 
         </button>
       ))}
       {off === null
-        ? <button className="sg-more" onClick={brands} disabled={offBusy}><Search size={15} />{offBusy ? 'Buscando mais marcas…' : `Buscar "${q.trim()}" em mais marcas`}</button>
+        ? <Acao className="sg-more" onClick={brands} disabled={offBusy}><Search size={15} />{offBusy ? 'Buscando mais marcas…' : `Buscar "${q.trim()}" em mais marcas`}</Acao>
         : produtos.length === 0 && <div className="sg-meta" style={{ padding: '10px 4px' }}>Nenhum produto de marca encontrado.</div>}
       {offErr && <div className="sg-meta" style={{ padding: '8px 4px', color: 'var(--alert)' }}>{offErr}</div>}
     </div>
@@ -204,7 +205,7 @@ export function FoodForm({ food, onDone }: { food?: Food; onDone: (f?: Food) => 
       <div className="chips"><Chip on={!!d.favorite} onClick={() => set({ favorite: true })}>Sim</Chip><Chip on={!d.favorite} onClick={() => set({ favorite: false })}>Não</Chip></div>
       <div className="row" style={{ marginTop: 18 }}>
         <button className="btn btn-soft" onClick={() => onDone()}>Cancelar</button>
-        <button className="btn btn-ink grow" onClick={save} data-testid="food-save">Pronto</button>
+        <Acao className="btn btn-ink grow" onClick={save} data-testid="food-save">Pronto</Acao>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 // Ajustes do app com o Claude: uma aba lateral em toda tela abre a sessão; ela conta o que mudar e finaliza.
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, ExternalLink, ImagePlus, RefreshCw, Send, Trash2, Wrench, X } from 'lucide-react';
@@ -92,7 +93,7 @@ function DevSheet({ open, onClose, route }: { open: boolean; onClose: () => void
       {!current ? (
         <div className="bubble ai">
           <p>Me conte o que mudar nesta tela: o que está estranho, o que falta, como você queria que funcionasse. Pode mandar várias mensagens e prints. Quando terminar, toque em <b>Finalizar ajuste</b>: eu faço a mudança, testo e publico, e respondo aqui.</p>
-          <button className="btn btn-ink btn-sm" onClick={() => void start()} data-testid="dev-start"><Wrench size={15} /> Iniciar sessão nesta tela</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => start()} data-testid="dev-start"><Wrench size={15} /> Iniciar sessão nesta tela</Acao>
         </div>
       ) : (
         <div className="chat" data-testid="dev-log">
@@ -112,7 +113,7 @@ function DevSheet({ open, onClose, route }: { open: boolean; onClose: () => void
               <div className="row wrap" style={{ gap: 8 }}>
                 {current.status === 'feito' && <button className="btn btn-ink btn-sm" onClick={() => window.location.reload()}><RefreshCw size={15} /> Recarregar o app</button>}
                 {current.claudeUrl && <a className="link" href={current.claudeUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} style={{ verticalAlign: '-2px' }} /> Acompanhar no Claude</a>}
-                {(current.status === 'feito' || current.status === 'falhou') && <button className="link" onClick={() => void start()}>Nova sessão</button>}
+                {(current.status === 'feito' || current.status === 'falhou') && <Acao className="link" onClick={() => start()}>Nova sessão</Acao>}
               </div>
             </div>
           )}
@@ -134,8 +135,8 @@ function DevSheet({ open, onClose, route }: { open: boolean; onClose: () => void
           </div>
           {picker.el}
           <div className="row" style={{ gap: 8, marginTop: 10 }}>
-            <button className="btn btn-ink grow" onClick={() => void finish()} disabled={busy || (!current!.messages.some((m) => m.from === 'ela') && !input.trim() && !files.length)} data-testid="dev-finish"><Check size={16} /> Finalizar ajuste</button>
-            {current!.status === 'aberta' && !current!.messages.some((m) => m.from === 'claude') && <button className="btn btn-soft" aria-label="Descartar sessão" onClick={async () => { await discardDevRequest(current!.id); setViewId(null); }}><Trash2 size={16} /></button>}
+            <Acao className="btn btn-ink grow" onClick={() => finish()} disabled={busy || (!current!.messages.some((m) => m.from === 'ela') && !input.trim() && !files.length)} data-testid="dev-finish"><Check size={16} /> Finalizar ajuste</Acao>
+            {current!.status === 'aberta' && !current!.messages.some((m) => m.from === 'claude') && <Acao className="btn btn-soft" aria-label="Descartar sessão" onClick={async () => { await discardDevRequest(current!.id); setViewId(null); }}><Trash2 size={16} /></Acao>}
           </div>
         </>
       )}

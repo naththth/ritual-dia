@@ -1,4 +1,5 @@
 // Sono, passos e recuperação: registro manual ou lido de prints do Garmin pela IA.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useRef, useState } from 'react';
@@ -80,7 +81,7 @@ export function WellnessCard({ date }: { date: DateKey }) {
           <span className="grow"><b>O relógio marcou {hm(w!.sleepH)} de sono.</b><br /><span className="small">Foi isso mesmo ou o relógio saiu do pulso?</span></span></div>
         {!askHours ? (
           <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
-            <button className="pill-act pa-ghost" onClick={() => patchWellness(date, { sleepFlag: 'confirmado' })} data-testid="sleep-confirm">Foi isso, dormi pouco</button>
+            <Acao className="pill-act pa-ghost" onClick={() => patchWellness(date, { sleepFlag: 'confirmado' })} data-testid="sleep-confirm">Foi isso, dormi pouco</Acao>
             <button className="pill-act pa-ghost" onClick={() => setAskHours(true)} data-testid="sleep-incomplete">O relógio saiu</button>
           </div>
         ) : (
@@ -194,7 +195,7 @@ export function WellnessSheet({ open, date: initial, onClose }: { open: boolean;
 
   return (
     <Sheet open={open} onClose={onClose} title="Sono e recuperação" sub={shortLabel(date)} testId="wellness-sheet"
-      footer={<>{sleepBad && <span className="small" style={{ color: 'var(--alert)', alignSelf: 'center' }}>Sono: escreva como 7h30 ou 7,5</span>}<button className="btn btn-ink" onClick={save} data-testid="wellness-save">Pronto</button></>}>
+      footer={<>{sleepBad && <span className="small" style={{ color: 'var(--alert)', alignSelf: 'center' }}>Sono: escreva como 7h30 ou 7,5</span>}<Acao className="btn btn-ink" onClick={save} data-testid="wellness-save">Pronto</Acao></>}>
       {!semIA && <><button className="btn btn-wine btn-block" disabled={reading || !aiAvailable()} onClick={() => fileRef.current?.click()} data-testid="wellness-print">
         <Camera size={18} />{reading ? 'Lendo os prints…' : 'Ler prints do Garmin'}
       </button>

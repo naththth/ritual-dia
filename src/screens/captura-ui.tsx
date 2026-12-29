@@ -1,4 +1,5 @@
 // Registrar numa frase: fala ou escreve, confere e grava. Fica no alto do Registrar.
+import { Acao } from '../ui/acao';
 import { useState } from 'react';
 import { Send, Sparkles, X } from 'lucide-react';
 import { aiAvailable } from '../domain/ai';
@@ -53,7 +54,7 @@ export function CapturaBox({ onDone }: { onDone: () => void }) {
       <div className="composer">
         <textarea rows={2} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder={exemplo} aria-label="Conte o que fez" data-testid="captura-texto" />
         <MicButton compact label="Falar" onText={(t) => setTxt((x) => appendText(x, t))} />
-        <button className="composer-send" onClick={enviar} disabled={!txt.trim() || busy} aria-label="Entender" data-testid="captura-enviar"><Send size={18} /></button>
+        <Acao className="composer-send" onClick={enviar} disabled={!txt.trim() || busy} aria-label="Entender" data-testid="captura-enviar"><Send size={18} /></Acao>
       </div>
       {busy && !lista && <p className="small cap-msg"><Sparkles size={15} />Lendo o que você contou…</p>}
       {aviso && <p className="small cap-msg" role="status">{aviso}</p>}
@@ -64,7 +65,7 @@ export function CapturaBox({ onDone }: { onDone: () => void }) {
             <div key={i} className="cap-item"><span className="grow"><b>{l.t}</b>{l.s && <span className="small">{l.s}</span>}</span>
               <button className="icon-btn" aria-label={`Tirar ${l.t}`} onClick={() => { const n = lista.filter((_, k) => k !== i); setLista(n.length ? n : null); }}><X size={18} /></button></div>
           ); })}
-          <button className="btn btn-ink btn-block" onClick={confirmar} disabled={busy} data-testid="captura-ok">{lista.length === 1 ? 'Registrar' : `Registrar os ${lista.length}`}</button>
+          <Acao className="btn btn-ink btn-block" onClick={confirmar} disabled={busy} data-testid="captura-ok">{lista.length === 1 ? 'Registrar' : `Registrar os ${lista.length}`}</Acao>
         </div>
       )}
     </div>

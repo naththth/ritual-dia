@@ -79,6 +79,13 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - A prévia do link é `public/icons/previa.png`.
 - O rótulo da área e o desenho (`.cena-d`) ficam em blocos separados, um abaixo do outro: nunca posicionar o rótulo por cima do desenho.
 
+## Botão que espera a resposta
+Pedido dela em 29/12/2026: botão que chama IA, integração, servidor ou grava algo novo não aceita segundo toque até a resposta voltar.
+- Use `Acao` (`src/ui/acao.tsx`) no lugar de `button` e devolva a promessa no `onClick` (sem `void`). `botaoEspera.test.ts` acusa quem ficou de fora. Ficam livres só os toques que se repetem de propósito (somar água, marcar e desmarcar).
+- Pedido demorado, que a pessoa pode deixar rodando ao trocar de tela: `useOcupado(chave)` no lugar de `useState`, para o botão continuar esperando na volta.
+- `askAI` junta pedidos idênticos em andamento (`src/lib/emVoo.ts`).
+- `Sheet`: toque no fundo não fecha a folha nos primeiros 600 ms, nem enquanto ela espera (`firme`). Foi assim que toques repetidos em montar a dieta fechavam e reabriam a conversa, com um pedido novo a cada vez.
+
 ## Rolagem ao abrir telas
 Tela aberta por toque começa em cima (`src/ui/topo.ts`, ligado no `Shell`); voltar devolve ao ponto anterior. Tela com passos na mesma rota, como o ritual, chama `irAoTopo` a cada passo. `topo.spec.ts` confere.
 

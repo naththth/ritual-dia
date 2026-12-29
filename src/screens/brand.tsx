@@ -1,5 +1,6 @@
 // Marca pessoal: posts do LinkedIn (programados, publicados e pautas) e o ritmo de posts.
 // O ritual da manhã lembra; o da noite guarda as ideias.
+import { Acao } from '../ui/acao';
 import { useState } from 'react';
 import { Linkedin, Plus, Trash2, ChevronRight, Images } from 'lucide-react';
 import { useAll, useSettings } from '../db/hooks';
@@ -140,7 +141,7 @@ export function BrandPosts() {
       </div>
       {tab === 'pautas' && <div className="row" style={{ gap: 8, marginBottom: 10 }}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova pauta" style={{ flex: 1 }} onKeyDown={(e) => e.key === 'Enter' && void add()} data-testid="post-new" />
-        <button className="btn btn-ink btn-sm" onClick={() => void add()} disabled={!title.trim()} aria-label="Adicionar pauta"><Plus size={18} /></button>
+        <Acao className="btn btn-ink btn-sm" onClick={() => add()} disabled={!title.trim()} aria-label="Adicionar pauta"><Plus size={18} /></Acao>
       </div>}
       <div className="list">
         {list.length === 0 && <p className="small muted">{tab === 'publicado' ? 'Nada publicado ainda.' : tab === 'agendado' ? 'Nenhum post programado.' : 'Nenhuma pauta. As ideias do Rittu da noite aparecem aqui.'}</p>}

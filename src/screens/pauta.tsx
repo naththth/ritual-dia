@@ -1,4 +1,5 @@
 // Pauta: o card recolhível no Hoje, a seção do menu (edição do dia, arquivo e salvas), a notícia aberta e os ajustes.
+import { Acao } from '../ui/acao';
 import { useRecursos } from '../sync/recursos';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
@@ -57,7 +58,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
     return (
       <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-erro">
         <span className="grow"><b>A Pauta de {today ? 'hoje' : dLabel(date)} não saiu</b><br /><span className="small muted">A busca falhou{(p.tentativas ?? 0) < 3 ? '; tento de novo sozinha em alguns minutos' : ''}.</span></span>
-        {today && logged && <button className="btn btn-ink btn-sm" onClick={() => void ask(true)}>Tentar agora</button>}
+        {today && logged && <Acao className="btn btn-ink btn-sm" onClick={() => ask(true)}>Tentar agora</Acao>}
       </div>
     );
   }
@@ -71,7 +72,7 @@ function PautaStatus({ p, date, compact }: { p: Pauta | null; date: DateKey; com
   return (
     <div className={`pt-status ${compact ? 'compact' : ''}`} data-testid="pauta-vazia">
       <span className="grow"><b>A Pauta de hoje ainda não chegou</b><br /><span className="small muted">{logged ? 'Ela sai sozinha no horário dos ajustes.' : 'Entre com Google para receber a Pauta.'}</span></span>
-      {logged && <button className="btn btn-ink btn-sm" onClick={() => void ask(false)} data-testid="pauta-montar">Montar agora</button>}
+      {logged && <Acao className="btn btn-ink btn-sm" onClick={() => ask(false)} data-testid="pauta-montar">Montar agora</Acao>}
     </div>
   );
 }
@@ -308,7 +309,7 @@ export function PautaNewsScreen() {
         <NewsImage src={item.imagem} capa={l.capa} />
         <button className="pt-float l" aria-label="Voltar" onClick={back}><ArrowRight size={20} style={{ transform: 'rotate(180deg)' }} /></button>
         <span className="pt-float-r">
-          <button className="pt-float" aria-label="Compartilhar" onClick={() => void share()}><Share2 size={19} /></button>
+          <Acao className="pt-float" aria-label="Compartilhar" onClick={() => share()}><Share2 size={19} /></Acao>
           <button className="pt-float" aria-label={saved ? 'Tirar das salvas' : 'Salvar notícia'} aria-pressed={saved} onClick={() => void toggleSaved(date, item.id)} data-testid="pauta-salvar">{saved ? <BookmarkCheck size={19} /> : <Bookmark size={19} />}</button>
         </span>
       </div>
@@ -355,7 +356,7 @@ export function PautaNewsScreen() {
             <span className="pt-todo-ic"><ListPlus size={21} /></span>
             <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <span><b>Pra levar adiante:</b> {item.acao}</span>
-              <button className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast(`Virou tarefa em ${trabalho}.`); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : `Virar tarefa - ${trabalho}`}</button>
+              <Acao className="btn btn-line btn-sm" style={{ alignSelf: 'flex-start' }} disabled={tasked} onClick={async () => { await itemToTask(date, item); toast(`Virou tarefa em ${trabalho}.`); }} data-testid="pauta-tarefa">{tasked ? <><Check size={15} /> Está nas tarefas</> : `Virar tarefa - ${trabalho}`}</Acao>
             </span>
           </div>
         )}
@@ -490,7 +491,7 @@ export function PautaSettingsScreen() {
 
       <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {savedAt && <span className="small" style={{ color: 'var(--ok)', textAlign: 'center', fontWeight: 600 }} data-testid="pauta-salvo">Salvo às {savedAt} - vale a partir da próxima edição</span>}
-        {savedAt && logged && !pago && <button className="link small" style={{ alignSelf: 'center' }} onClick={() => void redo()}>Refazer a de hoje com estes ajustes</button>}
+        {savedAt && logged && !pago && <Acao className="link small" style={{ alignSelf: 'center' }} onClick={() => redo()}>Refazer a de hoje com estes ajustes</Acao>}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 // Rituais guiados. Manhã (antes do trabalho): como acordou, o básico, uma pergunta e o foco, a marca e a leitura do dia.
 // Noite: como foi, o dia em resumo, uma pergunta e o amanhã. Não repete as áreas: lê o que elas registraram e pergunta o que elas não perguntam.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { BodyCheck } from './BodyCheck';
 import { useEffect, useLayoutEffect, useState } from 'react';
@@ -347,7 +348,7 @@ function DayStep({ date, d, onDone }: { date: DateKey; d: RitualData; onDone: ()
         {a.deitar && <div className="rt-item"><span className="rt-ic"><Moon size={18} /></span><span className="grow"><b>Deitar às {a.deitar}</b></span></div>}
         <PautaRitualLine date={date} />
       </div>
-      {!busy && <button className="link small" style={{ alignSelf: 'center', marginTop: 10 }} onClick={() => void run()}><RefreshCw size={13} style={{ verticalAlign: '-2px' }} /> Outra leitura</button>}
+      {!busy && <Acao className="link small" style={{ alignSelf: 'center', marginTop: 10 }} onClick={() => run()}><RefreshCw size={13} style={{ verticalAlign: '-2px' }} /> Outra leitura</Acao>}
       <Foot primary="Começar o dia" onPrimary={onDone} testId="rt-start" />
     </>
   );

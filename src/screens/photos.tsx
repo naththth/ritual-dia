@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useEffect, useState } from 'react';
 import { usePhotoPicker } from '../ui/PhotoPicker';
 import { Camera, Trash2 } from 'lucide-react';
@@ -60,7 +61,7 @@ export function PhotoStrip({ date, period, photos }: { date: DateKey; period: Sk
         {pick.el}
       </div>
       <Sheet open={!!view} onClose={() => setView(undefined)} title="Foto" sub={view ? `${view.date}, ${PERIOD_LABEL[view.period]}` : ''}
-        footer={<button className="btn btn-danger" onClick={() => view && del(view)}><Trash2 size={18} />Excluir foto</button>}>
+        footer={<Acao className="btn btn-danger" onClick={() => view && del(view)}><Trash2 size={18} />Excluir foto</Acao>}>
         {view && <FullPhoto p={view} />}
       </Sheet>
       {confirmEl}

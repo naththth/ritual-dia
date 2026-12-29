@@ -1,3 +1,4 @@
+import { Acao, useOcupado } from '../ui/acao';
 import { useEffect, useState } from 'react';
 import { Bell, BellOff, Plus, Trash2, Moon, RefreshCw, Link2, Wrench } from 'lucide-react';
 import { DEFAULT_SLEEP, bedFor, hoursLabel, scheduleFromSleep, sleepPlan, wakeFor } from '../domain/sleep';
@@ -45,19 +46,19 @@ export function RemindersSection() {
           {status === 'on' ? (
             <>
               <span className="small row" style={{ gap: 6 }}><Bell size={16} />Notificações ligadas neste aparelho</span>
-              <button className="btn btn-soft btn-sm" onClick={async () => { try { await testPush(); toast('Notificação de teste enviada'); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Testar</button>
-              <button className="btn btn-soft btn-sm" onClick={async () => { await disablePush(); setStatus('off'); toast('Notificações desligadas neste aparelho'); }}><BellOff size={15} />Desligar</button>
+              <Acao className="btn btn-soft btn-sm" onClick={async () => { try { await testPush(); toast('Notificação de teste enviada'); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Testar</Acao>
+              <Acao className="btn btn-soft btn-sm" onClick={async () => { await disablePush(); setStatus('off'); toast('Notificações desligadas neste aparelho'); }}><BellOff size={15} />Desligar</Acao>
             </>
           ) : status === 'unsupported' ? (
             <span className="small">{semNotificacao(aparelho(), instalado())}</span>
           ) : status === 'denied' ? (
             <span className="small">{notificacaoBloqueada(aparelho())}</span>
           ) : (
-            <button className="btn btn-ink btn-sm" disabled={busy} onClick={async () => {
+            <Acao className="btn btn-ink btn-sm" disabled={busy} onClick={async () => {
               setBusy(true);
               try { await enablePush(); setStatus('on'); toast('Pronto. Você deve receber uma notificação de teste.', undefined, 'default', { important: true }); }
               catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
-            }} data-testid="push-enable"><Bell size={16} />Ativar notificações</button>
+            }} data-testid="push-enable"><Bell size={16} />Ativar notificações</Acao>
           )}
         </div>
       )}
@@ -146,7 +147,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
         <Chip on={sp.bed} onClick={() => setS({ bed: !sp.bed })}>Aviso 15 min antes de deitar</Chip>
         <Chip on={!!sp.weekendWake} onClick={() => setS({ weekendWake: sp.weekendWake ? undefined : '07:30' })}>Outro horário no fim de semana</Chip>
       </div>
-      <button className="btn btn-ink btn-block" style={{ marginTop: 12 }} onClick={organize} data-testid="sleep-organize">Organizar meus horários pelo sono</button>
+      <Acao className="btn btn-ink btn-block" style={{ marginTop: 12 }} onClick={organize} data-testid="sleep-organize">Organizar meus horários pelo sono</Acao>
       <p className="field-hint">Ajusta pele da manhã, café, abertura do dia, fechar o dia e pele da noite em volta desses horários. Almoço, lanche e jantar ficam como estão.</p>
       {sp.alarm && <p className="field-hint">O alarme do Rittu é uma notificação que toca e vibra até você tocar nela. {aparelho() === 'iphone' ? 'O iPhone pode silenciá-la no modo Foco e não a deixa vibrar sem parar' : 'O Android pode segurá-la no modo Não perturbe ou na economia de bateria'}, então deixe também o despertador do celular às {sp.wake} como garantia.</p>}
     </Fold>
@@ -164,7 +165,7 @@ export function IntervalsSection() {
   const session = useSync((s) => s.session);
   const [key, setKey] = useState('');
   const [athlete, setAthlete] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado('intervals');
   if (!settings) return null;
   const conn = settings.intervals;
   const run = async () => {
@@ -181,8 +182,8 @@ export function IntervalsSection() {
         <>
           <p className="small" style={{ marginTop: 4 }}>Conectado pelo intervals.icu. A cada hora o Rittu envia os treinos planejados dos próximos 7 dias: os pedais aparecem no MyWhoosh e as corridas vão ao relógio, com alvo de FC em cada bloco. E recebe os treinos feitos, sono, VFC, FC de repouso e passos.{conn.lastSync ? ` Última atualização: ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
           <div className="row wrap" style={{ gap: 8 }}>
-            <button className="btn btn-ink btn-sm" onClick={run} disabled={busy} data-testid="intervals-sync"><RefreshCw size={15} />{busy ? 'Atualizando…' : 'Atualizar agora'}</button>
-            <button className="btn btn-soft btn-sm" onClick={async () => { try { await desconectar('intervals'); await update<'settings'>('settings', { intervals: { connected: false } }); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</button>
+            <Acao className="btn btn-ink btn-sm" onClick={run} disabled={busy} data-testid="intervals-sync"><RefreshCw size={15} />{busy ? 'Atualizando…' : 'Atualizar agora'}</Acao>
+            <Acao className="btn btn-soft btn-sm" onClick={async () => { try { await desconectar('intervals'); await update<'settings'>('settings', { intervals: { connected: false } }); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</Acao>
           </div>
         </>
       ) : (
@@ -195,11 +196,11 @@ export function IntervalsSection() {
           </ol>
           <input value={athlete} onChange={(e) => setAthlete(e.target.value)} placeholder="Athlete ID, ex.: i123456" aria-label="Athlete ID" />
           <input data-cod value={key} onChange={(e) => setKey(e.target.value)} placeholder="API Key" aria-label="API Key do intervals.icu" style={{ marginTop: 8 }} autoComplete="off" />
-          <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || key.trim().length < 10} onClick={async () => {
+          <Acao className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || key.trim().length < 10} onClick={async () => {
             setBusy(true);
             try { await conectar('intervals', key, { atleta: athlete }); setKey(''); await run(); }
             catch (e: any) { toast(e.message, undefined, 'error'); setBusy(false); }
-          }}>Conectar</button>
+          }}>Conectar</Acao>
         </>
       )}
     </Fold>
@@ -222,7 +223,7 @@ export function DevAssistSection() {
         <>
           <p className="small" style={{ marginTop: 4 }}>Conectado. Cada "Finalizar ajuste" chama o Claude, que faz a mudança, testa, publica e responde na própria sessão.</p>
           <div className="row wrap" style={{ gap: 8 }}>
-            <button className="btn btn-soft btn-sm" onClick={async () => { await removeDevRoutine(); await update<'settings'>('settings', { devAssist: { ...da, connected: false } }); toast('Desconectado'); }}>Desconectar</button>
+            <Acao className="btn btn-soft btn-sm" onClick={async () => { await removeDevRoutine(); await update<'settings'>('settings', { devAssist: { ...da, connected: false } }); toast('Desconectado'); }}>Desconectar</Acao>
           </div>
         </>
       ) : (
@@ -234,7 +235,7 @@ export function DevAssistSection() {
           </ol>
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" aria-label="Endereço da tarefa" autoComplete="off" />
           <input data-cod value={token} onChange={(e) => setToken(e.target.value)} placeholder="Chave (sk-ant-…)" aria-label="Chave da tarefa" style={{ marginTop: 8 }} autoComplete="off" />
-          <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || !url.trim() || token.trim().length < 20} onClick={async () => {
+          <Acao className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || !url.trim() || token.trim().length < 20} onClick={async () => {
             setBusy(true);
             try {
               await saveDevRoutine(url, token);
@@ -242,7 +243,7 @@ export function DevAssistSection() {
               await update<'settings'>('settings', { devAssist: { ...da, connected: true } });
               setUrl(''); setToken(''); toast('Claude conectado');
             } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
-          }}>Conectar</button>
+          }}>Conectar</Acao>
         </>
       )}
     </Fold>

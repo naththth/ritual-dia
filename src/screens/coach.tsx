@@ -1,4 +1,5 @@
 // A treinadora na aba Treino: ela conta como foi, o que é diferente nos treinos e nos dias, e o app se ajusta.
+import { Acao } from '../ui/acao';
 import { avisarSemIA, useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, History, Plus, Send, Sparkles, Undo2, X } from 'lucide-react';
@@ -169,7 +170,7 @@ function CoachSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             {rules.map((r) => (
               <li key={r.id}>
                 <span><b>Regra.</b> {r.text}{r.weekdays?.length ? ` - ${r.weekdays.map((d) => DAYS[d]).join(', ')}` : ''}{r.from || r.to ? ` - ${r.from ?? '00:00'}–${r.to ?? '23:59'}` : ''}</span>
-                <button className="icon-btn" aria-label="Remover regra" onClick={() => removeRule(r.id)}><X size={16} /></button>
+                <Acao className="icon-btn" aria-label="Remover regra" onClick={() => removeRule(r.id)}><X size={16} /></Acao>
               </li>
             ))}
             {prefs.map((p) => (
@@ -218,7 +219,7 @@ function CoachSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
               <div className="nf coach-done" data-testid="coach-done">
                 <b>{m.undone ? 'Desfeito' : 'Mudei no app'}</b>
                 <ul className={m.undone ? 'struck' : ''}>{m.done.map((d, k) => <li key={k}>{d}</li>)}</ul>
-                {i === lastWithUndo && <button className="link" onClick={() => undo(i)} data-testid="coach-undo"><Undo2 size={14} style={{ verticalAlign: '-2px' }} /> Desfazer</button>}
+                {i === lastWithUndo && <Acao className="link" onClick={() => undo(i)} data-testid="coach-undo"><Undo2 size={14} style={{ verticalAlign: '-2px' }} /> Desfazer</Acao>}
               </div>
             ) : null}
             {m.proposal ? <ProposalCard p={m.proposal} busy={approving === i} onApprove={() => void approve(i)} onDiscard={() => discard(i)} onChange={(p) => change(i, p)} /> : null}

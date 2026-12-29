@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Droplets, Dumbbell, Moon, MoonStar, Ruler, Sun, Sunrise, Utensils, ListPlus, Upload, Coffee, Pill, Smile, Feather } from 'lucide-react';
@@ -148,7 +149,7 @@ function MeasureSheet({ open, onClose }: { open: boolean; onClose: () => void })
     onClose();
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Medida de meta" sub={shortLabel(date)} footer={active.length ? <button className="btn btn-ink" onClick={save}>Registrar medida</button> : <button className="btn btn-ink" onClick={() => { onClose(); afterSheetClose(() => nav('/habitos?nova=meta')); }} data-testid="measure-new-goal">Criar uma meta</button>}>
+    <Sheet open={open} onClose={onClose} title="Medida de meta" sub={shortLabel(date)} footer={active.length ? <Acao className="btn btn-ink" onClick={save}>Registrar medida</Acao> : <button className="btn btn-ink" onClick={() => { onClose(); afterSheetClose(() => nav('/habitos?nova=meta')); }} data-testid="measure-new-goal">Criar uma meta</button>}>
       {active.length === 0 ? <p className="muted">Medidas servem para metas com número (peso de um exercício, km, um valor guardado). Você ainda não tem nenhuma: crie a primeira em Hábitos e metas.</p> : (
         <>
           <div className="chips">{active.map((g) => <Chip key={g.id} on={goalId === g.id} onClick={() => setGoalId(g.id)}>{g.title}</Chip>)}</div>

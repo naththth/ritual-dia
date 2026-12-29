@@ -1,4 +1,5 @@
 // O que sai do app: resumo para o profissional e lista de compras da semana.
+import { Acao } from '../ui/acao';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -38,7 +39,7 @@ export function ResumoScreen() {
       <Seg value={dias} onChange={setDias} options={[{ id: '14', label: '2 semanas' }, { id: '28', label: '4 semanas' }, { id: '56', label: '8 semanas' }]} label="Período" />
       {r && <>
         <div className="row wrap no-print" style={{ gap: 8, margin: '14px 0' }}>
-          <button className="btn btn-ink btn-sm" onClick={() => levar(r.titulo, resumoTexto(r))} data-testid="resumo-levar"><Share2 size={16} />Compartilhar</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => levar(r.titulo, resumoTexto(r))} data-testid="resumo-levar"><Share2 size={16} />Compartilhar</Acao>
           <button className="btn btn-soft btn-sm" onClick={() => copiar(resumoTexto(r))}><Copy size={16} />Copiar</button>
           <button className="btn btn-soft btn-sm" onClick={() => window.print()}><Printer size={16} />Imprimir</button>
         </div>
@@ -68,7 +69,7 @@ export function ComprasScreen() {
       <Seg value={qual} onChange={setQual} options={[{ id: 'esta', label: 'Próximos 7 dias' }, { id: 'proxima', label: 'Semana que vem' }]} label="Semana" />
       {!lista.length ? <Empty text="A lista sai do seu plano alimentar, e ainda não há refeições planejadas para esses dias." action={<button className="btn btn-ink" onClick={() => nav('/alimentacao/plano')}>Abrir o plano</button>} /> : <>
         <div className="row wrap" style={{ gap: 8, margin: '14px 0' }}>
-          <button className="btn btn-ink btn-sm" onClick={() => levar('Compras da semana', comprasTexto(lista.filter((i) => !pegos.includes(i.foodId))))}><Share2 size={16} />Compartilhar</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => levar('Compras da semana', comprasTexto(lista.filter((i) => !pegos.includes(i.foodId))))}><Share2 size={16} />Compartilhar</Acao>
           <span className="small muted" style={{ alignSelf: 'center' }}>{pegos.filter((p) => lista.some((i) => i.foodId === p)).length} de {lista.length} no carrinho</span>
         </div>
         {[...new Set(lista.map((i) => i.tipo))].map((t) => (

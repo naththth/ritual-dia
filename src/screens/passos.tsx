@@ -1,4 +1,5 @@
 // Primeiros passos: o que falta para o app funcionar do jeito que a pessoa escolheu. Some sozinho quando tudo está pronto.
+import { Acao } from '../ui/acao';
 import { useCortesia, useSemIA } from '../ui/semia';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronRight, X } from 'lucide-react';
@@ -44,7 +45,7 @@ export function PrimeirosPassos() {
   const feitos = p.length - falta.length;
   return (
     <section className="block b-paper pp" data-testid="primeiros-passos" aria-label="Primeiros passos">
-      <div className="bh"><h2>Primeiros passos</h2><button className="icon-btn" aria-label="Dispensar os primeiros passos" onClick={() => update<'settings'>('settings', { setup: { ...s.setup!, dispensado: true } })}><X size={20} /></button></div>
+      <div className="bh"><h2>Primeiros passos</h2><Acao className="icon-btn" aria-label="Dispensar os primeiros passos" onClick={() => update<'settings'>('settings', { setup: { ...s.setup!, dispensado: true } })}><X size={20} /></Acao></div>
       <div className="pp-bar" role="img" aria-label={`${feitos} de ${p.length} prontos`}>{p.map((x) => <i key={x.id} className={x.feito ? 'on' : ''} />)}</div>
       {falta.slice(0, 3).map((x, i) => (
         <button key={x.id} className={`pp-row ${i === 0 ? 'agora' : ''}`} onClick={x.ir} data-testid={`pp-${x.id}`}><span className="grow"><b>{x.titulo}</b><span className="small">{x.sub}</span></span><ChevronRight size={18} /></button>

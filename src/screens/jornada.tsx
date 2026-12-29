@@ -1,5 +1,6 @@
 // Entrada de uma pessoa nova: uma tela curta por área escolhida, antes do Hoje. O que ela responde já vai para o lugar
 // certo (perfil, ciclo, sono, Pauta, rastreadores), então cada área abre funcionando. Tudo dá para pular e mudar depois.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -137,7 +138,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
       </div>
       <div className="wz-foot">
         {volta && <button className="btn btn-soft" disabled={lendo} onClick={() => ir(pos - 1)}>Voltar</button>}
-        <button className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => void seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</button>
+        <Acao className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : 'Continuar'}</Acao>
       </div>
     </div>
   );

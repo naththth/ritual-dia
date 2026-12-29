@@ -1,5 +1,6 @@
 import { CheckinGeral } from './checkin-geral';
 import { camposDoCheckin, leituraDe, oscilaDe, palavraMente } from '../domain/checkin';
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { semEspecialista } from '../domain/planos';
 import { deleteRecord } from '../domain/actions';
@@ -49,7 +50,7 @@ function AlertCard({ a, compact }: { a: MindAlert; compact?: boolean }) {
           <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
             {compact && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => nav('/mente')}>Ver</button>}
             {!compact && a.action && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => nav(a.action!.to)}>{semIA ? semEspecialista(a.action.label) : a.action.label}</button>}
-            <button className="link small" onClick={() => void dismissAlert(a.id)}>Entendi</button>
+            <Acao className="link small" onClick={() => dismissAlert(a.id)}>Entendi</Acao>
           </div>
         </div>
       </div>
@@ -126,7 +127,7 @@ export function CoffeeSheet({ open, onClose, date }: { open: boolean; onClose: (
           <div key={c.id} className="row-item cf-row" data-testid={`coffee-row-${c.id}`}>
             <TimeInput value={c.time} onChange={(v) => void update<'caffeine'>(c.id, { time: v })} label={`Horário do ${c.label}`} style={{ width: 72, textAlign: 'center' }} />
             <span className="grow">{c.label} <span className="muted">- {c.mg} mg</span></span>
-            <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, `${c.label} apagado`, 'caffeine')}><Trash2 size={16} /></button>
+            <Acao className="icon-btn" aria-label="Apagar" onClick={() => deleteRecord(c.id, `${c.label} apagado`, 'caffeine')}><Trash2 size={16} /></Acao>
           </div>
         ))}
       </>}
@@ -243,7 +244,7 @@ export function CareCard({ data, force, onClose }: { data?: { days: MindDay[]; a
           ))}
         </>}
         {care.pequeno_passo && <p className="notice calm" style={{ marginTop: 12 }}><b>Um passo pequeno:</b> {care.pequeno_passo}</p>}
-        {!care.offline && <button className="link small" style={{ marginTop: 20, display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => void load(care)} data-testid="care-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outra sugestão'}</button>}
+        {!care.offline && <Acao className="link small" style={{ marginTop: 20, display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => load(care)} data-testid="care-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outra sugestão'}</Acao>}
         {care.offline && !semIA && <p className="tiny muted" style={{ marginTop: 8 }}>Sem conexão com a IA agora: esta é uma respiração pronta.</p>}
       </>}
     </section>
@@ -413,7 +414,7 @@ export function CheckinScreen() {
         </>}
         <span className="label">Uma linha, se quiser</span>
         <textarea rows={2} value={st.note ?? ''} onChange={(e) => set({ note: e.target.value })} placeholder={semIA ? 'O que quiser lembrar deste momento' : 'A especialista da Mente lê; as outras, não'} data-testid="checkin-note" />
-        <button className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={save} data-testid="checkin-save">Pronto</button>
+        <Acao className="btn btn-ink btn-block" style={{ marginTop: 18 }} onClick={save} data-testid="checkin-save">Pronto</Acao>
       </>
     </div>
   );
@@ -435,7 +436,7 @@ function SleepStage() {
         {prog.final && prog.final !== prog.goal ? ` Próxima etapa: ${prog.final}, quando 5 noites da semana baterem a meta.` : ''}
         {' '}Café só até as {String(Math.floor(((toMin(prog.goal)! - 8 * 60) + 1440) % 1440 / 60)).padStart(2, '0')}:{String(((toMin(prog.goal)! - 8 * 60) + 1440) % 60).padStart(2, '0')}.
       </p>
-      {prog.ready && <button className="pill-act pa-lilac" style={{ marginTop: 10 }} onClick={() => void advance()} data-testid="bed-advance">Passar para {prog.final}</button>}
+      {prog.ready && <Acao className="pill-act pa-lilac" style={{ marginTop: 10 }} onClick={() => advance()} data-testid="bed-advance">Passar para {prog.final}</Acao>}
     </section>
   );
 }
@@ -743,7 +744,7 @@ export function IntakeScreen() {
           <div key={c.id} className="row-item">
             <span className="num small" style={{ width: 70 }}>{shortLabel(c.date)}</span>
             <span className="grow">{c.text}{c.itemId ? <span className="muted"> - {items?.find((i) => i.id === c.itemId)?.name}</span> : null}</span>
-            <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(c.id, 'Mudança apagada', 'change')}><Trash2 size={16} /></button>
+            <Acao className="icon-btn" aria-label="Apagar" onClick={() => deleteRecord(c.id, 'Mudança apagada', 'change')}><Trash2 size={16} /></Acao>
           </div>
         ))}
       </>
@@ -771,7 +772,7 @@ function IntakeSheet({ item, onClose, count }: { item: Intake | 'new' | null; on
   };
   return (
     <Sheet open={!!item} onClose={onClose} title={item === 'new' ? 'Novo item' : 'Editar'} testId="intake-sheet"
-      footer={<button className="btn btn-ink grow" onClick={save} data-testid="intake-save">{item === 'new' ? 'Adicionar' : 'Pronto'}</button>}>
+      footer={<Acao className="btn btn-ink grow" onClick={save} data-testid="intake-save">{item === 'new' ? 'Adicionar' : 'Pronto'}</Acao>}>
       <span className="label" style={{ marginTop: 0 }}>Nome</span>
       <input value={f.name ?? ''} onChange={(e) => set({ name: e.target.value })} data-testid="intake-name" />
       <span className="label">Tipo</span>
@@ -812,7 +813,7 @@ function IntakeSheet({ item, onClose, count }: { item: Intake | 'new' | null; on
         {f.type === 'medicamento' && !semIA && <Switch on={!!f.shareCare} onChange={(v) => set({ shareCare: v })} label="Dermatologista e nutricionista podem ver" hint="Vitaminas e suplementos elas já veem. Remédios, só se você ligar aqui." />}
         <Switch on={f.active !== false} onChange={(v) => set({ active: v })} label="Tomando agora" />
       </div>
-      {item !== 'new' && <button className="link" style={{ color: 'var(--alert)', marginTop: 12 }} onClick={del}>Apagar</button>}
+      {item !== 'new' && <Acao className="link" style={{ color: 'var(--alert)', marginTop: 12 }} onClick={del}>Apagar</Acao>}
       {ask}
     </Sheet>
   );
@@ -829,7 +830,7 @@ function ChangeSheet({ open, onClose, items }: { open: boolean; onClose: () => v
     toast('Mudança anotada. Começa o modo observação.'); onClose();
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Mudança do médico" testId="change-sheet" footer={<button className="btn btn-ink grow" onClick={save}>Registrar mudança</button>}>
+    <Sheet open={open} onClose={onClose} title="Mudança do médico" testId="change-sheet" footer={<Acao className="btn btn-ink grow" onClick={save}>Registrar mudança</Acao>}>
       <span className="label" style={{ marginTop: 0 }}>O que mudou</span>
       <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex.: dose da noite passou para 750 mg" />
       <span className="label">Item</span>

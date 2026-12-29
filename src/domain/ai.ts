@@ -1,3 +1,4 @@
+import { emVoo } from '../lib/emVoo';
 import { regrasDeEscrita } from './escrita';
 // Ponte com o assistente (função privada no Supabase). O app manda só o contexto necessário.
 import { comNomeNovo } from '../lib/nomeAntigo';
@@ -70,7 +71,13 @@ function friendly(msg: string) {
   return msg;
 }
 
-export async function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
+const umSo = emVoo();
+/** Toda chamada à IA passa por aqui. Pedido idêntico a um que ainda não voltou espera a mesma resposta: não gasta duas vezes. */
+export function askAI<T = any>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
+  return umSo(JSON.stringify([task, context, images, files]), () => pedir<T>(task, context, images, files));
+}
+
+async function pedir<T>(task: AITask, context: unknown, images?: { mime: string; data: string }[], files?: { bucket: string; path: string; mime: string }[]): Promise<T> {
   if (desligada) throw new Error('A IA está desligada em Ajustes, Privacidade.');
   if (semPlano && !cortesiaDoPedido(task, context)) throw new Error('A IA faz parte dos planos Ritmo, Rito e Rito Livre. Veja em Ajustes, Planos.');
   const fake = testAI();

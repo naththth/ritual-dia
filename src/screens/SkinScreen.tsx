@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -251,7 +252,7 @@ export function SkinScreen() {
         <div className="out-today" data-testid="skin-out-today">
           <span className="small muted">Fora de hoje, não entram no registro:</span>
           <div className="chips">
-            {outToday.map((x) => <button key={x.skipId} className="chip out-chip" onClick={() => void deleteRecord(x.skipId, `${byId.get(x.id)!.name} voltou para hoje`)} aria-label={`Trazer ${byId.get(x.id)!.name} de volta`}><RotateCcw size={14} />{byId.get(x.id)!.name}</button>)}
+            {outToday.map((x) => <Acao key={x.skipId} className="chip out-chip" onClick={() => deleteRecord(x.skipId, `${byId.get(x.id)!.name} voltou para hoje`)} aria-label={`Trazer ${byId.get(x.id)!.name} de volta`}><RotateCcw size={14} />{byId.get(x.id)!.name}</Acao>)}
           </div>
         </div>
       )}
@@ -319,9 +320,9 @@ export function SkinScreen() {
 
       <div className="save-bar">
         {log ? (
-          <button className="btn btn-soft" onClick={async () => { await deleteRecord(skinId(date, period), 'Registro da rotina apagado', 'skin'); }}>Apagar</button>
+          <Acao className="btn btn-soft" onClick={async () => { await deleteRecord(skinId(date, period), 'Registro da rotina apagado', 'skin'); }}>Apagar</Acao>
         ) : (
-          <button className="btn btn-soft" onClick={() => save(true)}>Pular</button>
+          <Acao className="btn btn-soft" onClick={() => save(true)}>Pular</Acao>
         )}
         <button className="btn btn-ink grow" onClick={async () => { await flush.current(); back(); }} data-testid="skin-save">Pronto{shown.length ? ` - ${used.length} de ${shown.length}` : ''}</button>
       </div>

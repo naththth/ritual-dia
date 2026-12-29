@@ -1,3 +1,4 @@
+import { Acao } from '../../ui/acao';
 import { useState } from 'react';
 import { usePhotoPicker } from '../../ui/PhotoPicker';
 import { Camera, Sparkles } from 'lucide-react';
@@ -91,7 +92,7 @@ export function ProductForm({ product, initial, onDone }: { product?: Product; i
       {aiAvailable() && (
         <div className="row wrap" style={{ gap: 8, marginBottom: 6 }}>
           <button className="btn btn-ink btn-sm" disabled={reading} onClick={camPick.open} data-testid="product-photo"><Camera size={16} /> {reading ? 'Identificando…' : 'Foto da embalagem'}</button>
-          {(d.name?.trim() || product) && <button className="btn btn-soft btn-sm" disabled={reading} onClick={() => identify()} data-testid="product-ai"><Sparkles size={16} /> {info.purpose ? 'Refazer ficha com IA' : 'Completar ficha com IA'}</button>}
+          {(d.name?.trim() || product) && <Acao className="btn btn-soft btn-sm" disabled={reading} onClick={() => identify()} data-testid="product-ai"><Sparkles size={16} /> {info.purpose ? 'Refazer ficha com IA' : 'Completar ficha com IA'}</Acao>}
           {camPick.el}
           <p className="field-hint" style={{ flexBasis: '100%', margin: 0 }}>Frente e verso ajudam: o verso traz a lista de ingredientes e o modo de uso.</p>
         </div>
@@ -101,7 +102,7 @@ export function ProductForm({ product, initial, onDone }: { product?: Product; i
         <div className="pf-photo-acts">
           <span className="small muted">{d.image ? (d.imageSrc ? 'Foto achada na internet' : 'Sua foto') : 'Sem foto ainda'}</span>
           <div className="row wrap" style={{ gap: 6 }}>
-            {aiAvailable() && <button className="btn btn-soft btn-sm" disabled={imgBusy} onClick={another} data-testid="product-img-search"><RefreshCw size={15} /> {imgBusy ? 'Buscando…' : d.image ? 'Outra da internet' : 'Buscar na internet'}</button>}
+            {aiAvailable() && <Acao className="btn btn-soft btn-sm" disabled={imgBusy} onClick={another} data-testid="product-img-search"><RefreshCw size={15} /> {imgBusy ? 'Buscando…' : d.image ? 'Outra da internet' : 'Buscar na internet'}</Acao>}
             <button className="btn btn-soft btn-sm" onClick={ownPick.open}><Camera size={15} /> Tirar foto</button>
           </div>
         </div>
@@ -139,7 +140,7 @@ export function ProductForm({ product, initial, onDone }: { product?: Product; i
       <input type="date" value={d.openedAt ?? ''} onChange={(e) => set({ openedAt: e.target.value || undefined })} aria-label="Data de abertura" />
       <div className="row" style={{ marginTop: 18 }}>
         <button className="btn btn-soft" onClick={() => onDone()}>Cancelar</button>
-        <button className="btn btn-ink grow" onClick={save} data-testid="product-save">Pronto</button>
+        <Acao className="btn btn-ink grow" onClick={save} data-testid="product-save">Pronto</Acao>
       </div>
     </div>
   );

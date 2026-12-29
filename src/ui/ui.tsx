@@ -1,3 +1,4 @@
+import { Acao } from './acao';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check as CheckIcon, X } from 'lucide-react';
@@ -17,13 +18,18 @@ export function whenHistoryIdle(fn: () => void) {
   setTimeout(tick, 16);
 }
 
-export function Sheet({ open, onClose, title, sub, children, footer, testId }: {
+export function Sheet({ open, onClose, title, sub, children, footer, testId, firme }: {
   open: boolean; onClose: () => void; title: ReactNode; sub?: ReactNode; children: ReactNode; footer?: ReactNode; testId?: string;
+  /** Esperando resposta: tocar fora não fecha (o X e o voltar, sim). */
+  firme?: boolean;
 }) {
+  const abriu = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
+    abriu.current = false;
+    const assenta = setTimeout(() => { abriu.current = true; }, 600);
     sheetDepth++;
     const marker = { sheet: sheetDepth, t: Date.now() + Math.random() };
     window.history.pushState({ ...(window.history.state ?? {}), ritualSheet: marker }, '');
@@ -40,6 +46,7 @@ export function Sheet({ open, onClose, title, sub, children, footer, testId }: {
     const root = document.getElementById('root') as (HTMLElement & { inert: boolean }) | null;
     if (root) { root.inert = true; root.setAttribute('aria-hidden', 'true'); }
     return () => {
+      clearTimeout(assenta);
       window.removeEventListener('popstate', onPop);
       document.body.style.overflow = prevOverflow;
       sheetDepth--;
@@ -50,7 +57,8 @@ export function Sheet({ open, onClose, title, sub, children, footer, testId }: {
   if (!open) return null;
   return createPortal(
     <>
-      <div className="scrim" onClick={onClose} />
+      {/* Quem toca várias vezes no botão que abriu a folha acerta o fundo: esses toques não a fecham. */}
+      <div className="scrim" onClick={() => { if (!firme && abriu.current) onClose(); }} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} data-testid={testId}>
         <div className="grab" />
         <div className="sh-head">
@@ -99,7 +107,7 @@ export function Toasts() {
         <div key={t.id} className={`toast ${t.tone === 'error' ? 'error' : ''}`} role="status">
           <span className="grow">{t.text}</span>
           {t.undo && (
-            <button onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</button>
+            <Acao onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</Acao>
           )}
         </div>
       ))}
@@ -117,7 +125,7 @@ export function AvisoFixo() {
       {avisos.map((t) => (
         <div key={t.id} className={`af-linha ${t.tone === 'error' ? 'error' : ''}`} role="status">
           <span className="grow">{t.text}</span>
-          {t.undo && <button className="af-acao" onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</button>}
+          {t.undo && <Acao className="af-acao" onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</Acao>}
           <button className="af-x" aria-label="Fechar aviso" onClick={() => dismiss(t.id)}><X size={18} /></button>
         </div>
       ))}
@@ -137,7 +145,7 @@ export function UndoSlot({ scope }: { scope: UndoScope }) {
       {mine.map((u) => (
         <div key={u.id} className="undo-row">
           <span className="grow">{u.text}</span>
-          <button type="button" onClick={async () => { drop(u.id); await u.run(); }}>Desfazer</button>
+          <Acao type="button" onClick={async () => { drop(u.id); await u.run(); }}>Desfazer</Acao>
         </div>
       ))}
     </div>

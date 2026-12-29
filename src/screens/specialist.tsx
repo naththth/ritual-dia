@@ -1,4 +1,5 @@
 // As especialistas de cada área e a montagem do plano em conversa: ela pergunta, monta, você comenta, ela ajusta.
+import { Acao } from '../ui/acao';
 import { useCortesia, useSemIA } from '../ui/semia';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Send, Sparkles } from 'lucide-react';
@@ -191,6 +192,8 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
   }, [msgs.length, busy]);
   useEffect(() => {
     if (!open) return;
+    // Fechou no meio de um pedido, ou antes de responder às perguntas: reabrir volta para onde estava, sem pedir de novo à IA.
+    if (busy || (msgs.length === 1 && msgs[0].questions?.length)) return;
     if (semIA && draft) return; // na cortesia, fechar sem querer não perde o plano já montado
     setMsgs([]); setDraft(null); setAnswers({}); setInput(''); setView(null);
     void step('perguntas', []);
@@ -276,11 +279,11 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={TITLE[domain]} sub={spec.who} testId="plan-chat"
+    <Sheet open={open} onClose={onClose} title={TITLE[domain]} sub={spec.who} testId="plan-chat" firme={!!busy}
       footer={draft ? (
         <>
           <button className="btn btn-soft" onClick={() => { setDraft(null); setView(null); onClose(); }} disabled={!!busy}>Descartar</button>
-          <button className="btn btn-ink grow" onClick={apply} disabled={!!busy} data-testid="chat-apply">Usar este plano</button>
+          <Acao className="btn btn-ink grow" onClick={apply} disabled={!!busy} data-testid="chat-apply">Usar este plano</Acao>
         </>
       ) : undefined}>
       <div className="chat" data-testid="chat-log">

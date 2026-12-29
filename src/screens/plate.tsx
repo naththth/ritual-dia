@@ -1,4 +1,5 @@
 // Foto do prato: a IA reconhece os alimentos e estima o peso; os nutrientes vêm das tabelas (TACO, IBGE, USDA). Ela revisa antes de entrar no prato.
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, X } from 'lucide-react';
 import { Sheet } from '../ui/ui';
@@ -50,8 +51,8 @@ export function PlateSheet({ file, mealLabel, onClose, onConfirm }: { file: File
   return (
     <Sheet open onClose={onClose} title="Foto do prato" sub={mealLabel} testId="plate-sheet"
       footer={rows
-        ? <button className="btn btn-ink grow" disabled={!chosen.length || busy} onClick={async () => { setBusy(true); try { await onConfirm(chosen); } finally { setBusy(false); } }} data-testid="plate-confirm">Adicionar ao {mealLabel.toLowerCase()} - {fmt(total.kcal)} kcal</button>
-        : <button className="btn btn-ink grow" disabled={busy} onClick={analyze} data-testid="plate-analyze">{busy ? 'Analisando o prato…' : 'Calcular'}</button>}>
+        ? <Acao className="btn btn-ink grow" disabled={!chosen.length || busy} onClick={async () => { setBusy(true); try { await onConfirm(chosen); } finally { setBusy(false); } }} data-testid="plate-confirm">Adicionar ao {mealLabel.toLowerCase()} - {fmt(total.kcal)} kcal</Acao>
+        : <Acao className="btn btn-ink grow" disabled={busy} onClick={analyze} data-testid="plate-analyze">{busy ? 'Analisando o prato…' : 'Calcular'}</Acao>}>
       {!rows ? (
         <>
           <img src={preview} alt="Foto do prato" className="plate-photo" />

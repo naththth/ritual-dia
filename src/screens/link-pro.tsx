@@ -1,4 +1,5 @@
 // Mandar o resumo por link e receber o plano de volta. Fica na tela de resumo; no Hoje, só o aviso de que chegou.
+import { Acao } from '../ui/acao';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Copy, Link2, Share2 } from 'lucide-react';
@@ -43,7 +44,7 @@ export function LinkProfissional({ area, resumo }: { area: AreaAcomp; resumo: Re
       {!pode ? <p className="small">Entre com Google, em Ajustes, para criar um link.</p> : url ? <>
         <p className="lk-url" data-testid="link-url">{url}</p>
         <p className="small muted" style={{ margin: '0 0 10px' }}>Guarde agora: por segurança, o endereço não aparece de novo.</p>
-        <div className="row wrap" style={{ gap: 8 }}><button className="btn btn-ink btn-sm" onClick={() => void enviar()}><Share2 size={16} />Enviar</button><button className="btn btn-soft btn-sm" onClick={() => void copiar()}><Copy size={16} />Copiar</button><button className="btn btn-sm btn-ghost" onClick={() => setUrl('')}>Pronto</button></div>
+        <div className="row wrap" style={{ gap: 8 }}><Acao className="btn btn-ink btn-sm" onClick={() => enviar()}><Share2 size={16} />Enviar</Acao><button className="btn btn-soft btn-sm" onClick={() => void copiar()}><Copy size={16} />Copiar</button><button className="btn btn-sm btn-ghost" onClick={() => setUrl('')}>Pronto</button></div>
       </> : <>
         <span className="label">O que mostrar</span>
         <div className="chips" role="group" aria-label="O que mostrar">{resumo.secoes.map((s) => <button key={s.titulo} type="button" className={`chip ${fora.includes(s.titulo) ? '' : 'on'}`} aria-pressed={!fora.includes(s.titulo)} onClick={() => setFora((f) => (f.includes(s.titulo) ? f.filter((x) => x !== s.titulo) : [...f, s.titulo]))}>{s.titulo}</button>)}</div>
@@ -51,7 +52,7 @@ export function LinkProfissional({ area, resumo }: { area: AreaAcomp; resumo: Re
         <input id="lk-para" value={para} maxLength={60} onChange={(e) => setPara(e.target.value)} placeholder="Ex.: Dra. Paula" data-testid="link-para" />
         <span className="label">Vale por</span>
         <Seg value={dias} onChange={setDias} options={[{ id: '7', label: '7 dias' }, { id: '30', label: '30 dias' }]} label="Validade" />
-        <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={busy || !secoes.length} onClick={() => void criar()} data-testid="link-criar"><Link2 size={17} />{busy ? 'Criando…' : 'Criar link'}</button>
+        <Acao className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={busy || !secoes.length} onClick={() => criar()} data-testid="link-criar"><Link2 size={17} />{busy ? 'Criando…' : 'Criar link'}</Acao>
         <p className="field-hint">Qualquer pessoa com o endereço consegue abrir. Mande só para quem te atende.</p>
       </>}
       {!!links?.length && <>
@@ -91,7 +92,7 @@ function Devolucao({ l, onMudou }: { l: LinkPro; onMudou?: () => void }) {
     <div className="lk-dev" data-testid="link-devolucao">
       <span className="small"><b>Plano enviado{l.devolvido_por ? ` por ${l.devolvido_por}` : ''}</b></span>
       <p className="lk-txt">{l.devolucao}</p>
-      {l.usado_em ? <span className="small muted">Já está no app.</span> : <button className="btn btn-ink btn-sm" onClick={() => void usar()} data-testid="link-usar"><Check size={16} />Usar este plano</button>}
+      {l.usado_em ? <span className="small muted">Já está no app.</span> : <Acao className="btn btn-ink btn-sm" onClick={() => usar()} data-testid="link-usar"><Check size={16} />Usar este plano</Acao>}
       {confirmEl}
     </div>
   );

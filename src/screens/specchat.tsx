@@ -1,5 +1,6 @@
 // A dermatologista (Cuidados) e a nutricionista (Alimentação), no mesmo molde da treinadora:
 // conversa em sessões, o que ela já sabe, desfazer, e propostas que só valem depois do aprovo.
+import { Acao } from '../ui/acao';
 import { useRecursos } from '../sync/recursos';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, History, Plus, Send, Sparkles, Undo2, X } from 'lucide-react';
@@ -317,7 +318,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
                 <div className="nf coach-done" data-testid="spec-done">
                   <b>{m.undone ? 'Desfeito' : 'Mudei no app'}</b>
                   <ul className={m.undone ? 'struck' : ''}>{m.done.map((d, k) => <li key={k}>{d}</li>)}</ul>
-                  {i === lastWithUndo && <button className="link" onClick={() => undo(i)} data-testid="spec-undo"><Undo2 size={14} style={{ verticalAlign: '-2px' }} /> Desfazer</button>}
+                  {i === lastWithUndo && <Acao className="link" onClick={() => undo(i)} data-testid="spec-undo"><Undo2 size={14} style={{ verticalAlign: '-2px' }} /> Desfazer</Acao>}
                 </div>
               ) : null}
               {m.proposal?.kind === 'skin' ? <SkinProposalCard p={m.proposal} busy={approving === i} onApprove={() => void approve(i)} onDiscard={() => discard(i)} /> : null}
@@ -326,7 +327,7 @@ function SpecSheet({ domain, open, onClose }: { domain: ChatDomain; open: boolea
                 <div className="nf cap-lista" data-testid="ia-registros">
                   <b>{m.gravado ? 'Registrado' : 'Confira antes de registrar'}</b>
                   {m.registros.map((r, k) => { const l = linha(r); return <div key={k} className="cap-item"><span className="grow"><b>{l.t}</b>{l.s && <span className="small">{l.s}</span>}</span>{!m.gravado && <button className="icon-btn" aria-label={`Tirar ${l.t}`} onClick={() => tirarRegistro(i, k)}><X size={18} /></button>}</div>; })}
-                  {!m.gravado && <button className="btn btn-ink btn-block" disabled={gravando} onClick={() => void registrar(i)} data-testid="ia-registrar">{gravando ? 'Registrando…' : 'Registrar'}</button>}
+                  {!m.gravado && <Acao className="btn btn-ink btn-block" disabled={gravando} onClick={() => registrar(i)} data-testid="ia-registrar">{gravando ? 'Registrando…' : 'Registrar'}</Acao>}
                 </div>
               ) : null}
               {m.encaminhar ? <button className="pill-act pa-blue" style={{ alignSelf: 'flex-start', marginTop: 8 }} onClick={() => encaminhar(m.encaminhar!, i)} data-testid="ia-encaminhar">Levar para {NOME_ESPECIALISTA[m.encaminhar.domain]}</button> : null}

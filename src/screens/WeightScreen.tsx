@@ -1,4 +1,5 @@
 // Peso: onde está, para onde vai, em que ritmo. As pesagens vêm do Garmin/intervals ou do registro aqui.
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Target } from 'lucide-react';
 import { useAll, useSettings } from '../db/hooks';
@@ -157,7 +158,7 @@ function EntrySheet({ entry, onClose, profile, latest }: { entry: { date: DateKe
   const del = async () => { await saveWeight(entry!.date, undefined); toast('Pesagem apagada'); onClose(); };
   return (
     <Sheet open={!!entry} onClose={onClose} title={entry?.kg ? 'Corrigir pesagem' : 'Registrar peso'} testId="weight-sheet"
-      footer={<>{entry?.kg && <button className="btn btn-soft" onClick={del}>Apagar</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-save">{entry?.kg ? 'Pronto' : 'Registrar peso'}</button></>}>
+      footer={<>{entry?.kg && <Acao className="btn btn-soft" onClick={del}>Apagar</Acao>}<Acao className="btn btn-ink grow" onClick={save} data-testid="weight-save">{entry?.kg ? 'Pronto' : 'Registrar peso'}</Acao></>}>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 1, minWidth: 150 }}><span className="label" style={{ marginTop: 0 }}>Dia</span>
           <input type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Dia da pesagem" /></label>
@@ -197,7 +198,7 @@ function GoalSheet({ open, onClose, profile, current }: { open: boolean; onClose
   const clear = async () => { await update<'settings'>('settings', { profile: { ...(profile ?? {}), weightGoal: undefined } } as any); toast('Objetivo removido'); onClose(); };
   return (
     <Sheet open={open} onClose={onClose} title="Objetivo de peso" testId="weight-goal-sheet"
-      footer={<>{g.targetKg && <button className="btn btn-soft" onClick={clear}>Remover</button>}<button className="btn btn-ink grow" onClick={save} data-testid="weight-goal-save">Pronto</button></>}>
+      footer={<>{g.targetKg && <Acao className="btn btn-soft" onClick={clear}>Remover</Acao>}<Acao className="btn btn-ink grow" onClick={save} data-testid="weight-goal-save">Pronto</Acao></>}>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 1, minWidth: 130 }}><span className="label" style={{ marginTop: 0 }}>Peso objetivo (kg)</span>
           <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value.replace(/[^\d.,]/g, ''))} aria-label="Peso objetivo" data-testid="weight-target" /></label>

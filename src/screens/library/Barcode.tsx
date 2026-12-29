@@ -1,4 +1,5 @@
 // Leitor de código de barras pela câmera: o do navegador, quando existe (Chrome no Android), ou o nosso (iPhone e computador). Sem câmera, dá para digitar.
+import { Acao } from '../../ui/acao';
 import { useEffect, useRef, useState } from 'react';
 import { ScanBarcode } from 'lucide-react';
 import { Sheet } from '../../ui/ui';
@@ -84,7 +85,7 @@ function BarcodeSheet({ open, onClose, onFound, semTabela }: { open: boolean; se
       <span className="label">{supported ? 'Ou digite o código' : 'Digite o número embaixo das barras'}</span>
       <div className="row" style={{ gap: 8 }}>
         <input type="tel" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="7896..." aria-label="Código de barras" />
-        <button className="btn btn-ink" disabled={busy} onClick={() => find(code)}>Buscar</button>
+        <Acao className="btn btn-ink" disabled={busy} onClick={() => find(code)}>Buscar</Acao>
       </div>
     </Sheet>
   );

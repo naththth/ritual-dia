@@ -1,4 +1,5 @@
 // Tela que aparece quando a política muda ou a autorização foi retirada.
+import { Acao } from '../ui/acao';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { db } from '../db/db';
@@ -26,13 +27,13 @@ export function Consentimento({ retirado }: { retirado: boolean }) {
       </div>
       <div className="stack">
         <Aceite on={ok} onChange={setOk} />
-        <button className="btn btn-ink btn-block" disabled={!ok} data-testid="aceitar" onClick={() => void aceitar().catch(erro)}>Continuar no Rittu</button>
-        <button className="btn btn-line btn-block" data-testid="levar-dados" onClick={() => void levarDados(false).catch(erro)}><Download size={17} />Baixar meus dados</button>
+        <Acao className="btn btn-ink btn-block" disabled={!ok} data-testid="aceitar" onClick={() => aceitar().catch(erro)}>Continuar no Rittu</Acao>
+        <Acao className="btn btn-line btn-block" data-testid="levar-dados" onClick={() => levarDados(false).catch(erro)}><Download size={17} />Baixar meus dados</Acao>
         {session && (
-          <button className="btn btn-ghost btn-block" onClick={async () => {
+          <Acao className="btn btn-ghost btn-block" onClick={async () => {
             if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Não dá para desfazer.', ok: 'Excluir definitivamente', danger: true }))) return;
             try { await apagarConta(); await signOut().catch(() => undefined); await db.delete(); location.reload(); } catch (e: any) { erro(e); }
-          }}>Excluir minha conta</button>
+          }}>Excluir minha conta</Acao>
         )}
       </div>
       {confirmEl}

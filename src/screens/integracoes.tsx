@@ -1,4 +1,5 @@
 // Central de integrações: cada pessoa entra com a própria conta. O que está ligado aparece primeiro.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -37,7 +38,7 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
     <>
       <ol className="small ig-passos">{passos.map((p, i) => <li key={i}>{p}</li>)}</ol>
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder={campo} aria-label={campo} data-cod autoComplete="off" autoCapitalize="none" spellCheck={false} data-testid={`ig-chave-${id}`} />
-      <button className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || v.trim().length < 10} onClick={() => faz(async () => { await onConectar(v.trim()); setV(''); setOutro(false); })} data-testid={`ig-conectar-${id}`}>{busy ? 'Conferindo…' : 'Conectar'}</button>
+      <Acao className="btn btn-ink btn-sm" style={{ marginTop: 10 }} disabled={busy || v.trim().length < 10} onClick={() => faz(async () => { await onConectar(v.trim()); setV(''); setOutro(false); })} data-testid={`ig-conectar-${id}`}>{busy ? 'Conferindo…' : 'Conectar'}</Acao>
     </>
   );
   return (
@@ -46,9 +47,9 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
       {conexao?.on ? <>
         <p className="small muted">Conectado{conexao.nome ? ` (${conexao.nome})` : ''}{ultima ? `. Última leitura: ${quando(ultima)}` : ''}.</p>
         <div className="row wrap" style={{ gap: 8 }}>
-          {acao && <button className="btn btn-ink btn-sm" disabled={busy} onClick={() => faz(async () => toast(await acao.run(), undefined, 'default', { important: true }))}>{busy ? 'Atualizando…' : acao.label}</button>}
+          {acao && <Acao className="btn btn-ink btn-sm" disabled={busy} onClick={() => faz(async () => toast(await acao.run(), undefined, 'default', { important: true }))}>{busy ? 'Atualizando…' : acao.label}</Acao>}
           {mais && <button className="btn btn-soft btn-sm" onClick={() => setOutro(!outro)}>{mais}</button>}
-          <button className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou no Rittu continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</button>
+          <Acao className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou no Rittu continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</Acao>
         </div>
         {outro && <div style={{ marginTop: 12 }}>{form}</div>}
       </> : form}
@@ -73,16 +74,16 @@ function Tarefas() {
       <Fold title="Google Tasks" icon={<ListChecks size={19} />} testId="ig-google" summary={googleOn ? 'Conectado' : 'Também aparece no Gmail e na Agenda'}>
         <p className="small" style={{ marginTop: 4 }}>O que você anota aqui aparece lá, e o contrário também. O app cria as listas Pessoal e a do seu trabalho.</p>
         {googleOn ? <div className="row wrap" style={{ gap: 8 }}>
-          <button className="btn btn-ink btn-sm" onClick={() => refreshGoogleTasks()}>Atualizar agora</button>
-          <button className="btn btn-soft btn-sm" onClick={async () => { if (!(await ask({ title: 'Desconectar o Google Tasks?', text: 'As tarefas continuam nos dois lugares, mas param de conversar.', ok: 'Desconectar' }))) return; try { await desconectar('google_tasks'); await trocarAppDeTarefas('ritual'); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</button>
-        </div> : <button className="btn btn-ink btn-sm" disabled={busy} onClick={google} data-testid="ig-google-conectar">{busy ? 'Abrindo o Google…' : 'Conectar com minha conta Google'}</button>}
+          <Acao className="btn btn-ink btn-sm" onClick={() => refreshGoogleTasks()}>Atualizar agora</Acao>
+          <Acao className="btn btn-soft btn-sm" onClick={async () => { if (!(await ask({ title: 'Desconectar o Google Tasks?', text: 'As tarefas continuam nos dois lugares, mas param de conversar.', ok: 'Desconectar' }))) return; try { await desconectar('google_tasks'); await trocarAppDeTarefas('ritual'); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</Acao>
+        </div> : <Acao className="btn btn-ink btn-sm" disabled={busy} onClick={google} data-testid="ig-google-conectar">{busy ? 'Abrindo o Google…' : 'Conectar com minha conta Google'}</Acao>}
       </Fold>
       <PorChave id="todoist" titulo="Todoist" icone={<ListChecks size={19} />} resumo="Tarefas nos dois sentidos" conexao={app === 'todoist' ? s.conexoes?.todoist : undefined}
         oque="Criar, editar, concluir e mudar de dia valem nos dois lados. As concluídas antigas ficam só lá."
         passos={['No Todoist, abra Configurações, Integrações e depois Desenvolvedor.', 'Copie a chave de API.', 'Cole aqui. Ela fica guardada só no servidor.']} campo="Chave de API do Todoist"
         onConectar={async (k) => { const r = await conectar('todoist', k); await marcarConexao('todoist', { on: true, at: Date.now(), nome: r.nome }); await trocarAppDeTarefas('todoist'); }}
         onDesconectar={async () => { await desconectar('todoist'); await marcarConexao('todoist', undefined); await trocarAppDeTarefas('ritual'); }}
-        acao={{ label: 'Atualizar agora', run: async () => { refreshGoogleTasks(); return 'Atualizando as tarefas'; } }} />
+        acao={{ label: 'Atualizar agora', run: async () => { await refreshGoogleTasks(); return 'Tarefas atualizadas'; } }} />
       {confirmEl}
     </>
   );
@@ -149,7 +150,7 @@ export function IntegracoesScreen() {
       <p className="small muted" style={{ marginTop: 0 }}>Você conecta as suas próprias contas. As chaves ficam no servidor, só para a sua conta, e somem ao desconectar.</p>
       {!logado ? (
         <section className="block b-paper"><p style={{ marginTop: 0 }}>Entre com Google para conectar seus aplicativos.</p>
-          <button className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</button></section>
+          <Acao className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</Acao></section>
       ) : <Conexoes />}
 
       {(on.has('treino') || on.has('dieta')) && <h2 className="set-group">Por arquivo</h2>}

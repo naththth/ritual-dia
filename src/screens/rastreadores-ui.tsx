@@ -1,4 +1,5 @@
 // Rastreadores livres: no Hoje, um toque registra; em Metas e hábitos, criar, ver as últimas 4 semanas e ajustar.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -19,7 +20,7 @@ function Controle({ t, v, date }: { t: Tracker; v?: number; date: DateKey }) {
   if (t.tipo === 'sim') return <button className={`rk-sim ${v ? 'on' : ''}`} aria-pressed={!!v} aria-label={`${t.nome}: ${v ? 'desmarcar' : 'marcar'}`} onClick={() => gravarRastro(t, date, v ? undefined : 1)} data-testid={`rk-sim-${t.nome}`}><Check size={18} strokeWidth={3} /></button>;
   if (t.tipo === 'escala') return (
     <div className="rk-escala" role="radiogroup" aria-label={`${t.nome}, de 0 a 10`}>
-      {Array.from({ length: 11 }, (_, i) => <button key={i} role="radio" aria-checked={v === i} className={v === i ? 'on' : ''} onClick={() => gravarRastro(t, date, v === i ? undefined : i)}>{i}</button>)}
+      {Array.from({ length: 11 }, (_, i) => <Acao key={i} role="radio" aria-checked={v === i} className={v === i ? 'on' : ''} onClick={() => gravarRastro(t, date, v === i ? undefined : i)}>{i}</Acao>)}
     </div>
   );
   if (t.tipo === 'soma') { const p = t.passo || 1; return (
@@ -41,13 +42,13 @@ function Linha({ t, v, date }: { t: Tracker; v?: number; date: DateKey }) {
 
 /** Ideias prontas: um toque cria. */
 function Ideias({ ordem }: { ordem: number }) {
-  return <div className="chips" data-testid="rk-ideias">{IDEIAS.map((i, k) => <button key={i.nome} className="chip" onClick={() => void criarIdeia(i, ordem + k)}><Plus size={14} aria-hidden /> {i.nome}</button>)}</div>;
+  return <div className="chips" data-testid="rk-ideias">{IDEIAS.map((i, k) => <Acao key={i.nome} className="chip" onClick={() => criarIdeia(i, ordem + k)}><Plus size={14} aria-hidden /> {i.nome}</Acao>)}</div>;
 }
 function Sugestao() {
   const nav = useNavigate();
   return (
     <section className="block b-paper rk" aria-label="Rastreadores" data-testid="rastreadores-sugestao">
-      <div className="bh"><h2>O que quer rastrear?</h2><button className="icon-btn" aria-label="Dispensar a sugestão de rastreadores" onClick={() => update<'settings'>('settings', { rastreadoresVistos: true })}><X size={20} /></button></div>
+      <div className="bh"><h2>O que quer rastrear?</h2><Acao className="icon-btn" aria-label="Dispensar a sugestão de rastreadores" onClick={() => update<'settings'>('settings', { rastreadoresVistos: true })}><X size={20} /></Acao></div>
       <p className="small" style={{ marginTop: 0 }}>Toque para começar. O registro do dia aparece aqui no Hoje.</p>
       <Ideias ordem={1} />
       <button className="link small" style={{ marginTop: 10 }} onClick={() => nav('/rastreadores')}>Criar o meu</button>
@@ -121,7 +122,7 @@ function Editor({ t, ordem, onClose }: { t: Partial<Tracker>; ordem: number; onC
   const num = d.tipo === 'soma' || d.tipo === 'numero';
   return (
     <Sheet open onClose={onClose} title={novo ? 'Novo rastreador' : 'Ajustar rastreador'} testId="rk-editor"
-      footer={novo ? <button className="btn btn-ink" disabled={!d.nome?.trim()} data-testid="rk-criar" onClick={async () => { await criarRastreador({ nome: d.nome!.trim(), tipo: d.tipo ?? 'sim', unidade: num ? d.unidade?.trim() || undefined : undefined, meta: num || d.tipo === 'escala' ? d.meta : undefined, teto: d.teto, passo: d.tipo === 'soma' ? d.passo : undefined }, ordem); onClose(); }}>Criar rastreador</button> : <button className="btn btn-ink" onClick={onClose}>Pronto</button>}>
+      footer={novo ? <Acao className="btn btn-ink" disabled={!d.nome?.trim()} data-testid="rk-criar" onClick={async () => { await criarRastreador({ nome: d.nome!.trim(), tipo: d.tipo ?? 'sim', unidade: num ? d.unidade?.trim() || undefined : undefined, meta: num || d.tipo === 'escala' ? d.meta : undefined, teto: d.teto, passo: d.tipo === 'soma' ? d.passo : undefined }, ordem); onClose(); }}>Criar rastreador</Acao> : <button className="btn btn-ink" onClick={onClose}>Pronto</button>}>
       {novo && <><span className="label" style={{ marginTop: 0 }}>Ideias</span><div className="chips">{IDEIAS.map((i) => <button key={i.nome} className={`chip ${d.nome === i.nome ? 'on' : ''}`} onClick={() => setD({ ...i })}>{i.nome}</button>)}</div></>}
       <label className="label" htmlFor="rk-nome">Nome</label>
       <input id="rk-nome" value={d.nome ?? ''} onChange={(e) => set({ nome: e.target.value })} placeholder="O que você quer acompanhar" data-testid="rk-nome" />
@@ -131,7 +132,7 @@ function Editor({ t, ordem, onClose }: { t: Partial<Tracker>; ordem: number; onC
       {d.tipo === 'soma' && <><span className="label">Cada toque soma</span><NumberInput value={d.passo ?? 1} min={0} onChange={(n) => set({ passo: n || 1 })} label="Cada toque soma" /></>}
       {d.tipo !== 'sim' && <><span className="label">Meta por dia <span className="muted small">(opcional)</span></span><NumberInput value={d.meta} optional min={0} onChange={(n) => set({ meta: n })} label="Meta por dia" />
         {d.meta != null && <Switch on={!!d.teto} onChange={(v) => set({ teto: v })} label="A meta é o máximo" hint="Ligue para algo que você quer reduzir" />}</>}
-      {!novo && <button className="btn btn-danger btn-sm" style={{ marginTop: 18 }} onClick={async () => { await update<'tracker'>(t.id!, { archived: true }); onClose(); }}>Arquivar (guarda o histórico)</button>}
+      {!novo && <Acao className="btn btn-danger btn-sm" style={{ marginTop: 18 }} onClick={async () => { await update<'tracker'>(t.id!, { archived: true }); onClose(); }}>Arquivar (guarda o histórico)</Acao>}
     </Sheet>
   );
 }

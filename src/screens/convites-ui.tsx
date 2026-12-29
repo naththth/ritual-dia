@@ -1,4 +1,5 @@
 // Em Ajustes, só para quem administra: liberar um e-mail, mandar o convite e retirar.
+import { Acao } from '../ui/acao';
 import { useEffect, useState } from 'react';
 import { Copy, UserPlus } from 'lucide-react';
 import { apagarPedido, convidar, desconvidar, listarConvites, listarPedidos, textoDoConvite, type Convite, type Pedido } from '../sync/convites';
@@ -42,11 +43,11 @@ export function Convites() {
             <span className="small muted">{new Date(p.pedido_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}{p.areas.length ? ` - ${p.areas.filter((a) => TODOS.includes(a as ModuleId)).map((a) => moduloInfo(a as ModuleId).curto).join(', ')}` : ''}</span>
             {p.indicado_por && <span className="small">Indicação de {p.indicado_por}</span>}
             <div className="row wrap" style={{ gap: 8 }}>
-              <button className="btn btn-soft btn-sm" disabled={busy} data-testid="pedido-convidar" onClick={async () => { setBusy(true); try { await convidar(p.email); await carregar(); } catch (e) { erro(e); } finally { setBusy(false); } }}><UserPlus size={15} />Convidar</button>
-              <button className="link small" data-testid="pedido-apagar" onClick={async () => {
+              <Acao className="btn btn-soft btn-sm" disabled={busy} data-testid="pedido-convidar" onClick={async () => { setBusy(true); try { await convidar(p.email); await carregar(); } catch (e) { erro(e); } finally { setBusy(false); } }}><UserPlus size={15} />Convidar</Acao>
+              <Acao className="link small" data-testid="pedido-apagar" onClick={async () => {
                 if (!(await ask({ title: 'Apagar o pedido?', text: 'A pessoa sai da fila e os dados do pedido são apagados.', ok: 'Apagar', danger: true }))) return;
                 try { await apagarPedido(p.email); await carregar(); } catch (e) { erro(e); }
-              }}>Apagar</button>
+              }}>Apagar</Acao>
             </div>
           </div>
         ))}
@@ -59,11 +60,11 @@ export function Convites() {
           <span className="small muted">{c.entrou ? 'Já entrou' : 'Ainda não entrou'}</span>
           <div className="row wrap" style={{ gap: 8 }}>
             <button className="btn btn-soft btn-sm" onClick={() => void copiar(c.email)}><Copy size={15} />Copiar convite</button>
-            <button className="link small" onClick={async () => {
+            <Acao className="link small" onClick={async () => {
               const text = c.entrou ? 'A pessoa deixa de usar a IA e as integrações pagas. A conta e os registros dela continuam, e só ela pode apagar.' : 'Esse e-mail não vai conseguir criar conta.';
               if (!(await ask({ title: 'Retirar o convite?', text, ok: 'Retirar', danger: true }))) return;
               try { await desconvidar(c.email); await carregar(); } catch (e) { erro(e); }
-            }}>Retirar</button>
+            }}>Retirar</Acao>
           </div>
         </div>
       ))}

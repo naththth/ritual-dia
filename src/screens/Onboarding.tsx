@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileUp } from 'lucide-react';
@@ -29,7 +30,7 @@ export function Onboarding() {
   if (session && !lastSync) return (
     <div className="screen no-nav" data-testid="onb-espera"><div className="hero"><Wordmark /><h1 style={{ marginTop: 36 }}>Buscando<b>seus dados</b></h1>
       <p>{state === 'error' || state === 'offline' ? (error ?? 'Sem conexão agora. Seus dados estão guardados; tente de novo com internet.') : 'Leva só alguns segundos.'}</p></div>
-      {(state === 'error' || state === 'offline') && <button className="btn btn-ink btn-block" onClick={() => syncNow()}>Tentar de novo</button>}</div>
+      {(state === 'error' || state === 'offline') && <Acao className="btn btn-ink btn-block" onClick={() => syncNow()}>Tentar de novo</Acao>}</div>
   );
   if (step === 'wizard' || session) return <Jornada onImportar={() => setStep('import')} />;
   return <Start onNovo={() => setStep('wizard')} onLocal={() => setStep('import')} />;
@@ -57,10 +58,10 @@ function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void })
       </div>
       <div className="stack" style={{ marginTop: 28 }}>
         {supabase && (
-          <button className="btn btn-ink btn-block" disabled={busy} onClick={async () => {
+          <Acao className="btn btn-ink btn-block" disabled={busy} onClick={async () => {
             setBusy(true);
             try { await signInWithGoogle(); } catch (e: any) { toast(`Não foi possível entrar: ${e?.message ?? 'erro'}`, undefined, 'error'); setBusy(false); }
-          }}>Entrar com Google</button>
+          }}>Entrar com Google</Acao>
         )}
         <p className="small" style={{ textAlign: 'center', margin: '8px 0 12px' }}>Ainda não tem convite? <a className="lk" href="https://rittuapp.com.br/convite/" data-testid="pedir-convite">Peça o seu</a></p>
         {SEM_CONTA && <button className="btn btn-line btn-block" onClick={onNovo} data-testid="start-novo">Começar só neste aparelho</button>}
@@ -111,7 +112,7 @@ function ImportStep() {
           <button className="btn btn-ink btn-block" onClick={() => input.current?.click()} data-testid="pick-file"><FileUp size={18} />Escolher arquivo</button>
           <input ref={input} type="file" accept="application/json,.json" hidden onChange={(e) => read(e.target.files?.[0])} data-testid="file-input" />
           {error && <p className="notice" role="alert">{error}</p>}
-          <button className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Começar sem importar</button>
+          <Acao className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Começar sem importar</Acao>
           {!settings?.consent && <Aceite on={aceite} onChange={setAceite} />}
         </div>
       )}
@@ -130,7 +131,7 @@ function ImportStep() {
               ))}
             </>
           )}
-          <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} data-testid="do-import" onClick={async () => setResult(await applyImport(parsed, tags))}>Importar</button>
+          <Acao className="btn btn-ink btn-block" style={{ marginTop: 14 }} data-testid="do-import" onClick={async () => setResult(await applyImport(parsed, tags))}>Importar</Acao>
           <button className="btn btn-ghost btn-block" onClick={() => setParsed(null)}>Escolher outro arquivo</button>
         </div>
       )}
@@ -139,8 +140,8 @@ function ImportStep() {
           <h2 style={{ fontSize: 22 }}>Pronto</h2>
           <p style={{ margin: '6px 0 14px' }}>{result.created} itens importados{result.skipped ? `; ${result.skipped} já existiam e não foram duplicados` : ''}. Agora vamos conferir quais produtos de pele você tem hoje.</p>
           {!settings?.consent && <Aceite on={aceite} onChange={setAceite} />}
-          <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!pode} onClick={() => finish(true)} data-testid="go-review">Revisar produtos</button>
-          <button className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Fazer isso depois</button>
+          <Acao className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!pode} onClick={() => finish(true)} data-testid="go-review">Revisar produtos</Acao>
+          <Acao className="btn btn-ghost btn-block" disabled={!pode} onClick={() => finish(false)}>Fazer isso depois</Acao>
         </div>
       )}
     </div>

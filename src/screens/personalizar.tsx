@@ -1,4 +1,5 @@
 // Personalizar: o que acompanhar, atalhos da barra, quem define cada plano, cores e como a IA fala com a pessoa.
+import { Acao } from '../ui/acao';
 import { useCortesia, useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -136,7 +137,7 @@ export function ModuloDesligado({ id }: { id: ModuleId }) {
       <PageHead title={m.nome} withDate={false} />
       <section className="block b-paper">
         <p style={{ marginTop: 0 }}>{fora ? 'Esta área está fora do seu plano.' : 'Esta área está desligada.'} O que você já registrou continua guardado.</p>
-        {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <button className="btn btn-ink" onClick={async () => { const agora = await get<'settings'>('settings'); if (agora) await update<'settings'>('settings', alternar(agora, id)); }} data-testid="modulo-ligar">Ligar {m.nome}</button>}
+        {fora ? <a className="btn btn-ink" href="#/planos" data-testid="modulo-planos">Ver planos e áreas</a> : <Acao className="btn btn-ink" onClick={async () => { const agora = await get<'settings'>('settings'); if (agora) await update<'settings'>('settings', alternar(agora, id)); }} data-testid="modulo-ligar">Ligar {m.nome}</Acao>}
       </section>
     </div>
   );
@@ -146,7 +147,7 @@ export function DiaLeve() {
   return (
     <section className="block b-olive dl" data-testid="dia-leve">
       <span><b><Feather size={18} />Dia leve</b><span className="small">Só o essencial. Lembretes de refeição, água, pele e os do Rittu da manhã e da noite ficam em silêncio.</span></span>
-      <button className="pill-act pa-ghost" onClick={() => update<'settings'>('settings', { diaLeve: undefined })}>Voltar ao normal</button>
+      <Acao className="pill-act pa-ghost" onClick={() => update<'settings'>('settings', { diaLeve: undefined })}>Voltar ao normal</Acao>
     </section>
   );
 }

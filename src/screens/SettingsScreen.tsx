@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { apagarConta } from '../sync/services';
 import { runZones } from '../domain/periodization';
@@ -91,14 +92,14 @@ export function SettingsScreen() {
           <>
             {lastSync ? <p className="small muted" style={{ marginTop: 0 }}>Última sincronização às {new Date(lastSync).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p> : null}
             <div className="row wrap">
-              <button className="btn btn-ink btn-sm" onClick={() => syncNow()}><RefreshCw size={16} />Sincronizar agora</button>
-              <button className="btn btn-soft btn-sm" onClick={async () => { if (await ask({ title: 'Sair da conta?', text: 'Os dados continuam neste aparelho. A sincronização para até você entrar de novo.', ok: 'Sair' })) await signOut(); }}><LogOut size={16} />Sair</button>
+              <Acao className="btn btn-ink btn-sm" onClick={() => syncNow()}><RefreshCw size={16} />Sincronizar agora</Acao>
+              <Acao className="btn btn-soft btn-sm" onClick={async () => { if (await ask({ title: 'Sair da conta?', text: 'Os dados continuam neste aparelho. A sincronização para até você entrar de novo.', ok: 'Sair' })) await signOut(); }}><LogOut size={16} />Sair</Acao>
             </div>
           </>
         ) : supabase ? (
           <>
             <p className="small muted" style={{ marginTop: 0 }}>Ao entrar, o que já está neste aparelho sobe para a sua nuvem privada.</p>
-            <button className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</button>
+            <Acao className="btn btn-ink btn-sm" onClick={() => signInWithGoogle().catch((e) => toast(e.message, undefined, 'error'))}>Entrar com Google</Acao>
           </>
         ) : null}
           </div>
@@ -190,8 +191,8 @@ export function SettingsScreen() {
       <Fold title="Backup e restauração" icon={<Download size={19} />} testId="set-backup" summary={lastBackup ? `Último backup em ${new Date(lastBackup).toLocaleDateString('pt-BR')}` : 'Nenhum backup neste aparelho'}>
         <p className="small" style={{ marginTop: 4 }}>{lastBackup ? `Último backup: ${new Date(lastBackup).toLocaleDateString('pt-BR')}.` : 'Nenhum backup feito neste aparelho.'} No celular, o backup abre o compartilhamento para você guardar onde quiser.</p>
         <div className="row wrap">
-          <button className="btn btn-ink btn-sm" onClick={() => exportBackup(false)} data-testid="backup-export"><Download size={16} />Fazer backup</button>
-          <button className="btn btn-soft btn-sm" onClick={() => exportBackup(true)}><Download size={16} />Com fotos</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => exportBackup(false)} data-testid="backup-export"><Download size={16} />Fazer backup</Acao>
+          <Acao className="btn btn-soft btn-sm" onClick={() => exportBackup(true)}><Download size={16} />Com fotos</Acao>
           <button className="btn btn-soft btn-sm" onClick={() => restoreInput.current?.click()}><Upload size={16} />Restaurar</button>
         </div>
         <input ref={restoreInput} type="file" accept="application/json,.json" hidden onChange={(e) => doRestore(e.target.files?.[0])} data-testid="restore-input" />
@@ -204,21 +205,21 @@ export function SettingsScreen() {
       </Fold>
       <Fold title="Aparelho" icon={<Smartphone size={19} />} summary={installed ? 'Instalado como app' : 'Ainda não instalado'}>
         <div style={{ marginTop: 8 }}><Instalar /></div>
-        <button className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="check-update" onClick={async () => {
+        <Acao className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="check-update" onClick={async () => {
           const reg = await navigator.serviceWorker?.getRegistration();
           if (!reg) { location.reload(); return; }
           await reg.update().catch(() => undefined);
           if (reg.waiting || reg.installing) { toast('Atualizando…', undefined, 'default', { important: true }); reg.waiting?.postMessage({ type: 'SKIP_WAITING' }); setTimeout(() => location.reload(), 900); }
           else toast('Você já está na versão mais recente.', undefined, 'default', { important: true });
-        }}>Procurar atualização</button>
+        }}>Procurar atualização</Acao>
         <p className="small" style={{ marginBottom: 0 }}>Armazenamento {persisted ? 'protegido contra limpeza automática' : 'comum (o navegador pode limpar se faltar espaço; mantenha a sincronização ou faça backups)'}.</p>
-        <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} onClick={async () => {
+        <Acao className="btn btn-danger btn-sm" style={{ marginTop: 14 }} onClick={async () => {
           const ok = await ask({ title: 'Apagar os dados deste aparelho?', text: session ? 'Seus dados continuam na nuvem e voltam quando você entrar de novo. Alterações ainda não enviadas serão perdidas.' : 'Sem conta conectada, isso apaga tudo de forma definitiva. Faça um backup antes.', ok: 'Apagar daqui', danger: true });
           if (!ok) return;
           await signOut();
           await db.delete();
           location.reload();
-        }}>Apagar dados deste aparelho</button>
+        }}>Apagar dados deste aparelho</Acao>
       </Fold>
       <Fold title="Privacidade" icon={<ShieldCheck size={19} />} summary="O que é guardado e quem lê" testId="privacidade">
         <p className="small" style={{ marginTop: 0 }}>Seus registros ficam neste aparelho e, se você entrar com Google, numa nuvem em que cada conta só enxerga o que é dela. Quem administra o app tem acesso técnico ao banco.</p>
@@ -229,13 +230,13 @@ export function SettingsScreen() {
         {medicao && <Switch on={!settings?.semMedicao} label="Ajudar a melhorar o Rittu" hint="Conta só as áreas que você abre, nunca o que registra ou conversa." onChange={(v) => { void update<'settings'>('settings', { semMedicao: !v }); if (!v) void pararMedicao(); }} testId="medicao" />}
         {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
         {settings?.consent && (
-          <button className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="retirar-consentimento" onClick={async () => {
+          <Acao className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="retirar-consentimento" onClick={async () => {
             if (!(await ask({ title: 'Retirar a autorização?', text: 'A IA e os lembretes param, as integrações são desconectadas e os links para profissionais são cancelados. Os registros ficam guardados até você excluir a conta.', ok: 'Retirar', danger: true }))) return;
             try { await retirarConsentimento(); } catch (e: any) { toast(e.message, undefined, 'error'); }
-          }}>Retirar autorização</button>
+          }}>Retirar autorização</Acao>
         )}
         {session && (
-          <button className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
+          <Acao className="btn btn-danger btn-sm" style={{ marginTop: 14 }} data-testid="apagar-conta" onClick={async () => {
             if (!(await ask({ title: 'Excluir sua conta?', text: 'Apaga seus registros, fotos e documentos da nuvem e deste aparelho. Faça um backup antes, se quiser guardar.', ok: 'Continuar', danger: true }))) return;
             if (!(await ask({ title: 'Tem certeza?', text: 'Não dá para desfazer.', ok: 'Excluir definitivamente', danger: true }))) return;
             try {
@@ -244,7 +245,7 @@ export function SettingsScreen() {
               await db.delete();
               location.reload();
             } catch (e: any) { toast(e.message, undefined, 'error'); }
-          }}>Excluir minha conta</button>
+          }}>Excluir minha conta</Acao>
         )}
       </Fold>
       <p className="tiny muted" style={{ textAlign: 'center' }}>Rittu 1.0</p>

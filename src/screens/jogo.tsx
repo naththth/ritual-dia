@@ -1,5 +1,6 @@
 // Minha constância (sequência, o dia, selos e metas) e a Loja. No Hoje fica só o atalho.
 // No plano grátis há sequência e selos; ritos, fotos, metas com prêmio e trocas são dos planos pagos.
+import { Acao, useOcupado } from '../ui/acao';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Camera, Check, Coins, Copy, Flame, Gift, Heart, Lock, Shield, Sparkles, Trophy } from 'lucide-react';
@@ -211,7 +212,7 @@ function Linha({ n, k, i, feito, provado, premio }: { n: number; k: string; i: (
   const detalhe = estado || (ok ? (premio ? 'Comprovado' : 'Feito') : pede ? `Feito. ${PROVA_FOTO[i.id]}` : i.como);
   return (
     <li className={`jg-item ${ok ? 'ok' : ''} ${pede ? 'pede' : ''}`} style={atraso(n)}>
-      <button className="jg-abre" onClick={() => (pede ? foto.open() : nav(i.rota))} data-testid={`jg-${i.id}`}>
+      <button className="jg-abre" disabled={estado === 'Enviando'} onClick={() => (pede ? foto.open() : nav(i.rota))} data-testid={`jg-${i.id}`}>
         <span className="jg-marca" aria-hidden>{ok ? <Check size={16} strokeWidth={3} /> : pede ? <Camera size={16} /> : <ArrowRight size={16} />}{ok && !antes && <Faiscas />}</span>
         <span className="jg-txt"><b>{i.nome}</b><span>{detalhe}</span></span>
         {premio && <span className={`jg-val num ${ok && !antes ? 'sobe' : ''}`}>+{i.moedas}</span>}
@@ -260,11 +261,13 @@ function Meta({ e, m, hoje }: { e: Estado; m: MetaDoJogo; hoje: string }) {
 function Poderes({ e, conta, semIA }: { e: Estado; conta: boolean; semIA: boolean }) {
   const hoje = todayKey(), ritos = saldo(e, hoje), livreHoje = e.livres.includes(hoje);
   const [confirma, setConfirma] = useState<'protetor' | 'livre'>();
+  const [indo, setIndo] = useOcupado('jogo-gastar');
   const [aviso, setAviso] = useState('');
   const fazer = async (a: 'protetor' | 'livre') => {
     if (confirma !== a) { setConfirma(a); setAviso(''); return; }
-    setConfirma(undefined);
-    try { await gastar(a); } catch (x: any) { setAviso(x.message); }
+    if (indo) return;
+    setConfirma(undefined); setIndo(true);
+    try { await gastar(a); } catch (x: any) { setAviso(x.message); } finally { setIndo(false); }
   };
   return (
     <>
@@ -272,7 +275,7 @@ function Poderes({ e, conta, semIA }: { e: Estado; conta: boolean; semIA: boolea
       <div className="jg-poder">
         <Shield size={24} aria-hidden />
         <div><b>Protetor de sequência</b><span>Segura um dia perdido. Você tem {e.protetores} de {MAX_PROTETORES}.</span></div>
-        <button className="btn btn-wine btn-sm" disabled={ritos < PRECO_PROTETOR || e.protetores >= MAX_PROTETORES} onClick={() => fazer('protetor')} data-testid="jg-protetor">{confirma === 'protetor' ? 'Confirmar' : `${PRECO_PROTETOR} ritos`}</button>
+        <Acao className="btn btn-wine btn-sm" disabled={indo || ritos < PRECO_PROTETOR || e.protetores >= MAX_PROTETORES} onClick={() => fazer('protetor')} data-testid="jg-protetor">{confirma === 'protetor' ? 'Confirmar' : `${PRECO_PROTETOR} ritos`}</Acao>
       </div>
       <div className="jg-poder">
         <Sparkles size={24} aria-hidden />
@@ -280,7 +283,7 @@ function Poderes({ e, conta, semIA }: { e: Estado; conta: boolean; semIA: boolea
           <b>Dia de IA livre</b>
           <span>{livreHoje ? 'Valendo hoje.' : !conta ? 'Precisa entrar na sua conta.' : !semIA ? `Guardados: ${e.diasLivres}. Seu plano já inclui IA.` : `Guardados: ${e.diasLivres}. Vem dos selos de ouro.`}</span>
         </div>
-        {conta && semIA && !livreHoje && <button className="btn btn-wine btn-sm" disabled={e.diasLivres < 1} onClick={() => fazer('livre')} data-testid="jg-livre">{confirma === 'livre' ? 'Confirmar' : 'Usar hoje'}</button>}
+        {conta && semIA && !livreHoje && <Acao className="btn btn-wine btn-sm" disabled={indo || e.diasLivres < 1} onClick={() => fazer('livre')} data-testid="jg-livre">{confirma === 'livre' ? 'Confirmar' : 'Usar hoje'}</Acao>}
       </div>
       {aviso && <p className="small" role="alert">{aviso}</p>}
     </>
@@ -375,7 +378,7 @@ function Vale({ p, i, e, ritos, selos, pode, on, favorito, favoritar, aoTrocar }
         {!ligada
           ? <button className="btn btn-line btn-sm" onClick={() => nav('/personalizar')}>Ligar a área para concorrer</button>
           : pode && situacao.caminho
-            ? <button className="btn btn-wine btn-sm" disabled={passo === 'enviando'} onClick={trocar} data-testid={`jg-trocar-${p.id}`}>{passo === 'confirmar' ? `Confirmar: ${num(situacao.caminho === 'selos' ? RITOS_COM_SELOS : RITOS_SEM_SELOS)} ritos` : passo === 'enviando' ? 'Enviando' : 'Trocar'}</button>
+            ? <Acao className="btn btn-wine btn-sm" disabled={passo === 'enviando'} onClick={trocar} data-testid={`jg-trocar-${p.id}`}>{passo === 'confirmar' ? `Confirmar: ${num(situacao.caminho === 'selos' ? RITOS_COM_SELOS : RITOS_SEM_SELOS)} ritos` : passo === 'enviando' ? 'Enviando' : 'Trocar'}</Acao>
             : <span className="jg-trava"><Lock size={14} aria-hidden /> {situacao.caminho ? 'Disponível nos planos pagos' : situacao.falta}</span>}
       </div>
     </li>

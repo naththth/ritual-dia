@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useNavigate } from 'react-router-dom';
 import { WORKOUT_MEAL_LABEL, isWorkoutMeal } from '../domain/workoutMeal';
 import { useEffect, useState } from 'react';
@@ -208,23 +209,23 @@ export function FoodTab() {
                 })}
                 {isNext && !meal && fuel && showN && <FuelNext fuel={fuel} mealType={mt.id} label={mt.label} date={date} />}
                 {!meal && !skipped && last && (
-                  <button className="repeat-row" onClick={() => saveMeal(date, mt.id, last.items)} data-testid={`repeat-${mt.id}`}>
+                  <Acao className="repeat-row" onClick={() => saveMeal(date, mt.id, last.items)} data-testid={`repeat-${mt.id}`}>
                     <span className="rr-ic"><Repeat2 size={18} /></span>
                     <span className="grow"><b>Repetir de {shortLabel(last.date)}</b><span className="rr-s">{last.items.map((i) => fname(i.foodId)).join(', ')}{showN && ltot ? ` - ${fmt(ltot.kcal)} kcal` : ''}</span></span>
-                  </button>
+                  </Acao>
                 )}
                 {!meal && tpl && !skipped && (
                   <div className="food-plan">
                     <div className="small" style={{ fontWeight: 700, marginBottom: 2 }}>Do seu plano{ttot && showN ? `, ${fmt(ttot.kcal)} kcal` : ''}</div>
                     <div className="small">{tpl.items.map((i) => `${fname(i.foodId)} ${i.portion}`).join(', ')}</div>
                     <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
-                      <button className="pill-act pa-honey" onClick={() => mealFromTemplate(tpl, date, mt.id, true)} data-testid={`eat-plan-${mt.id}`}>Comi isso</button>
+                      <Acao className="pill-act pa-honey" onClick={() => mealFromTemplate(tpl, date, mt.id, true)} data-testid={`eat-plan-${mt.id}`}>Comi isso</Acao>
                     </div>
                   </div>
                 )}
                 <div className="mc-acts">
                   <button className="add-line" onClick={() => nav(`/alimentacao/refeicao?m=${mt.id}`)} data-testid={`add-${mt.id}`}>{meal ? <><Pencil size={15} />Editar ou adicionar</> : <><Plus size={16} />Adicionar alimento</>}</button>
-                  {!meal && !skipped && (tpl || isNext) && <button className="mc-skip" onClick={() => skipPlanned(date, 'food', mt.id, 'Refeição marcada como não hoje')}>Hoje não</button>}
+                  {!meal && !skipped && (tpl || isNext) && <Acao className="mc-skip" onClick={() => skipPlanned(date, 'food', mt.id, 'Refeição marcada como não hoje')}>Hoje não</Acao>}
                 </div>
               </div>
             )}

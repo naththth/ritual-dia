@@ -1,4 +1,5 @@
 // Cartão do Hoje: o que as especialistas combinaram entre si a partir do dia dela, pronto para aprovar.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -47,9 +48,9 @@ export function CouncilItemView({ x, k }: { x: CouncilItem; k: number }) {
       <b className="council-t">{x.title}</b>
       <p className="council-p">{semIA ? semEspecialista(x.text) : x.text}</p>
       <div className="row wrap" style={{ gap: 8 }}>
-        {x.approve && <button className="pill-act council-go" disabled={busy} onClick={() => void approve()} data-testid="council-approve">{busy ? 'Aplicando…' : x.approve.label}</button>}
+        {x.approve && <Acao className="pill-act council-go" disabled={busy} onClick={() => approve()} data-testid="council-approve">{busy ? 'Aplicando…' : x.approve.label}</Acao>}
         {x.link && !(semIA && x.link.ask) && <button className="pill-act pa-ghost" onClick={() => { void dismissAlert(x.id); if (x.link!.ask) askSpecialist(nav, x.link!.ask.domain, x.link!.ask.text); else nav(x.link!.to); }}>{x.link.label}</button>}
-        <button className="link small" onClick={() => void dismissAlert(x.id)}>Agora não</button>
+        <Acao className="link small" onClick={() => dismissAlert(x.id)}>Agora não</Acao>
       </div>
     </div>
   );

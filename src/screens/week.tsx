@@ -1,6 +1,7 @@
 // Sua semana: números com a semana anterior ao lado, gráfico cruzado, padrões que são só dela e a leitura da equipe
 // com os ajustes da próxima semana, cada um levado à especialista que cuida dele.
 import { leituraDe } from '../domain/checkin';
+import { Acao, useOcupado } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -82,7 +83,7 @@ export function WeekScreen() {
   const [from, setFrom] = useState<DateKey>(weekToRead());
   const data = useLiveQuery(() => weekData(from), [from]);
   const review = useRecord<'review'>(`review:cross:${from}`);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado(`semana:${from}`);
   const tasks = useAll('task');
   // Ajuste da próxima semana vira tarefa na segunda seguinte, com o porquê na descrição. Não duplica.
   const toTask = async (n: { acao: string; por_que?: string }, k: number) => {
@@ -114,11 +115,11 @@ export function WeekScreen() {
       {s && <>
         {(!semIA || review) && <section className="block wk-team wk-team2 anim-rise" data-testid="week-review">
           <div className="bh"><h2><Sparkles size={18} style={{ verticalAlign: '-2px' }} /> Leitura da equipe</h2>
-            {review && !semIA && <button className="icon-btn" aria-label="Refazer" disabled={busy} onClick={() => void gen()}><RefreshCw size={16} className={busy ? 'spin' : ''} /></button>}</div>
+            {review && !semIA && <Acao className="icon-btn" aria-label="Refazer" disabled={busy} onClick={() => gen()}><RefreshCw size={16} className={busy ? 'spin' : ''} /></Acao>}</div>
           {busy && !review && <div className="wk-skel"><i /><i /><i /></div>}
           {!busy && !review && <>
             <p className="small">{closed ? 'A equipe ainda não leu esta semana.' : 'A semana ainda está em andamento. Dá para pedir uma leitura parcial.'}</p>
-            <button className="pill-act pa-lilac" disabled={!aiAvailable()} onClick={() => void gen()} data-testid="week-gen">Pedir a leitura</button>
+            <Acao className="pill-act pa-lilac" disabled={!aiAvailable()} onClick={() => gen()} data-testid="week-gen">Pedir a leitura</Acao>
           </>}
           {review && <>
             {review.title && <h3 className="wk-title">{review.title}</h3>}
@@ -158,7 +159,7 @@ export function WeekScreen() {
                     <div className="row wrap" style={{ gap: 6 }}>
                       {tasks?.some((t) => t.sourceId === `week:${from}:${k}` && !t.deleted)
                         ? <span className="wk-added small" data-testid="week-task-added"><Check size={14} strokeWidth={3} /> Na sua lista</span>
-                        : <button className="pill-act pa-lilac" style={{ minHeight: 34 }} onClick={() => void toTask(n, k)} data-testid="week-to-task">Virar tarefa</button>}
+                        : <Acao className="pill-act pa-lilac" style={{ minHeight: 34 }} onClick={() => toTask(n, k)} data-testid="week-to-task">Virar tarefa</Acao>}
                       {!semIA && <button className="pill-act pa-ghost" style={{ minHeight: 34 }} onClick={() => askSpecialist(nav, dom, `Para a próxima semana: ${n.acao}`)}>Combinar com {WHO[dom]}</button>}
                     </div>
                   </div>
@@ -174,7 +175,7 @@ export function WeekScreen() {
         )}
         {review ? <ConcludeRead id={review.id} doneAt={review.doneAt} />
           // Sem a leitura da IA, concluir vale para os números: o convite sai do Hoje do mesmo jeito.
-          : semIA && closed && vista !== from ? <button className="rt-primary wk-conclude" onClick={() => void update<'settings'>('settings', { semanaVista: from })} data-testid="week-conclude"><Check size={18} strokeWidth={3} /> Concluir leitura</button> : null}
+          : semIA && closed && vista !== from ? <Acao className="rt-primary wk-conclude" onClick={() => update<'settings'>('settings', { semanaVista: from })} data-testid="week-conclude"><Check size={18} strokeWidth={3} /> Concluir leitura</Acao> : null}
       </>}
     </div>
   );
@@ -190,12 +191,12 @@ function ConcludeRead({ id, doneAt }: { id: string; doneAt?: DateKey }) {
     <div className="wk-done" data-testid="week-done">
       <span className="wk-done-ic"><Check size={16} strokeWidth={3} /></span>
       <span className="grow small">Leitura concluída em {shortLabel(doneAt)}.</span>
-      <button className="link small" onClick={() => void set(undefined)}>Reabrir</button>
+      <Acao className="link small" onClick={() => set(undefined)}>Reabrir</Acao>
     </div>
   ) : (
-    <button className="rt-primary wk-conclude" onClick={() => void set(todayKey())} data-testid="week-conclude">
+    <Acao className="rt-primary wk-conclude" onClick={() => set(todayKey())} data-testid="week-conclude">
       <Check size={18} strokeWidth={3} /> Concluir leitura
-    </button>
+    </Acao>
   );
 }
 

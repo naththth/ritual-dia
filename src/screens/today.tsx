@@ -1,5 +1,6 @@
 // O dia como linha do tempo: "Agora" no topo e o resto em ordem de horário.
 import { ESCALAS, oscilaDe, palavraMente } from '../domain/checkin';
+import { Acao } from '../ui/acao';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, Check as CheckIcon, Dumbbell, Flame, Moon, NotebookPen, Pill, Sunrise, Sun, Utensils } from 'lucide-react';
@@ -248,7 +249,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
           <h2 className="now-title">{next.title}</h2>
           {next.detail && <p className="now-detail">{next.detail}</p>}
           <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
-            {next.action && <button className={`pill-act ${MOD_STYLE[next.mod].pill}`} style={{ minHeight: 44, padding: '0 18px' }} onClick={() => runAction(next)}>{next.action.label}</button>}
+            {next.action && <Acao className={`pill-act ${MOD_STYLE[next.mod].pill}`} style={{ minHeight: 44, padding: '0 18px' }} onClick={() => runAction(next)}>{next.action.label}</Acao>}
             <button className="pill-act pa-ghost" style={{ minHeight: 44 }} onClick={() => nav(next.open)}>Abrir</button>
           </div>
         </section>
@@ -281,7 +282,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
                         {i.detail && <span className="tn-d tl2-detail" style={{ display: 'block' }}>{i.detail}</span>}
                       </button>
                       <div className="tn-foot">
-                        {i.action ? <button className="pill-act pa-ghost" style={{ background: 'color-mix(in srgb, var(--veu) 70%, transparent)', minHeight: 40 }} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</button> : <span />}
+                        {i.action ? <Acao className="pill-act pa-ghost" style={{ background: 'color-mix(in srgb, var(--veu) 70%, transparent)', minHeight: 40 }} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</Acao> : <span />}
                         <button className="tn-go" aria-label={`Abrir ${i.title}`} onClick={() => nav(i.open)}><ArrowUpRight size={18} /></button>
                       </div>
                     </div>
@@ -293,7 +294,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
                         {i.detail && <span className="tl2-detail">{i.detail}</span>}
                       </button>
                       {i.done ? <span className="tl2-ok" role="img" aria-label="Feito"><CheckIcon size={14} strokeWidth={3} /></span>
-                        : i.action ? <button className={`pill-act ${isToday && idx < nowIdx ? 'pa-late' : st.pill}`} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</button> : null}
+                        : i.action ? <Acao className={`pill-act ${isToday && idx < nowIdx ? 'pa-late' : st.pill}`} onClick={() => runAction(i)} data-testid={i.action.testId}>{i.action.label}</Acao> : null}
                     </div>
                   )}
                 </div>

@@ -1,4 +1,5 @@
 // "Saiu?" e "Como foi?": as duas perguntas que mantêm o LinkedIn em dia. Aparecem no Hoje e em Carreira, só quando há algo a responder.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Camera, Check, ExternalLink, Linkedin, X } from 'lucide-react';
@@ -30,11 +31,11 @@ export function PostsPendentes({ onAbrir }: { onAbrir: (id: string, numeros?: bo
       <span className="small">{x.tipo === 'confirmar' ? 'Programado para' : 'Publicado em'} {shortLabel(post.date!)}{lista.length > 1 ? `. Depois deste, ${lista.length === 2 ? 'mais 1 post' : `mais ${lista.length - 1} posts`}` : ''}</span>
       <div className="pq-a">
         {x.tipo === 'confirmar' ? <>
-          <button className="btn btn-ink btn-sm" onClick={() => void saiu()} data-testid="post-saiu"><Check size={17} />Saiu</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => saiu()} data-testid="post-saiu"><Check size={17} />Saiu</Acao>
           <button className="btn btn-sm btn-line" onClick={() => onAbrir(post.id)} data-testid="post-remarcar"><CalendarDays size={16} />Mudar data</button>
         </> : <>
           <button className="btn btn-ink btn-sm" onClick={() => onAbrir(post.id, true)} data-testid="post-medir"><Camera size={17} />Pôr números</button>
-          <button className="btn btn-sm btn-line" onClick={() => void update<'post'>(post.id, { semMedir: [...(post.semMedir ?? []), x.marco!] })} data-testid="post-nao-medir"><X size={16} />Pular</button>
+          <Acao className="btn btn-sm btn-line" onClick={() => update<'post'>(post.id, { semMedir: [...(post.semMedir ?? []), x.marco!] })} data-testid="post-nao-medir"><X size={16} />Pular</Acao>
         </>}
       </div>
     </section>
@@ -89,7 +90,7 @@ export function NumerosDoPost({ post, posts, foco }: { post: Post; posts: Post[]
       <p className="field-hint" role="status">{aviso || (semIA ? 'Os números estão na análise do post, no LinkedIn.' : aiAvailable() ? 'No LinkedIn, abra a análise do post e tire um print. Cabem até 4 por vez.' : 'Para ler prints, entre com Google. Dá para digitar agora.')}</p>
       {f && <>
         <div className="pf-grid" style={{ marginTop: 10 }}>{CAMPOS.map(([k, l]) => <NumField key={k} label={l} unit="" value={f[k] ?? undefined} onChange={(v) => setF({ ...f, [k]: v })} />)}</div>
-        <button className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!tem || lendo} onClick={async () => { await guardarNumeros(post.id, limpar(f)); setF(null); setAviso(''); toast('Números guardados'); }} data-testid="post-guardar">Guardar números</button>
+        <Acao className="btn btn-ink btn-block" style={{ marginTop: 14 }} disabled={!tem || lendo} onClick={async () => { await guardarNumeros(post.id, limpar(f)); setF(null); setAviso(''); toast('Números guardados'); }} data-testid="post-guardar">Guardar números</Acao>
       </>}
     </div>
   );

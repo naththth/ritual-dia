@@ -1,3 +1,4 @@
+import { Acao, useOcupado } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { workoutMealType } from '../domain/workoutMeal';
@@ -199,23 +200,23 @@ export function TrainingTab() {
                   {swapped && (
                     <div className="swap-ask" data-testid="swap-ask">
                       <span className="small">Você fez {modName(swapped.modalityId).toLowerCase()} no lugar de {t.name.toLowerCase()}?</span>
-                      <button className="pill-act pa-blue" onClick={() => skipPlanned(date, 'training', t.id, `${t.name} trocado por ${modName(swapped.modalityId).toLowerCase()}`)} data-testid="swap-yes">Sim, troquei</button>
+                      <Acao className="pill-act pa-blue" onClick={() => skipPlanned(date, 'training', t.id, `${t.name} trocado por ${modName(swapped.modalityId).toLowerCase()}`)} data-testid="swap-yes">Sim, troquei</Acao>
                     </div>
                   )}
                   {(t.steps ?? t.runSteps)?.length && !openSet.has(t.id) ? <StepsView steps={(t.steps ?? t.runSteps)!} bars /> : null}
                 </>}>
                 {isMuscle(t.modalityId) ? (
                   <PlannedStrength t={t} history={history ?? []} date={date} onDone={(exs) => workoutFromTemplate(t, date, true, exs)}
-                    more={<button className="tp-sec" data-testid="train-skip" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</button>} />
+                    more={<Acao className="tp-sec" data-testid="train-skip" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</Acao>} />
                 ) : (
                   <PlanCardio t={t} ftp={settings?.ftp}
                     steps={(t.steps ?? t.runSteps)?.length ? <StepsView steps={(t.steps ?? t.runSteps)!} corrida={!t.steps} /> : null}
                     actions={
                       <div className="tp-actions">
-                        <button className="tp-main" data-testid="train-done" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</button>
+                        <Acao className="tp-main" data-testid="train-done" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</Acao>
                         <div className="tp-more">
                           <button className="tp-sec" onClick={() => fileRef.current?.click()} aria-label="Importar o arquivo do relógio"><Upload size={16} />Importar</button>
-                          <button className="tp-sec" data-testid="train-skip" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</button>
+                          <Acao className="tp-sec" data-testid="train-skip" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</Acao>
                         </div>
                       </div>
                     } />
@@ -236,7 +237,7 @@ export function TrainingTab() {
               return (
                 <div key={t.id} className="tday-out-row" data-testid={slot.status === 'pulado' ? 'planned-skipped' : 'planned-replaced'}>
                   <span className="small">{slot.status === 'pulado' ? <s>{t.name}</s> : <span className="muted">{t.name}</span>}<span className="muted"> - {what}</span></span>
-                  <button className="link" onClick={() => slot.movedTo ? undoMove(date, t.id, slot.movedTo) : deleteRecord(`skip:${date}:training:${t.id}`, 'Planejado de volta')}>Desfazer</button>
+                  <Acao className="link" onClick={() => slot.movedTo ? undoMove(date, t.id, slot.movedTo) : deleteRecord(`skip:${date}:training:${t.id}`, 'Planejado de volta')}>Desfazer</Acao>
                 </div>
               );
             })}
@@ -329,16 +330,16 @@ export function TrainingTab() {
         );
       })()}
 
-      {!semIA && <button className="btn btn-wine btn-block" onClick={runReview} disabled={busy || !aiAvailable()} data-testid="train-review"><Sparkles size={18} />Analisar treinos e ajustar o plano</button>}
+      {!semIA && <Acao className="btn btn-wine btn-block" onClick={runReview} disabled={busy || !aiAvailable()} data-testid="train-review"><Sparkles size={18} />Analisar treinos e ajustar o plano</Acao>}
       {review && (
         <section className="block b-paper" style={{ marginTop: 12 }} data-testid="train-review-result">
           <p style={{ marginTop: 0, whiteSpace: 'pre-line' }}>{review.analise}</p>
           {review.proposta && (
-            <button className="btn btn-ink btn-block" onClick={async () => {
+            <Acao className="btn btn-ink btn-block" onClick={async () => {
               const week = await applyTrainingResult(review.proposta);
               await savePlan('training', planFor(plans, 'training', todayKey()), { training: week });
               setReview(null);
-            }}>Aplicar o plano ajustado</button>
+            }}>Aplicar o plano ajustado</Acao>
           )}
         </section>
       )}
@@ -391,7 +392,7 @@ export function WorkoutCard({ w, name, ftp, strength, history = [], open, onTogg
         <SessionExercises w={w} history={history} />
         <div className="ss-pad ss-actions">
           <LogExercises w={w} program={strength.program} firstGroup={strength.firstGroup} hint={strength.hint} onSave={saveExercises} hideSummary />
-          <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</button>
+          <Acao className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</Acao>
         </div>
       </TItem>
     );
@@ -410,7 +411,7 @@ export function WorkoutCard({ w, name, ftp, strength, history = [], open, onTogg
       <FeelCard w={w} editor={<WorkoutFeedback w={w} forceOpen />} />
       <div className="ss-pad"><CoachRead w={w} /></div>
       <div className="titem-foot">
-        <button className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</button>
+        <Acao className="link small titem-del" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={15} />Excluir treino</Acao>
       </div>
     </TItem>
   );
@@ -520,7 +521,7 @@ function PlannedStrength({ t, history, date, onDone, more }: { t: WorkoutTemplat
             <span><b className="num">{count.done}</b> de {count.total} séries feitas</span>
             <i aria-hidden><i style={{ width: `${count.total ? (count.done / count.total) * 100 : 0}%` }} /></i>
           </div>
-          <button className="tp-main" data-testid="strength-finish" onClick={finish}><CheckIcon size={18} strokeWidth={2.6} />Concluir treino</button>
+          <Acao className="tp-main" data-testid="strength-finish" onClick={finish}><CheckIcon size={18} strokeWidth={2.6} />Concluir treino</Acao>
           <div className="tp-more">
             <button className="tp-sec" data-testid="strength-mark-rest" disabled={count.done >= count.total} onClick={markRest}>Marcar o resto</button>
             <button className="tp-sec" data-testid="strength-edit" onClick={() => { orig.current = { exercises: t.exercises, note: t.note }; setDraft(exercises); }}>Mudar o plano</button>
@@ -552,7 +553,7 @@ function useAutoCoachRead(w: Workout) {
 }
 
 function CoachRead({ w }: { w: Workout }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado(`treino:${w.id}`);
   const fb = w.aiFeedback;
   const run = async (silent: boolean) => {
     setBusy(true);
@@ -561,7 +562,7 @@ function CoachRead({ w }: { w: Workout }) {
   };
   if (!fb) {
     if (!aiAvailable()) return null;
-    return <button className="link small" style={{ marginTop: 6 }} onClick={() => run(false)} disabled={busy} data-testid="wfb-ask"><Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />{busy ? 'Lendo o treino…' : 'Pedir a leitura da treinadora'}</button>;
+    return <Acao className="link small" style={{ marginTop: 6 }} onClick={() => run(false)} disabled={busy} data-testid="wfb-ask"><Sparkles size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />{busy ? 'Lendo o treino…' : 'Pedir a leitura da treinadora'}</Acao>;
   }
   const stale = fb.basis !== feedbackBasis(w);
   return (
@@ -575,7 +576,7 @@ function CoachRead({ w }: { w: Workout }) {
       {fb.recuperacao && <p><b>Recuperação.</b> {fb.recuperacao}</p>}
       {fb.alimentacao && <p className="wfb-food"><b>Comer agora.</b> {fb.alimentacao}</p>}
       {fb.proximo && <p><b>Próximo.</b> {fb.proximo}</p>}
-      {aiAvailable() && <button className="link tiny" onClick={() => run(false)} disabled={busy}>{busy ? 'Refazendo…' : stale ? 'Você lançou dados novos: refazer leitura' : 'Refazer leitura'}</button>}
+      {aiAvailable() && <Acao className="link tiny" onClick={() => run(false)} disabled={busy}>{busy ? 'Refazendo…' : stale ? 'Você lançou dados novos: refazer leitura' : 'Refazer leitura'}</Acao>}
     </section>
   );
 }

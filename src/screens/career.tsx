@@ -1,3 +1,4 @@
+import { Acao, useOcupado } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { deleteRecord } from '../domain/actions';
@@ -45,7 +46,7 @@ export function QuickAdd({ categoryId, alt, autoFocus, onAdded }: { categoryId?:
     <div className="qa" data-testid="quick-add">
       <div className="qa-row">
         <input ref={ref} autoFocus={autoFocus} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} placeholder="O que precisa ser feito?" aria-label="Nova tarefa" data-testid="qa-title" />
-        <button className="btn btn-ink qa-go" onClick={() => void add()} aria-label="Adicionar" data-testid="qa-add"><Plus size={20} /></button>
+        <Acao className="btn btn-ink qa-go" onClick={() => add()} aria-label="Adicionar" data-testid="qa-add"><Plus size={20} /></Acao>
       </div>
       <div className="chips qa-opts">
         {alt && alt.map((a) => <Chip key={a.id} on={cat === a.id} onClick={() => setCat(a.id)}>{a.label}</Chip>)}
@@ -85,7 +86,7 @@ export function GTasksStatus() {
   if (state === 'not_connected') return (
     <section className="block b-paper gt" data-testid="gtasks-connect-card">
       <p className="small muted" style={{ marginTop: 0 }}>Suas tarefas passam a viver no Google Tasks, nas listas Pessoal e {trabalho}, e dá para ver e anotar também pelo Gmail no PC. Você entra de novo com o Google uma vez para autorizar.</p>
-      <button className="pill-act pa-ghost" disabled={busy} onClick={() => void connect()} data-testid="gtasks-connect">{busy ? 'Abrindo o Google…' : 'Conectar Google Tasks'}</button>
+      <Acao className="pill-act pa-ghost" disabled={busy} onClick={() => connect()} data-testid="gtasks-connect">{busy ? 'Abrindo o Google…' : 'Conectar Google Tasks'}</Acao>
       <a className="link small" href="#/integracoes" style={{ marginLeft: 12 }}>Uso outro app</a>
     </section>
   );
@@ -96,7 +97,7 @@ export function GTasksStatus() {
       <span className={`small ${state === 'error' ? 'gt-err' : 'muted'}`}>
         {state === 'syncing' ? `Sincronizando com o ${nome}…` : state === 'error' ? error : last ? `No ${nome} - atualizado às ${hhmm}` : `No ${nome}`}
       </span>
-      <button className="link small" disabled={state === 'syncing'} onClick={() => refreshGoogleTasks()} data-testid="gtasks-reload">Atualizar</button>
+      <Acao className="link small" disabled={state === 'syncing'} onClick={() => refreshGoogleTasks()} data-testid="gtasks-reload">Atualizar</Acao>
     </div>
   );
 }
@@ -170,7 +171,7 @@ function WorkSetup() {
     <div className="block b-paper">
       <b>Onde você trabalha hoje?</b>
       <p className="small muted">Vira o nome da aba e a categoria das tarefas de trabalho.</p>
-      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><button className="btn btn-ink btn-sm" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => void go()}>Usar este nome</button></div>
+      <div className="row" style={{ gap: 8, marginTop: 8 }}><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da empresa" /><Acao className="btn btn-ink btn-sm" style={{ whiteSpace: 'nowrap', flexShrink: 0 }} onClick={() => go()}>Usar este nome</Acao></div>
     </div>
   );
 }
@@ -236,7 +237,7 @@ export function CareerWinsPage() {
         <input value={impact} onChange={(e) => setImpact(e.target.value)} placeholder="Impacto: +30% de reuniões qualificadas no trimestre" style={{ marginTop: 8 }} data-testid="win-impact" />
         <div className="row between" style={{ marginTop: 8 }}>
           <div className="chips"><Chip on={where === 'trabalho'} onClick={() => setWhere('trabalho')}>No trabalho</Chip><Chip on={where === 'fora'} onClick={() => setWhere('fora')}>Fora dele</Chip></div>
-          <button className="btn btn-ink btn-sm" onClick={() => void add()} disabled={!title.trim()} data-testid="win-add">Guardar</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => add()} disabled={!title.trim()} data-testid="win-add">Guardar</Acao>
         </div>
       </section>
       {Object.entries(byMonth).map(([k, ws]) => (
@@ -304,7 +305,7 @@ export function CareerOppsPage() {
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={type === 'contato' ? 'Quem' : 'Cargo ou assunto'} style={{ marginTop: 8 }} data-testid="opp-title" />
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
           <input value={org} onChange={(e) => setOrg(e.target.value)} placeholder="Empresa" style={{ flex: 1 }} />
-          <button className="btn btn-ink btn-sm" onClick={() => void add()} disabled={!title.trim()} data-testid="opp-add">Adicionar</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => add()} disabled={!title.trim()} data-testid="opp-add">Adicionar</Acao>
         </div>
       </section>
       <div className="list">{live.map((o) => <Row key={o.id} o={o} />)}</div>
@@ -339,7 +340,7 @@ function DevPicks() {
   const week = weekStart(todayKey());
   const pick = useRecord<'devpick'>(pickId(week));
   const books = useAll('book');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado(`curadoria:${week}`);
   const [err, setErr] = useState('');
   const tried = useRef(false);
   const run = async (force: boolean) => {
@@ -367,12 +368,12 @@ function DevPicks() {
   return (
     <>
     <section className="block b-paper" data-testid="dev-picks">
-      <div className="bh"><h2>Para esta semana</h2>{has && !semIA && <button className="link small" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => void run(true)} data-testid="picks-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outras'}</button>}</div>
+      <div className="bh"><h2>Para esta semana</h2>{has && !semIA && <Acao className="link small" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} disabled={busy} onClick={() => run(true)} data-testid="picks-again"><RefreshCw size={14} /> {busy ? 'Buscando…' : 'Outras'}</Acao>}</div>
       {!has && busy && <div className="picks-skel" aria-hidden><i /><i /><i /></div>}
       {!has && busy && <p className="small muted" style={{ marginTop: 0 }}>A especialista está buscando na web uma notícia, um artigo e um livro para você. Leva cerca de um minuto; pode sair da tela que as sugestões ficam guardadas.</p>}
       {!has && !busy && <>
         <p className="small muted" style={{ marginTop: 0 }}>Toda semana a especialista traz uma notícia, um artigo e um livro ligados aos seus pilares e ao seu momento.</p>
-        {aiAvailable() ? <button className="pill-act pa-rose" onClick={() => void run(false)} data-testid="picks-load"><Sparkles size={15} /> Buscar as sugestões</button> : <p className="small muted">Entre com Google para receber as sugestões.</p>}
+        {aiAvailable() ? <Acao className="pill-act pa-rose" onClick={() => run(false)} data-testid="picks-load"><Sparkles size={15} /> Buscar as sugestões</Acao> : <p className="small muted">Entre com Google para receber as sugestões.</p>}
       </>}
       {err && <p className="small" style={{ color: 'var(--alert)' }}>{err}</p>}
       {has && <div className="picks">
@@ -390,7 +391,7 @@ function DevPicks() {
           {lv.sinopse && <span className="small">{lv.sinopse}</span>}
           {lv.porque && <span className="small pick-why">{lv.porque}</span>}
           {inList ? <span className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Check size={14} /> Está na sua Leitura</span>
-            : <button className="pill-act pa-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => void want()} data-testid="pick-want"><Plus size={15} /> Quero ler</button>}
+            : <Acao className="pill-act pa-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => want()} data-testid="pick-want"><Plus size={15} /> Quero ler</Acao>}
         </div>}
       </div>}
     </section>
@@ -424,7 +425,7 @@ export function CareerGrowPage() {
         <div className="chips">{Object.entries(DEV_TYPE).map(([k, v]) => <Chip key={k} on={type === k} onClick={() => setType(k as DevItem['type'])}>{v}</Chip>)}</div>
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
           <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} placeholder={type === 'meta' ? 'Ex.: liderar uma área de receita até 2027' : 'O quê'} style={{ flex: 1 }} data-testid="dev-title" />
-          <button className="btn btn-ink btn-sm" onClick={() => void add()} disabled={!title.trim()} data-testid="dev-add">Adicionar</button>
+          <Acao className="btn btn-ink btn-sm" onClick={() => add()} disabled={!title.trim()} data-testid="dev-add">Adicionar</Acao>
         </div>
       </section>
       <UndoSlot scope="devitem" />
@@ -436,8 +437,8 @@ export function CareerGrowPage() {
             <div className="list">{list.map((x) => (
               <div key={x.id} className={`row-item ${st === 'feito' ? 'done' : ''}`} data-testid="dev-row">
                 <span className="grow"><div className="t">{x.title}</div><div className="s">{DEV_TYPE[x.type]}</div></span>
-                <button className="pill-act pa-blue" onClick={() => void update<'devitem'>(x.id, { status: DEV_NEXT[x.status] })}>{st === 'quero' ? 'Comecei' : st === 'fazendo' ? <><Check size={14} /> Concluí</> : 'Reabrir'}</button>
-                {st === 'feito' && <button className="icon-btn" aria-label="Apagar" onClick={() => void deleteRecord(x.id, `${x.title} apagado`, 'devitem')}><Trash2 size={17} /></button>}
+                <Acao className="pill-act pa-blue" onClick={() => update<'devitem'>(x.id, { status: DEV_NEXT[x.status] })}>{st === 'quero' ? 'Comecei' : st === 'fazendo' ? <><Check size={14} /> Concluí</> : 'Reabrir'}</Acao>
+                {st === 'feito' && <Acao className="icon-btn" aria-label="Apagar" onClick={() => deleteRecord(x.id, `${x.title} apagado`, 'devitem')}><Trash2 size={17} /></Acao>}
               </div>
             ))}</div>
           </div>

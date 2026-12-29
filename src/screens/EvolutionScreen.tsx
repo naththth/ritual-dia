@@ -1,3 +1,4 @@
+import { Acao, useOcupado } from '../ui/acao';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageHead, IndTabs } from './common';
@@ -220,15 +221,15 @@ export function EvolutionScreen() {
 
 function WeekReview({ weekStartKey }: { weekStartKey: DateKey }) {
   const rev = useRecord<'review'>(`review:week:${weekStartKey}`);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado(`revisao:${weekStartKey}`);
   const run = async () => { setBusy(true); try { await aiWeekReview(weekStartKey); } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); } };
   if (rev === undefined) return null;
   if (!rev) {
-    return aiAvailable() ? <button className="btn btn-wine btn-block" style={{ marginBottom: 14 }} onClick={run} disabled={busy} data-testid="week-review"><Sparkles size={18} />{busy ? 'Lendo sua semana…' : 'Revisão da semana com IA'}</button> : null;
+    return aiAvailable() ? <Acao className="btn btn-wine btn-block" style={{ marginBottom: 14 }} onClick={run} disabled={busy} data-testid="week-review"><Sparkles size={18} />{busy ? 'Lendo sua semana…' : 'Revisão da semana com IA'}</Acao> : null;
   }
   return (
     <section className="block b-wine" data-testid="week-review-result">
-      <div className="bh"><h2 style={{ fontSize: 20 }}>Sua semana</h2>{aiAvailable() && <button className="icon-btn" style={{ color: 'inherit' }} aria-label="Refazer revisão" onClick={run} disabled={busy}><RefreshCw size={18} /></button>}</div>
+      <div className="bh"><h2 style={{ fontSize: 20 }}>Sua semana</h2>{aiAvailable() && <Acao className="icon-btn" style={{ color: 'inherit' }} aria-label="Refazer revisão" onClick={run} disabled={busy}><RefreshCw size={18} /></Acao>}</div>
       <p style={{ marginTop: 0, whiteSpace: 'pre-line', fontSize: 15 }}>{rev.text}</p>
       {rev.highlights.length > 0 && (<><div className="small" style={{ fontWeight: 700 }}>O que foi bem</div><ul className="small" style={{ margin: '4px 0 10px', paddingLeft: 18 }}>{rev.highlights.map((h, i) => <li key={i}>{h}</li>)}</ul></>)}
       {rev.focus.length > 0 && (<><div className="small" style={{ fontWeight: 700 }}>Foco para a próxima</div><ul className="small" style={{ margin: '4px 0 0', paddingLeft: 18 }}>{rev.focus.map((h, i) => <li key={i}>{h}</li>)}</ul></>)}

@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { UndoSlot } from '../ui/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -90,11 +91,11 @@ export function Suggestion({ date, tasks }: { date: DateKey; tasks?: Task[] }) {
       <h2 style={{ fontSize: 24 }}>{t.title}</h2>
       <p style={{ margin: '8px 0 14px', fontSize: 15, opacity: 0.92 }}>{suggestionReason(t, prioLabel(cats, t))}</p>
       <div className="row wrap" style={{ gap: 8 }}>
-        <button className="btn btn-cream btn-sm" data-testid="sugg-accept" onClick={async () => { await logSuggestion(t.id, date, 'aceita'); await planTask(t, date); setOffset(0); }}>Colocar no meu dia</button>
+        <Acao className="btn btn-cream btn-sm" data-testid="sugg-accept" onClick={async () => { await logSuggestion(t.id, date, 'aceita'); await planTask(t, date); setOffset(0); }}>Colocar no meu dia</Acao>
         {options.length > 1 && (
           <button className="btn btn-sm btn-line" data-testid="sugg-other" onClick={() => setOffset(offset + 1)}><Shuffle size={16} />Outra</button>
         )}
-        <button className="btn btn-sm btn-ghost" data-testid="sugg-later" onClick={async () => { await logSuggestion(t.id, date, 'adiada'); setOffset(0); if (deferredToday + 1 >= 3) toast('Sem mais sugestões por hoje.'); }}>Agora não</button>
+        <Acao className="btn btn-sm btn-ghost" data-testid="sugg-later" onClick={async () => { await logSuggestion(t.id, date, 'adiada'); setOffset(0); if (deferredToday + 1 >= 3) toast('Sem mais sugestões por hoje.'); }}>Agora não</Acao>
       </div>
     </section>
   );

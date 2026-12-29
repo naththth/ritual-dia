@@ -1,3 +1,4 @@
+import { Acao, useOcupado } from '../../ui/acao';
 import { UndoSlot } from '../../ui/ui';
 import { deleteRecord } from '../../domain/actions';
 import { toggleHabit } from '../../domain/actions';
@@ -112,7 +113,7 @@ export function Products() {
       </div>
       {list.length === 0 && <Empty text="Nenhum produto com esse filtro." />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar produto' : 'Novo produto'}
-        footer={edit?.id ? <button className="btn btn-danger" onClick={() => del(edit, edit.name, () => setEdit(null))}><Trash2 size={18} />Excluir ou arquivar</button> : undefined}>
+        footer={edit?.id ? <Acao className="btn btn-danger" onClick={() => del(edit, edit.name, () => setEdit(null))}><Trash2 size={18} />Excluir ou arquivar</Acao> : undefined}>
         {edit && <ProductForm product={edit.id ? edit : undefined} onDone={() => setEdit(null)} />}
       </Sheet>
       {delEl}
@@ -133,15 +134,15 @@ export function Foods() {
       <ArchToggle on={arch} set={setArch} />
       {list.map((f) => (
         <div key={f.id} className="lib-item">
-          <button className="icon-btn" aria-label={f.favorite ? 'Tirar dos favoritos' : 'Favoritar'} onClick={() => update<'food'>(f.id, { favorite: !f.favorite })}><Star size={20} fill={f.favorite ? 'var(--honey-2)' : 'none'} /></button>
+          <Acao className="icon-btn" aria-label={f.favorite ? 'Tirar dos favoritos' : 'Favoritar'} onClick={() => update<'food'>(f.id, { favorite: !f.favorite })}><Star size={20} fill={f.favorite ? 'var(--honey-2)' : 'none'} /></Acao>
           <button className="lib-thumb" onClick={() => setEdit(f)} aria-hidden tabIndex={-1}><FoodThumb food={f} size={48} radius={14} /></button>
           <button className="grow tap" onClick={() => setEdit(f)}><span style={{ fontWeight: 650 }}>{f.name}</span><br /><span className="small muted">{f.type}. Porções: {f.portions.join(', ')}</span></button>
-          {arch && <button className="icon-btn" aria-label="Restaurar" onClick={() => update<'food'>(f.id, { archived: false })}><ArchiveRestore size={20} /></button>}
+          {arch && <Acao className="icon-btn" aria-label="Restaurar" onClick={() => update<'food'>(f.id, { archived: false })}><ArchiveRestore size={20} /></Acao>}
         </div>
       ))}
       {list.length === 0 && <Empty text={arch ? 'Nenhum alimento arquivado.' : 'Nenhum alimento cadastrado.'} />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar alimento' : 'Novo alimento'}
-        footer={edit?.id ? <button className="btn btn-danger" onClick={() => del(edit, edit.name, () => setEdit(null))}><Trash2 size={18} />Excluir ou arquivar</button> : undefined}>
+        footer={edit?.id ? <Acao className="btn btn-danger" onClick={() => del(edit, edit.name, () => setEdit(null))}><Trash2 size={18} />Excluir ou arquivar</Acao> : undefined}>
         {edit && <FoodForm food={edit.id ? edit : undefined} onDone={() => setEdit(null)} />}
       </Sheet>
       {delEl}
@@ -171,7 +172,7 @@ export function MealTemplates() {
       ))}
       {(tmpls ?? []).length === 0 && <Empty text="Salve combinações que você repete, como o almoço de sempre." />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Editar refeição' : 'Nova refeição favorita'}
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome, ex.: Meu almoço de sempre" aria-label="Nome" />
@@ -221,11 +222,11 @@ export function Modalities() {
         <div key={m.id} className="lib-item">
           <ActivityArt thumb kind={activityKind(m.name)} />
           <button className="grow tap" onClick={() => setEdit(m)} style={{ fontWeight: 650 }}>{m.name}</button>
-          {arch && <button className="icon-btn" aria-label="Restaurar" onClick={() => update<'modality'>(m.id, { archived: false })}><ArchiveRestore size={20} /></button>}
+          {arch && <Acao className="icon-btn" aria-label="Restaurar" onClick={() => update<'modality'>(m.id, { archived: false })}><ArchiveRestore size={20} /></Acao>}
         </div>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Modalidade"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome" aria-label="Nome" />
@@ -274,7 +275,7 @@ export function WorkoutTemplates() {
       })}
       {(tmpls ?? []).length === 0 && <Empty text="Crie sessões como Musculação corpo todo 35 min ou Pedal Z2 60 min. Elas montam o plano de treino." />}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Sessão de treino"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save} data-testid="wt-save">{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Trash2 size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save} data-testid="wt-save">{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome, ex.: Treino de força" aria-label="Nome do treino" />
@@ -327,11 +328,11 @@ export function Habits() {
           {h.modalityId
             ? <span className="hb-src auto">Conta sozinho com os treinos de {mods?.find((m) => m.id === h.modalityId)?.name ?? 'treino'}</span>
             : <button className={`hb-src mark ${doneOn(h, date) ? 'on' : ''}`} onClick={() => void toggleHabit(h, date, habitDay(h, date, logs ?? [], wks ?? []).manual)} data-testid={`habit-mark-${h.id}`}>{doneOn(h, date) ? 'Feito hoje' : 'Fiz hoje'}</button>}
-          {arch && <button className="icon-btn" aria-label="Restaurar" onClick={() => update<'habit'>(h.id, { archived: false })}><ArchiveRestore size={20} /></button>}
+          {arch && <Acao className="icon-btn" aria-label="Restaurar" onClick={() => update<'habit'>(h.id, { archived: false })}><ArchiveRestore size={20} /></Acao>}
         </div>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Hábito"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Trash2 size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Trash2 size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.title ?? ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Nome do hábito" aria-label="Nome do hábito" />
@@ -391,7 +392,7 @@ export function Goals() {
         );
       })}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Meta"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.title!, () => setEdit(null))}><Archive size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.title ?? ''} onChange={(e) => setEdit({ ...edit, title: e.target.value })} placeholder="Nome da meta" aria-label="Nome da meta" />
@@ -431,7 +432,7 @@ export function Goals() {
                 <UndoSlot scope="measure" />
                 {(entries ?? []).filter((e) => e.goalId === edit.id).sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => (
                   <div key={e.id} className="row-item"><span className="grow num">{shortLabel(e.date)}: {e.value} {edit.unit}</span>
-                    <button className="icon-btn" aria-label="Excluir medida" onClick={() => void deleteRecord(e.id, 'Medida excluída', 'measure')}><Trash2 size={18} /></button></div>
+                    <Acao className="icon-btn" aria-label="Excluir medida" onClick={() => deleteRecord(e.id, 'Medida excluída', 'measure')}><Trash2 size={18} /></Acao></div>
                 ))}
               </>
             )}
@@ -463,7 +464,7 @@ export function Categories() {
         </button>
       ))}
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Categoria"
-        footer={<>{edit?.id && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></button>}<button className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</button></>}>
+        footer={<>{edit?.id && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={() => del(edit as any, edit!.name!, () => setEdit(null))}><Archive size={18} /></Acao>}<Acao className="btn btn-ink" onClick={save}>{edit?.id ? 'Pronto' : 'Adicionar'}</Acao></>}>
         {edit && (
           <>
             <input value={edit.name ?? ''} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Nome" aria-label="Nome da categoria" />
@@ -490,7 +491,7 @@ export function Categories() {
 /** Fotos das embalagens que ainda faltam, buscadas na internet de uma vez. */
 function FillProductImages() {
   const products = useAll('product');
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useOcupado<string | null>('fotos-produtos', null);
   const missing = (products ?? []).filter((p) => !p.image && !['arquivado', 'de_outra'].includes(p.status));
   const fresh = missing.filter((p) => !p.imageTried);
   if (!missing.length || !aiAvailable()) return null;
@@ -505,15 +506,15 @@ function FillProductImages() {
     } catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(null); }
   };
   return (
-    <button className="btn btn-soft btn-block" style={{ margin: '0 0 10px' }} onClick={run} disabled={!!busy} data-testid="fill-images">
+    <Acao className="btn btn-soft btn-block" style={{ margin: '0 0 10px' }} onClick={run} disabled={!!busy} data-testid="fill-images">
       <ImageIcon size={18} />{busy ?? `Buscar fotos na internet (${missing.length} sem foto)`}
-    </button>
+    </Acao>
   );
 }
 
 function FillProductInfo() {
   const products = useAll('product');
-  const [run, setRun] = useState<{ done: number; total: number } | null>(null);
+  const [run, setRun] = useOcupado<{ done: number; total: number } | null>('fichas-produtos', null);
   const missing = (products ?? []).filter((p) => p.status === 'em_uso' && !p.info?.purpose);
   if (!aiAvailable() || (!missing.length && !run)) return null;
   const go = async () => {
@@ -530,9 +531,9 @@ function FillProductInfo() {
     toast(`${ok} fichas preenchidas. Confira as de certeza baixa.`, undefined, 'default', { important: true });
   };
   return (
-    <button className="lib-item" onClick={go} disabled={!!run} data-testid="fill-product-info">
+    <Acao className="lib-item" onClick={go} disabled={!!run} data-testid="fill-product-info">
       <span className="lib-icon" style={{ background: 'var(--rose)' }}><Sparkles size={18} /></span>
       <span className="grow"><span style={{ fontWeight: 700 }}>{run ? `Preenchendo fichas… ${run.done} de ${run.total}` : `Completar ficha de ${missing.length} produtos em uso`}</span><br /><span className="small muted">Para que serve, modo de uso, ativos e cuidados, para a IA montar a rotina</span></span>
-    </button>
+    </Acao>
   );
 }

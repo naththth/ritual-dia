@@ -1,7 +1,8 @@
+import { Acao, useOcupado } from '../ui/acao';
 import { UndoSlot } from '../ui/ui';
 // Cada área reúne o dia, o plano e os cadastros dela: Treino, Cuidados e Alimentação. Sem pular entre pastas.
 import { RingArt } from '../ui/Brand';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { aiAvailable } from '../domain/ai';
 import { toast } from '../state/store';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -132,7 +133,7 @@ export function CareTodayPage() {
             <div key={p.id} className="rs-row">
               <ProductThumb p={p} size={40} />
               <span className="grow"><span className="tiny muted">{p.brand}</span><br /><span className="small" style={{ fontWeight: 650 }}>{p.name}</span><br /><span className="tiny muted">{p.status === 'acabou' ? 'Acabou' : 'Quero comprar'}</span></span>
-              <button className="pill-act pa-ghost" onClick={() => update<'product'>(p.id, { status: 'em_uso' }).then(() => toast(`${p.name} de volta em uso`))} aria-label={`Comprei ${p.name}`}><Check size={15} />Comprei</button>
+              <Acao className="pill-act pa-ghost" onClick={() => update<'product'>(p.id, { status: 'em_uso' }).then(() => toast(`${p.name} de volta em uso`))} aria-label={`Comprei ${p.name}`}><Check size={15} />Comprei</Acao>
             </div>
           ))}
           {restock.length > 8 && <button className="link" onClick={() => nav('/cuidados/produtos')}>Ver todos os {restock.length}</button>}
@@ -145,14 +146,14 @@ export const CarePlanPage = () => <AreaPage area="cuidados" testId="area-cuidado
 
 /** Pede à dermatologista a ordem de aplicação e o modo de uso de todos os produtos que ela tem. */
 function OrganizeButton() {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado('ordem-produtos');
   if (!aiAvailable()) return null;
   const run = async () => {
     setBusy(true);
     try { const { organizeProducts } = await import('../domain/skinLayers'); const n = await organizeProducts(); toast(n ? `Ordem e modo de uso de ${n} produtos atualizados` : 'Nada mudou', undefined, 'default', { important: true }); }
     catch (e: any) { toast(e.message, undefined, 'error'); } finally { setBusy(false); }
   };
-  return <button className="btn btn-soft btn-block" style={{ margin: '0 0 10px' }} onClick={run} disabled={busy} data-testid="organize-layers"><ListOrdered size={18} />{busy ? 'Organizando… leva cerca de 1 minuto' : 'Reorganizar ordem de aplicação e modo de uso'}</button>;
+  return <Acao className="btn btn-soft btn-block" style={{ margin: '0 0 10px' }} onClick={run} disabled={busy} data-testid="organize-layers"><ListOrdered size={18} />{busy ? 'Organizando… leva cerca de 1 minuto' : 'Reorganizar ordem de aplicação e modo de uso'}</Acao>;
 }
 export const CareProductsPage = () => <AreaPage area="cuidados" testId="area-cuidados-produtos"><Products /></AreaPage>;
 

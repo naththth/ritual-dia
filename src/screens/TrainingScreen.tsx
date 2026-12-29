@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { ActivityArt, activityKind } from '../ui/activity';
 import { useEffect, useState } from 'react';
 import { shortLine } from '../domain/workoutMetrics';
@@ -75,7 +76,7 @@ export function TrainingScreen() {
                 <div className="t">{modName(w.modalityId)}</div>
                 <div className="small">{[w.duration && `${w.duration} min`, w.intensity, ...shortLine(w), w.muscles?.join(', '), w.restType].filter(Boolean).join(', ')}</div>
               </button>
-              <button className="icon-btn" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={18} /></button>
+              <Acao className="icon-btn" aria-label="Excluir treino" onClick={() => deleteRecord(w.id, 'Treino excluído', 'workout')}><Trash2 size={18} /></Acao>
             </div>
           ))}
         </section>
@@ -101,8 +102,8 @@ export function TrainingScreen() {
                     {(t.steps ?? t.runSteps)?.length ? <div className="pc-steps"><StepsView steps={(t.steps ?? t.runSteps)!} corrida={!t.steps} /></div> : null}
                     {done ? <div className="pc-state ok">Feito</div> : skipped ? <div className="pc-state">Hoje não</div> : (
                       <div className="tp-actions pc-acts2">
-                        <button className="tp-main" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</button>
-                        <div className="tp-more"><button className="tp-sec" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</button></div>
+                        <Acao className="tp-main" onClick={() => workoutFromTemplate(t, date, true)}><CheckIcon size={18} strokeWidth={2.6} />Feito</Acao>
+                        <div className="tp-more"><Acao className="tp-sec" onClick={() => skipTraining(date, t)}><SkipForward size={16} />Hoje não</Acao></div>
                       </div>
                     )}
                   </div>
@@ -113,10 +114,10 @@ export function TrainingScreen() {
           <h2 className="section-title" style={{ margin: '22px 0 10px' }}>Registrar com um toque</h2>
           <div className="quick-grid">
             {(tmpls ?? []).filter((t) => !t.archived).map((t) => (
-              <button key={t.id} className="quick-card tap" onClick={() => workoutFromTemplate(t, date, false)}>
+              <Acao key={t.id} className="quick-card tap" onClick={() => workoutFromTemplate(t, date, false)}>
                 <ActivityArt thumb kind={activityKind(t.name, modName(t.modalityId))} />
                 <b>{t.name}</b><span className="small muted">{t.duration} min - {t.intensity}</span>
-              </button>
+              </Acao>
             ))}
           </div>
           <div className="chips" style={{ marginTop: 10 }}>
@@ -171,13 +172,13 @@ export function TrainingScreen() {
           )}
           <div className="row" style={{ marginTop: 22, gap: 10 }}>
             <button className="btn btn-soft" onClick={() => setDraft(null)}>Cancelar</button>
-            <button className="btn btn-ink grow" onClick={save} data-testid="workout-save">Registrar treino</button>
+            <Acao className="btn btn-ink grow" onClick={save} data-testid="workout-save">Registrar treino</Acao>
           </div>
           {!draft.id && draft.modalityId && mod?.extra !== 'rest' && (
-            <button className="link" onClick={async () => {
+            <Acao className="link" onClick={async () => {
               await create('wtemplate', { name: `${modName(draft.modalityId)} ${draft.duration ?? ''} min`.trim(), modalityId: draft.modalityId!, duration: draft.duration ?? 45, intensity: draft.intensity ?? 'moderada', muscles: draft.muscles, distanceKm: draft.distanceKm });
               toast('Modelo de treino salvo');
-            }}>Guardar também como modelo</button>
+            }}>Guardar também como modelo</Acao>
           )}
         </section>
       )}

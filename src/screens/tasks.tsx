@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarPlus, CalendarCheck, Search, Trash2, Plus } from 'lucide-react';
 import { useAll, useSettings } from '../db/hooks';
@@ -43,10 +44,10 @@ export function TaskRow({ t, cats, date, onOpen, showPlan }: { t: Task; cats?: C
       </button>
       <span className={`prio ${t.priority}`}>{prioLabel(cats, t)}</span>
       {!done && t.plannedDate === date && (
-        <button className="in-day" aria-label={`Tirar ${t.title} do dia`} onClick={() => planTask(t, null)}><CalendarCheck size={15} />No dia</button>
+        <Acao className="in-day" aria-label={`Tirar ${t.title} do dia`} onClick={() => planTask(t, null)}><CalendarCheck size={15} />No dia</Acao>
       )}
       {showPlan && !done && t.plannedDate !== date && (
-        <button className="icon-btn" aria-label={`Adicionar ${t.title} a ${shortLabel(date)}`} onClick={() => planTask(t, date)}><CalendarPlus size={20} /></button>
+        <Acao className="icon-btn" aria-label={`Adicionar ${t.title} a ${shortLabel(date)}`} onClick={() => planTask(t, date)}><CalendarPlus size={20} /></Acao>
       )}
       {confirmEl}
     </div>
@@ -86,7 +87,7 @@ export function TaskPicker({ open, onClose, date }: { open: boolean; onClose: ()
               <div className="s">{cats?.find((c) => c.id === t.categoryId)?.name}{t.plannedDate ? `. Escolhida para ${shortLabel(t.plannedDate)}` : ''}</div>
             </div>
             <span className={`prio ${t.priority}`}>{prioLabel(cats, t)}</span>
-            <button className="btn btn-ink btn-sm" onClick={async () => { await planTask(t, date); onClose(); }} aria-label={`Adicionar ${t.title}`}>Adicionar</button>
+            <Acao className="btn btn-ink btn-sm" onClick={async () => { await planTask(t, date); onClose(); }} aria-label={`Adicionar ${t.title}`}>Adicionar</Acao>
           </div>
         ))}
         {list.length === 0 && <Empty art={<ArtLeaf />} text={q ? 'Nada encontrado com essa busca.' : 'Nenhuma tarefa pendente com esses filtros.'} />}
@@ -136,8 +137,8 @@ export function TaskSheet({ open, onClose, task, defaults }: { open: boolean; on
   return (
     <Sheet open={open} onClose={onClose} title={task ? 'Tarefa' : 'Nova tarefa'} testId="task-sheet"
       footer={<>
-        {task && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={del}><Trash2 size={18} /></button>}
-        <button className="btn btn-ink" onClick={save} data-testid="task-save">{task ? 'Pronto' : 'Adicionar tarefa'}</button>
+        {task && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Excluir" onClick={del}><Trash2 size={18} /></Acao>}
+        <Acao className="btn btn-ink" onClick={save} data-testid="task-save">{task ? 'Pronto' : 'Adicionar tarefa'}</Acao>
       </>}>
       <input value={d.title ?? ''} onChange={(e) => set({ title: e.target.value })} placeholder="O que é?" aria-label="Título" autoFocus={!task} />
       <span className="label">Lista</span>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { Acao, useOcupado } from '../ui/acao';
+import { useEffect } from 'react';
 import { Sparkles, RefreshCw, CalendarPlus } from 'lucide-react';
 import type { WorkoutStep } from '../db/types';
 import { useAll, useModulos, useRecord, useSettings } from '../db/hooks';
@@ -47,7 +48,7 @@ export function StepsView({ steps, bars, corrida }: { steps: WorkoutStep[]; bars
 /** Orientação do dia montada pela IA, guardada na própria data. */
 export function DayBriefBlock({ date }: { date: DateKey }) {
   const brief = useRecord<'brief'>(`brief:${date}`);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useOcupado(`dia:${date}`);
   const run = async (silent = false) => {
     setBusy(true);
     try { await aiDayBrief(date); if (!silent) toast('Orientação atualizada'); } catch (e: any) { if (!silent) toast(e.message, undefined, 'error'); } finally { setBusy(false); }
@@ -64,16 +65,16 @@ export function DayBriefBlock({ date }: { date: DateKey }) {
   if (!brief) {
     if (!aiAvailable()) return null;
     return (
-      <button className="btn btn-soft btn-block" style={{ marginBottom: 14 }} onClick={() => run()} disabled={busy} data-testid="brief-ask">
+      <Acao className="btn btn-soft btn-block" style={{ marginBottom: 14 }} onClick={() => run()} disabled={busy} data-testid="brief-ask">
         <Sparkles size={18} />{busy ? 'Preparando o dia…' : 'Preparar meu dia com IA'}
-      </button>
+      </Acao>
     );
   }
   return (
     <section className="block b-paper brief" data-testid="day-brief" aria-label="Orientação do dia">
       <div className="bh">
         <span className="brief-k"><Sparkles size={15} />Leitura do dia</span>
-        {aiAvailable() && <button className="icon-btn" aria-label="Refazer orientação" onClick={() => run()} disabled={busy}><RefreshCw size={18} className={busy ? 'spin' : ''} /></button>}
+        {aiAvailable() && <Acao className="icon-btn" aria-label="Refazer orientação" onClick={() => run()} disabled={busy}><RefreshCw size={18} className={busy ? 'spin' : ''} /></Acao>}
       </div>
       <h2 style={{ fontSize: 20 }}>{brief.foco || 'Seu dia'}</h2>
       {((brief.pele && on.has('pele')) || (brief.treino && on.has('treino'))) && (
@@ -103,7 +104,7 @@ export function BriefTasks({ date }: { date: DateKey }) {
             <div className="t">{task!.title}</div>
             <div className="s">{t.primeiro_passo ? `Primeiro passo: ${t.primeiro_passo}` : t.motivo}</div>
           </div>
-          <button className="icon-btn" aria-label={`Adicionar ${task!.title} ao dia`} onClick={() => planTask(task!, date)}><CalendarPlus size={20} /></button>
+          <Acao className="icon-btn" aria-label={`Adicionar ${task!.title} ao dia`} onClick={() => planTask(task!, date)}><CalendarPlus size={20} /></Acao>
         </div>
       ))}
     </section>

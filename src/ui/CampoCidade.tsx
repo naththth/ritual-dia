@@ -1,4 +1,5 @@
 // Cidade: digita e escolhe da lista. Texto solto não é aceito.
+import { Acao } from './acao';
 import { useEffect, useId, useRef, useState } from 'react';
 import { MapPin, X } from 'lucide-react';
 import { buscarNoMundo, carregarCidades, filtrarCidades, rotuloCidade, type Cidade } from '../domain/cidades';
@@ -52,7 +53,7 @@ export function CampoCidade({ id, value, onChange, onPendente }: { id: string; v
             {itens.map((c, i) => <li key={`${c.lat},${c.lon}`} id={`${lista}-${i}`} role="option" aria-selected={i === ativo} tabIndex={-1} className={i === ativo ? 'on' : ''} onClick={() => escolher(c)}><MapPin size={16} aria-hidden /><span>{c.name}<small>{c.uf}</small></span></li>)}
           </ul>
           {!itens.length && <p className="small">Nenhuma cidade com esse nome{fora ? '' : ' no Brasil'}.</p>}
-          {!fora && <button type="button" className="link small" onClick={() => void mundo()}>Procurar fora do Brasil</button>}
+          {!fora && <Acao type="button" className="link small" onClick={() => mundo()}>Procurar fora do Brasil</Acao>}
         </div>
       )}
       {msg && <p className="field-hint" role="status">{msg}</p>}

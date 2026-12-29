@@ -1,4 +1,5 @@
 // Sua IA: nome, jeito de falar, o que ela sabe (tudo visível, corrigível e apagável) e o plano.
+import { Acao, useOcupado } from '../ui/acao';
 import { useState } from 'react';
 import { Check, MessageCircle, Pencil, Trash2, X, CreditCard, ChevronRight } from 'lucide-react';
 import { semIANoPlano } from '../domain/planos';
@@ -26,7 +27,7 @@ function Conteudo({ s }: { s: Settings }) {
   const fatos = useAll('iafato') ?? [];
   const [nome, setNome] = useState(s.ia?.nome ?? '');
   const [novo, setNovo] = useState('');
-  const [lendo, setLendo] = useState(false);
+  const [lendo, setLendo] = useOcupado('ia-aprender');
   const [confirmEl, ask] = useConfirm();
   useAutoSave(nome, (v) => mudarIA({ nome: v.trim().slice(0, 24) || undefined }), { ready: true, delay: 500 });
   const tom = tomDaIA(s), chamada = nomeDaIA(s);
@@ -76,8 +77,8 @@ function Conteudo({ s }: { s: Settings }) {
       <div className="chips"><Chip on={!s.ia?.naoAprende} onClick={() => void mudarIA({ naoAprende: false })} testId="ia-aprende">Ligado</Chip><Chip on={!!s.ia?.naoAprende} onClick={() => void mudarIA({ naoAprende: true })} testId="ia-nao-aprende">Desligado</Chip></div>
       <p className="field-hint">Ligado, a cada poucos dias {ela} lê o que você registrou e anota o que se repete. Não faz diagnóstico.</p>
       <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>
-        {!s.ia?.naoAprende && <button className="btn btn-soft btn-sm" disabled={lendo || !aiAvailable()} onClick={() => void ler()} data-testid="ia-ler">{lendo ? 'Lendo seus registros…' : 'Ler agora'}</button>}
-        {fatos.length > 0 && <button className="btn btn-danger btn-sm" data-testid="ia-esquecer" onClick={async () => { if (await ask({ title: `Apagar tudo o que ${ela} sabe?`, text: `Seus registros continuam. ${Ela} recomeça do zero.`, ok: 'Apagar', danger: true })) await esquecerTudo(); }}>Apagar tudo</button>}
+        {!s.ia?.naoAprende && <Acao className="btn btn-soft btn-sm" disabled={lendo || !aiAvailable()} onClick={() => ler()} data-testid="ia-ler">{lendo ? 'Lendo seus registros…' : 'Ler agora'}</Acao>}
+        {fatos.length > 0 && <Acao className="btn btn-danger btn-sm" data-testid="ia-esquecer" onClick={async () => { if (await ask({ title: `Apagar tudo o que ${ela} sabe?`, text: `Seus registros continuam. ${Ela} recomeça do zero.`, ok: 'Apagar', danger: true })) await esquecerTudo(); }}>Apagar tudo</Acao>}
       </div>
 
       {plano && <>

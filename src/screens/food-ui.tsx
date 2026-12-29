@@ -1,4 +1,5 @@
 // Peças visuais da alimentação: anel de macros e a ficha do alimento (quantidade antes de ir para o prato).
+import { Acao } from '../ui/acao';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Star, Trash2, Camera, RefreshCw, Egg, Beef, Drumstick, Fish, Wheat, Carrot, Salad, Apple, Banana, Citrus, Milk, Coffee, Bean, Nut, Croissant, Cookie, Soup, Droplet, Utensils, type LucideIcon } from 'lucide-react';
 import { update } from '../db/db';
@@ -171,7 +172,7 @@ export function FoodSheet({ food, item, mealLabel, onClose, onSave, onRemove }: 
         <div className="fs-photo-side">
           <span className="tiny muted">{img.image ? (img.src ? 'Foto de referência da internet' : 'Sua foto') : 'Sem foto ainda'}</span>
           <button className="btn btn-soft btn-sm" onClick={ownPick.open}><Camera size={15} /> Sua foto</button>
-          <button className="btn btn-soft btn-sm" disabled={imgBusy} onClick={another} data-testid="food-img-search"><RefreshCw size={15} /> {imgBusy ? 'Buscando…' : img.image && img.src ? 'Outra da internet' : 'Buscar na internet'}</button>
+          <Acao className="btn btn-soft btn-sm" disabled={imgBusy} onClick={another} data-testid="food-img-search"><RefreshCw size={15} /> {imgBusy ? 'Buscando…' : img.image && img.src ? 'Outra da internet' : 'Buscar na internet'}</Acao>
         </div>
         {ownPick.el}
       </div>

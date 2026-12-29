@@ -17,6 +17,9 @@ html, body, #root { overflow-x: clip; }
 .btn-block { white-space: normal; text-wrap: balance; padding-block: 8px; }
 .btn > svg { flex: 0 0 auto; }
 /* Desligado: apaga como um grupo só, sem deixar o que está atrás vazar entre fundo e texto */
+/* Esperando a resposta (Acao, em src/ui/acao.tsx): apagado e pulsando de leve, até voltar. */
+button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out infinite; }
+@keyframes espera { 50% { opacity: .55; } }
 .btn:disabled { opacity: 1; background: var(--paper-2); color: var(--ink-2); box-shadow: none; }
 .btn-line:disabled, .btn-ghost:disabled { background: transparent; opacity: .55; }
 .pal-c { isolation: isolate; }

@@ -343,5 +343,5 @@ export function resetGoogleTasksSync() { running = false; lastPull = 0; app = 'g
 /** Pede uma rodada já (abrir a tela, botão Atualizar). Só roda logada ou nos testes. */
 export function refreshGoogleTasks(force = true) {
   if (!useSync.getState().session && !gtasksTesting()) return;
-  void syncGoogleTasks({ force });
+  return syncGoogleTasks({ force });
 }

@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAll } from '../db/hooks';
@@ -36,7 +37,7 @@ export function ProductReview() {
         <span className="small num">{done} de {imported.length}</span>
       </div>
       <div className="row wrap" style={{ gap: 8, margin: '8px 0' }}>
-        <button className="link" onClick={async () => { for (const p of imported) if (p.status === 'conferir' && !touched.has(p.id)) touched.add(p.id); force((x) => x + 1); }}>Deixar os restantes como "Conferir"</button>
+        <Acao className="link" onClick={async () => { for (const p of imported) if (p.status === 'conferir' && !touched.has(p.id)) touched.add(p.id); force((x) => x + 1); }}>Deixar os restantes como "Conferir"</Acao>
       </div>
       {GROUPS.map((g) => {
         const list = imported.filter((p) => p.group === g.id);
@@ -61,8 +62,8 @@ export function ProductReview() {
         );
       })}
       <div className="stack" style={{ marginTop: 24 }}>
-        <button className="btn btn-ink btn-block" onClick={() => finish(true)} data-testid="review-plan">Montar meu plano de pele</button>
-        <button className="btn btn-ghost btn-block" onClick={() => finish(false)}>Terminar depois</button>
+        <Acao className="btn btn-ink btn-block" onClick={() => finish(true)} data-testid="review-plan">Montar meu plano de pele</Acao>
+        <Acao className="btn btn-ghost btn-block" onClick={() => finish(false)}>Terminar depois</Acao>
       </div>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="Corrigir produto">
         {edit && <ProductForm product={edit} onDone={() => setEdit(null)} />}

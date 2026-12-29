@@ -1,4 +1,5 @@
 // Perfil: o que o app já sabe da pessoa, o que falta e o que a IA precisa saber para orientar alimentação, treino e pele com base em evidência.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { CampoEsportes } from '../ui/CampoEsportes';
@@ -293,7 +294,7 @@ export function ProfileScreen() {
       <section className="block b-paper pf" style={{ marginTop: 16 }} data-testid="targets-ai">
         <h2>Metas de calorias e macros</h2>
         <p className="small pf-intro">{semIA ? 'O app calcula pelo seu perfil e pelos treinos registrados, com uma fórmula usada em nutrição, e mostra a conta.' : 'A IA calcula a partir do seu perfil, dos treinos reais e do plano da nutricionista, com os métodos usados em nutrição esportiva, e mostra a conta.'}</p>
-        <button className="btn btn-wine btn-block" style={{ marginTop: 14 }} disabled={busy || (!semIA && !aiAvailable())} onClick={calc} data-testid="targets-calc">{semIA ? <Target size={18} /> : <Sparkles size={18} />}{busy ? 'Calculando…' : 'Calcular minhas metas'}</button>
+        <Acao className="btn btn-wine btn-block" style={{ marginTop: 14 }} disabled={busy || (!semIA && !aiAvailable())} onClick={calc} data-testid="targets-calc">{semIA ? <Target size={18} /> : <Sparkles size={18} />}{busy ? 'Calculando…' : 'Calcular minhas metas'}</Acao>
         {res && (
           <div style={{ marginTop: 12 }} data-testid="targets-result">
             {res.kcal == null ? <p className="small"><b>Falta para calcular:</b> {res.falta || 'peso, altura, idade e sexo'}.</p> : <>
@@ -302,7 +303,7 @@ export function ProfileScreen() {
             <p className="small" style={{ whiteSpace: 'pre-line' }}><b>Como chegou nisso.</b> {res.metodo}</p>
             {res.observacoes && <p className="small" style={{ whiteSpace: 'pre-line' }}>{res.observacoes}</p>}
             {res.falta && <p className="small muted">Para afinar: {res.falta}</p>}
-            <button className="btn btn-ink btn-block" onClick={apply} data-testid="targets-apply">Usar essas metas</button>
+            <Acao className="btn btn-ink btn-block" onClick={apply} data-testid="targets-apply">Usar essas metas</Acao>
             </>}
           </div>
         )}
@@ -377,9 +378,9 @@ function HealthSection({ health, onChange, open0 }: { health: NonNullable<Profil
               )}
               {d.forPlanning && <p className="small" style={{ whiteSpace: 'pre-line' }}><b>Para o seu plano.</b> {d.forPlanning}</p>}
               <div className="row wrap" style={{ gap: 8 }}>
-                {d.storagePath && !d.reading && !semIA && (failed(d) || !d.summary) && <button className="btn btn-wine btn-sm" onClick={() => readHealthDoc(d)} data-testid="doc-reread"><Sparkles size={15} />Ler de novo</button>}
-                {d.storagePath && <button className="btn btn-soft btn-sm" onClick={() => openHealthDoc(d).catch((e) => toast(e.message, undefined, 'error'))}><ExternalLink size={15} />Abrir arquivo</button>}
-                <button className="btn btn-soft btn-sm" onClick={async () => { await deleteHealthDoc(d); toast('Documento apagado'); }}><Trash2 size={15} />Apagar</button>
+                {d.storagePath && !d.reading && !semIA && (failed(d) || !d.summary) && <Acao className="btn btn-wine btn-sm" onClick={() => readHealthDoc(d)} data-testid="doc-reread"><Sparkles size={15} />Ler de novo</Acao>}
+                {d.storagePath && <Acao className="btn btn-soft btn-sm" onClick={() => openHealthDoc(d).catch((e) => toast(e.message, undefined, 'error'))}><ExternalLink size={15} />Abrir arquivo</Acao>}
+                <Acao className="btn btn-soft btn-sm" onClick={async () => { await deleteHealthDoc(d); toast('Documento apagado'); }}><Trash2 size={15} />Apagar</Acao>
               </div>
             </div>
           )}

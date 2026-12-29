@@ -1,4 +1,5 @@
 // Ciclo menstrual: faixa no Hoje, registro do dia e a tela com calendário, histórico e previsões.
+import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
@@ -109,7 +110,7 @@ export function CycleCard({ date }: { date: DateKey }) {
           </div>
         ) : showStart ? (
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="pill-act pa-ghost" onClick={start} data-testid="cycle-start">Menstruação começou hoje</button>
+            <Acao className="pill-act pa-ghost" onClick={start} data-testid="cycle-start">Menstruação começou hoje</Acao>
           </div>
         ) : null}
         <button className="link small" style={{ marginTop: 8 }} onClick={() => nav('/ciclo')} data-testid="cycle-open">Calendário e histórico <ChevronRight size={14} style={{ verticalAlign: '-2px' }} /></button>
@@ -145,7 +146,7 @@ export function CycleSheet({ open, date: initial, onClose }: { open: boolean; da
   const toggleSym = (s: string) => setSymptoms((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
   return (
     <Sheet open={open} onClose={onClose} title="Ciclo" sub={shortLabel(date)} testId="cycle-sheet"
-      footer={<button className="btn btn-ink" style={{ width: '100%' }} onClick={save} data-testid="cycle-save">Pronto</button>}>
+      footer={<Acao className="btn btn-ink" style={{ width: '100%' }} onClick={save} data-testid="cycle-save">Pronto</Acao>}>
       <label style={{ display: 'block' }}>
         <span className="label" style={{ marginTop: 0 }}>Dia</span>
         <input type="date" value={date} max={todayKey()} onChange={(e) => e.target.value && load(e.target.value)} aria-label="Dia do registro" />
@@ -190,8 +191,8 @@ export function PeriodSheet({ open, period, onClose }: { open: boolean; period?:
   return (
     <Sheet open={open} onClose={onClose} title={period ? 'Corrigir menstruação' : 'Registrar menstruação'} sub={period ? `Começou em ${shortLabel(period.start)}` : undefined} testId="period-sheet"
       footer={<>
-        {period && <button className="btn btn-soft" onClick={del} data-testid="period-delete">Apagar</button>}
-        <button className="btn btn-ink grow" onClick={save} data-testid="period-save">{period ? 'Corrigir' : 'Registrar'}</button>
+        {period && <Acao className="btn btn-soft" onClick={del} data-testid="period-delete">Apagar</Acao>}
+        <Acao className="btn btn-ink grow" onClick={save} data-testid="period-save">{period ? 'Corrigir' : 'Registrar'}</Acao>
       </>}>
       <div className="row wrap" style={{ gap: 12 }}>
         <label style={{ display: 'block', flex: 2, minWidth: 160 }}>

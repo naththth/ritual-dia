@@ -1,4 +1,5 @@
 // Montar uma refeição: o que está no prato em cima, o que adicionar embaixo, salvar sempre à mão no rodapé.
+import { Acao } from '../ui/acao';
 import { WORKOUT_MEAL_LABEL, isWorkoutMeal, linkWorkoutFuel, mealLabel } from '../domain/workoutMeal';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePhotoPicker } from '../ui/PhotoPicker';
@@ -153,7 +154,7 @@ export function FoodScreen() {
 
   return (
     <div className="screen no-nav meal-screen" data-testid="food-screen">
-      <PageHead title="Refeição" right={<button className="icon-btn" aria-label="Copiar do dia anterior" onClick={copyPrev}><Copy size={20} /></button>} />
+      <PageHead title="Refeição" right={<Acao className="icon-btn" aria-label="Copiar do dia anterior" onClick={copyPrev}><Copy size={20} /></Acao>} />
 
       {/* Qual refeição: abas sublinhadas, não botões */}
       <div className="seg-tabs" role="tablist" aria-label="Refeição">
@@ -286,7 +287,7 @@ export function FoodScreen() {
       {/* Rodapé fixo */}
       {/* Durante a busca a barra sai: ficava por cima dos resultados */}
       {!q && <div className="save-bar">
-        {meal && <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada', 'meal'); setItems([]); }}><Trash2 size={18} /></button>}
+        {meal && <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Apagar refeição" onClick={async () => { await deleteRecord(mealId(date, type), 'Refeição apagada', 'meal'); setItems([]); }}><Trash2 size={18} /></Acao>}
         <button className="btn btn-ink grow" onClick={back} data-testid="meal-save">Pronto{showN && mealTot && items.length && mealTot.n.kcal > 0 ? ` - ${fmt(mealTot.n.kcal)} kcal` : ''}</button>
       </div>}
 

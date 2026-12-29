@@ -1,3 +1,4 @@
+import { Acao } from '../ui/acao';
 import { UndoSlot } from '../ui/ui';
 import { useEffect, useRef, useState } from 'react';
 import { importGoodreads, coverCandidates, coverFromAmazon, stalledDays } from '../domain/goodreads';
@@ -160,8 +161,8 @@ export function ReadingScreen() {
                 <div className="bt">{g.title}</div>
                 <div className="ba">{g.authors.join(', ')}{g.year ? `, ${g.year}` : ''}{g.pages ? `, ${g.pages} páginas` : ''}</div>
                 <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
-                  <button className="btn btn-ink btn-sm" onClick={() => add(g, 'lendo')}>Estou lendo</button>
-                  <button className="btn btn-soft btn-sm" onClick={() => add(g, 'quero_ler')}>Quero ler</button>
+                  <Acao className="btn btn-ink btn-sm" onClick={() => add(g, 'lendo')}>Estou lendo</Acao>
+                  <Acao className="btn btn-soft btn-sm" onClick={() => add(g, 'quero_ler')}>Quero ler</Acao>
                 </div>
               </div>
             </div>
@@ -206,8 +207,8 @@ function BookRow({ b, onOpen }: { b: Book; onOpen: () => void }) {
               <div className="bk-stalled" data-testid="book-stalled">
                 <span className="small">{stalled > 120 ? 'Sem avanço há meses.' : `Sem avanço há ${Math.round(stalled / 7)} semanas.`} Segue na mesa de cabeceira?</span>
                 <div className="row wrap" style={{ gap: 6 }}>
-                  <button className="link small" onClick={() => void update<'book'>(b.id, { keptAt: todayKey() }).then(() => toast('Fica em Lendo'))}>Continuo lendo</button>
-                  <button className="link small" onClick={() => void update<'book'>(b.id, { status: 'abandonado' }).then(() => toast('Foi para Parados', () => void update<'book'>(b.id, { status: 'lendo' })))} data-testid="book-park">Mover para Parados</button>
+                  <Acao className="link small" onClick={() => update<'book'>(b.id, { keptAt: todayKey() }).then(() => toast('Fica em Lendo'))}>Continuo lendo</Acao>
+                  <Acao className="link small" onClick={() => update<'book'>(b.id, { status: 'abandonado' }).then(() => toast('Foi para Parados', () => void update<'book'>(b.id, { status: 'lendo' })))} data-testid="book-park">Mover para Parados</Acao>
                 </div>
               </div>
             )}
@@ -241,8 +242,8 @@ function BookSheet({ book, onClose }: { book: Book | null; onClose: () => void }
   return (
     <Sheet open={!!book} onClose={onClose} title={b.title} sub={b.authors.join(', ')}
       footer={<>
-        <button className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Remover livro" onClick={async () => { if (await ask({ title: 'Remover este livro da estante?', ok: 'Remover', danger: true })) { await deleteRecord(b.id, 'Livro removido', 'book'); onClose(); } }}><Trash2 size={18} /></button>
-        <button className="btn btn-ink" onClick={async () => { if (review !== (b.review ?? '')) await update<'book'>(b.id, { review }); onClose(); }}>Pronto</button>
+        <Acao className="btn btn-soft" style={{ flex: '0 0 auto' }} aria-label="Remover livro" onClick={async () => { if (await ask({ title: 'Remover este livro da estante?', ok: 'Remover', danger: true })) { await deleteRecord(b.id, 'Livro removido', 'book'); onClose(); } }}><Trash2 size={18} /></Acao>
+        <Acao className="btn btn-ink" onClick={async () => { if (review !== (b.review ?? '')) await update<'book'>(b.id, { review }); onClose(); }}>Pronto</Acao>
       </>}>
       <span className="label" style={{ marginTop: 0 }}>Estante</span>
       <div className="chips">{STATUS.map((s) => <Chip key={s.id} on={b.status === s.id} onClick={() => update<'book'>(b.id, { status: s.id, startedAt: s.id === 'lendo' && !b.startedAt ? todayKey() : b.startedAt, finishedAt: s.id === 'lido' ? (b.finishedAt ?? todayKey()) : b.finishedAt })}>{s.label === 'Lidos' ? 'Lido' : s.label === 'Parados' ? 'Parado' : s.label}</Chip>)}</div>
@@ -258,7 +259,7 @@ function BookSheet({ book, onClose }: { book: Book | null; onClose: () => void }
       <span className="label">Trechos marcados</span>
       {b.quotes.map((q) => (
         <div key={q.id} className="row-item"><span className="grow small" style={{ fontStyle: 'italic' }}>"{q.text}"{q.page ? ` (p. ${q.page})` : ''}</span>
-          <button className="icon-btn" aria-label="Remover trecho" onClick={() => update<'book'>(b.id, { quotes: b.quotes.filter((x) => x.id !== q.id) })}><Trash2 size={16} /></button></div>
+          <Acao className="icon-btn" aria-label="Remover trecho" onClick={() => update<'book'>(b.id, { quotes: b.quotes.filter((x) => x.id !== q.id) })}><Trash2 size={16} /></Acao></div>
       ))}
       <div className="row"><input value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="Copie um trecho" aria-label="Novo trecho" />
         <button className="btn btn-soft" onClick={() => { if (quote.trim()) { update<'book'>(b.id, { quotes: [...b.quotes, { id: uid(), text: quote.trim(), page: b.currentPage }] }); setQuote(''); } }}><Plus size={18} /></button></div>

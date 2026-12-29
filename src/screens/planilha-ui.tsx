@@ -1,4 +1,5 @@
 // Importar a planilha de análises do LinkedIn: lê, mostra o que casou e só grava depois do sim.
+import { Acao } from '../ui/acao';
 import { useRef, useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { shortLabel } from '../lib/dates';
@@ -31,7 +32,7 @@ export function PlanilhaLinkedin({ posts }: { posts: Post[] }) {
           <ul>{ligados.map(({ linha: l, post }) => <li key={l.url}>{post!.title}: {[l.impressoes != null && `${n(l.impressoes)} impressões`, l.engajamentos != null && `${n(l.engajamentos)} interações`].filter(Boolean).join(', ')}</li>)}</ul></>}
         {soltos.length > 0 && <button type="button" className={`lv-item ${novos ? 'on2' : ''}`} role="checkbox" aria-checked={novos} onClick={() => setNovos(!novos)}><span className={`lv-box ${novos ? 'cheia' : ''}`} /><span className="grow">Criar também {soltos.length === 1 ? 'o post que não está' : `os ${soltos.length} posts que não estão`} no app{soltos.length <= 4 ? `: ${soltos.map((s) => (s.linha.date ? shortLabel(s.linha.date) : 'sem data')).join('; ')}` : ''}</span></button>}
         <div className="pq-a">
-          <button className="btn btn-ink btn-sm" disabled={!total} onClick={async () => { const q = await guardarPlanilha(pares, novos); setPares(null); toast(q === 1 ? 'Números de 1 post guardados' : `Números de ${q} posts guardados`); }} data-testid="planilha-guardar">Guardar números{total ? ` (${total})` : ''}</button>
+          <Acao className="btn btn-ink btn-sm" disabled={!total} onClick={async () => { const q = await guardarPlanilha(pares, novos); setPares(null); toast(q === 1 ? 'Números de 1 post guardados' : `Números de ${q} posts guardados`); }} data-testid="planilha-guardar">Guardar números{total ? ` (${total})` : ''}</Acao>
           <button className="btn btn-sm btn-line" onClick={() => setPares(null)}>Cancelar</button>
         </div>
       </div>}

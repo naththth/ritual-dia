@@ -1,4 +1,5 @@
 // Semana da periodização no alto do Treino: proposta para aprovar ou, depois do aprovo, onde ela está no ciclo.
+import { Acao, useOcupado } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -177,7 +178,7 @@ export function WeekPlanCard() {
   const cur = useRecord<'tweek'>(tweekId(ws));
   const nxt = useRecord<'tweek'>(tweekId(next));
   const settings = useSettings();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useOcupado<string | null>('semana-treino', null);
   const [asking, setAsking] = useState(false);
   const [pedido, setPedido] = useState('');
   const [more, setMore] = useState(false);
@@ -249,7 +250,7 @@ export function WeekPlanCard() {
           <div className="wp-ask-err" data-testid="week-ask-error">
             <p className="small" style={{ margin: 0 }}>Não consegui refazer com o seu pedido: {pending.pendingError}</p>
             <p className="small muted" style={{ margin: '4px 0 8px' }}>“{pending.pendingPedido}”</p>
-            {!semIA && <button className="btn btn-ink btn-block" disabled={!aiAvailable()} onClick={() => propose(pending.date, pending.pendingPedido)} data-testid="week-ask-retry"><RefreshCw size={17} />Tentar de novo</button>}
+            {!semIA && <Acao className="btn btn-ink btn-block" disabled={!aiAvailable()} onClick={() => propose(pending.date, pending.pendingPedido)} data-testid="week-ask-retry"><RefreshCw size={17} />Tentar de novo</Acao>}
           </div>
         )}
         {pending.mensagem && <p className="wp-msg" data-testid="week-msg">{pending.mensagem}</p>}
@@ -296,12 +297,12 @@ export function WeekPlanCard() {
             </div>
             <div className="wp-actions">
               <button className="btn btn-line" onClick={() => { setAsking(false); setPedido(''); }} data-testid="week-ask-cancel">Cancelar</button>
-              <button className="btn btn-ink" disabled={!pedido.trim() || !aiAvailable()} onClick={() => propose(pending.date, pedido.trim())} data-testid="week-ask-send"><RefreshCw size={17} />Refazer semana</button>
+              <Acao className="btn btn-ink" disabled={!pedido.trim() || !aiAvailable()} onClick={() => propose(pending.date, pedido.trim())} data-testid="week-ask-send"><RefreshCw size={17} />Refazer semana</Acao>
             </div>
           </div>
         ) : (
           <div className="wp-actions">
-            <button className="btn btn-ink" onClick={approve} data-testid="week-approve"><Check size={18} />Aprovar semana</button>
+            <Acao className="btn btn-ink" onClick={approve} data-testid="week-approve"><Check size={18} />Aprovar semana</Acao>
             {!semIA && <button className="btn btn-line" onClick={() => setAsking(true)} data-testid="week-adjust">Pedir ajuste</button>}
           </div>
         )}
@@ -333,13 +334,13 @@ export function WeekPlanCard() {
       {more && (
         <div style={{ marginTop: 10 }}>
           <CycleMap m={active} current={idx} />
-          {!semIA && before && !approved && <button className="btn btn-ink btn-block" style={{ marginTop: 12 }} disabled={!aiAvailable()} onClick={() => propose(active.start)} data-testid="week-first"><Sparkles size={17} /> Montar a primeira semana{!aiAvailable() ? ' (entre com Google)' : ''}</button>}
+          {!semIA && before && !approved && <Acao className="btn btn-ink btn-block" style={{ marginTop: 12 }} disabled={!aiAvailable()} onClick={() => propose(active.start)} data-testid="week-first"><Sparkles size={17} /> Montar a primeira semana{!aiAvailable() ? ' (entre com Google)' : ''}</Acao>}
           {approved?.mensagem && <p className="wp-msg">{approved.mensagem}</p>}
           {approved && <WhyBlock m={active} tw={approved} prev={undefined} />}
           {approved?.holds.map((h) => <p key={h} className="small" style={{ margin: '0 0 6px' }}>{h}</p>)}
           <div className="wp-actions">
-            {!semIA && (inCycle || approved) && <button className="btn btn-line grow" disabled={!aiAvailable()} onClick={() => propose(redoWeek)} data-testid="week-redo"><RefreshCw size={17} />{approved ? 'Refazer a semana' : 'Montar a semana'}</button>}
-            {approved && <button className="btn btn-line" onClick={async () => { await undoWeek(approved); toast('Aprovo desfeito: o plano voltou ao de antes.'); }} data-testid="week-undo"><Undo2 size={17} />Desfazer</button>}
+            {!semIA && (inCycle || approved) && <Acao className="btn btn-line grow" disabled={!aiAvailable()} onClick={() => propose(redoWeek)} data-testid="week-redo"><RefreshCw size={17} />{approved ? 'Refazer a semana' : 'Montar a semana'}</Acao>}
+            {approved && <Acao className="btn btn-line" onClick={async () => { await undoWeek(approved); toast('Aprovo desfeito: o plano voltou ao de antes.'); }} data-testid="week-undo"><Undo2 size={17} />Desfazer</Acao>}
           </div>
         </div>
       )}
@@ -411,8 +412,8 @@ export function TestResultCard() {
         </p>
       )}
       <div className="wp-actions" style={{ marginTop: 12 }}>
-        <button className="btn btn-ink" disabled={!ok} onClick={save} data-testid="test-save"><Check size={18} />Usar este número</button>
-        <button className="btn btn-line" onClick={skip} data-testid="test-skip">Não fiz</button>
+        <Acao className="btn btn-ink" disabled={!ok} onClick={save} data-testid="test-save"><Check size={18} />Usar este número</Acao>
+        <Acao className="btn btn-line" onClick={skip} data-testid="test-skip">Não fiz</Acao>
       </div>
     </section>
   );

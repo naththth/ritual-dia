@@ -1,6 +1,7 @@
 // Planos: o que cada um traz, o uso da IA no mês, as 2 áreas do grátis e a porta para a página da Stripe.
 import { MOTIVOS } from '../domain/admin';
 import { anotarMarco, enviar, useMedicao } from '../sync/uso';
+import { Acao } from '../ui/acao';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Ticket } from 'lucide-react';
@@ -103,7 +104,7 @@ export function AreasDoGratis() {
           <b>Qual sai para {moduloInfo(nova).nome} entrar?</b>
           <p className="small muted" style={{ margin: '4px 0 10px' }}>A área que sai some do app, e os registros dela ficam guardados.</p>
           <div className="row wrap" style={{ gap: 8 }}>
-            {minhas.map((a) => <button key={a} className="btn btn-ink btn-sm" disabled={busy} onClick={() => void usar([...minhas.filter((x) => x !== a), nova])} data-testid={`ag-sai-${a}`}>{moduloInfo(a).nome}</button>)}
+            {minhas.map((a) => <Acao key={a} className="btn btn-ink btn-sm" disabled={busy} onClick={() => usar([...minhas.filter((x) => x !== a), nova])} data-testid={`ag-sai-${a}`}>{moduloInfo(a).nome}</Acao>)}
             <button className="link small" onClick={() => setNova(undefined)}>Deixar como está</button>
           </div>
         </div>
@@ -196,15 +197,15 @@ export function PlanosScreen() {
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
               {c.nota && <p className="pl-nota small muted">{c.nota}</p>}
               {meu ? <span className="pl-meu">Seu plano</span>
-                : !fora && c.id !== 'gratis' && r.venda ? <button className="btn btn-ink btn-block" disabled={!!indo} onClick={() => void abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</button>
-                : c.id === 'gratis' && r.paga ? <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void cancelar()} data-testid="voltar-gratis">Voltar para o Começo</button> : null}
+                : !fora && c.id !== 'gratis' && r.venda ? <Acao className="btn btn-ink btn-block" disabled={!!indo} onClick={() => abrir(r.paga ? 'gerenciar' : 'assinar', c.id as PlanoPago)} data-testid={`assinar-${c.id}`}>{indo === c.id ? 'Abrindo…' : r.paga ? 'Mudar para este' : `Assinar o ${c.nome}`}</Acao>
+                : c.id === 'gratis' && r.paga ? <Acao className="btn btn-soft btn-block" disabled={!!indo} onClick={() => cancelar()} data-testid="voltar-gratis">Voltar para o Começo</Acao> : null}
             </section>
           );
         })}
       </div>
       {r.gerencia && !r.paga && <p className="small" data-testid="plano-parado">Sua assinatura está parada. Se o cartão foi recusado, atualize abaixo.</p>}
-      {r.gerencia && <button className="btn btn-soft btn-block" disabled={!!indo} onClick={() => void abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e troca de plano'}</button>}
-      {r.gerencia && <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => void cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</button>}
+      {r.gerencia && <Acao className="btn btn-soft btn-block" disabled={!!indo} onClick={() => abrir('gerenciar')} data-testid="gerenciar">{indo === 'gerenciar' ? 'Abrindo…' : 'Cartão, recibos e troca de plano'}</Acao>}
+      {r.gerencia && <Acao className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</Acao>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
       {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Ao cancelar, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nenhum registro se perde.</p>}
