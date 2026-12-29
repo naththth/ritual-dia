@@ -1,4 +1,5 @@
 import { Acao } from '../ui/acao';
+import { TourDoHoje } from '../ui/Guia';
 import { UndoSlot } from '../ui/ui';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -41,6 +42,7 @@ export function DayScreen() {
   return (
     <div className="screen duas" data-testid="day-screen">
       <TopBar right={<><SeloDoConvite /><SeloDasAreas /></>} />
+      {date === todayKey() && <TourDoHoje />}
       <UndoSlot scope="task" />
       <UndoSlot scope="skin" />
       <UndoSlot scope="workout" />

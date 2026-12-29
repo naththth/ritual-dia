@@ -1,4 +1,5 @@
 import { Acao } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { useNavigate } from 'react-router-dom';
 import { WORKOUT_MEAL_LABEL, isWorkoutMeal } from '../domain/workoutMeal';
 import { useEffect, useState } from 'react';
@@ -94,6 +95,7 @@ export function FoodTab() {
         <SpecialistButton domain="food" />
       </div>
       <AreaNav area="alimentacao" />
+      <DicaDaArea area="dieta" />
       <div style={{ height: 10 }} />
       <DayStrip />
 

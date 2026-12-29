@@ -1,4 +1,5 @@
 import { Acao, useOcupado } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { deleteRecord } from '../domain/actions';
@@ -130,6 +131,7 @@ export function CareerWorkPage() {
   ) : null;
   return (
     <AreaPage area="carreira" testId="area-carreira">
+      <DicaDaArea area="carreira" />
       <div className="cr-stats">
         <div className="cr-stat"><b className="num">{now.length}</b><span>para hoje</span></div>
         <div className="cr-stat"><b className="num">{doneWeek.length}</b><span>entregues na semana</span></div>

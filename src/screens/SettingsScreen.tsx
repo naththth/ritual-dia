@@ -2,10 +2,11 @@ import { Acao } from '../ui/acao';
 import { useSemIA } from '../ui/semia';
 import { apagarConta } from '../sync/services';
 import { runZones } from '../domain/periodization';
+import { useApp } from '../state/store';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, CreditCard, ListChecks } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Palette, Link2, CreditCard, ListChecks, Lightbulb } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -107,6 +108,7 @@ export function SettingsScreen() {
       </section>
 
       <FoldLink title="Personalizar" icon={<Palette size={19} />} testId="set-personalizar" onClick={() => nav('/personalizar')} summary="O que acompanhar, atalhos, cores e quem define cada plano" />
+      <FoldLink title="Rever o tour" icon={<Lightbulb size={19} />} testId="set-tour" onClick={() => { void update<'settings'>('settings', { guia: { tour: 'novo' } }).then(() => { useApp.getState().setDate(todayKey()); nav('/'); }); }} summary="Os pontos principais do Hoje, em menos de um minuto" />
       {comPlano && <FoldLink title="Planos" icon={<CreditCard size={19} />} testId="set-planos" onClick={() => nav('/planos')} summary={`Plano ${planoAtual}. ${planoResumo}`} />}
 
       <h2 className="set-group">Sua rotina</h2>

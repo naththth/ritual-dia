@@ -9,6 +9,8 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:4174/',
+    // O tour do primeiro uso cobriria o Hoje em todos os testes; guia.spec.ts liga de novo.
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:4174', localStorage: [{ name: 'rittu-sem-tour', value: '1' }] }] },
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     viewport: { width: 393, height: 852 },

@@ -1,3 +1,4 @@
+import { DicaDaArea } from '../ui/Guia';
 import { CheckinGeral } from './checkin-geral';
 import { camposDoCheckin, leituraDe, oscilaDe, palavraMente } from '../domain/checkin';
 import { Acao } from '../ui/acao';
@@ -339,7 +340,7 @@ function CheckinTiles({ date }: { date: DateKey }) {
       <span className="tile-s">{!osc ? (m ? (m.mente != null ? `Mente ${palavraMente(m.mente)}` : 'Registrado') : p === 'am' ? 'Como acordou, 20 s' : 'Como foi o dia, 30 s') : m ? (m.mood != null ? `Humor ${m.mood > 0 ? '+' : ''}${m.mood}${p === 'am' && m.wake ? `, ${WAKE_OPTIONS.find((w) => w.id === m.wake)?.label.toLowerCase()}` : ''}` : 'Registrado') : p === 'am' ? 'Como acordou, 20 s' : 'Humor do dia, 30 s'}</span>
     </button>
   );
-  return <div className="tile-grid" style={{ marginBottom: 14 }}>{tile('am', am)}{tile('pm', pm)}</div>;
+  return <div className="tile-grid" data-guia="checkin" style={{ marginBottom: 14 }}>{tile('am', am)}{tile('pm', pm)}</div>;
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -586,6 +587,7 @@ export function MindScreen() {
   return (
     <AreaPage area="mente" testId="mind-screen">
       <>
+        <DicaDaArea area="mente" />
         {obs && <p className="notice calm" style={{ marginBottom: 14 }} data-testid="observing"><b>Modo observação até {shortLabel(addDays(obs.date, 14))}.</b> Houve ajuste do médico em {shortLabel(obs.date)}: capriche nos check-ins e anote efeitos colaterais. Tudo entra no relatório.</p>}
         {data && <CareCard data={data} force={care} onClose={!signal && care ? () => setCare(false) : undefined} />}
         {data?.alerts.map((a) => <AlertCard key={a.id} a={a} />)}

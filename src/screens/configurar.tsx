@@ -10,6 +10,7 @@ import { RESPOSTAS_INICIAIS, areasDoPasso, lentesDe, type PassoId, type Resposta
 import { moduloInfo } from '../domain/modulos';
 import { useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
+import { Acao } from '../ui/acao';
 import { Cena } from '../ui/cenas';
 import { useSemIA } from '../ui/semia';
 import { iconeModulo } from './common';
@@ -79,7 +80,7 @@ export function ConfigurarScreen() {
         </div>
         <div className="wz-foot">
           <button className="btn btn-soft" disabled={ocupado || lendo} onClick={lista}>Voltar</button>
-          <button className="btn btn-ink grow" disabled={!pode || ocupado || lendo} onClick={() => void concluir()} data-testid="cf-concluir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : 'Concluir'}</button>
+          <Acao className="btn btn-ink grow" disabled={!pode || ocupado || lendo} onClick={() => concluir()} data-testid="cf-concluir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : 'Concluir'}</Acao>
         </div>
       </div>
     );
@@ -100,7 +101,7 @@ export function ConfigurarScreen() {
             </button>
           );
         })}
-        <button className="link small" style={{ margin: '12px 0 24px', alignSelf: 'flex-start' }} onClick={() => { void tirar(faltam); nav('/', { replace: true }); }} data-testid="cf-dispensar">Tirar este lembrete do Hoje</button>
+        <Acao className="link small" style={{ margin: '12px 0 24px', alignSelf: 'flex-start' }} onClick={async () => { await tirar(faltam); nav('/', { replace: true }); }} data-testid="cf-dispensar">Tirar este lembrete do Hoje</Acao>
       </> : <>
         <p className="small muted" style={{ margin: '0 0 20px' }} data-testid="cf-pronto"><Check size={14} strokeWidth={3} aria-hidden style={{ verticalAlign: '-2px', marginRight: 6 }} />Nenhuma área esperando. Para mudar uma resposta: Menu, em Você, Perfil.</p>
         <button className="btn btn-ink btn-block" onClick={() => nav('/', { replace: true })} data-testid="cf-hoje">Ir para o Hoje</button>

@@ -364,3 +364,23 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 .wz-foot.duas-linhas > .btn-ink { flex: 1 0 100%; order: -1; }
 .wz-depois { align-self: flex-start; margin: 22px 0 6px; }
 .wz-quando { margin: 14px 0 0; line-height: 1.5; }
+
+/* Tour do Hoje (src/ui/Guia.tsx): a sombra do destaque escurece o resto da tela. */
+.tour { position: fixed; inset: 0; z-index: 80; overflow: hidden; animation: fade .2s ease; }
+.tour-luz { position: absolute; left: 0; top: 0; box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--sombra-cor) 68%, transparent); outline: 3px solid var(--wine); transition: transform .38s var(--mola); }
+.tour-balao { position: absolute; width: min(340px, calc(100vw - 32px)); padding: 16px; border-radius: 24px; background: var(--card); color: var(--ink); }
+.tour-balao h2 { margin: 2px 0 4px; font-size: 20px; }
+.tour-balao p { margin: 0; font-size: 16px; line-height: 1.42; }
+.tour-pe { display: flex; gap: 8px; margin-top: 16px; }
+/* Dica da primeira visita: dentro da página, no alto da área. */
+.dica { display: flex; align-items: flex-start; gap: 12px; margin: 12px 0 14px; padding: 14px 6px 14px 14px; border-radius: 22px; background: var(--honey-soft); color: var(--honey-ink); }
+.dica-ic { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: var(--card); color: var(--ink); }
+.dica .grow { min-width: 0; }
+.dica b { display: block; font-size: 16px; }
+.dica p { margin: 2px 0 6px; font-size: 15px; line-height: 1.4; }
+.dica .link, .dica .icon-btn { color: inherit; }
+.dica .icon-btn { flex: 0 0 auto; margin: -8px 0 0; }
+[data-guia-alvo] { animation: guia-pulso 1.5s var(--sai) 3; outline: 2px solid var(--wine); outline-offset: 3px; }
+[data-guia='checkin'][data-guia-alvo], [data-testid='rk-ideias'][data-guia-alvo] { border-radius: 24px; }
+.area-nav [data-guia-alvo] { outline-offset: -2px; }
+@keyframes guia-pulso { 40% { transform: scale(1.035); } }

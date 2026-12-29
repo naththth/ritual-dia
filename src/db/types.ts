@@ -61,6 +61,8 @@ export interface Settings extends Base {
   tz?: string;
   /** Primeira configuração: quando terminou e se dispensou os primeiros passos. */
   setup?: { at: number; dispensado?: boolean; /** Telas de área deixadas para depois na entrada (PassoId). */ pendentes?: string[] };
+  /** Primeiro uso: o tour do Hoje e as dicas de área que ela fechou. Ausente em quem já usava o app antes do tour. */
+  guia?: { tour?: 'novo' | 'visto'; dicas?: ModuleId[] };
   /** Dispensou a sugestão de rastreadores no Hoje. */
   rastreadoresVistos?: boolean;
   /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Rittu. */

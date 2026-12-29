@@ -18,11 +18,9 @@ export function whenHistoryIdle(fn: () => void) {
   setTimeout(tick, 16);
 }
 
-export function Sheet({ open, onClose, title, sub, children, footer, testId, firme }: {
-  open: boolean; onClose: () => void; title: ReactNode; sub?: ReactNode; children: ReactNode; footer?: ReactNode; testId?: string;
-  /** Esperando resposta: tocar fora não fecha (o X e o voltar, sim). */
-  firme?: boolean;
-}) {
+/** O que toda janela por cima da tela precisa: o Voltar do aparelho fecha, o fundo não rola nem recebe foco.
+ *  Devolve se ela já assentou, para o toque repetido no botão que a abriu não fechá-la. */
+export function useFolha(open: boolean, onClose: () => void) {
   const abriu = useRef(false);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -54,6 +52,15 @@ export function Sheet({ open, onClose, title, sub, children, footer, testId, fir
       if (!closedByBack && window.history.state?.ritualSheet?.t === marker.t) { pendingBacks++; window.history.back(); }
     };
   }, [open]);
+  return abriu;
+}
+
+export function Sheet({ open, onClose, title, sub, children, footer, testId, firme }: {
+  open: boolean; onClose: () => void; title: ReactNode; sub?: ReactNode; children: ReactNode; footer?: ReactNode; testId?: string;
+  /** Esperando resposta: tocar fora não fecha (o X e o voltar, sim). */
+  firme?: boolean;
+}) {
+  const abriu = useFolha(open, onClose);
   if (!open) return null;
   return createPortal(
     <>

@@ -1,3 +1,4 @@
+import { DicaDaArea } from '../ui/Guia';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Droplet, Utensils, Dumbbell, Target, Repeat2, Tags, CalendarRange, Sparkles, BookmarkCheck } from 'lucide-react';
@@ -22,6 +23,7 @@ export function ListsScreen() {
         <h1 className="page-title page-big" style={{ margin: 0 }}>Tarefas</h1>
         <button className="link" onClick={() => nav('/biblioteca/categorias')} data-testid="task-categories"><Tags size={15} style={{ marginRight: 6, verticalAlign: '-2px' }} />Categorias</button>
       </div>
+      <DicaDaArea area="tarefas" />
       <GTasksStatus />
       <UndoSlot scope="task" />
       <Tasks />

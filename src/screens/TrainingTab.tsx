@@ -1,4 +1,5 @@
 import { Acao, useOcupado } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { useSemIA } from '../ui/semia';
 import { UndoSlot } from '../ui/ui';
 import { workoutMealType } from '../domain/workoutMeal';
@@ -148,6 +149,7 @@ export function TrainingTab() {
         <CoachButton />
       </div>
       <AreaNav area="treino" />
+      <DicaDaArea area="treino" />
       <div style={{ height: 12 }} />
 
       <DayStrip
@@ -248,7 +250,7 @@ export function TrainingTab() {
 
       <div className="row wrap" style={{ gap: 8 }}>
         <button className="btn btn-ink grow" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="fit-import"><Upload size={18} />{busy ? 'Lendo…' : 'Importar arquivo'}</button>
-        <button className="btn btn-soft" onClick={() => nav('/treino/registrar')}><Plus size={18} />Registrar</button>
+        <button className="btn btn-soft" data-guia="treino" onClick={() => nav('/treino/registrar')}><Plus size={18} />Registrar</button>
       </div>
       <input ref={fileRef} type="file" accept=".fit,.zip,application/octet-stream,application/zip" multiple hidden onChange={(e) => importFit(e.target.files)} data-testid="fit-input" />
       <details className="hint-more">

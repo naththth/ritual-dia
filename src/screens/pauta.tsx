@@ -1,5 +1,6 @@
 // Pauta: o card recolhível no Hoje, a seção do menu (edição do dia, arquivo e salvas), a notícia aberta e os ajustes.
 import { Acao } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { useRecursos } from '../sync/recursos';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
@@ -154,7 +155,7 @@ export function PautaScreen() {
   const date = (sp.get('d') ?? todayKey()) as DateKey;
   const tab = (sp.get('t') ?? 'edicao') as Tab;
   const pautas = useAll('pauta');
-  const prefs = prefsOf(useRecord<'newsprefs'>('newsprefs'));
+  const gravadas = useRecord<'newsprefs'>('newsprefs'), prefs = prefsOf(gravadas);
   const p = pautas?.find((x) => x.date === date) ?? null;
   const itens = itensOf(p);
   const set = (k: Record<string, string>) => setSp({ d: date, t: tab, ...k }, { replace: true });
@@ -183,6 +184,8 @@ export function PautaScreen() {
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set({ t: k })} data-testid={`pt-tab-${k}`}>{l}</button>
         ))}
       </div>
+      {/* Sem temas, o próprio cartão da Pauta já diz por onde começar. */}
+      {gravadas && <DicaDaArea area="pauta" />}
       {tab === 'edicao' && (!p || p.status !== 'pronta' ? <div style={{ marginTop: 16 }}><PautaStatus p={p} date={date} /></div> : <Edition p={p} lentes={prefs.lentes} />)}
       {tab === 'edicao' && fio?.fio && date === todayKey() && (
         <section className="pt-fio" data-testid="pauta-fio">

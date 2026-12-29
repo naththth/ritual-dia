@@ -1,4 +1,5 @@
 import { Acao } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { UndoSlot } from '../ui/ui';
 import { useEffect, useRef, useState } from 'react';
 import { importGoodreads, coverCandidates, coverFromAmazon, stalledDays } from '../domain/goodreads';
@@ -121,6 +122,7 @@ export function ReadingScreen() {
   return (
     <div className="screen no-nav" data-testid="reading-screen">
       <PageHead title="Leitura" withDate={false} />
+      <DicaDaArea area="leitura" />
       <UndoSlot scope="book" />
       {(() => {
         const cur = books.filter((b) => b.status === 'lendo').sort((a, b) => b.updatedAt - a.updatedAt)[0];

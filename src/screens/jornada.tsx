@@ -74,7 +74,7 @@ export async function gravarAreas(r: Respostas, base: Settings, passos: PassoId[
 /** Fim da entrada: o básico, as respostas das telas `gravar` e a lista das que ficaram para depois. */
 const salvar = (r: Respostas, base: Settings, gravar: PassoId[], adiadas: PassoId[]) => gravarAreas(r, base, gravar, {
   ...(r.nome.trim() ? { callMe: r.nome.trim() } : {}), tratamento: r.trat, modules: TODOS.filter((m) => r.mods.includes(m)), bar: undefined, palette: r.pal, theme: r.tema,
-  ...(r.place ? { place: r.place } : {}), setup: { at: Date.now(), ...(adiadas.length ? { pendentes: adiadas } : {}) }, consent: { at: Date.now(), v: POLITICA }
+  ...(r.place ? { place: r.place } : {}), setup: { at: Date.now(), ...(adiadas.length ? { pendentes: adiadas } : {}) }, consent: { at: Date.now(), v: POLITICA }, guia: { tour: 'novo' }
 });
 /** Quem monta cada plano, dentro do que o plano da pessoa permite: sem IA, só o profissional, a cortesia ou registrar. */
 export const acPermitido = (ac: Respostas['ac'], semIA: boolean, cortesia?: string[]): Respostas['ac'] => semIA

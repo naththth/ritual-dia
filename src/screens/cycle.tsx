@@ -1,5 +1,6 @@
 // Ciclo menstrual: faixa no Hoje, registro do dia e a tela com calendário, histórico e previsões.
 import { Acao } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { useSemIA } from '../ui/semia';
 import { useAutoSave } from '../ui/autosave';
 import { useEffect, useMemo, useState } from 'react';
@@ -276,6 +277,7 @@ export function CycleScreen() {
     <div className="screen" data-testid="cycle-screen">
       <PageHead title="Indicadores" withDate={false} />
       <IndTabs />
+      <DicaDaArea area="ciclo" />
 
       <section className="block b-paper cy-hero">
         {info ? (

@@ -1,4 +1,5 @@
 import { Acao, useOcupado } from '../ui/acao';
+import { DicaDaArea } from '../ui/Guia';
 import { UndoSlot } from '../ui/ui';
 // Cada área reúne o dia, o plano e os cadastros dela: Treino, Cuidados e Alimentação. Sem pular entre pastas.
 import { RingArt } from '../ui/Brand';
@@ -47,7 +48,7 @@ export function AreaNav({ area }: { area: AreaId }) {
   return (
     <div ref={box} className="seg-tabs area-nav" role="tablist" aria-label={`Seções de ${AREAS[area].title}`} data-testid={`area-nav-${area}`}>
       {tabs.map((t) => (
-        <button key={t.to} role="tab" aria-selected={loc.pathname === t.to} className={loc.pathname === t.to ? 'on' : ''} onClick={() => nav(t.to, { replace: true })}>{label(t)}</button>
+        <button key={t.to} data-guia={t.to} role="tab" aria-selected={loc.pathname === t.to} className={loc.pathname === t.to ? 'on' : ''} onClick={() => nav(t.to, { replace: true })}>{label(t)}</button>
       ))}
     </div>
   );
@@ -118,6 +119,7 @@ export function CareTodayPage() {
   };
   return (
     <AreaPage area="cuidados" testId="area-cuidados">
+      <DicaDaArea area="pele" />
       <UndoSlot scope="skin" />
       <DayStrip />
       <div className="care-cards">{hero === 'pm' ? <>{card('pm')}{card('am')}</> : <>{card('am')}{card('pm')}</>}</div>
@@ -163,6 +165,7 @@ export function HabitsGoalsPage() {
     <div className="screen" data-testid="habits-goals">
       <TopBar />
       <h1 className="page-title page-big">Metas<br /><span className="lt">e hábitos</span></h1>
+      <DicaDaArea area="habitos" />
       <h2 className="section-title" style={{ marginTop: 18, marginBottom: 8 }}>Hábitos</h2>
       <Habits />
       <h2 className="section-title" style={{ marginTop: 24, marginBottom: 8 }}>Rastreadores</h2>
