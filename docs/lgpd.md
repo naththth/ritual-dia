@@ -25,7 +25,7 @@
 5. Registrar o incidente, mesmo sem comunicação, e guardar por 5 anos.
 
 ## Pedidos de titulares
-Chegam em nath@autherahub.com.br. Confirmar que é a dona do e-mail da conta, responder em até 15 dias e anotar data e resposta.
+Chegam em contato@rittuapp.com.br. Confirmar que é a dona do e-mail da conta, responder em até 15 dias e anotar data e resposta.
 
 ## Falta
 - Revisão da política e dos termos por advogado.
