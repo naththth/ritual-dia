@@ -23,6 +23,7 @@ import { Aceite } from '../ui/Aceite';
 import { CampoCidade } from '../ui/CampoCidade';
 import { CampoEsportes } from '../ui/CampoEsportes';
 import { garantirModalidades } from '../domain/esportes';
+import { anotarMarco } from '../sync/uso';
 import { Anel } from '../ui/Anel';
 import { Cena } from '../ui/cenas';
 import { AREA_COR } from '../domain/anel';
@@ -84,6 +85,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
+  useEffect(() => { if (d?.passo) anotarMarco('entrada', d.passo); }, [d?.passo]);
   if (!d || !settings) return null;
   // O plano limita a escolha: no grátis, 2 áreas além de hábitos; sem IA, nada de Pauta nem de plano montado pelo app.
   const ac = semIA ? Object.fromEntries((['treino', 'dieta', 'pele'] as const).map((a) => [a, d.r.ac[a] === 'pro' ? 'pro' : a !== 'pele' && cortesia?.includes(a) ? d.r.ac[a] ?? 'ia' : 'livre'])) as Respostas['ac'] : d.r.ac;
@@ -101,6 +103,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const abrir = async () => {
     await update<'settings'>('settings', { onboarded: true });
     await setMeta(META, null);
+    anotarMarco('entrada_fim');
     nav('/', { replace: true });
     window.scrollTo(0, 0);
   };

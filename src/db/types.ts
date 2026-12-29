@@ -75,6 +75,8 @@ export interface Settings extends Base {
   aiPrefs?: { skin?: string; training?: string; food?: string; mind?: string; career?: string };
   /** IA desligada: nada é enviado aos provedores, nem pela Pauta automática. */
   semIA?: boolean;
+  /** Pediu para as telas que abre não entrarem na medição de uso. */
+  semMedicao?: boolean;
   /** Plano sem IA: última semana (segunda-feira) cuja leitura foi concluída. */ semanaVista?: DateKey;
   /** A IA de cada pessoa: nome, jeito de falar e se aprende com os registros. */
   ia?: IaPessoal;

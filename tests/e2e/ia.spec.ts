@@ -157,8 +157,7 @@ test('quem administra convida e retira; quem não administra não vê', async ({
     };
   });
   await semear(page, { links: true, convites: true, plano: 'dona' });
-  await page.goto('./#/ajustes');
-  await page.getByTestId('convites-fold').getByText('Convites').click();
+  await page.goto('./#/admin/convites');
   await page.getByTestId('convite-email').fill('Pessoa@Exemplo.com');
   await page.getByTestId('convite-criar').click();
   await expect(page.getByTestId('convite-linha')).toContainText('pessoa@exemplo.com');
@@ -178,8 +177,7 @@ test('pedidos do site: aparecem na ordem da fila, viram convite e podem ser apag
     };
   });
   await semear(page, { links: true, convites: true, plano: 'dona' });
-  await page.goto('./#/ajustes');
-  await page.getByTestId('convites-fold').getByText('Convites').click();
+  await page.goto('./#/admin/convites');
   const l = page.getByTestId('pedido-linha');
   await expect(l).toHaveCount(2);
   await expect(l.first()).toContainText('1. primeira@exemplo.com'); await expect(l.first()).toContainText('Treino, Cuidados'); await expect(l.first()).toContainText('Indicação de amiga@exemplo.com');

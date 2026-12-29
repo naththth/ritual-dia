@@ -60,7 +60,8 @@ async function entrar(page: Page, banco: any) {
       const cursor = (url.searchParams.get('server_updated_at')?.replace('gt.', '') ?? url.searchParams.get('or')?.match(/gt\."([^"]+)"/)?.[1]) ?? '';
       return json(todas.filter((r: any) => r.server_updated_at > cursor));
     }
-    if (p === '/rest/v1/rpc/recursos') return json({ links: false, convites: false, plano: banco.plano, livre: !!banco.livre, usos: 0 });
+    if (p === '/rest/v1/rpc/recursos') return json({ links: false, convites: banco.plano === 'dona', plano: banco.plano, livre: !!banco.livre, usos: 0 });
+    if (p === '/rest/v1/rpc/admin_painel') return json({ agora: new Date().toISOString(), hoje: HOJE, medicao: false, aberto: false, venda: false, pessoas: [], erros: [], saude: { ok: true }, ia: [], convites: 0, fila: 0, cupons: 1, modelos: [], emails: [] });
     if (p === '/rest/v1/rpc/meus_resgates') return json(banco.resgates);
     if (p === '/rest/v1/rpc/resgates_pendentes') return json(banco.resgates.filter((r: any) => !r.cupom).map((r: any) => ({ ...r, quem: 'teste@exemplo.com' })));
     if (p === '/rest/v1/rpc/enviar_cupom') { const b = req.postDataJSON(); const r = banco.resgates.find((x: any) => x.id === b.p_id); r.cupom = b.p_cupom; return json(true); }
@@ -104,8 +105,10 @@ test('conta paga: dia de IA livre, troca por um vale e o código chega', async (
 
   // Quem administra vê o pedido e envia o código.
   banco.plano = 'dona';
-  await page.reload();
+  await page.goto('./#/admin/cupons'); await page.reload();
   await page.getByTestId('jg-cupom').fill('VALE-TESTE-123', { timeout: 20000 });
   await page.getByTestId('jg-enviar').click();
+  await expect(page.getByTestId('adm-tela-cupons')).toContainText('Nenhum cupom para enviar.');
+  await page.goto('./#/loja');
   await expect(page.getByTestId('loja-screen')).toContainText('VALE-TESTE-123');
 });

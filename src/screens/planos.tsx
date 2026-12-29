@@ -1,4 +1,6 @@
 // Planos: o que cada um traz, o uso da IA no mês, as 2 áreas do grátis e a porta para a página da Stripe.
+import { MOTIVOS } from '../domain/admin';
+import { anotarMarco, enviar, useMedicao } from '../sync/uso';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, Ticket } from 'lucide-react';
@@ -134,7 +136,7 @@ export function PlanosScreen() {
       if (!(await ask({ title: `Assinar o ${c.nome}?`, text: `${anual ? `${r.desconto ? `${anualComConvite(c.preco)} no primeiro ano e ${precoAnual(c.preco).ano} por ano depois` : `${precoAnual(c.preco).ano} por ano`}, cobrados de uma vez` : r.desconto ? `${comDesconto(c.preco)} por mês nos ${DESCONTO.meses} primeiros meses e ${c.preco} depois,` : `${c.preco} por mês`} no cartão, com renovação automática. Cancele quando quiser: não renova, e você usa até o fim do ${anual ? 'ano' : 'mês'} pago. Nos primeiros 7 dias, dá para desistir e receber tudo de volta.`, ok: 'Ir para o pagamento' }))) return;
     }
     setIndo(plano ?? 'gerenciar');
-    try { const url = await paginaDePagamento(acao, plano, ciclo, visto); afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
+    try { const url = await paginaDePagamento(acao, plano, ciclo, visto); if (acao === 'assinar') { anotarMarco('assinar', plano); await Promise.race([enviar().catch(() => undefined), new Promise((r) => setTimeout(r, 1200))]); } afterSheetClose(() => { window.location.href = url; }); } catch (e: any) { toast(e.message, undefined, 'error'); setIndo(undefined); }
   };
   // Veio da página de contratação do site: mostra o plano escolhido e, com a venda aberta, já pede a confirmação.
   const ver = params.get('ver'), aberto = useRef(false);
@@ -148,11 +150,15 @@ export function PlanosScreen() {
     void abrir('assinar', ver as PlanoPago);
   }, [ver, ciclo, cicloPedido, r.plano, r.venda, r.paga]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cancelada, setCancelada] = useState<string>();
+  const recusou = useSettings()?.semMedicao, medicao = useMedicao((m) => !!m.ligada) && !recusou;
+  const [porque, setPorque] = useState<string>();
+  useEffect(() => { anotarMarco('viu_planos'); }, []);
   const cancelar = async () => {
     if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Ela não renova e o plano continua até o fim do mês ou do ano já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
     setIndo('cancelar');
     try {
       const { ate } = await cancelarAssinatura();
+      anotarMarco('cancelou'); setPorque(undefined);
       setCancelada(ate ? `Assinatura cancelada. Não haverá nova cobrança, e o plano continua até ${new Date(ate).toLocaleDateString('pt-BR')}.` : 'Assinatura cancelada. Não haverá nova cobrança.');
     } catch (e: any) { toast(e.message, undefined, 'error'); }
     setIndo(undefined);
@@ -166,6 +172,7 @@ export function PlanosScreen() {
       <PageHead title="Planos" withDate={false} />
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
+      {cancelada && medicao && <section className="block b-paper" data-testid="plano-motivo"><b>{porque ? 'Resposta recebida' : 'O que pesou na decisão?'}</b><p className="small muted" style={{ margin: '4px 0 12px' }}>{porque ? 'Ela ajuda a melhorar o Rittu.' : 'Se quiser responder. O cancelamento já está feito.'}</p>{!porque && <div className="chips">{MOTIVOS.map(([k, n]) => <Chip key={k} onClick={() => { setPorque(k); anotarMarco('motivo', k); void enviar(); }} testId={`motivo-${k}`}>{n}</Chip>)}</div>}</section>}
       <section className="block b-paper" data-testid="plano-atual"><small className="muted">Seu plano agora</small><b style={{ display: 'block', fontSize: '1.15em' }}>{nomeDoPlano(r.plano, r.conviteAte)}</b><p className="small" style={{ margin: '4px 0 0' }}>{resumoDoPlano(r.plano, r.conviteAte)}{r.plano === 'convite' && r.conviteAte ? ` Vale até ${data(r.conviteAte)}.` : ''}</p></section>
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
       {ver && r.plano === 'convite' && r.conviteAte && <p className="notice" role="status" data-testid="plano-espera">Você ainda está nos 14 dias completos. A assinatura abre quando eles terminarem, e o plano que você escolheu está logo abaixo.</p>}
