@@ -8,6 +8,7 @@ async function ate(page: Page, alvo?: string) {
     const w = page.getByTestId('wizard');
     if (alvo && (await w.getAttribute('data-passo')) === alvo) return;
     const antes = await w.getAttribute('data-passo');
+    if (antes === 'pauta' && await page.getByTestId('wz-seguir').isDisabled()) await page.getByRole('button', { name: 'Ciência' }).click(); // a Pauta exige um tema
     await page.getByTestId('wz-seguir').click();
     if (antes === 'pronto') { await expect(page.getByTestId('day-screen')).toBeVisible(); return; }
     await expect(w).not.toHaveAttribute('data-passo', antes!);
@@ -233,11 +234,19 @@ test('entrada completa: cada resposta chega no lugar certo e nada fica para proc
   await expect(page.getByTestId('pauta-settings')).toContainText('vinhos');
 });
 
-test('entrou sem escolher temas: a Pauta diz o que falta e leva direto lá', async ({ page }) => {
-  await comecar(page, ['pauta']);
+test('na entrada, a Pauta só avança com pelo menos um tema marcado', async ({ page }) => {
+  await comecar(page, ['pauta'], async () => {
+    await ate(page, 'pauta');
+    await expect(page.getByTestId('wz-seguir')).toBeDisabled();
+    await page.getByRole('button', { name: 'Ciência' }).click();
+    await expect(page.getByTestId('wz-seguir')).toBeEnabled();
+    await page.getByRole('button', { name: 'Ciência' }).click(); // desmarcar volta a travar
+    await expect(page.getByTestId('wz-seguir')).toBeDisabled();
+    await page.getByLabel('Outros temas').fill('vinhos'); // um tema próprio também vale
+    await expect(page.getByTestId('wz-seguir')).toBeEnabled();
+  });
   await page.getByTestId('bn-pauta').click();
-  await page.getByTestId('pauta-temas').click();
-  await expect(page.getByTestId('pauta-settings')).toBeVisible();
+  await expect(page.getByTestId('pauta-temas')).toHaveCount(0);
 });
 
 test('quem já usava o app encontra os rastreadores no Hoje e no menu', async ({ page }) => {

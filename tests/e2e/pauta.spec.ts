@@ -106,3 +106,25 @@ test('Pauta: sem edição e antes do horário, o Hoje não muda', async ({ page 
   await expect(page.getByTestId('pauta-hoje')).toHaveCount(0);
   await expect(page.getByTestId('pauta-vazia')).toHaveCount(0);
 });
+
+test('Ajustes da Pauta: o último tema ligado não desliga nem sai', async ({ page }) => {
+  await seed(page);
+  await page.goto('./#/pauta/ajustes');
+  await expect(page.getByTestId('pauta-settings')).toBeVisible();
+  const ids = await page.locator('[data-testid^="lente-"]:not([data-testid="lente-nova"])').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice(6)));
+  expect(ids.length).toBeGreaterThan(1);
+  const nao = (id: string) => page.getByTestId(`lente-${id}`).getByRole('tab', { name: 'Não' });
+  // tenta desligar todos: o último ligado recusa e avisa
+  for (const id of ids) await nao(id).click();
+  await expect(page.locator('.toasts')).toContainText('pelo menos um tema ligado');
+  const ligados = async () => { const r: string[] = []; for (const id of ids) if ((await nao(id).getAttribute('aria-selected')) !== 'true') r.push(id); return r; };
+  const sobrou = await ligados();
+  expect(sobrou).toHaveLength(1);
+  // um tema criado por ela entra ligado; com dois, o antigo desliga e o criado vira o último
+  await page.getByTestId('lente-nova').fill('Varejo e consumo');
+  await page.getByRole('button', { name: 'Criar' }).click();
+  await nao(sobrou[0]).click();
+  await expect(nao(sobrou[0])).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Tirar a lente Varejo e consumo' }).click();
+  await expect(page.getByRole('button', { name: 'Tirar a lente Varejo e consumo' })).toBeVisible();
+});

@@ -14,7 +14,7 @@ import {
 import { Capa, NewsImage } from '../ui/capa';
 import { PageHead, TopBar, useBack } from './common';
 import { Seg, Switch, TimeInput } from '../ui/ui';
-import { toast } from '../state/store';
+import { toast, notice } from '../state/store';
 import { useSync } from '../sync/sync';
 
 const dLabel = (d: DateKey) => `${WEEKDAY_SHORT[isoWeekday(d)]}, ${dayNum(d)} ${MONTHS_SHORT[monthIdx(d)]}`;
@@ -420,7 +420,17 @@ export function PautaSettingsScreen() {
   useAutoSave(d, async (v) => { if (!v) return; await savePrefs(v); const n = new Date(); setSavedAt(`${pad2(n.getHours())}:${pad2(n.getMinutes())}`); }, { ready: !!d, delay: 700 });
   if (!d) return null;
   const up = (patch: Partial<Draft>) => { setD({ ...d, ...patch }); setSavedAt(undefined); };
-  const setLens = (id: string, nivel: PautaLente['nivel']) => up({ lentes: d.lentes.map((l) => (l.id === id ? { ...l, nivel } : l)) });
+  // A Pauta precisa de pelo menos um tema ligado: o último não deixa desligar nem tirar.
+  const ultimoLigado = (id: string) => d.lentes.every((l) => l.id === id || l.nivel === 'nao');
+  const SEM_TEMA = 'A Pauta precisa de pelo menos um tema ligado.';
+  const setLens = (id: string, nivel: PautaLente['nivel']) => {
+    if (nivel === 'nao' && ultimoLigado(id)) { notice(SEM_TEMA); return; }
+    up({ lentes: d.lentes.map((l) => (l.id === id ? { ...l, nivel } : l)) });
+  };
+  const tirarLens = (id: string) => {
+    if (ultimoLigado(id)) { notice(SEM_TEMA); return; }
+    up({ lentes: d.lentes.filter((x) => x.id !== id) });
+  };
   const addLens = () => {
     const nome = nova.trim(); if (!nome) return;
     up({ lentes: [...d.lentes, { id: `l${Date.now().toString(36)}`, nome, nivel: 'asvezes', capa: 'vida' }] }); setNova('');
@@ -451,12 +461,12 @@ export function PautaSettingsScreen() {
 
       <section className="pt-set-card" style={{ marginTop: 12 }}>
         <h2 className="pt-set-h">Lentes</h2>
-        <p className="small muted" style={{ margin: '2px 0 4px' }}>Sempre: prioridade todos os dias. Às vezes: só quando for relevante.</p>
+        <p className="small muted" style={{ margin: '2px 0 4px' }}>Sempre: prioridade todos os dias. Às vezes: só quando for relevante. Mantenha pelo menos um tema ligado.</p>
         {d.lentes.map((l) => (
           <div key={l.id} className="pt-lens" data-testid={`lente-${l.id}`}>
             <Capa capa={l.capa} className="pt-thumb" round={14} />
             <span className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <span className="row between" style={{ gap: 8 }}><b style={{ fontSize: 15, lineHeight: 1.25 }}>{l.nome}</b>{!PREFS_PADRAO.lentes.some((x) => x.id === l.id) && <button className="icon-btn" style={{ width: 32, height: 32, flexBasis: 32 }} aria-label={`Tirar a lente ${l.nome}`} onClick={() => up({ lentes: d.lentes.filter((x) => x.id !== l.id) })}><X size={16} /></button>}</span>
+              <span className="row between" style={{ gap: 8 }}><b style={{ fontSize: 15, lineHeight: 1.25 }}>{l.nome}</b>{!PREFS_PADRAO.lentes.some((x) => x.id === l.id) && <button className="icon-btn" style={{ width: 32, height: 32, flexBasis: 32 }} aria-label={`Tirar a lente ${l.nome}`} onClick={() => tirarLens(l.id)}><X size={16} /></button>}</span>
               <Seg value={l.nivel} onChange={(n) => setLens(l.id, n)} label={`Frequência de ${l.nome}`} options={NIVEIS} />
             </span>
           </div>

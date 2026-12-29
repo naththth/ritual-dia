@@ -119,7 +119,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     }
     ir(pos + 1);
   };
-  const pode = passo === 'voce' ? !!r.aceite : passo !== 'modulos' || r.mods.some((m) => plano !== 'gratis' || m !== SEMPRE); // no grátis, hábitos já vêm
+  const pode = passo === 'voce' ? !!r.aceite : passo === 'pauta' ? lentesDe(r.temas, r.temaLivre).length > 0 : passo !== 'modulos' || r.mods.some((m) => plano !== 'gratis' || m !== SEMPRE); // no grátis, hábitos já vêm; a Pauta pede ao menos um tema
   // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.
   const volta = pos > 0 && !d.salvo;
   return (
@@ -271,7 +271,7 @@ function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPendente }
     </>;
     case 'pauta': return <>
       <Lead>Cinco notícias por dia, só dos temas que você marcar.</Lead>
-      <Rot>Temas</Rot>
+      <Rot extra="marque pelo menos um">Temas</Rot>
       <MultiOpts label="Temas" values={r.temas} onToggle={(v) => set({ temas: alterna(r.temas, v) })} cols={2} options={TEMAS.map((t) => [t.id, t.nome])} />
       <Rot extra="separe por vírgula">Outros temas</Rot>
       <AutoText label="Outros temas" value={r.temaLivre} onChange={(temaLivre) => set({ temaLivre })} placeholder="Ex.: agronegócio, vinhos" />
