@@ -18,6 +18,7 @@ const foto = async (page: Page, n: string) => { if (process.env.SHOTS) { await p
 async function passos(page: Page, mods: string[], no: Record<string, () => Promise<void>> = {}) {
   const w = page.getByTestId('wizard');
   await page.getByTestId('wz-nome').fill('Alex'); await page.getByTestId('wz-aceite').check();
+  if (mods.includes('ciclo')) await page.getByRole('radio', { name: 'Feminino' }).last().click(); // o ciclo só é oferecido a mulheres
   for (let i = 1; i < 16; i++) {
     const passo = (await w.getAttribute('data-passo'))!;
     if (passo === 'modulos') for (const m of mods) await page.getByTestId(`md-${m}`).click();
