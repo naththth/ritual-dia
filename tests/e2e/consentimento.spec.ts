@@ -90,7 +90,8 @@ test('voltar: retoma a tela de origem, fecha a janela do aceite e, sem origem, v
   await page.getByTestId('wz-nome').fill('Alex');
   const [outra] = await Promise.all([context.waitForEvent('page'), page.locator('a[href="termos.html"]').click()]);
   await outra.waitForLoadState();
-  await Promise.all([outra.waitForEvent('close'), outra.locator('.voltar').click()]);
+  // A janela pode fechar antes de o clique terminar: o que vale é ela fechar.
+  await Promise.all([outra.waitForEvent('close'), outra.locator('.voltar').click().catch(() => {})]);
   await expect(page.getByTestId('wz-nome')).toHaveValue('Alex');
   await page.goto('about:blank'); await page.goto('./faq.html');
   await page.locator('.voltar').click();
