@@ -684,7 +684,8 @@ button.food-line { width: 100%; text-align: left; }
 .dgroup.remove ol li { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); }
 /* Campo de mensagem compacto */
 /* Conversa de montar plano: mesmo compositor das outras conversas, ocupando a largura toda; "Montar" ganha linha própria embaixo */
-.chat-input { position: sticky; bottom: 0; z-index: 1; background: var(--paper); padding: 10px 0 2px; margin-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+/* O campo gruda dentro do respiro da folha (18px embaixo, 22px dos lados): cobre esse respiro, para o texto não aparecer por baixo nem ao lado. */
+.chat-input { position: sticky; bottom: -18px; z-index: 1; background: var(--paper); padding: 10px 22px 14px; margin: 6px -22px -18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .chat-input .composer { flex: 0 0 auto; width: 100%; }
 .chat-input .composer textarea { max-height: 160px; }
 .chat-input .chat-build { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

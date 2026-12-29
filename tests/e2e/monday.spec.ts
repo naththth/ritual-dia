@@ -719,6 +719,16 @@ test('conversa com a especialista: perguntas, rascunho legível, ajuste e aplica
   await page.getByTestId('chat-draft').getByText('Segunda').click();
   await expect(page.getByTestId('chat-draft')).toContainText('entra');
   if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/chat-draft.png' });
+  // Com o rascunho rolado, o campo cobre a faixa até o rodapé, de ponta a ponta: nenhum texto aparece por baixo dele.
+  const fresta = await page.getByTestId('plan-chat').evaluate((f) => {
+    const corpo = f.querySelector('.sh-body')!; corpo.scrollTop = 40;
+    const c = corpo.getBoundingClientRect(), barra = f.querySelector('.chat-input')!.getBoundingClientRect();
+    return { rola: corpo.scrollHeight - corpo.clientHeight, baixo: Math.round(c.bottom - barra.bottom), lados: Math.round(c.width - barra.width) };
+  });
+  expect(fresta.rola).toBeGreaterThan(60);
+  expect(fresta.baixo).toBe(0);
+  expect(fresta.lados).toBeLessThanOrEqual(1);
+  if (process.env.SHOTS) await page.screenshot({ path: '/tmp/claude-0/shots/chat-rolado.png' });
   await page.getByTestId('chat-input').fill('Quero retinol todos os dias');
   await page.getByTestId('chat-send').click();
   await expect(page.getByTestId('chat-not-followed')).toContainText('rosácea');
