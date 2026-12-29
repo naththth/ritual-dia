@@ -15,6 +15,8 @@
 | Plano do profissional (texto e aplicativo de origem) | passar o plano ao app; origem somada, para decidir integrações | consentimento | Supabase, aparelho, provedor de IA (arquivo só na leitura) | enquanto houver conta |
 | Integrações | reunir dados | consentimento | Supabase e o serviço | até desconectar |
 | Assinatura | cobrança | contrato e obrigação legal | Stripe e Supabase | prazos fiscais |
+| Uso do app (áreas abertas, etapas da entrada, da assinatura e do cancelamento, sexo, idade e estado) | entender o uso e o cancelamento; a pessoa pode desligar | legítimo interesse | Supabase | 12 meses |
+| E-mails da conta | avisos e novidades | contrato; novidades, legítimo interesse com recusa | Supabase e Zoho | enquanto houver conta |
 | Dados técnicos | segurança e custo | legítimo interesse | Supabase | o mínimo necessário |
 
 ## Quem recebe dados (lista completa)
@@ -22,6 +24,7 @@ Desde 29/12/2026 a política traz só os principais nomes e os tipos de serviço
 - Supabase hospeda a conta, os registros e os arquivos, em servidores em São Paulo. Cada conta só acessa o que é dela.
 - Anthropic, Google ou OpenAI recebem o necessário para responder quando a IA é usada. A leitura do dia, a Pauta e a semana de treino rodam sozinhas se estiverem ligadas.
 - Stripe recebe nome, e-mail e dados do cartão, se você assinar um plano. O número do cartão não passa pelo Rittu.
+- Zoho recebe nome, e-mail e o texto das mensagens enviadas sobre a conta.
 - Open-Meteo recebe a posição da cidade informada, para o clima.
 - Open Food Facts recebe o nome ou o código de barras do alimento pesquisado.
 - Google Books e Open Library recebem o título, o autor ou o ISBN do livro pesquisado.
