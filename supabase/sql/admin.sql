@@ -265,8 +265,7 @@ grant execute on function public.admin_espelhar(jsonb, boolean), public.admin_mo
 create or replace function ritual.apagar_emails() returns trigger language plpgsql security definer set search_path = '' as $$
 begin delete from ritual.emails where para = lower(old.email); return old; end $$;
 revoke all on function ritual.apagar_emails() from public, anon, authenticated;
-drop trigger if exists ritual_apagar_emails on auth.users;
-create trigger ritual_apagar_emails after delete on auth.users for each row execute function ritual.apagar_emails();
+create or replace trigger ritual_apagar_emails after delete on auth.users for each row execute function ritual.apagar_emails();
 create or replace function ritual.limpar_uso() returns void language sql security definer set search_path = '' as $$
   delete from ritual.uso where dia < (now() at time zone 'America/Sao_Paulo')::date - 365;
   delete from ritual.marcos where em < now() - interval '12 months';

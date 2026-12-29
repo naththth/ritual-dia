@@ -17,7 +17,7 @@ export interface Respostas {
 export const RESPOSTAS_INICIAIS: Respostas = { nome: '', trat: 'n', mods: [], ac: {}, perfil: {}, planos: {}, horas: 8, habitos: [], trabalho: '', temas: [], temaLivre: '', contexto: '', hora: '06:30', pal: 'terra', tema: 'claro' };
 
 /** Versão da política em public/privacidade.html. Mudou o que é guardado ou quem recebe: muda aqui também. */
-export const POLITICA = '2026-12-27.6';
+export const POLITICA = '2026-12-29.1';
 /** Precisa aceitar (de novo): política mudou, autorização retirada ou conta antiga que nunca aceitou. */
 export const faltaAceite = (c: { v: string; revogado?: number } | undefined, comConta: boolean) => (c ? !!c.revogado || c.v < POLITICA : comConta);
 

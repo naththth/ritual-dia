@@ -15,6 +15,8 @@
 | Plano do profissional (texto e aplicativo de origem) | passar o plano ao app; origem somada, para decidir integrações | consentimento | Supabase, aparelho, provedor de IA (arquivo só na leitura) | enquanto houver conta |
 | Integrações | reunir dados | consentimento | Supabase e o serviço | até desconectar |
 | Assinatura | cobrança | contrato e obrigação legal | Stripe e Supabase | prazos fiscais |
+| Uso do app (áreas abertas, etapas da entrada, da assinatura e do cancelamento, sexo, idade e estado) | entender o uso e o cancelamento; a pessoa pode desligar | legítimo interesse | Supabase | 12 meses |
+| E-mails da conta | avisos e novidades | contrato; novidades, legítimo interesse com recusa | Supabase e Zoho | enquanto houver conta |
 | Dados técnicos | segurança e custo | legítimo interesse | Supabase | o mínimo necessário |
 
 ## Se houver incidente
