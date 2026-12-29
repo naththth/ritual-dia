@@ -136,9 +136,9 @@ export function FalarComIA() {
   };
   return (
     <>
-      <button className="ia-hoje" onClick={abrir} data-testid="ia-hoje">
+      <button className="ia-hoje" onClick={abrir} data-testid="ia-hoje" aria-label={`Falar com ${nome}`}>
         <span className="ia-selo" aria-hidden><Sparkles size={18} /></span>
-        <span className="grow"><b>Falar com {nome}</b><span className="small">{semIA ? 'Faz parte dos planos com IA' : 'Pergunte ou conte o que fez'}</span></span>
+        <span className="grow"><b><span className="ia-falar">Falar com </span>{nome}</b><span className="small">{semIA ? 'Faz parte dos planos com IA' : 'Pergunte ou conte o que fez'}</span></span>
         <Send size={18} aria-hidden />
       </button>
       <SpecSheet domain="pessoal" open={open} onClose={() => setOpen(false)} />

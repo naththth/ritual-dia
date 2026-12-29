@@ -277,3 +277,26 @@ html, body, #root { overflow-x: clip; }
 .tp-msg { margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .tp-msg.erro { color: var(--wine-txt); }
 .tp-texto { min-height: 150px; resize: vertical; overflow: auto; }
+
+/* Constância e o botão da IA dividem a linha no Hoje: a constância toma o espaço que sobra e o Rittu vira um botão quadrado ao lado.
+   Sozinho na linha (sem constância), o botão volta à forma larga. */
+.hoje-par { display: flex; align-items: stretch; gap: 10px; margin: 0 0 14px; }
+.hoje-par .jg-atalho { flex: 1 1 0; min-width: 0; width: auto; margin: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; }
+.hoje-par .jg-atalho .jg-chama { grid-row: 1 / span 2; align-self: center; }
+.hoje-par .jg-atalho .jg-at-t b { font-size: 15px; line-height: 1.25; }
+.hoje-par .jg-atalho .jg-moedas { grid-column: 2; justify-self: start; font-size: 14px; }
+.hoje-par .jg-atalho > svg:last-child { display: none; }
+.hoje-par .ia-hoje { flex: 0 0 84px; width: 84px; margin: 0; padding: 10px 6px; flex-direction: column; justify-content: center; gap: 6px; border-radius: 22px; text-align: center; }
+.hoje-par .ia-hoje .grow { align-items: center; }
+.hoje-par .ia-hoje .small, .hoje-par .ia-hoje > svg { display: none; }
+.hoje-par .ia-hoje b { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+.hoje-par .ia-falar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hoje-par .ia-hoje:only-child { flex: 1 1 auto; width: 100%; flex-direction: row; padding: 10px 18px 10px 10px; border-radius: 999px; text-align: left; gap: 12px; }
+.hoje-par .ia-hoje:only-child .grow { align-items: stretch; }
+.hoje-par .ia-hoje:only-child .small, .hoje-par .ia-hoje:only-child > svg { display: inline; }
+.hoje-par .ia-hoje:only-child .small { display: block; }
+.hoje-par .ia-hoje:only-child .ia-falar { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+.hoje-par:empty { display: none; }
+@media (max-width: 359px) {
+  .hoje-par .ia-hoje { flex-basis: 72px; width: 72px; }
+}

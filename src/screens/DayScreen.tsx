@@ -47,9 +47,8 @@ export function DayScreen() {
       <UndoSlot scope="skin" />
       <UndoSlot scope="workout" />
       <DateHeader />
-      {date === todayKey() && cheio && <ConstanciaHoje />}
       {date === todayKey() && <AvisoDoConvite />}
-      {date === todayKey() && cheio && <FalarComIA />}
+      {date === todayKey() && cheio && <div className="hoje-par"><ConstanciaHoje /><FalarComIA /></div>}
       {/* Ordem pelo uso: rituais e números do dia, a Pauta recolhida, o que muda hoje (especialistas e radar num bloco só); depois o dia
           (linha do tempo), a leitura do dia e as tarefas. Sono, ciclo e hábitos ficam em Indicadores; Mente, no menu. */}
       {leve && <DiaLeve />}
