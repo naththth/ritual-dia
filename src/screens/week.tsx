@@ -12,6 +12,7 @@ import { addDays, isoWeekday, shortLabel, todayKey, weekStart, WEEKDAY_LETTER, t
 import { aiAvailable } from '../domain/ai';
 import { PERSONAL_CAT } from '../domain/gtasks';
 import { aiWeekCross, weekData, weekToRead, type Pattern } from '../domain/week';
+import { EscritosDaSemana } from './escritos-ui';
 import { toast } from '../state/store';
 import { PageHead, IndTabs } from './common';
 import { MindChart } from './mind';
@@ -126,6 +127,7 @@ export function WeekScreen() {
             {review.weighed?.length ? <><span className="label">Pesou</span><ul className="wk-ul bad">{review.weighed.map((x) => <li key={x}>{x}</li>)}</ul></> : null}
           </>}
         </section>}
+        <EscritosDaSemana key={from} dados={data!.escritos} fio={review?.fio} />
         <SleepBars days={s.days} />
         <div className="wk-grid">
           <Tile k={0} icon={<Moon size={16} />} v={s.sleep != null ? `${f1(s.sleep)} h` : '–'} l="sono médio" delta={<Delta now={s.sleep} prev={s.sleepPrev} unit=" h" />} />

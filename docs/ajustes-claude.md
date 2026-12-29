@@ -104,6 +104,12 @@ A de notificações segue a meta `theme-color`, trocada na hora por `corDaBarra`
 ## Ajuste da semana
 `src/domain/ajuste-semana.ts`: treino planejado que passou sem resposta vai para um dia que comporte, no máximo dois por vez, sem encostar treino forte em treino forte. Sem IA; só muda com aprovação. "Hoje não" não volta a ser proposto.
 
+## O que você escreveu (Sua semana)
+Pedido dela em 29/12/2026: o que se responde nos rituais volta na leitura da semana. Regras em `src/domain/escritos.ts`, tela em `src/screens/escritos-ui.tsx`.
+- Fio (IA, campo `fio` de `week_cross`, em `ritual-mind`): só com 3 respostas ou mais. Citação que não bate com o texto do dia é descartada (`conferirFio`); sem nenhuma válida, o fio não aparece.
+- Manhã e noite lado a lado, com treino e tarefas do dia, e a nuvem não usam IA: valem em todos os planos.
+- Nuvem: 4 semanas até o fim da semana aberta, contando respostas (não repetições), só o que voltou em 2 ou mais. Junta a família da palavra (treino, treinar, treinei). Aparece com 3 palavras ou mais.
+
 ## Privacidade
 Regras da LGPD, registro das operações e roteiro de incidente em `docs/lgpd.md`. Termos em `public/termos.html`.
 Perguntas frequentes, termos e privacidade (`public/faq.html`, `termos.html`, `privacidade.html`) têm o mesmo desenho (29/12/2026): temas que abrem ao toque (`details`), com `public/paginas.css`, `public/paginas.js` e as letras em `public/fontes/`. O site copia tudo na montagem. Toda página solta tem Voltar fixo no topo. O app as abre na mesma janela, para o Voltar do celular também funcionar; só o aceite da entrada abre em outra, para não perder as respostas. Nas perguntas, cancelar, excluir a conta e reembolso ficam só na última, sem destaque nem a palavra desistir (pedido dela em 28/12/2026).

@@ -623,6 +623,8 @@ export interface Review extends Base {
   kind: 'review'; date: DateKey; scope: 'semana' | 'cruzada'; text: string; highlights: string[]; focus: string[];
   /** Leitura cruzada: título, o que pesou e os ajustes da próxima semana, cada um com a área que cuida dele. */
   title?: string; weighed?: string[]; next?: { area: 'treino' | 'alimentacao' | 'mente' | 'cuidados' | 'sono'; acao: string; por_que?: string }[];
+  /** O fio do que ela escreveu nos rituais da semana, com frases conferidas nos registros. */
+  fio?: { texto: string; citacoes: { data: DateKey; trecho: string }[] };
   /** Quando ela marcou a leitura como concluída (YYYY-MM-DD): o convite some do Hoje. */
   doneAt?: DateKey;
 }

@@ -1,5 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import path from 'node:path';
+import { medirEncaixe } from './fixtures/encaixe';
+import { medirContraste } from './fixtures/contraste';
 
 test.use({ timezoneId: 'America/Sao_Paulo', viewport: { width: 360, height: 760 } });
 
@@ -10,7 +12,7 @@ async function seed(page: Page, when = '2026-11-04T07:30:00-03:00') {
       (window as any).__ctx = { ...((window as any).__ctx ?? {}), [task]: ctx };
       if (task === 'ritual_am') return { frase: 'Ritmo antes de intensidade: o pedal é à noite, a manhã é para a proposta.', foco: 'Almoço com proteína e lanche às 16h para chegar inteira ao Pedal VO2.', atencao: '' };
       if (task === 'ritual_pm') return { fechamento: 'Dia pesado no trabalho, mas o treino saiu.', para_amanha: 'Começar pela parte difícil da proposta antes das 10h.' };
-      if (task === 'week_cross') return { titulo: 'Semana de base, sono curto no meio', leitura: 'O sono caiu na quarta e o humor acompanhou.', funcionou: ['Remédios em dia'], pesou: ['Duas noites curtas'], proxima_semana: [{ area: 'treino', acao: 'Trocar o pedal de quarta por Z2', por_que: 'Sono curto nas quartas' }, { area: 'sono', acao: 'Café só até as 14h', por_que: 'Noites mais curtas depois de café tarde' }] };
+      if (task === 'week_cross') return { fio: { texto: 'O treino voltou em quase todas as manhãs, e foi à noite que ele apareceu cumprido.', citacoes: [{ data: '2026-11-05', trecho: 'Treinei e rendeu' }, { data: '2026-11-05', trecho: 'frase que ninguém escreveu' }] }, titulo: 'Semana de base, sono curto no meio', leitura: 'O sono caiu na quarta e o humor acompanhou.', funcionou: ['Remédios em dia'], pesou: ['Duas noites curtas'], proxima_semana: [{ area: 'treino', acao: 'Trocar o pedal de quarta por Z2', por_que: 'Sono curto nas quartas' }, { area: 'sono', acao: 'Café só até as 14h', por_que: 'Noites mais curtas depois de café tarde' }] };
       return {};
     };
   });
@@ -253,4 +255,44 @@ test('Acordei vem do toque no alarme; sem alarme, da primeira abertura do app', 
     return await new Promise((r) => { g.onsuccess = () => r(g.result); });
   });
   expect(open).toBe('07:30');
+});
+
+test('leitura da semana: o que ela escreveu, a manhã com a noite e as palavras que voltaram', async ({ page }) => {
+  await seed(page, '2026-11-08T19:00:00-03:00');
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const q = indexedDB.open('ritual'); q.onsuccess = () => r(q.result); });
+    const tx = db.transaction('records', 'readwrite'), st = tx.objectStore('records');
+    const base = { deleted: 0, dirty: 0, updatedAt: 5, createdAt: 5 };
+    const rit = (date: string, period: string, q: string, a: string | undefined, focus?: string[]) => st.put({ ...base, id: `ritual:${date}:${period}`, kind: 'ritual', date, period, q, a, focus, seen: [] });
+    st.put({ ...base, id: 'task:prop', kind: 'task', title: 'Fechar a proposta', categoryId: 'cat:pessoal', priority: 'alta', status: 'concluida', tags: [], subtasks: [], history: [], plannedDate: '2026-11-05', completedDate: '2026-11-05' });
+    rit('2026-10-28', 'pm', 'O que deu certo hoje, mesmo que pequeno?', 'O relatório e o LPO');
+    rit('2026-11-04', 'am', 'O que faria hoje valer a pena?', 'Treinarrrr e entregar os relatórios');
+    rit('2026-11-05', 'am', 'Onde você quer pôr a sua melhor energia hoje?', 'No treino, sem pressa', ['task:prop']);
+    rit('2026-11-05', 'pm', 'O que deu certo hoje, mesmo que pequeno?', 'Treinei e rendeu. LPO é a melhor parte.');
+    rit('2026-11-06', 'pm', 'O que tornaria amanhã um pouco mais leve?', 'Dormir cedo');
+    await new Promise((r) => { tx.oncomplete = r; });
+  });
+  await page.goto('./#/semana');
+  await page.reload();
+  await expect(page.getByTestId('es-fio')).toContainText('O treino voltou');
+  // Citação que não está nos registros não aparece.
+  await expect(page.getByTestId('es-fio').locator('blockquote')).toHaveCount(1);
+  await expect(page.getByTestId('es-dia')).toHaveCount(2);
+  await expect(page.getByTestId('es-dia').first()).toContainText('Fechar a proposta');
+  await page.getByTestId('es-todos').click();
+  await expect(page.getByTestId('es-dia')).toHaveCount(3);
+  await expect(page.getByTestId('es-palavra')).toHaveCount(3);
+  await page.getByTestId('es-palavra').filter({ hasText: 'LPO' }).click();
+  await expect(page.getByTestId('es-onde').locator('li')).toHaveCount(2);
+  const ctx = await page.evaluate(() => (window as any).__ctx.week_cross);
+  expect(ctx.escritos).toHaveLength(4);
+  expect(ctx.tarefas_do_dia).toEqual([{ data: '2026-11-05', foco: [{ titulo: 'Fechar a proposta', feita: true }] }]);
+  for (const [w, tema] of [[320, 'claro'], [390, 'claro'], [390, 'escuro']] as const) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.evaluate((t) => { document.documentElement.dataset.tema = t; }, tema);
+    await page.waitForTimeout(500);
+    expect(await medirEncaixe(page)).toEqual([]);
+    expect(await medirContraste(page)).toEqual([]);
+    if (process.env.SHOTS) await page.getByTestId('week-escritos').screenshot({ path: `/tmp/shots/escritos-${w}-${tema}.png` });
+  }
 });

@@ -304,3 +304,31 @@ html, body, #root { overflow-x: clip; }
 /* Selo dos dias do convite, no canto direito do topo do Hoje: pequeno, para não pesar na home. */
 .selo-convite { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: color-mix(in srgb, var(--honey) 32%, var(--card)); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .selo-convite:active { transform: scale(.97); }
+
+/* O que você escreveu, em Sua semana */
+.es-titulo { display: flex; align-items: center; gap: 8px; margin: 22px 0 10px; }
+.es-fio { background: var(--honey-soft); color: var(--honey-ink); }
+.es-fio .label { color: inherit; margin-top: 0; }
+.es-fio blockquote { margin: 12px 0 0; padding: 12px 14px; border-radius: var(--r-m); background: color-mix(in srgb, var(--card) 65%, transparent); color: var(--ink); font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.es-fio cite { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--ink-2); }
+.es-dia { background: var(--card); border-radius: var(--r-l); padding: 16px; margin-bottom: 10px; display: grid; gap: 12px; }
+.es-dia h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.es-dia h3::first-letter { text-transform: uppercase; }
+.es-fala { min-width: 0; }
+.es-quando { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.es-q { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--ink-2); }
+.es-fala p { margin: 3px 0 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.es-fala .es-vazio { font-size: 14px; color: var(--ink-2); }
+.es-fatos { display: flex; flex-wrap: wrap; gap: 6px; }
+.es-fatos span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 12px; border-radius: 16px; background: var(--paper-2); font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.es-fatos svg { flex: 0 0 auto; }
+.es-fatos .ok { background: var(--olive); color: var(--olive-ink); }
+.es-mais { width: 100%; justify-content: center; margin-bottom: 14px; }
+.es-nuvem p { margin: 0; }
+.es-palavras { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; padding: 14px 0 4px; }
+.es-p { min-height: 40px; padding: 2px 4px; border: 0; border-radius: 12px; background: none; font-family: var(--f-display); line-height: 1.15; color: var(--ink); transition: transform .3s var(--mola), background-color .2s; }
+.es-p.p1 { color: var(--wine-txt); } .es-p.p2 { color: var(--ink-2); }
+.es-p[aria-pressed='true'] { background: var(--ink); color: var(--paper); transform: scale(1.04); }
+.es-onde { margin-top: 12px; }
+.es-onde ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.es-onde li p { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }

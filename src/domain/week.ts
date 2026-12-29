@@ -6,6 +6,7 @@ import { askAI } from './ai';
 import { estadoParaIA, legendaIA, leituraDe } from './checkin';
 import { CAFFEINE_CUTOFF_H, toMin, type MindDay } from './mind';
 import { loadMind } from './mindload';
+import { conferirFio, dadosEscritos, MIN_FIO } from './escritos';
 import type { Review } from '../db/types';
 
 /** Semana para ler: no domingo, a que está fechando; nos outros dias, a anterior (completa). */
@@ -100,11 +101,12 @@ export async function weekData(from: DateKey) {
   const settings = await get<'settings'>('settings');
   const stats = weekStats(mind.days, from, mind.oscila);
   const patterns = findPatterns(mind.days, settings?.reminders?.sleep?.bedGoal, settings?.targets?.p, mind.oscila);
-  return { mind, stats, patterns, settings };
+  const escritos = await dadosEscritos(from, mind.days);
+  return { mind, stats, patterns, settings, escritos };
 }
 
 export async function aiWeekCross(from: DateKey): Promise<Review> {
-  const { stats, patterns, settings, mind } = await weekData(from);
+  const { stats, patterns, settings, mind, escritos } = await weekData(from);
   const to = addDays(from, 6);
   const [workouts, skin, mods, changes] = await Promise.all([byDateRange('workout', from, to), byDateRange('skin', from, to), all('modality'), all('medchange')]);
   const r = await askAI<any>('week_cross', {
@@ -123,6 +125,9 @@ export async function aiWeekCross(from: DateKey): Promise<Review> {
     },
     treinos: workouts.map((w) => ({ data: w.date, modalidade: mods.find((m) => m.id === w.modalityId)?.name, minutos: w.duration, tss: w.metrics?.tss, esforco: w.rpe, como_foi: w.feeling })),
     pele: skin.map((s) => ({ data: s.date, periodo: s.period, condicao: s.condition })),
+    // Os rituais do dia: a manhã, a noite e o que de fato aconteceu entre elas.
+    escritos: escritos.semana.length >= MIN_FIO ? escritos.semana.map((e) => ({ data: e.date, quando: e.origem === 'am' ? 'manha' : e.origem === 'pm' ? 'noite' : 'check-in', pergunta: e.pergunta, resposta: e.texto })) : undefined,
+    tarefas_do_dia: escritos.dias.filter((d) => d.foco.length || d.feitas.length).map((d) => ({ data: d.date, foco: d.foco.length ? d.foco : undefined, outras_concluidas: d.feitas.length ? d.feitas.slice(0, 8) : undefined })),
     padroes_dela: patterns.map((p) => ({ padrao: p.title, leitura: p.text, dias_comparados: p.n })),
     avisos_ativos: mind.alerts.map((a) => a.title),
     mudancas_do_medico: changes.filter((c) => c.date >= addDays(from, -14)).map((c) => ({ data: c.date, o_que: c.text })),
@@ -136,6 +141,7 @@ export async function aiWeekCross(from: DateKey): Promise<Review> {
     highlights: (Array.isArray(r?.funcionou) ? r.funcionou : []).map(String).slice(0, 4),
     weighed: (Array.isArray(r?.pesou) ? r.pesou : []).map(String).slice(0, 4),
     focus: [],
+    fio: conferirFio(r?.fio, escritos.semana),
     next: (Array.isArray(r?.proxima_semana) ? r.proxima_semana : []).map((x: any) => ({ area: areas.includes(x?.area) ? x.area : 'mente', acao: String(x?.acao ?? '').trim(), por_que: x?.por_que ? String(x.por_que) : undefined })).filter((x: any) => x.acao).slice(0, 4)
   });
 }
