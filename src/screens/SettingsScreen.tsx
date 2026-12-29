@@ -21,6 +21,7 @@ import { Chip, useConfirm, NumberInput, Fold, FoldLink, Switch } from '../ui/ui'
 import { useRecursos } from '../sync/recursos';
 import { nomeDoPlano, resumoDoPlano } from '../domain/planos';
 import { pararMedicao, useMedicao } from '../sync/uso';
+import { useReceberEmail } from '../sync/relatorio';
 import { RemindersSection, DevAssistSection } from './settings-extra';
 
 export function SettingsScreen() {
@@ -28,6 +29,7 @@ export function SettingsScreen() {
   const nav = useNavigate();
   const settings = useSettings();
   const medicao = useMedicao((m) => !!m.ligada);
+  const [receberEmail, mudarReceberEmail] = useReceberEmail();
   const comPlano = useRecursos((r) => !!r.plano);
   const planoAtual = useRecursos((r) => nomeDoPlano(r.plano, r.conviteAte));
   const planoResumo = useRecursos((r) => resumoDoPlano(r.plano, r.conviteAte));
@@ -230,6 +232,7 @@ export function SettingsScreen() {
         <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
         <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>
         {medicao && <Switch on={!settings?.semMedicao} label="Ajudar a melhorar o Rittu" hint="Conta só as áreas que você abre, nunca o que registra ou conversa." onChange={(v) => { void update<'settings'>('settings', { semMedicao: !v }); if (!v) void pararMedicao(); }} testId="medicao" />}
+        {receberEmail !== undefined && <Switch on={receberEmail} label="Relatório do mês por e-mail" hint="Os números do seu mês e a leitura da IA, no dia 1. Vale também para novidades do app." onChange={(v) => { void mudarReceberEmail(v).catch((e) => toast(e.message, undefined, 'error')); }} testId="receber-email" />}
         {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
         {settings?.consent && (
           <Acao className="btn btn-soft btn-sm" style={{ marginTop: 10 }} data-testid="retirar-consentimento" onClick={async () => {

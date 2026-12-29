@@ -8,5 +8,5 @@ psql -qAt -d postgres -c 'drop database if exists rittu_teste' -c 'create databa
 P="psql -qAt -d rittu_teste -v ON_ERROR_STOP=1"
 export PGOPTIONS='--client-min-messages=warning'
 # admin.sql roda duas vezes: precisa poder repetir.
-for f in tests/sql/base.sql supabase/sql/convites.sql supabase/sql/planos.sql supabase/sql/pedidos.sql supabase/sql/admin.sql supabase/sql/admin.sql; do $P -f "$f" >/dev/null; done
+for f in tests/sql/base.sql supabase/sql/convites.sql supabase/sql/planos.sql supabase/sql/pedidos.sql supabase/sql/admin.sql supabase/sql/relatorio.sql supabase/sql/admin.sql supabase/sql/relatorio.sql; do $P -f "$f" >/dev/null; done
 $P -f tests/sql/admin.sql | grep -v '^$'

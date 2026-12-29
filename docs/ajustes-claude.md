@@ -205,3 +205,16 @@ O que sai do "+" grava no dia aberto na tela (`useApp.date`), o mesmo escrito no
 
 ## Semana da dieta
 `src/domain/semana-dieta.ts`: a IA às vezes devolve a semana sem o dia em que a pessoa não treina (29/12/2026, domingo vazio). A regra dos 7 dias vai no contexto (`regra_da_semana`) e `completarSemana` preenche o dia vazio antes do rascunho, com o de dois dias antes. Dia livre só a pedido (`dias_livres`). Ajuste junta dia a dia (`juntarAjuste`). Plano de profissional passa como está, sem completar.
+
+## Relatório do mês (plano Começo)
+
+Pedido dela em 29/12/2026: uma vez por mês, quem está no Começo recebe por e-mail os números do próprio mês e uma leitura da IA, com a comparação dos planos.
+
+- **Domínio:** `src/domain/relatorio.ts` (sem imports; cópia idêntica em `supabase/functions/ritual-relatorio/` e `ritual-admin/`, conferida por `tests/unit/relatorio.test.ts`). Nunca entram Mente, ciclo, peso, sono, exames nem o que a IA aprendeu.
+- **Geração:** cron dia 1 (6h20 em Brasília) chama `ritual-relatorio` (`verify_jwt` false). Haiku lê só os fatos; todo número do texto precisa existir nos fatos (`conferirLeitura`), senão sai o texto por regra. Quem registrou em menos de 10 dias do mês é pulado.
+- **Banco:** `supabase/sql/relatorio.sql`, roda depois de `admin.sql` e de novo sempre que `admin.sql` rodar (refaz `email_vale`, `fila_montar`, `email_pronto`, `email_reservar`). Para o apply_migration, que pede confirmação que não aparece no celular, mande o .sql para ela rodar no SQL Editor.
+- **Envio:** entra na fila existente de e-mails; só sai com o texto "Relatório do mês" aprovado em Admin, E-mails, Textos e com o toque dela. O HTML é montado por pessoa no envio (`ritual-admin`).
+- **Consentimento:** aceite único e destacado (`POLITICA` 2026-12-29.2); só recebe quem aceitou essa versão, não desligou a IA e não saiu das novidades. Saída: link do e-mail (`public/relatorio-sair.html`) ou Ajustes, Privacidade.
+- **Rastreio:** só clique e conversão (links assinados por HMAC, sem pixel de abertura). Painel em Admin, E-mails.
+- **App:** tela `/seu-mes` (atalho em Indicadores quando há relatório). Fica de fora de `sem-ia.spec.ts` de propósito: lê um relatório pronto e não chama IA.
+- Primeiro envio real: 1º/03/2027 (relatório de fevereiro).

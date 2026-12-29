@@ -40,6 +40,35 @@ set role authenticated; select public.admin_modelo('convite','Outro assunto','Ou
 set role authenticated; select public.admin_modelo('novidade','Novidade','Oi, {nome}! Texto.',true); select public.admin_novidade(); select public.admin_novidade(); select public.admin_novidades('00000000-0000-0000-0000-000000000003', false); reset role;
 select pg_temp.ok((select count(*) from ritual.emails where tipo = 'novidade') = 2, 'novidade não duplica'); select public.admin_montar(); select pg_temp.ok((select array_agg(para) from ritual.emails where tipo = 'novidade') = array['ana@x.com'], 'quem recusou sai da fila');
 
+-- Relatório do mês (Começo): quem entra, fila só com texto aprovado, sair, clique e a chave em Ajustes.
+-- Ana já passou dos 14 dias de convite: está no Começo.
+update auth.users set created_at = now() - interval '40 days' where id = '00000000-0000-0000-0000-000000000002'; delete from ritual.convites where email = 'ana@x.com';
+select pg_temp.ok(public.relatorio_alvos('2027-02') = '[]'::jsonb, 'sem o aceite novo, ninguém recebe');
+update public.records set data = data || '{"consent":{"at":"2026-12-29","v":"2026-12-29.2"}}' where kind = 'settings' and user_id = '00000000-0000-0000-0000-000000000002';
+select pg_temp.ok((select jsonb_array_length(public.relatorio_alvos('2027-02'))) = 1, 'com o aceite novo, a pessoa do Começo entra');
+update public.records set data = data || '{"semIA":true}' where kind = 'settings' and user_id = '00000000-0000-0000-0000-000000000002';
+select pg_temp.ok(public.relatorio_alvos('2027-02') = '[]'::jsonb, 'IA desligada: não entra'); update public.records set data = data - 'semIA' where kind = 'settings' and user_id = '00000000-0000-0000-0000-000000000002';
+select public.relatorio_pular('00000000-0000-0000-0000-000000000002', '2027-02'); select pg_temp.ok(public.relatorio_alvos('2027-02') = '[]'::jsonb, 'quem tem poucos dias não volta à fila do mês');
+delete from ritual.relatorio_pulou;
+select public.relatorio_gravar('00000000-0000-0000-0000-000000000002', '2027-02', '{"nome":"Ana","areas":[]}'); select public.relatorio_gravar('00000000-0000-0000-0000-000000000002', '2027-02', '{"nome":"outro"}');
+select pg_temp.ok(public.relatorio_alvos('2027-02') = '[]'::jsonb and (select dados->>'nome' from ritual.relatorios) = 'Ana', 'um relatório por mês, o primeiro vale');
+select public.admin_montar(); select pg_temp.ok(exists (select 1 from ritual.emails where tipo = 'relatorio_mensal' and para = 'ana@x.com' and ref = '2027-02'), 'o relatório entra na fila');
+select pg_temp.ok((select public.email_reservar(id) is null from ritual.emails where tipo = 'relatorio_mensal'), 'texto do modelo sem aprovação não sai');
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; set role authenticated; select public.admin_modelo('relatorio_mensal','Seu {mes} no Rittu','Olá, {nome}! Resumo do seu mês.',true); reset role;
+select pg_temp.ok((select public.email_reservar(id)->>'assunto' = 'Seu fevereiro de 2027 no Rittu' or public.email_reservar(id) is null from ritual.emails where tipo = 'relatorio_mensal'), 'o {mes} vira o nome do mês');
+update ritual.emails set estado = 'pendente' where tipo = 'relatorio_mensal';
+select pg_temp.ok((select public.relatorio_do_email(id)->>'abertura' = 'Olá, Ana! Resumo do seu mês.' from ritual.emails where tipo = 'relatorio_mensal'), 'a prévia usa o texto aprovado');
+select public.relatorio_clique('00000000-0000-0000-0000-000000000002', '2027-02', 'planos'); select public.relatorio_clique('00000000-0000-0000-0000-000000000002', '2027-03', 'planos');
+select pg_temp.ok((select count(*) from ritual.cliques) = 1, 'clique de mês sem relatório não conta');
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; set role authenticated;
+select pg_temp.ok(public.meu_relatorio()->>'nome' = 'Ana', 'a pessoa lê o próprio relatório'); select pg_temp.barra('select public.admin_relatorios()', 'a tela de admin é só dela');
+select pg_temp.ok(public.meu_email_novidades(), 'começa recebendo'); select public.mudar_email_novidades(false); select pg_temp.ok(not public.meu_email_novidades(), 'a chave desliga');
+reset role; select public.admin_montar(); select pg_temp.ok(not exists (select 1 from ritual.emails where tipo = 'relatorio_mensal'), 'quem desligou sai da fila');
+set role authenticated; select public.mudar_email_novidades(true); reset role; select pg_temp.ok(not exists (select 1 from ritual.sem_novidades where user_id = '00000000-0000-0000-0000-000000000002'), 'ligar de novo apaga o descadastro');
+select public.relatorio_sair('00000000-0000-0000-0000-000000000002'); select pg_temp.ok(exists (select 1 from ritual.sem_novidades where user_id = '00000000-0000-0000-0000-000000000002'), 'o link do e-mail descadastra'); delete from ritual.sem_novidades where user_id = '00000000-0000-0000-0000-000000000002';
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; set role authenticated; select pg_temp.ok((public.admin_relatorios()->>'gerados')::int = 1, 'o painel conta os gerados'); reset role;
+delete from ritual.emails where tipo = 'relatorio_mensal';
+
 -- Recusa e exclusão.
 update public.records set data = data || '{"semMedicao":true}' where kind = 'settings'; set request.jwt.claim.sub='00000000-0000-0000-0000-000000000002'; set role authenticated; select public.uso_anotar('{"treino":3}'); select public.uso_apagar(); reset role;
 select pg_temp.ok((select count(*) from ritual.uso) + (select count(*) from ritual.marcos) = 0, 'recusou: nada guardado');

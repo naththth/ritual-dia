@@ -17,7 +17,10 @@
 | Assinatura | cobrança | contrato e obrigação legal | Stripe e Supabase | prazos fiscais |
 | Uso do app (áreas abertas, etapas da entrada, da assinatura e do cancelamento, sexo, idade e estado) | entender o uso e o cancelamento; a pessoa pode desligar | legítimo interesse | Supabase | 12 meses |
 | E-mails da conta | avisos e novidades | contrato; novidades, legítimo interesse com recusa | Supabase e Zoho | enquanto houver conta |
+| Relatório do mês (números das áreas abertas do plano, leitura da IA, cliques nos botões do e-mail) | mostrar o uso e o que a IA faria; medir cliques e conversão | consentimento (aceite de 29/12/2026, versão 2026-12-29.2); sair a qualquer momento | Supabase, provedor de IA, Zoho | enquanto houver conta |
 | Dados técnicos | segurança e custo | legítimo interesse | Supabase | o mínimo necessário |
+
+O relatório do mês nunca leva Mente, ciclo, peso, sono, exames nem o que a IA aprendeu: só as áreas do plano da pessoa (`src/domain/relatorio.ts`). Quem retira o consentimento ou desliga a IA não recebe; quem pede para sair das novidades também não.
 
 ## Quem recebe dados (lista completa)
 Desde 29/12/2026 a política traz só os principais nomes e os tipos de serviço, em duas frases (pedido dela, para enxugar). Esta lista responde a quem pedir por e-mail (art. 18, VII). Serviço novo entra aqui; de tipo novo, entra também na política.

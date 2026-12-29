@@ -2,11 +2,13 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
 import { carta } from "./carta.ts";
+import { assuntoDe, dadosDeExemplo, emailHtml, emailTexto, linksDoEmail } from "./relatorio.ts";
 
 // Tela de admin: só a conta que administra (ou o agendador, para reler a Stripe). verify_jwt false, autenticação própria.
 //  - stripe: relê as assinaturas na Stripe e guarda um retrato (ritual.stripe_espelho), sem dado de cartão
 //  - enviar: manda pelo Zoho os e-mails da fila que ela liberou; o texto precisa estar aprovado
-//  - teste: manda um modelo para o e-mail dela, aprovado ou não
+//  - teste: manda um modelo para o e-mail dela, aprovado ou não (o relatório do mês vai com um mês de exemplo)
+//  - previa: o relatório de uma pessoa da fila, em HTML, para ela ler antes de enviar (não manda nada)
 // Segredos: STRIPE_SECRET_KEY e ZOHO_SENHA (senha de aplicativo do Zoho). ZOHO_USUARIO e ZOHO_SERVIDOR só se mudarem.
 
 const CORS = {
@@ -58,7 +60,13 @@ function correio() {
   const user = Deno.env.get('ZOHO_USUARIO') ?? 'contato@rittuapp.com.br';
   // Porta 465: o Supabase não deixa sair pelas portas 25 e 587.
   const t = nodemailer.createTransport({ host: Deno.env.get('ZOHO_SERVIDOR') ?? 'smtppro.zoho.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 20_000 });
-  return { mandar: (para: string, assunto: string, corpo: string, tipo?: string, titulo = assunto) => { const c = carta(tipo, titulo, corpo); return t.sendMail({ from: { name: 'Nathalie, do Rittu', address: user }, to: para, subject: assunto, text: c.texto, html: c.html }); }, fechar: () => t.close() };
+  // Relatório do mês: HTML e cabeçalho de descadastro próprios. Os demais e-mails seguem a carta do Rittu (carta.ts).
+  type Extra = { html?: string; saiUmClique?: string };
+  return { mandar: (para: string, assunto: string, corpo: string, tipo?: string, titulo = assunto, extra: Extra = {}) => {
+    const c = extra.html ? { texto: corpo, html: extra.html } : carta(tipo, titulo, corpo);
+    return t.sendMail({ from: { name: 'Nathalie, do Rittu', address: user }, to: para, subject: assunto, text: c.texto, html: c.html,
+      ...(extra.saiUmClique ? { headers: { 'List-Unsubscribe': `<${extra.saiUmClique}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}) });
+  }, fechar: () => t.close() };
 }
 /** O motivo em português, sem repassar o texto cru do servidor de e-mail. */
 function motivo(e: any): string {
@@ -67,6 +75,16 @@ function motivo(e: any): string {
   if (['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(e?.code)) return 'O Zoho não respondeu. Confira nos enviados antes de repetir.';
   if (e?.code === 'EENVELOPE' || e?.responseCode === 550) return 'O endereço ou o remetente foi recusado.';
   return 'O Zoho recusou o envio.';
+}
+
+/** O relatório do mês de uma pessoa, pronto para enviar: HTML, texto e o link de "não quero mais receber". */
+async function montarRelatorio(dados: any, user: string, mes: string, assunto: string, abertura: string) {
+  const { data: s } = await admin.from('app_secrets').select('value').eq('key', 'cron_secret').maybeSingle();
+  if (!s?.value) throw new Error('segredo');
+  const base = `${Deno.env.get('SUPABASE_URL')}/functions/v1/ritual-relatorio`;
+  const { links, sair, saiUmClique } = await linksDoEmail(String(s.value), base, user, mes);
+  const o = { assunto, abertura, links, sair, contato: Deno.env.get('ZOHO_USUARIO') ?? 'contato@rittuapp.com.br' };
+  return { html: emailHtml(dados, o), texto: emailTexto(dados, o), saiUmClique };
 }
 
 Deno.serve(async (req) => {
@@ -92,6 +110,13 @@ Deno.serve(async (req) => {
       try { return json({ ok: true, correio: !!Deno.env.get('ZOHO_SENHA'), ...(await lerStripe()) }); }
       catch (e) { console.error(e); return json({ ok: true, correio: !!Deno.env.get('ZOHO_SENHA'), ligada: true, falhou: true, lidas: 0 }); }
     }
+    if (b.action === 'previa') {
+      const { data: r } = await admin.rpc('relatorio_do_email', { p_id: Number(b.id) });
+      if (!r) return json({ error: 'Esse e-mail não é um relatório do mês.' }, 404);
+      const assunto = assuntoDe(String(r.assunto), r.dados);
+      const m = await montarRelatorio(r.dados, r.user, r.mes, assunto, String(r.abertura));
+      return json({ ok: true, assunto, html: m.html, aprovado: !!r.aprovado });
+    }
     if (b.action !== 'enviar' && b.action !== 'teste') return json({ error: 'Pedido desconhecido.' }, 400);
     const c = correio();
     if (!c) return json({ error: 'Falta ligar o Zoho: guarde a senha de aplicativo no Supabase.' }, 503);
@@ -99,7 +124,14 @@ Deno.serve(async (req) => {
       if (b.action === 'teste') {
         const { data: m } = await admin.rpc('email_exemplo', { p_tipo: String(b.tipo ?? ''), p_user: quem.user.id });
         if (!m) return json({ error: 'E-mail desconhecido.' }, 404);
-        try { await c.mandar(quem.user.email!, `[Teste] ${m.assunto}`, m.corpo, String(b.tipo), m.assunto); } catch (e) { return json({ error: motivo(e) }, 502); }
+        try {
+          if (b.tipo === 'relatorio_mensal') {
+            // Um mês de mentira, com o primeiro nome dela: o desenho e os links são os de verdade.
+            const ex = dadosDeExemplo(String(m.corpo).match(/^Olá, ([^!]+)!/)?.[1] ?? '');
+            const r = await montarRelatorio(ex, quem.user.id, ex.mes, assuntoDe(String(m.assunto), ex), String(m.corpo));
+            await c.mandar(quem.user.email!, `[Teste] ${assuntoDe(String(m.assunto), ex)}`, r.texto, 'relatorio_mensal', undefined, { html: r.html });
+          } else await c.mandar(quem.user.email!, `[Teste] ${m.assunto}`, m.corpo, String(b.tipo), m.assunto);
+        } catch (e) { return json({ error: motivo(e) }, 502); }
         return json({ ok: true });
       }
       const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n: number) => Number.isSafeInteger(n) && n > 0))].slice(0, 20);
@@ -108,7 +140,16 @@ Deno.serve(async (req) => {
         const { data: m, error } = await admin.rpc('email_reservar', { p_id: id });
         if (error || !m) { falhas.push('Um e-mail não saiu: o texto não está aprovado ou o aviso perdeu a validade.'); continue; }
         let erro: string | null = null;
-        try { await c.mandar(m.para, m.assunto, m.corpo, m.tipo); enviados++; } catch (e) { erro = motivo(e); falhas.push(erro); }
+        try {
+          if (m.tipo === 'relatorio_mensal') {
+            // Conteúdo próprio de cada pessoa: guardado na geração, montado agora com o texto que ela aprovou.
+            const { data: dados } = await admin.rpc('relatorio_do_usuario', { p_user: m.user, p_mes: m.ref });
+            if (!dados) throw Object.assign(new Error('sem relatório'), { code: 'SEM_RELATORIO' });
+            const r = await montarRelatorio(dados, m.user, m.ref, assuntoDe(String(m.assunto), dados), String(m.corpo));
+            await c.mandar(m.para, assuntoDe(String(m.assunto), dados), r.texto, 'relatorio_mensal', undefined, { html: r.html, saiUmClique: r.saiUmClique });
+          } else await c.mandar(m.para, m.assunto, m.corpo, m.tipo);
+          enviados++;
+        } catch (e) { erro = (e as any)?.code === 'SEM_RELATORIO' ? 'O relatório desse mês não foi encontrado.' : motivo(e); falhas.push(erro); }
         const g = await admin.rpc('email_resultado', { p_id: id, p_erro: erro });
         if (g.error) console.error('email_resultado', id, g.error.message);
       }

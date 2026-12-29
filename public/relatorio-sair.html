@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#3D130D"><title>Relatório do mês - Rittu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:#F5EFEA;color:#3D130D;font:16px/1.55 Helvetica,Arial,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:100%;max-width:440px;background:#fff;border:1.5px solid #E6DDD8;border-radius:20px;padding:28px 24px}
+h1{font:600 24px/1.2 Georgia,'Times New Roman',serif;margin:0 0 12px}
+p{margin:0 0 16px;color:#65433E}
+button,a.bt{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:0;border-radius:999px;background:#F2743E;color:#3D130D;font:700 16px Helvetica,Arial,sans-serif;text-decoration:none;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #3D130D;outline-offset:3px}
+button[disabled]{opacity:.6;cursor:default}
+a.volta{display:inline-block;margin-top:8px;color:#974325}
+.erro{color:#974325}
+</style></head>
+<body><main>
+<h1 id="t">Não receber mais o relatório do mês?</h1>
+<p id="p">Você deixa de receber o relatório do mês e as novidades do Rittu por e-mail. Os avisos da sua conta continuam, e dá para voltar a receber em Ajustes, Privacidade.</p>
+<button id="ok" type="button">Confirmar</button>
+<p id="msg" class="erro" role="status" hidden></p>
+<a class="volta" href="./">Voltar ao Rittu</a>
+</main>
+<script>
+(function () {
+  var token = (location.hash || '').slice(1);
+  var ok = document.getElementById('ok'), msg = document.getElementById('msg');
+  var FUNCAO = 'https://bgpnnlumyiqxgkqjicbn.supabase.co/functions/v1/ritual-relatorio';
+  if (!/^[0-9a-f-]{36}\.[0-9a-f]{32}$/i.test(token)) { ok.hidden = true; msg.hidden = false; msg.textContent = 'Este link não é válido. Use o link do e-mail mais recente ou escreva para contato@rittuapp.com.br.'; return; }
+  ok.addEventListener('click', function () {
+    ok.disabled = true; msg.hidden = true;
+    fetch(FUNCAO + '?s=' + encodeURIComponent(token), { method: 'POST' }).then(function (r) {
+      if (!r.ok) throw new Error('x');
+      document.getElementById('t').textContent = 'Pronto, você não receberá mais.';
+      document.getElementById('p').textContent = 'Se mudar de ideia, é só ligar de novo em Ajustes, Privacidade, dentro do Rittu.';
+      ok.hidden = true;
+    }).catch(function () { ok.disabled = false; msg.hidden = false; msg.textContent = 'Não consegui agora. Tente de novo em instantes.'; });
+  });
+})();
+</script></body></html>

@@ -9,7 +9,7 @@ import { antesDeSair, AREA_NOME, areasPorGente, comparar, contar, diasAte, diasA
 import { nomeDoPlano, reais } from '../domain/planos';
 import { addDays, shortLabel } from '../lib/dates';
 import { toast } from '../state/store';
-import { criarNovidade, enviarEmails, guardarModelo, lerPainel, mudarEmail, receberNovidades, relerStripe, testarEmail, type Ligacoes } from '../sync/admin';
+import { criarNovidade, enviarEmails, gerarRelatorios, guardarModelo, lerPainel, lerRelatorios, mudarEmail, previaRelatorio, receberNovidades, relerStripe, testarEmail, type Ligacoes, type ResumoRelatorios } from '../sync/admin';
 import { enviarCupom, lerResgates, type Resgate } from '../sync/jogo';
 import { PRODUTOS } from '../domain/jogo';
 import { Chip, Seg, Switch, useConfirm } from '../ui/ui';
@@ -261,6 +261,8 @@ function Emails({ p, lig, ler }: Ctx) {
   const [aba, setAba] = useState<'fila' | 'textos' | 'feitos'>('fila');
   const [ocupado, setOcupado] = useState(false);
   const [confirmEl, ask] = useConfirm();
+  const [rel, setRel] = useState<ResumoRelatorios>();
+  useEffect(() => { lerRelatorios().then(setRel).catch(() => undefined); }, [p.emails.length]);
   const fila = p.emails.filter((e) => e.estado === 'pendente' || e.estado === 'falhou' || e.estado === 'enviando'), feitos = p.emails.filter((e) => e.estado === 'enviado' || e.estado === 'dispensado');
   const aprovado = (t: string) => !!p.modelos.find((m) => m.tipo === t)?.aprovado_em;
   // "Enviar todos" não leva os que falharam: cada falha pede um olhar.
@@ -277,13 +279,14 @@ function Emails({ p, lig, ler }: Ctx) {
     {lig && !lig.falhou && !lig.correio && <section className="block b-honey" data-testid="sem-zoho"><b>Falta ligar o Zoho</b><p className="small" style={{ margin: '4px 0 0' }}>Crie uma senha de aplicativo no Zoho, para contato@rittuapp.com.br, e guarde no Supabase, em Edge Functions, Secrets, com o nome <code data-cod>ZOHO_SENHA</code>. Enquanto isso, dá para ler e aprovar os textos.</p></section>}
     <Seg label="Ver" value={aba} onChange={setAba} options={[{ id: 'fila', label: `Para enviar${fila.length ? ` (${fila.length})` : ''}` }, { id: 'textos', label: 'Textos' }, { id: 'feitos', label: 'Enviados' }]} />
     {aba === 'fila' && <>
+      <ResumoDosRelatorios r={rel} ler={ler} depois={() => lerRelatorios().then(setRel).catch(() => undefined)} ask={ask} />
       {prontos.length > 1 && <Acao className="btn btn-ink btn-block" disabled={ocupado || !lig?.correio} onClick={() => mandar(prontos)} data-testid="adm-enviar-todos"><Send size={17} aria-hidden />{ocupado ? 'Enviando…' : `Enviar ${prontos.length > 20 ? 'os 20 primeiros' : `os ${prontos.length} prontos`}`}</Acao>}
       {!fila.length && <p className="muted">Nada na fila. Convites, boas-vindas, avisos do teste, de pagamento e de cancelamento aparecem aqui na hora certa.</p>}
       {fila.map((e) => <article key={e.id} className="block b-paper adm-email" data-testid="adm-email">
         <div className="adm-e-topo"><span className="adm-selo t-n">{NOME_EMAIL(p, e.tipo)}</span>{e.estado !== 'pendente' && <span className="adm-selo t-r"><TriangleAlert size={13} aria-hidden />{ESTADO[e.estado]}</span>}</div>
         <b>{e.assunto}</b><span className="small muted">Para {e.para}</span>
         {e.erro && <p className="small" role="alert">{e.erro}</p>}
-        {e.corpo && <Previa tipo={e.tipo} assunto={e.assunto} corpo={e.corpo} rotulo="Ver o e-mail" />}
+        {e.tipo === 'relatorio_mensal' ? <PreviaDoRelatorio id={e.id} /> : e.corpo && <Previa tipo={e.tipo} assunto={e.assunto} corpo={e.corpo} rotulo="Ver o e-mail" />}
         <div className="row wrap" style={{ gap: 8 }}>
           {aprovado(e.tipo) ? <Acao className="btn btn-ink btn-sm" disabled={ocupado || !lig?.correio || e.estado === 'enviando'} onClick={() => mandar([e])} data-testid="adm-enviar"><Send size={15} aria-hidden />{e.estado === 'falhou' ? 'Enviar de novo' : 'Enviar'}</Acao> : <button className="btn btn-soft btn-sm" onClick={() => setAba('textos')} data-testid="adm-aprovar-antes">Aprovar o texto antes</button>}
           {e.corpo && <button className="btn btn-soft btn-sm" onClick={() => void navigator.clipboard.writeText(`${e.assunto}\n\n${e.corpo}`).then(() => toast('Texto copiado', undefined, 'default', { important: true }), () => toast('Não consegui copiar.', undefined, 'error'))}>Copiar</button>}
@@ -292,7 +295,7 @@ function Emails({ p, lig, ler }: Ctx) {
       </article>)}
     </>}
     {aba === 'textos' && <>
-      <p className="small muted">Use <code data-cod>{'{nome}'}</code>, <code data-cod>{'{data}'}</code> e <code data-cod>{'{plano}'}</code> onde o dado da pessoa deve entrar. Mudar um texto derruba a aprovação anterior.</p>
+      <p className="small muted">Use <code data-cod>{'{nome}'}</code>, <code data-cod>{'{data}'}</code> e <code data-cod>{'{plano}'}</code> onde o dado da pessoa deve entrar. No relatório do mês, <code data-cod>{'{mes}'}</code> vira o nome do mês, e o texto é só a abertura: os números, a leitura e os planos vêm prontos. Mudar um texto derruba a aprovação anterior.</p>
       {p.modelos.map((m) => <Texto key={m.tipo} m={m} ler={ler} correio={!!lig?.correio} ask={ask} />)}
     </>}
     {aba === 'feitos' && (feitos.length ? <section className="block b-paper"><ol className="adm-linha">{feitos.map((e) => <li key={e.id}><span>{e.assunto}<small>{e.para}</small></span><small>{ESTADO[e.estado]}, {dia(e.mudou_em)}{e.estado === 'dispensado' && <> <Acao className="link" onClick={() => mudarEmail(e.id, 'pendente').then(ler).catch(erro)}>Voltar à fila</Acao></>}</small></li>)}</ol></section> : <p className="muted">Nenhum e-mail enviado ainda.</p>)}
@@ -330,6 +333,39 @@ function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; 
     </div>
     {falta && <p className="small muted">Troque o trecho entre colchetes para poder aprovar.</p>}
   </details>;
+}
+
+/** O relatório do mês como a pessoa vai ver, num quadro à parte: nada do e-mail se mistura com a tela. */
+function PreviaDoRelatorio({ id }: { id: number }) {
+  const [v, setV] = useState<{ assunto: string; html: string }>(), [lendo, setLendo] = useState(false);
+  return <div>
+    {!v && <Acao className="btn btn-soft btn-sm" disabled={lendo} onClick={async () => { setLendo(true); try { setV(await previaRelatorio(id)); } catch (e) { erro(e); } setLendo(false); }} data-testid="adm-previa">{lendo ? 'Abrindo…' : 'Ver como a pessoa recebe'}</Acao>}
+    {v && <><button className="link small" onClick={() => setV(undefined)}>Fechar a prévia</button>
+      <iframe title={`Prévia: ${v.assunto}`} srcDoc={v.html} sandbox="" style={{ width: '100%', height: 560, border: '1px solid var(--line)', borderRadius: 12, background: '#fff', marginTop: 8 }} data-testid="adm-previa-quadro" /></>}
+  </div>;
+}
+
+/** Cliques e quem assinou depois de receber o relatório; e o botão que monta os relatórios do mês que acabou. */
+function ResumoDosRelatorios({ r, ler, depois, ask }: { r?: ResumoRelatorios; ler: () => Promise<void>; depois: () => void; ask: ReturnType<typeof useConfirm>[1] }) {
+  const [ocupado, setOcupado] = useState(false);
+  if (!r) return null;
+  const gerar = async () => {
+    if (!(await ask({ title: 'Montar os relatórios do mês?', text: 'Gera os números e a leitura de quem está no Começo e teve pelo menos 10 dias de registro. Nada é enviado: cada e-mail entra na fila e espera o seu toque.', ok: 'Montar' }))) return;
+    setOcupado(true);
+    try { const g = await gerarRelatorios(); toast(g.gerado ? `${plural(g.gerado, 'relatório montado', 'relatórios montados')} (${g.mes})` : `Nenhum relatório novo para ${g.mes}`, undefined, 'default', { important: true }); await ler(); depois(); } catch (e) { erro(e); }
+    setOcupado(false);
+  };
+  const pct = (a: number, b: number) => (b ? `${numero(Math.round(a / b * 100))}%` : '-');
+  return <section className="block b-paper" data-testid="adm-relatorios"><h2>Relatório do mês</h2>
+    <p className="small muted">Para quem está no Começo, todo dia 1. Só clique e conversão: abertura não é medida.</p>
+    <ol className="adm-linha">
+      <li><span>Montados</span><small>{numero(r.gerados)}{r.na_fila ? `, ${plural(r.na_fila, 'espera envio', 'esperam envio')}` : ''}</small></li>
+      <li><span>Enviados</span><small>{numero(r.enviados)}</small></li>
+      <li><span>Clicaram em algum botão</span><small>{numero(r.clicaram)} ({pct(r.clicaram, r.enviados)})</small></li>
+      <li><span>Assinaram em até 30 dias</span><small>{numero(r.assinaram)} ({pct(r.assinaram, r.enviados)}), {numero(r.assinaram_clicando)} depois de clicar</small></li>
+    </ol>
+    <Acao className="btn btn-soft btn-sm" disabled={ocupado} onClick={gerar} data-testid="adm-gerar-relatorios">{ocupado ? 'Montando…' : 'Montar os relatórios do mês'}</Acao>
+  </section>;
 }
 
 /* ---------- Cupons, sistema e mais ---------- */

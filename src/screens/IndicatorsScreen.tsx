@@ -16,7 +16,8 @@ import { CycleCard } from './cycle';
 import { HabitsBlock } from './DayScreen';
 import { useApp } from '../state/store';
 import { shortLabel } from '../lib/dates';
-import { ChevronRight, Sparkles } from 'lucide-react';
+import { CalendarDays, ChevronRight, Sparkles } from 'lucide-react';
+import { useMeuRelatorio } from '../sync/relatorio';
 
 const hmin = (h?: number) => (h == null ? '–' : `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`);
 
@@ -51,6 +52,7 @@ function DayBars({ days, pick, goal, color, label }: { days: DayRow[]; pick: (d:
 export function IndicatorsScreen() {
   const semIA = useSemIA();
   const nav = useNavigate();
+  const mensal = useMeuRelatorio() ?? undefined;
   const day = useApp((s) => s.date);
   const [n, setN] = useState<'7' | '28'>('7');
   const to = todayKey();
@@ -83,6 +85,7 @@ export function IndicatorsScreen() {
       <WellnessCard date={day} />
       {on.has('ciclo') && <CycleCard date={day} />}
       {on.has('habitos') && <HabitsBlock date={day} />}
+      {mensal && <button className="lib-item" style={{ margin: '0 0 10px' }} onClick={() => nav('/seu-mes')} data-testid="ind-mes"><span className="lib-icon"><CalendarDays size={20} /></span><span className="grow"><b>Seu mês</b><br /><span className="small muted">O relatório de {mensal.nomeMes}, com a leitura da IA</span></span><ChevronRight size={18} /></button>}
       <button className="lib-item" style={{ margin: '0 0 18px' }} onClick={() => nav('/semana')} data-testid="ind-week"><span className="lib-icon"><Sparkles size={20} /></span><span className="grow"><b>Sua semana</b><br /><span className="small muted">Leitura da equipe e padrões que são seus</span></span><ChevronRight size={18} /></button>
       <Seg value={n} onChange={setN} options={[{ id: '7', label: '7 dias' }, { id: '28', label: '28 dias' }]} label="Período" />
 

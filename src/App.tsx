@@ -25,6 +25,7 @@ import { IntegracoesScreen } from './screens/integracoes';
 import { ComprasScreen, ResumoScreen } from './screens/levar';
 import { AvisoFixo, Toasts } from './ui/ui';
 import { ConstanciaScreen, LojaScreen } from './screens/jogo';
+import { SeuMesScreen } from './screens/seu-mes';
 import { iniciarJogo } from './sync/jogo';
 import { DayScreen } from './screens/DayScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -190,6 +191,7 @@ function Shell() {
       <ErrorBoundary key={loc.pathname} inline>
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>
         <Route path="/minha-constancia" element={<ConstanciaScreen />} />
+        <Route path="/seu-mes" element={<SeuMesScreen />} />
         <Route path="/loja" element={<LojaScreen />} />
         <Route path="/personalizar" element={<PersonalizarScreen />} />
         <Route path="/ia" element={<IaScreen />} />

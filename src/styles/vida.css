@@ -384,3 +384,23 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 [data-guia='checkin'][data-guia-alvo], [data-testid='rk-ideias'][data-guia-alvo] { border-radius: 24px; }
 .area-nav [data-guia-alvo] { outline-offset: -2px; }
 @keyframes guia-pulso { 40% { transform: scale(1.035); } }
+
+/* ---------- Seu mês (relatório do Começo) ---------- */
+.sm-tela { display: block; }
+.sm-sub { margin: 0 0 14px; color: var(--ink-2); font-size: 15px; }
+.sm-linhas { margin: 8px 0 0; display: grid; gap: 0; }
+.sm-linhas > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.sm-linhas > div:first-child { border-top: 0; }
+.sm-linhas dt { margin: 0; color: var(--ink-2); font-size: 14px; min-width: 0; }
+.sm-linhas dd { margin: 0; font-weight: 700; font-size: 16px; text-align: right; flex: 0 1 auto; overflow-wrap: anywhere; }
+.sm-leitura p { margin: 0 0 10px; line-height: 1.55; font-size: 16px; }
+.sm-leitura .sm-rotulo { margin: -4px 0 10px; font-size: 13px; opacity: 0.8; }
+.sm-cruz { background: color-mix(in srgb, var(--paper) 55%, transparent); border-radius: var(--r-m, 12px); padding: 12px 14px; }
+.sm-teasers { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.sm-teasers li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; background: var(--paper); border-radius: var(--r-m, 12px); font-size: 15px; }
+.sm-trava { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+.sm-h { font-family: var(--f-display); font-weight: 600; font-size: 22px; margin: 18px 0 4px; }
+.sm-plano h3 { font-family: var(--f-display); font-size: 18px; margin: 0 0 6px; }
+.sm-plano ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; color: var(--ink-2); }
+.sm-combina { display: flex; gap: 6px; align-items: flex-start; margin: 0 0 8px; color: var(--wine-txt); font-weight: 600; line-height: 1.4; }
+.sm-combina svg { flex: none; margin-top: 2px; }
