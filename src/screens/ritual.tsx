@@ -2,7 +2,8 @@
 // Noite: como foi, o dia em resumo, uma pergunta e o amanhã. Não repete as áreas: lê o que elas registraram e pergunta o que elas não perguntam.
 import { useSemIA } from '../ui/semia';
 import { BodyCheck } from './BodyCheck';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { irAoTopo } from '../ui/topo';
 import { PautaRitualLine } from './pauta';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RingArt } from '../ui/Brand';
@@ -97,6 +98,8 @@ export function RitualScreen() {
   const [dir, setDir] = useState<'f' | 'b'>('f');
   // Abre no primeiro passo que falta; tudo feito, abre do começo para revisar.
   useEffect(() => { if (d && cur === null) setCur(d.steps.find((s) => !d.done[s]) ?? d.steps[0]); }, [d, cur]);
+  // Cada passo é uma tela: começa em cima, mesmo que o anterior tenha terminado lá embaixo.
+  useLayoutEffect(irAoTopo, [cur]);
   if (!d || cur === null) return <div className={`ritual r-${p}`} />;
   const idx = cur === 'fim' ? d.steps.length : Math.max(0, d.steps.indexOf(cur));
   const go = (k: number) => { setDir(k >= idx ? 'f' : 'b'); setCur(k >= d.steps.length ? 'fim' : d.steps[k]); };

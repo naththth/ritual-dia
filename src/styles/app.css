@@ -1576,11 +1576,14 @@ body:has(.save-bar) .fab-float, body:has(.chat-input) .fab-float, body:has(.ritu
 .gr-steps li span { font-size: 14px; color: var(--ink-2); }
 
 /* ---------- Ritual da manhã: deitar e acordar ---------- */
-.rt-sleep { margin: 4px 0 6px; }
+.rt-sleep { margin: 4px 0 14px; }
 .rt-sleep-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rt-sleep-row label { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--r-m, 18px); background: color-mix(in srgb, var(--veu) 70%, transparent); }
 .rt-sleep-row label span { font-size: 13px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
 .rt-sleep-row input { background: transparent; border: 0; padding: 0; min-height: 32px; font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; }
+/* Campo sem borda dentro de um cartão ou de uma pílula: o anel de foco contorna a peça inteira, com respiro, e não encosta no texto. */
+:is(.rt-sleep-row label, .qa-time):focus-within { outline: 2.5px solid color-mix(in srgb, var(--wine) 55%, transparent); outline-offset: 0; }
+:is(.rt-sleep-row, .qa-time) input:not([type=checkbox]):not([type=radio]):not([type=range]):focus-visible { outline: none; }
 .wk-added { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 12px; border-radius: 999px; background: var(--olive); color: var(--olive-ink); font-weight: 700; }
 
 /* ---------- O que muda hoje: especialistas e radar num bloco só ---------- */

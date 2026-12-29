@@ -75,6 +75,9 @@ Tudo em `src/styles/vida.css`, carregado depois do `app.css`. Regras:
 - A prévia do link é `public/icons/previa.png`.
 - O rótulo da área e o desenho (`.cena-d`) ficam em blocos separados, um abaixo do outro: nunca posicionar o rótulo por cima do desenho.
 
+## Rolagem ao abrir telas
+Tela aberta por toque começa em cima (`src/ui/topo.ts`, ligado no `Shell`); voltar devolve ao ponto anterior. Tela com passos na mesma rota, como o ritual, chama `irAoTopo` a cada passo. `topo.spec.ts` confere.
+
 ## Menu
 No celular, Áreas fica sempre aberta; Organizar e Você abrem um por vez (o grupo da tela atual já vem aberto). No computador o menu fica todo à vista. Personalizar, Integrações e Planos ficam dentro de Ajustes. "Suas informações" virou o primeiro bloco do Perfil (`/informacoes` redireciona).
 

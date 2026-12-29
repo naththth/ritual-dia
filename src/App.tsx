@@ -11,6 +11,7 @@ import { useModulos, useSettings } from './db/hooks';
 import { moduloDaRota } from './domain/modulos';
 import { definirCortesias, definirPlano, definirIA } from './domain/ai';
 import { useLargo } from './ui/largura';
+import { useAbrirNoTopo } from './ui/topo';
 import { aplicarPaleta } from './domain/paletas';
 import { update as gravar } from './db/db';
 import { ModuloDesligado, PersonalizarScreen } from './screens/personalizar';
@@ -103,6 +104,7 @@ export function App() {
 function Shell() {
   const settings = useSettings();
   const loc = useLocation();
+  useAbrirNoTopo();
   const menu = useApp((st) => st.menu);
   const setMenu = useApp((st) => st.setMenu);
   const modulos = useModulos();
