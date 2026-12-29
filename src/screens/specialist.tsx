@@ -5,14 +5,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Send, Sparkles } from 'lucide-react';
 import { Sheet } from '../ui/ui';
 import { useSettings } from '../db/hooks';
-import { AREA_DO_DOMINIO, acompDe } from '../domain/modulos';
+import { AREA_DO_DOMINIO, acompDe, planoDoProfissional } from '../domain/modulos';
 import { fecharCortesia, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
-import { all } from '../db/db';
+import { all, get } from '../db/db';
 import { planFor } from '../domain/rules';
 import { savePlan } from '../domain/actions';
 import { todayKey } from '../lib/dates';
 import { MicButton, appendText } from '../ui/Dictation';
+import { completarSemana, juntarAjuste, REGRA_DA_SEMANA } from '../domain/semana-dieta';
 import { aiAvailable, askAI, cortesiaPara, iaPara, porQueSemIA, skinContext, trainingContext, foodContext, applyTrainingResult, applyFoodResult } from '../domain/ai';
 
 export type Domain = 'skin' | 'training' | 'food';
@@ -152,14 +153,21 @@ async function adapter(domain: Domain, herText: string) {
       }
     };
   }
-  const ctx = await foodContext(herText);
+  // Plano de profissional passa como está: dia que ele não escreveu fica sem nada, sem inventar.
+  const doPro = !!planoDoProfissional(await get<'settings'>('settings'), 'food');
+  const ctx = { ...(await foodContext(herText)), ...(doPro ? {} : { regra_da_semana: REGRA_DA_SEMANA }) };
   return {
+    completar: (r: any) => (doPro ? { plano: r, copias: {} } : completarSemana(r)),
     ctx,
-    describe: (r: any): Section[] => {
+    describe: (r: any, copias: Record<number, number> = {}): Section[] => {
       const meal = (k: string) => (r.refeicoes ?? []).find((m: any) => m.key === k);
       const MT: Record<string, string> = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar', ceia: 'Ceia' };
       const meals: Section = { title: 'Refeições do plano', open: true, groups: (r.refeicoes ?? []).map((m: any) => ({ label: `${MT[m.mealType] ?? m.mealType} - ${m.name}`, items: (m.items ?? []).map((i: any) => `${String(i.foodId).replace(/^novo:/, '')} - ${i.portion}`) })) };
-      const days: Section[] = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ title: DAYS[d], groups: [{ label: 'Refeições', items: Object.entries(r.week?.[String(d)] ?? {}).map(([mt, k]) => `${MT[mt] ?? mt}: ${meal(String(k))?.name ?? '—'}`) }] }));
+      const days: Section[] = [1, 2, 3, 4, 5, 6, 7].map((d) => {
+        const items = Object.entries(r.week?.[String(d)] ?? {}).filter(([, k]) => k).map(([mt, k]) => `${MT[mt] ?? mt}: ${meal(String(k))?.name ?? '—'}`);
+        if (!items.length) return { title: DAYS[d], sub: 'Nada planejado', groups: [], text: 'Sem refeições neste dia. Para incluir, peça no campo abaixo.' };
+        return { title: DAYS[d], sub: copias[d] ? `Igual a ${DAYS[copias[d]].toLowerCase()}` : undefined, groups: [{ label: 'Refeições', items }] };
+      });
       return [meals, ...days, ...(r.resumo ? [{ title: 'Lógica do plano', groups: [], text: String(r.resumo) }] : [])];
     },
     slim: (c: any) => c,
@@ -219,9 +227,11 @@ export function PlanChat({ domain, open, onClose, onApplied }: { domain: Domain;
       if (r.guarda || semPlano) { setMsgs([...list, { from: 'ai', text: String(r.mensagem ?? '') || 'Não consegui montar o plano com isso. Me conte de outro jeito o que você quer.' }]); return; }
       let next = current;
       if (etapa === 'montar') { const { mensagem, nao_segui, ...plan } = r; next = plan; }
-      else if (r.alteracoes && typeof r.alteracoes === 'object') next = { ...current, ...r.alteracoes };
+      else if (r.alteracoes && typeof r.alteracoes === 'object') next = domain === 'food' ? juntarAjuste(current, r.alteracoes) : { ...current, ...r.alteracoes };
+      let copias: Record<number, number> = {};
+      if ('completar' in a && a.completar) ({ plano: next, copias } = a.completar(next));
       setDraft(next);
-      setView(a.describe(next));
+      setView(a.describe(next, copias));
       setMsgs([...list, { from: 'ai', text: String(r.mensagem ?? r.resumo ?? ''), notFollowed: nf, draft: etapa === 'montar' || !!r.alteracoes }]);
     } catch (e: any) {
       setMsgs([...list, { from: 'ai', text: `Não consegui responder agora: ${e.message}` }]);

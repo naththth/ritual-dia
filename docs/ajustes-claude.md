@@ -201,3 +201,6 @@ Pedido dela em 28/12/2026: bases mais completas que a TACO e nada sem tabela nut
 
 ## Em que dia o registro entra
 O que sai do "+" grava no dia aberto na tela (`useApp.date`), o mesmo escrito no título da folha, nunca no do relógio. A frase sem dia segue essa regra (`dia`, em `Base` de `captura.ts`). Os rituais recebem `?d=`; sem ele, `diaDoRitual` usa hoje e, até as 4h, o da noite é o do dia que acabou. O "Dia leve" saiu do app a pedido dela (29/12/2026): não recriar. A leitura de `diaLeve` que resta em `ritual-svc` está inerte; tire no próximo deploy da função.
+
+## Semana da dieta
+`src/domain/semana-dieta.ts`: a IA às vezes devolve a semana sem o dia em que a pessoa não treina (29/12/2026, domingo vazio). A regra dos 7 dias vai no contexto (`regra_da_semana`) e `completarSemana` preenche o dia vazio antes do rascunho, com o de dois dias antes. Dia livre só a pedido (`dias_livres`). Ajuste junta dia a dia (`juntarAjuste`). Plano de profissional passa como está, sem completar.

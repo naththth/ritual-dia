@@ -281,6 +281,49 @@ test('pedido barrado ao montar o plano não cria rascunho vazio', async ({ page 
   await expect(page.getByTestId('chat-draft')).toHaveCount(0);
 });
 
+test('dieta montada pela IA sem o domingo: o dia é completado antes do rascunho e vai para o plano', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__RITUAL_TEST_AI = (task: string, ctx: any) => {
+      if (task !== 'plan_chat') return {};
+      if (ctx.etapa === 'perguntas') return { mensagem: 'Vamos lá.', perguntas: [{ id: 'q1', texto: 'Quantas refeições?', opcoes: ['3', '4'] }] };
+      if (ctx.etapa === 'ajustar') return { mensagem: 'Domingo livre.', alteracoes: { week: { 7: {} } }, nao_segui: [] };
+      (window as any).__regra = ctx.regra_da_semana;
+      const m = (key: string, name: string) => ({ key, name, mealType: 'almoco', items: [{ foodId: 'novo:Arroz teste', portion: 'M' }] });
+      return { mensagem: 'Pronto.', novos_alimentos: [{ nome: 'Arroz teste', tipo: 'Carboidrato' }], refeicoes: [m('a', 'Prato A'), m('b', 'Prato B')], week: { 1: { almoco: 'a' }, 2: { almoco: 'b' }, 3: { almoco: 'a' }, 4: { almoco: 'b' }, 5: { almoco: 'a' }, 6: { almoco: 'b' } }, resumo: 'Quatro refeições por dia. '.repeat(30) };
+    };
+  });
+  await comecar(page, ['dieta']);
+  await page.goto('./#/alimentacao/plano');
+  const montar = async () => {
+    await page.getByTestId('ai-build').click();
+    await page.getByRole('button', { name: '3', exact: true }).click();
+    await page.getByTestId('chat-build').click();
+  };
+  await montar();
+  const domingo = page.getByTestId('chat-draft').locator('details').filter({ hasText: 'Domingo' });
+  await expect(domingo).toContainText('Igual a sexta');
+  await domingo.locator('summary').click();
+  await expect(domingo).toContainText('Almoço: Prato A');
+  expect(await page.evaluate(() => (window as any).__regra)).toContain('7 dias');
+  // O campo encosta no pé da janela: nenhum texto do rascunho aparece por baixo dele.
+  await page.waitForTimeout(600);
+  await domingo.locator('summary').scrollIntoViewIfNeeded();
+  const sobra = await page.evaluate(() => { const c = document.querySelector('.chat-input')!; return c.closest('.sh-body')!.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom; });
+  expect(Math.abs(sobra)).toBeLessThan(1.5);
+  await shot(page, 'dieta-domingo');
+  // Pediu o domingo livre: aí ele fica sem refeições, e os outros dias continuam.
+  await page.getByTestId('chat-input').fill('Deixa o domingo livre');
+  await page.getByTestId('chat-send').click();
+  await expect(domingo).toContainText('Nada planejado');
+  await expect(page.getByTestId('chat-draft').locator('details').filter({ hasText: 'Sábado' })).toContainText('Prato B');
+  await shot(page, 'dieta-domingo-livre');
+  await page.getByRole('button', { name: 'Descartar' }).click();
+  await montar();
+  await expect(domingo).toContainText('Igual a sexta');
+  await page.getByTestId('chat-apply').click();
+  await expect(page.locator('.plan-day').filter({ hasText: 'Domingo' })).toContainText('Prato A');
+});
+
 test('plano grátis na entrada: 2 áreas mais hábitos, sem Pauta e sem o app prometer montar plano', async ({ page }) => {
   await page.addInitScript(() => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0 }; });
   await comecar(page, ['dieta', 'leitura', 'habitos'], async () => {
