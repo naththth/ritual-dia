@@ -921,6 +921,7 @@ button.food-line { width: 100%; text-align: left; }
 .fold-s { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .fold-chev { flex: 0 0 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); position: relative; }
 .fold-chev::after { content: ''; position: absolute; left: 10px; top: 8px; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .18s ease, top .18s ease; }
+.fold-chev.vai::after { left: 8px; top: 10px; transform: rotate(-45deg); }
 .fold.open .fold-chev::after { transform: rotate(-135deg); top: 11px; }
 .fold-body { padding: 0 16px 18px; }
 .fold-body > .label:first-child, .fold-body > p:first-child { margin-top: 2px; }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Activity, CalendarDays, Dumbbell, FileUp, ListChecks, Utensils } from 'lucide-react';
 import { PageHead } from './common';
-import { Fold, useConfirm } from '../ui/ui';
+import { Fold, FoldLink, useConfirm } from '../ui/ui';
 import { useModulos, useSettings } from '../db/hooks';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getMeta, upsert } from '../db/db';
@@ -153,8 +153,8 @@ export function IntegracoesScreen() {
       ) : <Conexoes />}
 
       {(on.has('treino') || on.has('dieta')) && <h2 className="set-group">Por arquivo</h2>}
-      {on.has('treino') && <button className="lib-item" onClick={() => fit.current?.click()}><span className="lib-icon" style={{ background: 'var(--blue)' }}><FileUp size={20} /></span><span className="grow"><b>Treinos do relógio</b><br /><span className="small muted">Arquivos .fit ou .zip de qualquer marca</span></span></button>}
-      {on.has('dieta') && <button className="lib-item" onClick={() => csv.current?.click()} data-testid="ig-csv"><span className="lib-icon" style={{ background: 'var(--honey)' }}><Utensils size={20} /></span><span className="grow"><b>Histórico de dieta</b><br /><span className="small muted">CSV do MyFitnessPal, Cronometer ou Lose It</span></span></button>}
+      {on.has('treino') && <FoldLink title="Treinos do relógio" icon={<FileUp size={19} />} onClick={() => fit.current?.click()} summary="Arquivos .fit ou .zip de qualquer marca" />}
+      {on.has('dieta') && <FoldLink title="Histórico de dieta" icon={<Utensils size={19} />} testId="ig-csv" onClick={() => csv.current?.click()} summary="CSV do MyFitnessPal, Cronometer ou Lose It" />}
       <input ref={fit} type="file" accept=".fit,.zip,application/octet-stream,application/zip" multiple hidden onChange={async (e) => { const fs = e.target.files ? Array.from(e.target.files) : []; e.target.value = ''; if (fs.length) { await importFitFiles(fs, s.ftp); nav('/treino'); } }} />
       <input ref={csv} type="file" accept=".csv,text/csv" hidden data-testid="ig-csv-input" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; try { toast(await importarDieta(f), undefined, 'default', { important: true }); } catch (x: any) { toast(x.message, undefined, 'error'); } }} />
 

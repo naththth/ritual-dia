@@ -285,6 +285,22 @@ export function Fold({ title, summary, icon, tone = 'paper', defaultOpen, childr
   );
 }
 
+/** Card que leva a outra tela, com o mesmo desenho do Fold fechado (fonte, ícone e recuo), para os dois conviverem na mesma lista. */
+export function FoldLink({ title, summary, icon, onClick, testId }: { title: ReactNode; summary?: ReactNode; icon?: ReactNode; onClick: () => void; testId?: string }) {
+  return (
+    <div className="fold f-paper">
+      <button type="button" className="fold-head" onClick={onClick} data-testid={testId}>
+        {icon && <span className="fold-ic">{icon}</span>}
+        <span className="fold-t">
+          <b>{title}</b>
+          {summary && <span className="fold-s">{summary}</span>}
+        </span>
+        <span className="fold-chev vai" aria-hidden />
+      </button>
+    </div>
+  );
+}
+
 /** Campo de horário com teclado numérico: digita "0640" e vira 06:40. Evita o relógio do sistema, que no Android
  *  não abre o teclado direto e às vezes estoura o texto. Confirma ao sair do campo. */
 export function TimeInput({ value, onChange, label, style }: { value: string; onChange: (v: string) => void; label: string; style?: React.CSSProperties }) {

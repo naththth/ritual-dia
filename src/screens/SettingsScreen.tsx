@@ -4,7 +4,7 @@ import { runZones } from '../domain/periodization';
 import { todayKey } from '../lib/dates';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, ChevronRight, CreditCard , ListChecks } from 'lucide-react';
+import { Download, Upload, RefreshCw, LogOut, Smartphone, FileUp, Plus, Target, Utensils, Sparkles, ShieldCheck, Users, Palette, Link2, CreditCard, ListChecks } from 'lucide-react';
 import { PageHead, SyncDot } from './common';
 import { useSettings, useDirtyCount } from '../db/hooks';
 import { signInWithGoogle, signOut, supabase, syncNow, useSync } from '../sync/sync';
@@ -15,7 +15,7 @@ import { applyImport, parseImport } from '../domain/import';
 import { db, getMeta, update } from '../db/db';
 import { toast } from '../state/store';
 import { Instalar } from '../ui/Instalar';
-import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
+import { Chip, useConfirm, NumberInput, Fold, FoldLink } from '../ui/ui';
 import { useRecursos } from '../sync/recursos';
 import { nomeDoPlano, resumoDoPlano } from '../domain/planos';
 import { Convites } from './convites-ui';
@@ -105,8 +105,8 @@ export function SettingsScreen() {
         </div>
       </section>
 
-      <button className="lib-item" onClick={() => nav('/personalizar')} data-testid="set-personalizar"><span className="lib-icon"><Palette size={20} /></span><span className="grow"><b>Personalizar</b><br /><span className="small muted">O que acompanhar, atalhos, cores e quem define cada plano</span></span><ChevronRight size={18} /></button>
-      {comPlano && <button className="lib-item" style={{ marginTop: 10 }} onClick={() => nav('/planos')} data-testid="set-planos"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Planos</b><br /><span className="small muted">Plano {planoAtual}. {planoResumo}</span></span><ChevronRight size={18} /></button>}
+      <FoldLink title="Personalizar" icon={<Palette size={19} />} testId="set-personalizar" onClick={() => nav('/personalizar')} summary="O que acompanhar, atalhos, cores e quem define cada plano" />
+      {comPlano && <FoldLink title="Planos" icon={<CreditCard size={19} />} testId="set-planos" onClick={() => nav('/planos')} summary={`Plano ${planoAtual}. ${planoResumo}`} />}
 
       <h2 className="set-group">Sua rotina</h2>
       <section className="block b-paper">
@@ -183,7 +183,7 @@ export function SettingsScreen() {
       )}
 
       <h2 className="set-group">Conexões</h2>
-      <button className="lib-item" onClick={() => nav('/integracoes')} data-testid="set-integracoes"><span className="lib-icon"><Link2 size={20} /></span><span className="grow"><b>Integrações</b><br /><span className="small muted">Relógio, treino, tarefas, agenda e arquivos</span></span><ChevronRight size={18} /></button>
+      <FoldLink title="Integrações" icon={<Link2 size={19} />} testId="set-integracoes" onClick={() => nav('/integracoes')} summary="Relógio, treino, tarefas, agenda e arquivos" />
       {settings?.devAssist && <DevAssistSection />}
 
       <h2 className="set-group">Dados e aparelho</h2>
