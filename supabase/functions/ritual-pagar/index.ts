@@ -3,8 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // Assinatura pela Stripe, só cartão, por mês ou por ano. Desligada até existir STRIPE_SECRET_KEY e ritual.abertura.venda = true.
 //  - assinar, gerenciar: com a sessão da pessoa; devolvem o endereço da página da Stripe (o cartão nunca passa por aqui)
-//  - cancelar: com a sessão da pessoa; nos 7 dias encerra e devolve o valor (automático só na primeira assinatura;
-//    nas seguintes o pedido fica marcado na Stripe e o estorno é manual), depois só desliga a renovação
+//  - cancelar: com a sessão da pessoa; só desliga a renovação e o período já pago continua (nunca devolve valor por aqui:
+//    o arrependimento do art. 49 do CDC é pedido por e-mail e estornado à mão na Stripe)
 //  - preparar: só com o segredo do agendador; cria preços, portal e o endereço de avisos na Stripe, uma vez
 //  - aviso da Stripe (cabeçalho stripe-signature): confere a assinatura do aviso e relê a assinatura na Stripe antes de gravar
 
@@ -88,64 +88,24 @@ function formulario(o: any, prefixo = ''): [string, string][] {
     return v === undefined || v === null ? [] : typeof v === 'object' ? formulario(v, nome) : [[nome, String(v)]];
   });
 }
-/** Arrependimento (art. 49 do CDC): até o fim do 7º dia depois do dia da contratação, no horário de Brasília. */
-function fimDoPrazo(criada: number): number {
-  return (Math.floor((criada - 3 * 3600) / 86_400) + 8) * 86_400 + 3 * 3600;
-}
 type ChamarStripe = (metodo: 'GET' | 'POST' | 'DELETE', caminho: string, dados?: any, repetir?: string) => Promise<any>;
-/** Cancela o que houver. No prazo: encerra já e devolve tudo o que foi pago (também completa um reembolso que tenha falhado antes).
- *  Depois: não renova, e o período pago continua; com pagamento em atraso, encerra já, para não tentar cobrar de novo. */
-async function cancelar(cliente: string, stripe: ChamarStripe, agora = Date.now()): Promise<{ refs: string[]; reembolso: number; pendente: number; ate?: string }> {
+/** Cancela o que houver: a assinatura não renova e o período já pago continua. Com pagamento em atraso, encerra já, para não tentar cobrar de novo.
+ *  Não devolve valor por aqui: quem pede o arrependimento (art. 49 do CDC) escreve para o e-mail de contato e o estorno é feito na Stripe. */
+async function cancelar(cliente: string, stripe: ChamarStripe): Promise<{ refs: string[]; ate?: string }> {
   const subs = (await stripe('GET', 'subscriptions', { customer: cliente, status: 'all', limit: 100 })).data ?? [];
   const refs: string[] = [];
-  let reembolso = 0, pendente = 0, ate: string | undefined, noPrazo = false;
-  // Só a primeira assinatura da pessoa é reembolsada sozinha, para o "assina, usa e cancela" não se repetir sem ninguém ver.
-  const primeira = subs.filter((s: any) => !String(s.status).startsWith('incomplete')).sort((a: any, b: any) => a.created - b.created)[0]?.id;
+  let ate: string | undefined;
   for (const s of subs) {
-    const viva = ['active', 'trialing', 'past_due', 'unpaid'].includes(s.status);
-    const prazo = fimDoPrazo(Number(s.created));
-    // Já encerrada vale a data em que foi encerrada: um reembolso que falhou continua devido depois do 7º dia.
-    const devido = viva ? agora / 1000 < prazo : s.status === 'canceled' && Number(s.canceled_at) < prazo;
-    if (devido) {
-      const automatico = s.id === primeira;
-      // Marca antes de encerrar: assinatura encerrada não aceita mais anotação.
-      if (viva && !automatico) await stripe('POST', `subscriptions/${s.id}`, { metadata: { reembolso: 'pedido' } });
-      if (viva) await stripe('DELETE', `subscriptions/${s.id}`); // primeiro para a cobrança
-      const faturas = (await stripe('GET', 'invoices', { subscription: s.id, status: 'paid', limit: 100, expand: ['data.payments'] })).data ?? [];
-      let total = 0, aDevolver = 0, novo = false;
-      for (const p of faturas.flatMap((f: any) => f.payments?.data ?? [])) {
-        const pi = p.payment?.payment_intent;
-        if (p.status !== 'paid' || !pi) continue;
-        const todos = (await stripe('GET', 'refunds', { payment_intent: pi, limit: 100 })).data ?? [];
-        const ja = todos.filter((r: any) => !['failed', 'canceled'].includes(r.status)).reduce((t: number, r: any) => t + r.amount, 0), falta = Number(p.amount_paid) - ja;
-        if (falta > 0 && !automatico) { aDevolver += falta; continue; }
-        if (falta > 0) {
-          // A chave conta também as tentativas que falharam: nova tentativa não recebe a resposta antiga guardada pela Stripe.
-          const r = await stripe('POST', 'refunds', { payment_intent: pi, amount: falta, reason: 'requested_by_customer' }, `reembolso-${pi}-${ja}-${todos.length}`);
-          if (r.status === 'failed') throw new Aviso('A assinatura foi cancelada, mas o reembolso não passou. Escreva para o e-mail de contato.');
-          novo = true;
-        }
-        total += Math.max(ja, Number(p.amount_paid));
-      }
-      // Assinatura antiga, já devolvida, não entra de novo na conta.
-      if (!viva && !novo && !aDevolver && agora / 1000 - Number(s.canceled_at) > 2 * 86_400) continue;
-      reembolso += total; pendente += aDevolver; noPrazo ||= automatico;
-    } else if (viva) {
-      if (s.status === 'past_due' || s.status === 'unpaid') await stripe('DELETE', `subscriptions/${s.id}`);
-      else {
-        if (!s.cancel_at_period_end) await stripe('POST', `subscriptions/${s.id}`, { cancel_at_period_end: true });
-        const fim = Number(s.items?.data?.[0]?.current_period_end ?? s.current_period_end) || 0;
-        if (fim) ate = new Date(fim * 1000).toISOString();
-      }
-    } else continue;
+    if (!['active', 'trialing', 'past_due', 'unpaid'].includes(s.status)) continue;
+    if (s.status === 'past_due' || s.status === 'unpaid') await stripe('DELETE', `subscriptions/${s.id}`);
+    else {
+      if (!s.cancel_at_period_end) await stripe('POST', `subscriptions/${s.id}`, { cancel_at_period_end: true });
+      const fim = Number(s.items?.data?.[0]?.current_period_end ?? s.current_period_end) || 0;
+      if (fim) ate = new Date(fim * 1000).toISOString();
+    }
     refs.push(String(s.id));
   }
-  // Troca para um plano mais barato deixa crédito na Stripe: devolvido o valor, o crédito sai junto.
-  if (noPrazo) {
-    const saldo = Number((await stripe('GET', `customers/${cliente}`)).balance) || 0;
-    if (saldo < 0) await stripe('POST', `customers/${cliente}/balance_transactions`, { amount: -saldo, currency: 'brl' }, `credito-${cliente}-${saldo}-${refs.join('-')}`);
-  }
-  return { refs, reembolso, pendente, ate };
+  return { refs, ate };
 }
 /* pagar:fim */
 
@@ -266,7 +226,7 @@ Deno.serve(async (req) => {
       if (!feito?.refs.length) return json({ error: 'Não há assinatura ativa para cancelar.' }, 404);
       // O aviso da Stripe também grava; aqui é só para a tela já mostrar certo. Falha não desfaz o cancelamento.
       for (const ref of feito.refs) await gravar(ref).catch((e) => console.error('gravar depois de cancelar', String(e?.message ?? e)));
-      return json({ ok: true, reembolso: feito.reembolso, pendente: feito.pendente, ate: feito.ate });
+      return json({ ok: true, ate: feito.ate });
     }
     if (action !== 'assinar' || !Object.hasOwn(PRECOS, plano) || !CICLOS.includes(ciclo)) return json({ error: 'Pedido desconhecido.' }, 400);
     // A tela pode ter ficado aberta na virada do prazo do anual: ninguém paga um valor diferente do que viu.

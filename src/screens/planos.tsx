@@ -6,7 +6,7 @@ import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
-import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, nomeDoPlano, precoAnual, reais, resumoDoPlano, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
+import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, nomeDoPlano, precoAnual, resumoDoPlano, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
@@ -133,17 +133,12 @@ export function PlanosScreen() {
     void abrir('assinar', ver as PlanoPago);
   }, [ver, ciclo, cicloPedido, r.plano, r.venda, r.paga]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cancelada, setCancelada] = useState<string>();
-  const [porEmail, setPorEmail] = useState(false);
   const cancelar = async () => {
-    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Nos primeiros 7 dias, ela termina agora e você recebe o valor de volta: na primeira assinatura o reembolso é pedido na hora, nas seguintes ele é feito em até 5 dias. Depois disso, não renova, e o plano continua até o fim do mês ou do ano já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
+    if (!(await ask({ title: 'Cancelar a assinatura?', text: 'Ela não renova e o plano continua até o fim do mês ou do ano já pago. Seus registros ficam guardados.', ok: 'Cancelar assinatura', voltar: 'Manter' }))) return;
     setIndo('cancelar');
     try {
-      const { reembolso, pendente, ate } = await cancelarAssinatura();
-      setPorEmail(!!pendente);
-      setCancelada(pendente ? `Assinatura cancelada e pedido de reembolso de ${reais(pendente)} registrado. Envie também o e-mail abaixo: a resposta sai em até 5 dias.`
-        : reembolso ? `Assinatura cancelada. O reembolso de ${reais(reembolso)} foi pedido e volta para o mesmo cartão. A data na fatura depende do banco.`
-        : ate ? `Assinatura cancelada. Não haverá nova cobrança, e o plano continua até ${new Date(ate).toLocaleDateString('pt-BR')}.`
-          : 'Assinatura cancelada. Não haverá nova cobrança.');
+      const { ate } = await cancelarAssinatura();
+      setCancelada(ate ? `Assinatura cancelada. Não haverá nova cobrança, e o plano continua até ${new Date(ate).toLocaleDateString('pt-BR')}.` : 'Assinatura cancelada. Não haverá nova cobrança.');
     } catch (e: any) { toast(e.message, undefined, 'error'); }
     setIndo(undefined);
   };
@@ -156,7 +151,6 @@ export function PlanosScreen() {
       <PageHead title="Planos" withDate={false} />
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
-      {porEmail && <a className="btn btn-ink btn-block" href="mailto:contato@rittuapp.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
       <section className="block b-paper" data-testid="plano-atual"><small className="muted">Seu plano agora</small><b style={{ display: 'block', fontSize: '1.15em' }}>{nomeDoPlano(r.plano, r.conviteAte)}</b><p className="small" style={{ margin: '4px 0 0' }}>{resumoDoPlano(r.plano, r.conviteAte)}{r.plano === 'convite' && r.conviteAte ? ` Vale até ${data(r.conviteAte)}.` : ''}</p></section>
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
       {ver && r.plano === 'convite' && r.conviteAte && <p className="notice" role="status" data-testid="plano-espera">Você ainda está nos 14 dias completos. A assinatura abre quando eles terminarem, e o plano que você escolheu está logo abaixo.</p>}
@@ -191,7 +185,7 @@ export function PlanosScreen() {
       {r.gerencia && <button className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => void cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</button>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
-      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Nos primeiros 7 dias, o cancelamento encerra na hora e o valor volta. Depois, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nos dois casos, nenhum registro se perde.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Ao cancelar, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nenhum registro se perde.</p>}
       <p className="small"><a className="lk" href="faq.html" target="_blank" rel="noopener noreferrer" data-testid="planos-faq">Dúvidas, cancelamento e reembolso</a></p>
       {confirmEl}
     </div>

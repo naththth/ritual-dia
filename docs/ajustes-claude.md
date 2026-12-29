@@ -140,3 +140,7 @@ Tela, botão ou texto que dependa de IA usa `useSemIA()` (`src/ui/semia.ts`): no
 `tests/e2e/responsivo.spec.ts` abre todas as telas em sete tamanhos (320 a 844 px) e acusa texto cortado, sobreposto ou fora da tela (`fixtures/encaixe.ts`). Tela nova entra na lista `ROTAS`.
 
 - Loja (27/12/2026): um produto Rittu por área, desenhado em `src/screens/produto.tsx` (prévias; não há fornecedor definido), com favoritos em `settings.jogo.quero`. A troca gera um cupom. Selo e produto só avançam com a área ligada (`areaLigada`).
+
+## Cancelamento e arrependimento (decisão dela, 28/12/2026)
+- O app tem um só botão, Cancelar assinatura: desliga a renovação e o plano continua até o fim do mês ou do ano pago, em qualquer dia, sem estorno (`cancelar` em `ritual-pagar`; resposta só com `ate`). Como nos SaaS, não há botão de desistir.
+- O direito de arrependimento do art. 49 do CDC continua nos termos e no FAQ: 7 dias da contratação, pedido por e-mail (contato@rittuapp.com.br, assunto "Reembolso do Rittu"), plano encerrado e valor devolvido em até 5 dias. O estorno é feito à mão no painel da Stripe (e o plano é encerrado lá, cancelando a assinatura). Não escreva "sem reembolso" nos textos: contradiz o CDC.

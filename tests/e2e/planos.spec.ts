@@ -56,22 +56,16 @@ test('os planos continuam ao alcance por dentro de Ajustes', async ({ page }) =>
   await expect(page.getByTestId('planos-screen')).toBeVisible();
 });
 
-test('quem já tinha assinado cancela e recebe o e-mail pronto para o reembolso', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).__RITUAL_TEST_CANCELAR = () => ({ reembolso: 0, pendente: 6990 }); });
-  await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });
-  await page.getByTestId('cancelar-assinatura').click();
-  await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('plano-cancelado')).toContainText('R$ 69,90');
-  await expect(page.getByTestId('pedir-reembolso')).toHaveAttribute('href', /^mailto:/);
-});
-
-test('cancela a assinatura pelo app e a tela confirma o reembolso', async ({ page }) => {
-  await page.addInitScript(() => { (window as any).__RITUAL_TEST_CANCELAR = () => ({ reembolso: 6990 }); });
+test('cancela a assinatura pelo app: não renova e o plano continua até o fim do período pago', async ({ page }) => {
+  const ate = new Date(Date.now() + 20 * 86_400_000).toISOString();
+  await page.addInitScript((d) => { (window as any).__RITUAL_TEST_CANCELAR = () => ({ ate: d }); }, ate);
   await abrirPlanos(page, { plano: 'ia', teto: 200, usos: 40, venda: true, paga: true, gerencia: true });
   await page.getByTestId('cancelar-assinatura').click();
   await expect(page.getByRole('button', { name: 'Manter' })).toBeVisible();
   await page.getByTestId('confirm-ok').click();
-  await expect(page.getByTestId('plano-cancelado')).toContainText('R$ 69,90');
+  await expect(page.getByTestId('plano-cancelado')).toContainText('Não haverá nova cobrança');
+  await expect(page.getByTestId('plano-cancelado')).toContainText(new Date(ate).toLocaleDateString('pt-BR'));
+  await expect(page.getByTestId('plano-cancelado')).not.toContainText('reembolso');
   await shot(page, 'cancelada');
 });
 
