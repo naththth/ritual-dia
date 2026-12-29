@@ -46,6 +46,15 @@ test('início: os avisos se movem; pausar para tudo e vale na página seguinte',
   await page.getByRole('button', { name: 'Pausar movimento' }).click(); expect(await page.evaluate(() => document.getAnimations().length)).toBe(0); await expect(page.locator('#hoje')).toBeHidden();
   await page.goto('./ia/'); await expect(page.getByRole('button', { name: 'Ligar movimento' })).toBeVisible(); await page.getByRole('button', { name: 'acolhedora' }).click(); await expect(page.locator('.fala')).toContainText('A noite foi curta');
 });
+test('o rodapé de toda página traz o e-mail de contato', async ({ page }) => {
+  for (const u of PAGINAS) {
+    await page.goto(u);
+    const l = page.locator('footer.fim a.mail');
+    await expect(l, u).toHaveAttribute('href', 'mailto:contato@rittuapp.com.br');
+    await expect(l, u).toHaveText('contato@rittuapp.com.br');
+  }
+});
+
 test('o ponto chega ao pingo do nome no fim de cada página', async ({ page }) => {
   for (const u of PAGINAS) { await page.goto(u); await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' })); await page.waitForTimeout(300); const [a, b] = await Promise.all(['#hoje', '.pingo-h'].map((s) => page.locator(s).boundingBox())); expect(Math.abs(a!.x - b!.x), u).toBeLessThan(3); expect(Math.abs(a!.y - b!.y), u).toBeLessThan(3); }
 });
