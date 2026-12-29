@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RESPOSTAS_INICIAIS, areasPendentes, corpoCompleto, juntarPerfil, lentesDe, passosDe, quandoDoRascunho } from '../../src/domain/jornada';
+import { RESPOSTAS_INICIAIS, areasPendentes, corpoCompleto, juntarPerfil, lentesDe, passosDe, quandoDoRascunho, respondida } from '../../src/domain/jornada';
 import { nuvemVence } from '../../src/sync/sync';
 import { readFileSync } from 'node:fs';
 import { filtrarCidades } from '../../src/domain/cidades';
@@ -34,6 +34,12 @@ describe('entrada de uma pessoa nova', () => {
     expect(areasPendentes(adiadas, ['treino', 'dieta'], [])).toEqual(adiadas);
     expect(areasPendentes(adiadas, ['dieta'], ['corpo'])).toEqual(['dieta']);
     expect(areasPendentes(undefined, ['treino'], [])).toEqual([]);
+  });
+  it('grava no perfil só as telas pedidas', () => {
+    const r = { ...RESPOSTAS_INICIAIS, mods: ['treino' as const], perfil: { weightKg: 60, training: { minutesPerSession: 45 } } };
+    expect(juntarPerfil(undefined, r, ['corpo'])).toEqual({ weightKg: 60 });
+    expect(juntarPerfil(undefined, r, ['treino'])).toEqual({ training: { minutesPerSession: 45 } });
+    expect(respondida('treino', r)).toBe(true); expect(respondida('sono', r)).toBe(false);
   });
   it('rascunho antigo, no meio das áreas, continua de onde parou', () => {
     expect(quandoDoRascunho(RESPOSTAS_INICIAIS, 'treino')).toBe('agora');

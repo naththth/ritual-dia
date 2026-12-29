@@ -23,8 +23,7 @@ test('depois: abre o Hoje em três telas, o selo leva à lista e cada área conc
   await shot(page, 'hoje');
   for (const w of [320, 360, 375, 393, 430, 600, 844]) {
     await page.setViewportSize({ width: w, height: 852 }); await page.waitForTimeout(150);
-    // O desenho do card de treino (tn-art) é decorativo e passa da borda de propósito, cortado pelo card.
-    expect((await medirEncaixe(page)).filter((x) => !x.includes('tn-art')), `Hoje em ${w}`).toEqual([]);
+    expect(await medirEncaixe(page), `Hoje em ${w}`).toEqual([]);
     const [a, b, m] = await Promise.all([page.getByTestId('selo-convite'), page.getByTestId('selo-areas'), page.locator('.topbar .wordmark')].map(async (x) => (await x.boundingBox())!));
     expect(Math.abs(a.y - b.y)).toBeLessThan(1); expect(b.x).toBeGreaterThanOrEqual(a.x + a.width); expect(b.x + b.width).toBeLessThanOrEqual(w);
     expect(a.x, `selo sobre o nome em ${w}`).toBeGreaterThanOrEqual(m.x + m.width);
@@ -67,4 +66,39 @@ test('começou e cansou: o que respondeu fica e só o resto vai para depois', as
 
 test('só áreas sem perguntas: não há o que perguntar', async ({ page }) => {
   await escolher(page, ['tarefas'], false); await passo(page, 'cores');
+});
+
+test('parar no meio de uma tela guarda o que já estava nela', async ({ page }) => {
+  await escolher(page, ['treino', 'habitos'], false);
+  await page.getByTestId('wz-seguir').click(); await page.getByTestId('wz-seguir').click(); await passo(page, 'treino');
+  await page.getByRole('button', { name: 'Corrida', exact: true }).click(); await page.getByTestId('ac-treino-pro').click();
+  await page.getByTestId('wz-depois').click(); await page.getByTestId('selo-areas').click();
+  // Preenchida em parte: a especialidade e quem define o plano já estão gravados.
+  await expect(page.getByTestId('cf-treino')).toHaveCount(0); await expect(page.getByTestId('cf-habitos')).toBeVisible();
+  await page.goto('./#/treino/plano'); await expect(page.getByTestId('trazer-plano').or(page.getByText(/treinador/i)).first()).toBeVisible();
+});
+
+test('tela abandonada na lista não é gravada junto com outra', async ({ page }) => {
+  await escolher(page, ['treino', 'leitura'], false);
+  await page.getByTestId('wz-depois').click(); await page.getByTestId('selo-areas').click();
+  await page.getByTestId('cf-treino').click(); await page.getByRole('button', { name: 'seg' }).click(); await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+  await page.getByTestId('cf-corpo').click(); await page.getByLabel('Altura').fill('170'); await page.getByTestId('cf-concluir').click();
+  await expect(page.getByTestId('cf-corpo')).toHaveCount(0); await expect(page.getByTestId('cf-treino')).toBeVisible();
+  await page.goto('./#/perfil?s=resumo'); await expect(page.getByTestId('inf-treino')).toContainText('Falta preencher');
+});
+
+test('rascunho de antes da pergunta: "depois" guarda as telas já respondidas', async ({ page }) => {
+  await escolher(page, ['treino', 'habitos'], false);
+  await page.getByTestId('wz-seguir').click(); await page.getByTestId('wz-seguir').click(); await passo(page, 'treino');
+  await page.getByRole('button', { name: 'seg' }).click(); await page.getByTestId('wz-seguir').click(); await passo(page, 'sono'); await page.waitForTimeout(300);
+  const mexeu = await page.evaluate(() => new Promise<boolean>((ok, erro) => { // tira do rascunho os campos novos
+    void indexedDB.databases().then((l) => { for (const { name } of l) { const a = indexedDB.open(name!); a.onerror = erro; a.onsuccess = () => {
+      const b = a.result; if (!b.objectStoreNames.contains('meta')) { b.close(); return; }
+      const t = b.transaction('meta', 'readwrite'), m = t.objectStore('meta'), g = m.get('jornada');
+      g.onsuccess = () => { const x = g.result; const v = x.value; delete v.feitos; delete v.r.quando; m.put(x); }; t.oncomplete = () => { b.close(); ok(true); };
+    }; } });
+  }));
+  expect(mexeu).toBe(true);
+  await page.reload(); await passo(page, 'sono'); await page.getByTestId('wz-depois').click(); await page.getByTestId('selo-areas').click();
+  await expect(page.locator('[data-testid^="cf-"].lib-item')).toHaveCount(2); await expect(page.getByTestId('cf-treino')).toHaveCount(0);
 });

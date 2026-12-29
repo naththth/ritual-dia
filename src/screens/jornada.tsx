@@ -8,7 +8,7 @@ import { get, getMeta, setMeta, update } from '../db/db';
 import { useSettings } from '../db/hooks';
 import type { AreaAcomp, ModuleId, Profile, Settings } from '../db/types';
 import { ACOMP, TODOS, comAcomp, moduloInfo } from '../domain/modulos';
-import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, quandoDoRascunho, telasDasAreas, type PassoId, type Respostas } from '../domain/jornada';
+import { RESPOSTAS_INICIAIS, TEMAS, areasDoPasso, juntarPerfil, POLITICA, lentesDe, passosDe, quandoDoRascunho, respondida, telasDasAreas, type PassoId, type Respostas } from '../domain/jornada';
 import { PREFS_PADRAO, requestPauta, savePrefs } from '../domain/pauta';
 import { aplicarPaleta } from '../domain/paletas';
 import { IDEIAS, criarIdeia } from '../domain/rastreadores';
@@ -46,11 +46,14 @@ export const TITULO: Record<PassoId, string> = {
 const META = 'jornada';
 interface Rascunho { r: Respostas; passo: PassoId; salvo?: boolean; /** Telas por que já passou. */ feitos?: PassoId[] }
 
+/** Rascunho de antes de `feitos` existir: as telas de área anteriores à que estava aberta já foram respondidas. */
+const telasAntes = (x: Rascunho) => { const l = telasDasAreas(x.r.mods), i = l.indexOf(x.passo); return i > 0 ? l.slice(0, i) : i < 0 && quandoDoRascunho(x.r, x.passo) ? l : []; };
+
 /** Grava as respostas das telas `passos`, cada uma no lugar em que o app já procura por ela. O resto fica como estava. */
 export async function gravarAreas(r: Respostas, base: Settings, passos: PassoId[], junto: Partial<Settings> = {}) {
   const tem = new Set(passos);
   let s: Settings = { ...((await get<'settings'>('settings')) ?? base) };
-  s = { ...s, profile: { ...juntarPerfil(s.profile, r), updatedAt: Date.now() } };
+  s = { ...s, profile: { ...juntarPerfil(s.profile, r, passos), updatedAt: Date.now() } };
   for (const a of ['treino', 'dieta', 'pele'] as const) if (tem.has(a)) s = { ...s, ...comAcomp(s, a, { ...(s.acomp?.[a] ?? {}), ...(r.ac[a] === 'pro' ? r.planos[a] : {}), modo: r.ac[a] ?? 'ia', at: Date.now() }) };
   const sono = r.acordar && tem.has('sono')
     ? { reminders: { ...DEFAULT_REMINDERS, ...(s.reminders ?? {}), sleep: { ...DEFAULT_SLEEP, alarm: false, ...(s.reminders?.sleep ?? {}), wake: r.acordar, hours: r.horas } } } : {};
@@ -68,8 +71,8 @@ export async function gravarAreas(r: Respostas, base: Settings, passos: PassoId[
     if (useSync.getState().session) void requestPauta().catch(() => undefined);
   }
 }
-/** Fim da entrada: o básico, as áreas respondidas e a lista das que ficaram para depois. */
-const salvar = (r: Respostas, base: Settings, adiadas: PassoId[]) => gravarAreas(r, base, telasDasAreas(r.mods).filter((x) => !adiadas.includes(x)), {
+/** Fim da entrada: o básico, as respostas das telas `gravar` e a lista das que ficaram para depois. */
+const salvar = (r: Respostas, base: Settings, gravar: PassoId[], adiadas: PassoId[]) => gravarAreas(r, base, gravar, {
   ...(r.nome.trim() ? { callMe: r.nome.trim() } : {}), tratamento: r.trat, modules: TODOS.filter((m) => r.mods.includes(m)), bar: undefined, palette: r.pal, theme: r.tema,
   ...(r.place ? { place: r.place } : {}), setup: { at: Date.now(), ...(adiadas.length ? { pendentes: adiadas } : {}) }, consent: { at: Date.now(), v: POLITICA }
 });
@@ -88,7 +91,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const sentido = useRef(false); // voltando? a tela entra pelo outro lado
   const [pendente, setPendente] = useState(false); // cidade digitada e ainda não escolhida na lista
   const [lendo, setLendo] = useState(false); // plano do profissional sendo lido: espera o texto antes de seguir
-  useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, r: { ...RESPOSTAS_INICIAIS, ...x.r, quando: quandoDoRascunho(x.r, x.passo) } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
+  useEffect(() => { void getMeta<Rascunho>(META).then((x) => setD(x?.r ? { ...x, feitos: x.feitos ?? telasAntes(x), r: { ...RESPOSTAS_INICIAIS, ...x.r, quando: quandoDoRascunho(x.r, x.passo) } } : { r: RESPOSTAS_INICIAIS, passo: 'voce' })); }, []);
   useEffect(() => { if (d) void setMeta(META, d); }, [d]);
   useEffect(() => { window.scrollTo(0, 0); }, [d?.passo]);
   useEffect(() => { if (d?.passo) anotarMarco('entrada', d.passo); }, [d?.passo]);
@@ -113,10 +116,10 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
     nav('/', { replace: true });
     window.scrollTo(0, 0);
   };
-  const guardar = async (adiadas: PassoId[]) => {
+  const guardar = async (gravar: PassoId[], adiadas: PassoId[]) => {
     setOcupado(true);
     try {
-      await salvar(r, settings, adiadas);
+      await salvar(r, settings, gravar, adiadas);
       // Se o banco não responder agora, o app abre com as mesmas áreas e a escolha é refeita em Planos.
       if (plano === 'gratis') await escolherAreas(r.mods.filter((m) => m !== SEMPRE)).catch((e) => console.error(e));
       return true;
@@ -126,11 +129,16 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
   const seguir = async () => {
     if (passo === 'pronto') { await abrir(); return; }
     if (passo === 'quando') { sentido.current = false; setD({ ...d, r: { ...d.r, quando: 'agora' }, passo: areas[0] }); return; }
-    if (passo === 'cores' && !d.salvo) { if (await guardar([])) setD({ ...d, salvo: true, passo: passos[pos + 1] }); return; }
+    if (passo === 'cores' && !d.salvo) { if (await guardar(areas, [])) setD({ ...d, salvo: true, passo: passos[pos + 1] }); return; }
     ir(pos + 1);
   };
-  // Vale na pergunta e no meio do caminho: o que já respondeu fica, o resto vai para o selo do Hoje.
-  const depois = async () => { if (await guardar(areas.filter((x) => !d.feitos?.includes(x)))) await abrir(); };
+  // Vale na pergunta e no meio do caminho: o que já respondeu fica, o resto vai para o selo do Hoje. A tela em que parou
+  // também é gravada, mas continua na lista enquanto faltar algo nela.
+  const depois = async () => {
+    const feitas = areas.filter((x) => d.feitos?.includes(x));
+    const gravar = areas.filter((x) => feitas.includes(x) || (x === passo && respondida(x, d.r)));
+    if (await guardar(gravar, areas.filter((x) => !feitas.includes(x)))) await abrir();
+  };
   const naArea = areas.includes(passo) && !d.salvo;
   const pode = passo === 'voce' ? !!r.aceite : passo === 'pauta' ? lentesDe(r.temas, r.temaLivre).length > 0 : passo !== 'modulos' || r.mods.some((m) => plano !== 'gratis' || m !== SEMPRE); // no grátis, hábitos já vêm; a Pauta pede ao menos um tema
   // Depois de guardar, o caminho é só para a frente: voltar criaria os mesmos registros de novo.

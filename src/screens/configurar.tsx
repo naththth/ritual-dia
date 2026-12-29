@@ -62,7 +62,7 @@ export function ConfigurarScreen() {
   if (aberta) {
     const concluir = async () => {
       setOcupado(true);
-      try { await gravarAreas(resp, s, [aberta]); lista(); await tirar([aberta]); setR(undefined); }
+      try { await gravarAreas(resp, s, [aberta]); lista(); await tirar([aberta]); }
       catch (e: any) { toast(`Não consegui guardar as respostas: ${e?.message ?? 'erro'}. Tente de novo.`, undefined, 'error'); }
       finally { setOcupado(false); }
     };

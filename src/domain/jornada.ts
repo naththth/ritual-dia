@@ -77,12 +77,24 @@ export function lentesDe(temas: string[], livre: string): PautaLente[] {
   return [...escolhidos, ...outros];
 }
 
-/** Junta o que ela respondeu ao perfil, sem apagar o que já existia nem gravar campo vazio. */
-export function juntarPerfil(antes: Profile | undefined, r: Respostas): Profile {
-  const on = new Set(r.mods), n = r.perfil, a = antes ?? {};
+/** Há resposta nesta tela? Usado quando a pessoa para no meio dela. */
+export function respondida(p: PassoId, r: Respostas): boolean {
+  const { heightCm, weightKg, birthYear, goal, activity, training, diet, skin, cycle } = r.perfil;
+  switch (p) {
+    case 'corpo': return !!(heightCm || weightKg || birthYear || goal || activity);
+    case 'treino': return !!(training || r.ac.treino); case 'dieta': return !!(diet || r.ac.dieta); case 'pele': return !!(skin || r.ac.pele);
+    case 'ciclo': return !!(r.cicloInicio || cycle); case 'sono': return !!r.acordar; case 'habitos': return r.habitos.length > 0;
+    case 'trabalho': return !!r.trabalho.trim(); case 'leitura': return !!r.livros; case 'pauta': return lentesDe(r.temas, r.temaLivre).length > 0;
+    default: return false;
+  }
+}
+
+/** Junta ao perfil o que ela respondeu nas telas `passos`, sem apagar o que já existia nem gravar campo vazio. */
+export function juntarPerfil(antes: Profile | undefined, r: Respostas, passos: PassoId[] = telasDasAreas(r.mods)): Profile {
+  const on = new Set(passos), n = r.perfil, a = antes ?? {};
   const limpo = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined && v !== '')) as Partial<T>;
   const out: Profile = { ...a, ...(n.sex ? { sex: n.sex } : {}) };
-  if (on.has('treino') || on.has('dieta')) { const { diet, training, skin, cycle, ...corpo } = n; void diet; void training; void skin; void cycle; Object.assign(out, limpo(corpo)); }
+  if (on.has('corpo')) { const { diet, training, skin, cycle, ...corpo } = n; void diet; void training; void skin; void cycle; Object.assign(out, limpo(corpo)); }
   if (on.has('treino') && n.training) out.training = { ...a.training, ...limpo(n.training) };
   if (on.has('dieta') && n.diet) out.diet = { restrictions: [], ...a.diet, ...limpo(n.diet) };
   if (on.has('pele') && n.skin) out.skin = { concerns: [], ...a.skin, ...limpo(n.skin) };
