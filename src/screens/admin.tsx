@@ -1,5 +1,6 @@
 // Admin: um segundo aplicativo, só para a conta que administra. Carregado à parte: ninguém mais baixa estas telas ao abrir o app.
 // Mostra cadastro, plano, características e telas abertas. Conversas, registros e o que a IA sabe de cada pessoa não chegam aqui (supabase/sql/admin.sql).
+import { Acao } from '../ui/acao';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Activity, ArrowLeft, ArrowUpRight, Check, ChevronRight, CreditCard, Ellipsis, Gift, HeartPulse, LayoutDashboard, Mail, RefreshCw, Search, Send, TriangleAlert, UserPlus, Users } from 'lucide-react';
@@ -60,7 +61,7 @@ export default function Admin() {
       </nav>}
       <main className="screen adm-tela">
         {!largo && <div className="adm-topo"><button className="link small" onClick={() => nav('/')} data-testid="adm-voltar"><ArrowLeft size={17} aria-hidden /> Meu app</button><b className="small">Admin</b></div>}
-        {falha && !avulsa && <p className="notice" role="alert">{falha} <button className="link" onClick={() => void tudo()}>Tentar de novo</button></p>}
+        {falha && !avulsa && <p className="notice" role="alert">{falha} <Acao className="link" onClick={() => tudo()}>Tentar de novo</Acao></p>}
         {!ctx && !falha && !avulsa && <p className="muted" role="status">Abrindo o admin…</p>}
         {/* Convites e cupons têm leitura própria: funcionam mesmo se o painel não abrir. */}
         {avulsa && <Routes>
@@ -126,7 +127,7 @@ function Inicio({ p, lig, lendo, tudo }: Ctx & { tudo: () => Promise<void> }) {
   if (p.cupons) fazer.push([plural(p.cupons, 'cupom para enviar', 'cupons para enviar'), 'Trocas feitas na Loja', '/admin/cupons']);
   if (!p.saude.ok) fazer.push(['Algo no sistema pede atenção', 'Veja o que parou', '/admin/sistema']);
   return <div data-testid="adm-tela-inicio">
-    <Titulo t="Visão geral" sub={`Atualizado às ${new Date(p.agora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}><button className="btn btn-soft btn-sm" disabled={lendo} onClick={() => void tudo()}><RefreshCw size={16} aria-hidden />Atualizar</button></Titulo>
+    <Titulo t="Visão geral" sub={`Atualizado às ${new Date(p.agora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}><Acao className="btn btn-soft btn-sm" disabled={lendo} onClick={() => tudo()}><RefreshCw size={16} aria-hidden />Atualizar</Acao></Titulo>
     <div className="adm-grade">
       <Num n={numero(p.pessoas.length)} k="Contas" nota="Sem contar a sua" to="/admin/pessoas" />
       <Num n={numero(semana)} k="Ativas em 7 dias" nota="Abriram o app" to="/admin/pessoas" />
@@ -275,7 +276,7 @@ function Emails({ p, lig, ler }: Ctx) {
     {lig && !lig.falhou && !lig.correio && <section className="block b-honey" data-testid="sem-zoho"><b>Falta ligar o Zoho</b><p className="small" style={{ margin: '4px 0 0' }}>Crie uma senha de aplicativo no Zoho, para contato@rittuapp.com.br, e guarde no Supabase, em Edge Functions, Secrets, com o nome <code data-cod>ZOHO_SENHA</code>. Enquanto isso, dá para ler e aprovar os textos.</p></section>}
     <Seg label="Ver" value={aba} onChange={setAba} options={[{ id: 'fila', label: `Para enviar${fila.length ? ` (${fila.length})` : ''}` }, { id: 'textos', label: 'Textos' }, { id: 'feitos', label: 'Enviados' }]} />
     {aba === 'fila' && <>
-      {prontos.length > 1 && <button className="btn btn-ink btn-block" disabled={ocupado || !lig?.correio} onClick={() => void mandar(prontos)} data-testid="adm-enviar-todos"><Send size={17} aria-hidden />{ocupado ? 'Enviando…' : `Enviar ${prontos.length > 20 ? 'os 20 primeiros' : `os ${prontos.length} prontos`}`}</button>}
+      {prontos.length > 1 && <Acao className="btn btn-ink btn-block" disabled={ocupado || !lig?.correio} onClick={() => mandar(prontos)} data-testid="adm-enviar-todos"><Send size={17} aria-hidden />{ocupado ? 'Enviando…' : `Enviar ${prontos.length > 20 ? 'os 20 primeiros' : `os ${prontos.length} prontos`}`}</Acao>}
       {!fila.length && <p className="muted">Nada na fila. Convites, boas-vindas, avisos do teste, de pagamento e de cancelamento aparecem aqui na hora certa.</p>}
       {fila.map((e) => <article key={e.id} className="block b-paper adm-email" data-testid="adm-email">
         <div className="adm-e-topo"><span className="adm-selo t-n">{NOME_EMAIL(p, e.tipo)}</span>{e.estado !== 'pendente' && <span className="adm-selo t-r"><TriangleAlert size={13} aria-hidden />{ESTADO[e.estado]}</span>}</div>
@@ -283,9 +284,9 @@ function Emails({ p, lig, ler }: Ctx) {
         {e.erro && <p className="small" role="alert">{e.erro}</p>}
         {e.corpo && <details><summary className="small">Ler o e-mail</summary><p className="adm-corpo">{e.corpo}</p></details>}
         <div className="row wrap" style={{ gap: 8 }}>
-          {aprovado(e.tipo) ? <button className="btn btn-ink btn-sm" disabled={ocupado || !lig?.correio || e.estado === 'enviando'} onClick={() => void mandar([e])} data-testid="adm-enviar"><Send size={15} aria-hidden />{e.estado === 'falhou' ? 'Enviar de novo' : 'Enviar'}</button> : <button className="btn btn-soft btn-sm" onClick={() => setAba('textos')} data-testid="adm-aprovar-antes">Aprovar o texto antes</button>}
+          {aprovado(e.tipo) ? <Acao className="btn btn-ink btn-sm" disabled={ocupado || !lig?.correio || e.estado === 'enviando'} onClick={() => mandar([e])} data-testid="adm-enviar"><Send size={15} aria-hidden />{e.estado === 'falhou' ? 'Enviar de novo' : 'Enviar'}</Acao> : <button className="btn btn-soft btn-sm" onClick={() => setAba('textos')} data-testid="adm-aprovar-antes">Aprovar o texto antes</button>}
           {e.corpo && <button className="btn btn-soft btn-sm" onClick={() => void navigator.clipboard.writeText(`${e.assunto}\n\n${e.corpo}`).then(() => toast('Texto copiado', undefined, 'default', { important: true }), () => toast('Não consegui copiar.', undefined, 'error'))}>Copiar</button>}
-          <button className="link small" disabled={ocupado} onClick={() => void mudarEmail(e.id, 'dispensado').then(ler).catch(erro)}>Não enviar</button>
+          <Acao className="link small" disabled={ocupado} onClick={() => mudarEmail(e.id, 'dispensado').then(ler).catch(erro)}>Não enviar</Acao>
         </div>
       </article>)}
     </>}
@@ -293,7 +294,7 @@ function Emails({ p, lig, ler }: Ctx) {
       <p className="small muted">Use <code data-cod>{'{nome}'}</code>, <code data-cod>{'{data}'}</code> e <code data-cod>{'{plano}'}</code> onde o dado da pessoa deve entrar. Mudar um texto derruba a aprovação anterior.</p>
       {p.modelos.map((m) => <Texto key={m.tipo} m={m} ler={ler} correio={!!lig?.correio} ask={ask} />)}
     </>}
-    {aba === 'feitos' && (feitos.length ? <section className="block b-paper"><ol className="adm-linha">{feitos.map((e) => <li key={e.id}><span>{e.assunto}<small>{e.para}</small></span><small>{ESTADO[e.estado]}, {dia(e.mudou_em)}{e.estado === 'dispensado' && <> <button className="link" onClick={() => void mudarEmail(e.id, 'pendente').then(ler).catch(erro)}>Voltar à fila</button></>}</small></li>)}</ol></section> : <p className="muted">Nenhum e-mail enviado ainda.</p>)}
+    {aba === 'feitos' && (feitos.length ? <section className="block b-paper"><ol className="adm-linha">{feitos.map((e) => <li key={e.id}><span>{e.assunto}<small>{e.para}</small></span><small>{ESTADO[e.estado]}, {dia(e.mudou_em)}{e.estado === 'dispensado' && <> <Acao className="link" onClick={() => mudarEmail(e.id, 'pendente').then(ler).catch(erro)}>Voltar à fila</Acao></>}</small></li>)}</ol></section> : <p className="muted">Nenhum e-mail enviado ainda.</p>)}
     {confirmEl}
   </div>;
 }
@@ -312,9 +313,9 @@ function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; 
     <label className="label" htmlFor={`as-${m.tipo}`}>Assunto</label><input id={`as-${m.tipo}`} value={assunto} maxLength={150} onChange={(e) => setAssunto(e.target.value)} onBlur={guardar} />
     <label className="label" htmlFor={`co-${m.tipo}`}>Texto</label><textarea id={`co-${m.tipo}`} value={corpo} maxLength={5000} rows={14} onChange={(e) => setCorpo(e.target.value)} onBlur={guardar} />
     <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
-      {(!m.aprovado_em || mudou) && <button className="btn btn-ink btn-sm" disabled={ocupado || falta} onClick={() => void aprovar()} data-testid={`adm-aprovar-${m.tipo}`}><Check size={16} aria-hidden />Aprovar o texto</button>}
-      <button className="btn btn-soft btn-sm" disabled={ocupado || !correio} onClick={() => void fazer(async () => { await gravando.current; await testarEmail(m.tipo); }, 'Teste enviado para o seu e-mail')}>Mandar um teste para mim</button>
-      {m.tipo === 'novidade' && m.aprovado_em && !mudou && <button className="btn btn-soft btn-sm" disabled={ocupado} onClick={async () => { if (await ask({ title: 'Pôr na fila para todas as contas?', text: 'Entra um e-mail para cada pessoa que aceita novidades. Nada sai até você enviar.', ok: 'Pôr na fila' })) void fazer(criarNovidade, 'Novidade na fila'); }}>Pôr na fila para todos</button>}
+      {(!m.aprovado_em || mudou) && <Acao className="btn btn-ink btn-sm" disabled={ocupado || falta} onClick={() => aprovar()} data-testid={`adm-aprovar-${m.tipo}`}><Check size={16} aria-hidden />Aprovar o texto</Acao>}
+      <Acao className="btn btn-soft btn-sm" disabled={ocupado || !correio} onClick={() => fazer(async () => { await gravando.current; await testarEmail(m.tipo); }, 'Teste enviado para o seu e-mail')}>Mandar um teste para mim</Acao>
+      {m.tipo === 'novidade' && m.aprovado_em && !mudou && <Acao className="btn btn-soft btn-sm" disabled={ocupado} onClick={async () => { if (await ask({ title: 'Pôr na fila para todas as contas?', text: 'Entra um e-mail para cada pessoa que aceita novidades. Nada sai até você enviar.', ok: 'Pôr na fila' })) void fazer(criarNovidade, 'Novidade na fila'); }}>Pôr na fila para todos</Acao>}
     </div>
     {falta && <p className="small muted">Troque o trecho entre colchetes para poder aprovar.</p>}
   </details>;
