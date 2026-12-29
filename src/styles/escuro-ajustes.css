@@ -1,3 +1,5 @@
 /* Ajustes que só o tema escuro pede: peças que são escuras nos dois temas e imagens. */
 [data-tema='escuro'] .bottombar { --ink: color-mix(in srgb, var(--card) 62%, #000); --paper: #F3EDE2; --honey: #EDC15A; box-shadow: 0 -1px 0 var(--line); }
+/* Paleta Vinho: o menu fica no vinho do manifesto também no escuro, porque a barra de botões do Android não muda com o tema. */
+:root[data-tema='escuro']:not([data-paleta]) .bottombar { --ink: #3D130D; box-shadow: 0 -8px 24px rgba(0, 0, 0, .28); }
 [data-tema='escuro'] .pthumb:not(.pthumb-empty) { mix-blend-mode: normal; background: #fff; border-radius: 10px; }

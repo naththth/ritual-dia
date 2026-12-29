@@ -1928,6 +1928,9 @@ body:has(.save-bar) .bottomnav2, body:has(.chat-input) .bottomnav2, body:has(.ri
 .tl-now i { flex: 1; height: 2px; border-radius: 2px; background: var(--wine); }
 .tl-now em { width: 10px; height: 10px; border-radius: 50%; background: var(--wine); }
 .tl-next { position: relative; overflow: hidden; border-radius: 26px; padding: 16px; min-height: 196px; display: flex; flex-direction: column; text-align: left; flex: 1; min-width: 0; }
+.tl-next { overflow: clip; } /* o desenho sangra pela direita sem deixar o card rolar */
+/* Tela muito estreita: o botão cede espaço para a palavra não quebrar no meio */
+@media (max-width: 340px) { .tl3 .tl2-card { gap: 8px; padding: 10px; } .tl3 .tl2-card .pill-act { padding: 0 10px; font-size: 13px; } }
 .tl-next .tn-art { position: absolute; right: -34px; top: -2px; pointer-events: none; }
 .tl-next .tn-in { position: relative; max-width: 58%; }
 .tl-next .tn-k { font-size: 13px; font-weight: 600; }

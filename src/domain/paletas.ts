@@ -15,11 +15,12 @@ const sistema = () => (typeof matchMedia === 'function' ? matchMedia('(prefers-c
 let atual: { id?: PaletaId; tema: Tema } = { tema: 'claro' };
 
 /** Cor da barra de notificações: a mesma da barra de baixo do app (.bottombar), para as duas fecharem a tela como num app nativo.
-    No escuro repete a conta de escuro-ajustes.css (62% do card com preto). A barra de botões do Android não lê isto:
+    No escuro repete a conta de escuro-ajustes.css (62% do card com preto), menos na Vinho, que fica no vinho do manifesto
+    nos dois temas para emendar com a barra de botões do Android. Essa barra não lê isto:
     usa o theme_color do manifesto (vite.config.ts), gravado na instalação. */
 export function corDaBarra(id: PaletaId, escuro: boolean, card = ''): string {
   const p = PALETAS.find((x) => x.id === id) ?? PALETAS[0];
-  if (!escuro || !/^#[0-9a-f]{6}$/i.test(card)) return p.cores[0];
+  if (!escuro || p.id === 'terra' || !/^#[0-9a-f]{6}$/i.test(card)) return p.cores[0];
   return '#' + [1, 3, 5].map((i) => Math.round(parseInt(card.slice(i, i + 2), 16) * .62).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 

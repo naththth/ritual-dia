@@ -274,7 +274,7 @@ export function NowAndTimeline({ date, hideNow }: { date: DateKey; hideNow?: boo
                       {i.mod === 'training' && <SportScene sport={sportOf(i.title)} />}
                       {i.mod === 'food' && (i.foods?.some((f) => f.image)
                         ? <span className="tn-photos">{i.foods.filter((f) => f.image).slice(0, 3).map((f, k) => <FoodThumb key={k} food={f} size={[92, 68, 60][k]} radius={999} />)}</span>
-                        : <span className="tn-art"><PlateArt size={150} /></span>)}
+                        : <span className="tn-art" aria-hidden="true"><PlateArt size={150} /></span>)}
                       <button className="tap tn-in" onClick={() => nav(i.open)} style={{ textAlign: 'left' }}>
                         <span className="tn-k" style={{ display: 'block' }}>Próximo</span>
                         <span className="tn-t tl2-title" style={{ display: 'block' }}>{i.title}</span>

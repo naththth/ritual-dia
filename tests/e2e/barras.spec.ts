@@ -17,6 +17,8 @@ for (const paleta of ['terra', 'mar', 'mata', 'ameixa', 'grafite']) for (const t
     });
     const a = hex(meta), b = hex(barra);
     a.forEach((v, i) => expect(Math.abs(v - b[i]), `${meta} x ${barra}`).toBeLessThanOrEqual(1));
+    // A barra de botões do Android tem a cor do manifesto e não muda com o tema: na Vinho, o menu emenda com ela no claro e no escuro.
+    if (paleta === 'terra') expect(b).toEqual([0x3D, 0x13, 0x0D]);
   });
 }
 test('manifesto: a barra de botões usa o vinho do app', async ({ request }) => {

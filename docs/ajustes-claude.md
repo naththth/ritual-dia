@@ -96,7 +96,7 @@ Não há conexão direta: a permissão de ler posts de uma pessoa está fechada 
 `src/styles/escuro.css` é gerado: mude a regra em `scripts/paletas-escuras.mjs` e rode `node scripts/paletas-escuras.mjs`. Claro e escuro trocam de lugar em cada par (fundo e tinta), então cor nova só por token; literal no CSS quebra num dos temas. Peça escura nos dois temas entra na lista `FIXAS` do gerador. O teste `acessibilidade.spec.ts` percorre as telas nos dois temas com o axe e um medidor de contraste próprio (`fixtures/contraste.ts`), porque o axe ignora fundo em degradê.
 
 ## Barras do celular
-A de notificações segue a meta `theme-color`, trocada na hora por `corDaBarra` (`src/domain/paletas.ts`): a mesma cor da barra de baixo do app, em cada paleta e tema. A de botões do Android usa o `theme_color` do manifesto, gravado na instalação: é sempre o vinho da paleta padrão e só muda reinstalando ou quando o Chrome atualiza o app.
+A de notificações segue a meta `theme-color`, trocada na hora por `corDaBarra` (`src/domain/paletas.ts`): a mesma cor da barra de baixo do app, em cada paleta e tema. A de botões do Android usa o `theme_color` do manifesto, gravado na instalação: é sempre o vinho da paleta padrão e só muda reinstalando ou quando o Chrome atualiza o app. Por isso, na Vinho, o menu do app fica nesse mesmo vinho também no tema escuro (pedido dela em 29/12/2026).
 
 ## Computador e tablet
 `src/styles/web.css`: de 600 a 999 px, uma coluna mais larga; a partir de 1000 px, menu fixo ao lado (`Lateral`, em `drawer.tsx`), janelas no centro e o Hoje em duas colunas. O corte de 1000 px também está em `src/ui/largura.ts`. O celular não passa por esse arquivo. `web.spec.ts` confere de 820 a 1920 px. Instalação pelo navegador: `src/ui/Instalar.tsx`.
