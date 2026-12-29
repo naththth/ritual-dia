@@ -16,7 +16,7 @@ import { toast } from '../state/store';
 import { Chip, afterSheetClose, useConfirm } from '../ui/ui';
 
 const DE_FORA: Partial<Record<Plano, [string, string]>> = {
-  dona: ['Você administra o Rittu', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
+  dona: ['Você administra a Rittu', 'Todas as áreas e a IA estão liberadas, sem cobrança.'],
   convite: ['Convite', 'Todas as áreas e a IA estão incluídas, sem custo.']
 };
 const SEM_PERDER = 'Depois, você segue no Começo, que é grátis, com 2 áreas à sua escolha. Nada do que registrou se perde.';
@@ -173,7 +173,7 @@ export function PlanosScreen() {
       <PageHead title="Planos" withDate={false} />
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
-      {cancelada && medicao && <section className="block b-paper" data-testid="plano-motivo"><b>{porque ? 'Resposta recebida' : 'O que pesou na decisão?'}</b><p className="small muted" style={{ margin: '4px 0 12px' }}>{porque ? 'Ela ajuda a melhorar o Rittu.' : 'Se quiser responder. O cancelamento já está feito.'}</p>{!porque && <div className="chips">{MOTIVOS.map(([k, n]) => <Chip key={k} onClick={() => { setPorque(k); anotarMarco('motivo', k); void enviar(); }} testId={`motivo-${k}`}>{n}</Chip>)}</div>}</section>}
+      {cancelada && medicao && <section className="block b-paper" data-testid="plano-motivo"><b>{porque ? 'Resposta recebida' : 'O que pesou na decisão?'}</b><p className="small muted" style={{ margin: '4px 0 12px' }}>{porque ? 'Ela ajuda a melhorar a Rittu.' : 'Se quiser responder. O cancelamento já está feito.'}</p>{!porque && <div className="chips">{MOTIVOS.map(([k, n]) => <Chip key={k} onClick={() => { setPorque(k); anotarMarco('motivo', k); void enviar(); }} testId={`motivo-${k}`}>{n}</Chip>)}</div>}</section>}
       <section className="block b-paper" data-testid="plano-atual"><small className="muted">Seu plano agora</small><b style={{ display: 'block', fontSize: '1.15em' }}>{nomeDoPlano(r.plano, r.conviteAte)}</b><p className="small" style={{ margin: '4px 0 0' }}>{resumoDoPlano(r.plano, r.conviteAte)}{r.plano === 'convite' && r.conviteAte ? ` Vale até ${data(r.conviteAte)}.` : ''}</p></section>
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
       {ver && r.plano === 'convite' && r.conviteAte && <p className="notice" role="status" data-testid="plano-espera">Você ainda está nos 14 dias completos. A assinatura abre quando eles terminarem, e o plano que você escolheu está logo abaixo.</p>}
@@ -208,7 +208,7 @@ export function PlanosScreen() {
       {r.gerencia && <Acao className="btn btn-soft btn-block" style={{ marginTop: 8 }} disabled={!!indo} onClick={() => cancelar()} data-testid="cancelar-assinatura">{indo === 'cancelar' ? 'Cancelando…' : 'Cancelar assinatura'}</Acao>}
       {!fora && !r.venda && <p className="small muted" data-testid="sem-venda">A assinatura ainda não está à venda. Quando abrir, o botão aparece aqui.</p>}
       {!fora && <p className="small muted">As quantidades são por mês e renovam no dia 1º. Para ter mais, mude de plano.</p>}
-      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. O Rittu não vê nem guarda os dados do cartão. Ao cancelar, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nenhum registro se perde.</p>}
+      {!fora && <p className="small muted">Pagamento no cartão, pela Stripe. A Rittu não vê nem guarda os dados do cartão. Ao cancelar, a assinatura só deixa de renovar, e o plano continua até o fim do mês ou do ano pago. Nenhum registro se perde.</p>}
       <p className="small"><a className="lk" href="faq.html" data-testid="planos-faq">Perguntas frequentes</a></p>
       {confirmEl}
     </div>

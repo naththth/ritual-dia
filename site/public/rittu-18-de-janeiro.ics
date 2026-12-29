@@ -6,12 +6,12 @@ UID:pedidos-2027-01-18@rittuapp.com.br
 DTSTAMP:20261228T190000Z
 DTSTART:20270118T110000Z
 DTEND:20270118T111500Z
-SUMMARY:Pedir o convite do Rittu
+SUMMARY:Pedir o convite da Rittu
 DESCRIPTION:Os pedidos abrem às 8h em https://rittuapp.com.br/convite/
 URL:https://rittuapp.com.br/convite/
 BEGIN:VALARM
 ACTION:DISPLAY
-DESCRIPTION:Os pedidos do Rittu abrem em 10 minutos
+DESCRIPTION:Os pedidos da Rittu abrem em 10 minutos
 TRIGGER:-PT10M
 END:VALARM
 END:VEVENT

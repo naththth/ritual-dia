@@ -8,7 +8,7 @@ export const MODULOS: ModuloInfo[] = [
   { id: 'treino', nome: 'Treino', curto: 'Treino', oque: 'Semana, cargas e treinos do relógio', rota: '/treino', rotas: ['/treino', '/plano/training'] },
   { id: 'dieta', nome: 'Dieta', curto: 'Dieta', oque: 'Refeições, água e macros', rota: '/alimentacao', rotas: ['/alimentacao', '/plano/food'] },
   { id: 'pele', nome: 'Cuidados', curto: 'Cuidados', oque: 'Pele, cabelo e produtos', rota: '/cuidados', rotas: ['/cuidados', '/pele', '/revisao', '/plano/skin'] },
-  { id: 'mente', nome: 'Mente', curto: 'Mente', oque: 'Humor, sono, remédios e o Rittu do dia', rota: '/mente', rotas: ['/mente', '/ritual', '/diario'] },
+  { id: 'mente', nome: 'Mente', curto: 'Mente', oque: 'Humor, sono, remédios e a Rittu do dia', rota: '/mente', rotas: ['/mente', '/ritual', '/diario'] },
   { id: 'habitos', nome: 'Hábitos e metas', curto: 'Hábitos', oque: 'Para rastrear o que você quiser', rota: '/habitos', rotas: ['/habitos', '/rastreadores'] },
   { id: 'tarefas', nome: 'Tarefas', curto: 'Tarefas', oque: 'O que fazer e quando', rota: '/listas', rotas: ['/listas', '/notas'] },
   { id: 'pauta', nome: 'Pauta', curto: 'Pauta', oque: '5 notícias por dia, dos seus temas', rota: '/pauta', rotas: ['/pauta'] },
@@ -63,9 +63,9 @@ export const habitosNoHoje = (on: Set<ModuleId>) => on.has('habitos') && !on.has
 
 /* ---------- Quem define o plano ---------- */
 export const ACOMP: Record<AreaAcomp, { titulo: string; pro: string; proCurto: string; ia: string; iaSub: string; livreSub: string; rota: string; colar: string }> = {
-  treino: { titulo: 'Treino', pro: 'Tenho treinador ou assessoria', proCurto: 'Com treinador', ia: 'Quero que o app monte', iaSub: 'A treinadora do Rittu cria a semana com você', livreSub: 'Sem plano, só o que você fez', rota: '/treino/plano', colar: 'Ex.: Segunda: agachamento 4x6, supino 4x8. Terça: corrida leve de 40 min…' },
-  dieta: { titulo: 'Dieta', pro: 'Tenho nutricionista', proCurto: 'Com nutricionista', ia: 'Quero que o app monte', iaSub: 'A nutricionista do Rittu cria o plano com você', livreSub: 'Sem plano, só o que você comeu', rota: '/alimentacao/plano', colar: 'Ex.: Café da manhã: 2 ovos, 1 fatia de pão integral. Almoço: 120 g de frango…' },
-  pele: { titulo: 'Cuidados', pro: 'Tenho dermatologista', proCurto: 'Com dermatologista', ia: 'Quero que o app monte', iaSub: 'A dermatologista do Rittu cria a rotina com seus produtos', livreSub: 'Sem plano, só o que você usou', rota: '/cuidados/rotina', colar: 'Ex.: Manhã: limpeza, vitamina C, protetor. Noite: limpeza, adapaleno em dias alternados…' }
+  treino: { titulo: 'Treino', pro: 'Tenho treinador ou assessoria', proCurto: 'Com treinador', ia: 'Quero que o app monte', iaSub: 'A treinadora da Rittu cria a semana com você', livreSub: 'Sem plano, só o que você fez', rota: '/treino/plano', colar: 'Ex.: Segunda: agachamento 4x6, supino 4x8. Terça: corrida leve de 40 min…' },
+  dieta: { titulo: 'Dieta', pro: 'Tenho nutricionista', proCurto: 'Com nutricionista', ia: 'Quero que o app monte', iaSub: 'A nutricionista da Rittu cria o plano com você', livreSub: 'Sem plano, só o que você comeu', rota: '/alimentacao/plano', colar: 'Ex.: Café da manhã: 2 ovos, 1 fatia de pão integral. Almoço: 120 g de frango…' },
+  pele: { titulo: 'Cuidados', pro: 'Tenho dermatologista', proCurto: 'Com dermatologista', ia: 'Quero que o app monte', iaSub: 'A dermatologista da Rittu cria a rotina com seus produtos', livreSub: 'Sem plano, só o que você usou', rota: '/cuidados/rotina', colar: 'Ex.: Manhã: limpeza, vitamina C, protetor. Noite: limpeza, adapaleno em dias alternados…' }
 };
 export const AREAS_ACOMP: AreaAcomp[] = ['treino', 'dieta', 'pele'];
 export const AREA_DO_DOMINIO = { training: 'treino', food: 'dieta', skin: 'pele' } as const;

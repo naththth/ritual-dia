@@ -40,7 +40,7 @@ import { DEFAULT_REMINDERS } from './settings-extra';
 
 export const TITULO: Record<PassoId, string> = {
   voce: 'Quem é você?', modulos: 'O que quer acompanhar?', quando: 'Configurar as áreas agora?', corpo: 'Seu corpo e objetivo', treino: 'Como você treina?', dieta: 'Como você come?', pele: 'Como é sua pele?', ciclo: 'Como é seu ciclo?', sono: 'Como você dorme?',
-  habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Seu Rittu está pronto'
+  habitos: 'O que quer rastrear?', trabalho: 'Onde você trabalha?', leitura: 'Quanto quer ler?', pauta: 'O que quer ler nas notícias?', cores: 'Que cor é a sua?', conexoes: 'Quer ligar algum app?', pronto: 'Sua Rittu está pronto'
 };
 /** Rascunho no aparelho: fechar o app no meio, ou sair para autorizar o Google, não perde as respostas. */
 const META = 'jornada';
@@ -157,7 +157,7 @@ export function Jornada({ onImportar }: { onImportar: () => void }) {
       <div className={`wz-foot ${passo === 'quando' ? 'duas-linhas' : ''}`}>
         {volta && <button className="btn btn-soft" disabled={lendo} onClick={() => ir(pos - 1)}>Voltar</button>}
         {passo === 'quando' && <Acao className="btn btn-soft grow" disabled={ocupado} onClick={() => depois()} data-testid="wz-depois">Configurar depois</Acao>}
-        <Acao className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir o meu Rittu' : passo === 'quando' ? 'Configurar agora' : 'Continuar'}</Acao>
+        <Acao className="btn btn-ink grow" disabled={!pode || ocupado || pendente || lendo} onClick={() => seguir()} data-testid="wz-seguir">{ocupado ? 'Guardando…' : lendo ? 'Lendo o plano…' : passo === 'pronto' ? 'Abrir a minha Rittu' : passo === 'quando' ? 'Configurar agora' : 'Continuar'}</Acao>
       </div>
     </div>
   );
@@ -211,7 +211,7 @@ export function Tela({ passo, r, set, setP, setPlano, onLendo, onImportar, onPen
       <label className="label" htmlFor="wz-cidade">Sua cidade <span className="muted small">(para clima e índice UV)</span></label>
       <CampoCidade id="wz-cidade" value={r.place} onChange={(place) => set({ place })} onPendente={onPendente} />
       <Aceite on={!!r.aceite} onChange={(aceite) => set({ aceite })} />
-      <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo do Rittu para importar</button>
+      <button className="link small" style={{ marginTop: 16, alignSelf: 'flex-start' }} onClick={onImportar}>Tenho um arquivo da Rittu para importar</button>
     </>;
     case 'modulos': return <>
       <Lead>{plano === 'gratis' ? `No plano Começo, escolha ${MAX_AREAS} áreas. Hábitos e metas não entram na conta.` : 'Só o que vai usar. Dá para mudar quando quiser.'}</Lead>

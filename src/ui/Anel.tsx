@@ -1,4 +1,4 @@
-// O anel do Rittu em pedaços: a marca do app (anel aberto no topo, ponto na abertura) virando progresso.
+// O anel da Rittu em pedaços: a marca do app (anel aberto no topo, ponto na abertura) virando progresso.
 import type { ReactNode } from 'react';
 import type { Pedaco } from '../domain/anel';
 

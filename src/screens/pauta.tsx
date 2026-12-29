@@ -460,7 +460,7 @@ export function PautaSettingsScreen() {
         </div>
       </div>
       <div className="pt-set-card" style={{ marginTop: 10 }}>
-        <Switch on={d.avisarRitual} onChange={(avisarRitual) => up({ avisarRitual })} label="Avisar no Rittu da manhã" hint="Uma linha dizendo que a Pauta está pronta, sem repetir as notícias." />
+        <Switch on={d.avisarRitual} onChange={(avisarRitual) => up({ avisarRitual })} label="Avisar na Rittu da manhã" hint="Uma linha dizendo que a Pauta está pronta, sem repetir as notícias." />
       </div>
 
       <section className="pt-set-card" style={{ marginTop: 12 }}>

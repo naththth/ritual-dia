@@ -1,5 +1,5 @@
 // Sinais de que ela acordou, guardados no aparelho: o toque (ou a dispensa) no alarme de acordar, registrado pelo
-// service worker, e a primeira vez que o Rittu fica visível de manhã. Servem só para preencher o "Acordei" do
+// service worker, e a primeira vez que a Rittu fica visível de manhã. Servem só para preencher o "Acordei" do
 // ritual da manhã, que ela confirma; nada é gravado no registro de sono sem ela ver.
 const DB = 'ritual-signals';
 const STORE = 'kv';

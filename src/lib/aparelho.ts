@@ -12,8 +12,8 @@ export const aparelho = () => aparelhoDe(navigator.userAgent, navigator.platform
 export function semNotificacao(a: Aparelho, instalado: boolean): string {
   if (a === 'iphone') return instalado
     ? 'As notificações pedem o iOS 16.4 ou mais novo. Atualize o iPhone em Ajustes, Geral, Atualização de Software.'
-    : 'No iPhone, as notificações funcionam com o Rittu na Tela de Início: no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por lá.';
-  return a === 'android' ? 'Abra o Rittu pelo app instalado no Android para ativar as notificações.' : 'Este navegador não aceita notificações. Abra o Rittu no Chrome, no Edge ou no Safari.';
+    : 'No iPhone, as notificações funcionam com a Rittu na Tela de Início: no Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por lá.';
+  return a === 'android' ? 'Abra a Rittu pelo app instalado no Android para ativar as notificações.' : 'Este navegador não aceita notificações. Abra a Rittu no Chrome, no Edge ou no Safari.';
 }
 export function notificacaoBloqueada(a: Aparelho): string {
   if (a === 'iphone') return 'As notificações estão bloqueadas. Libere em Ajustes do iPhone, Notificações, Rittu.';

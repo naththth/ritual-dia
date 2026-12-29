@@ -32,7 +32,7 @@ test('retirar a autorização trava o app; aceitar de novo libera', async ({ pag
   await expect(page.getByTestId('consentimento')).toHaveCount(0);
 });
 
-const PAGINAS: [string, string, number][] = [['termos.html', 'Termos de uso do Rittu', 9], ['privacidade.html', 'Privacidade no Rittu', 7], ['faq.html', 'Perguntas frequentes', 10]];
+const PAGINAS: [string, string, number][] = [['termos.html', 'Termos de uso da Rittu', 9], ['privacidade.html', 'Privacidade na Rittu', 7], ['faq.html', 'Perguntas frequentes', 10]];
 for (const [arq, titulo, n] of PAGINAS) {
   test(`${arq}: os temas abrem ao toque, os atalhos levam à resposta e nada é cortado`, async ({ page }) => {
     for (const width of [320, 393, 1280]) {
@@ -81,10 +81,10 @@ test('termos e privacidade: abrir tudo, e link direto para um tema', async ({ pa
 test('voltar: retoma a tela de origem, fecha a janela do aceite e, sem origem, vai ao início', async ({ page, context }) => {
   await page.goto('./');
   await page.locator('a[href="privacidade.html"]').click();
-  await expect(page.locator('h1')).toHaveText('Privacidade no Rittu');
+  await expect(page.locator('h1')).toHaveText('Privacidade na Rittu');
   await page.locator('footer a[href="termos.html"]').click();
   await page.locator('.voltar').click();
-  await expect(page.locator('h1')).toHaveText('Privacidade no Rittu');
+  await expect(page.locator('h1')).toHaveText('Privacidade na Rittu');
   await page.locator('.voltar').click();
   await page.getByTestId('start-novo').click();
   await page.getByTestId('wz-nome').fill('Alex');

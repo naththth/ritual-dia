@@ -121,7 +121,7 @@ async function tirarRastreadoresDaEntrada() {
  *  que acabaram de ser criados aqui: quem começou sem entrar não pode apagar módulos e perfil da própria conta. */
 async function puxar(userId: string, primeira = false) {
   if (!supabase) return;
-  // Conta que já tem um Rittu: na primeira leitura, vale o que está na nuvem sobre o que a entrada acabou de gravar aqui.
+  // Conta que já tem uma Rittu: na primeira leitura, vale o que está na nuvem sobre o que a entrada acabou de gravar aqui.
   let contaPronta = false;
   if (primeira) {
     const { data, error } = await supabase.from('records').select('data').eq('id', 'settings').eq('deleted', false).maybeSingle();
@@ -225,7 +225,7 @@ export function erroDeEntrada(busca: string, hash: string): string | undefined {
   const q = new URLSearchParams(busca), h = new URLSearchParams(hash.replace(/^#\/?/, ''));
   const d = q.get('error_description') ?? h.get('error_description');
   if (!d && !q.get('error') && !h.get('error')) return undefined;
-  if (/signups? not allowed|database error saving new user|cadastro fechado/i.test(d ?? '')) return 'Esse e-mail ainda não foi convidado. Peça o seu convite no site do Rittu e entre quando ele chegar.';
+  if (/signups? not allowed|database error saving new user|cadastro fechado/i.test(d ?? '')) return 'Esse e-mail ainda não foi convidado. Peça o seu convite no site da Rittu e entre quando ele chegar.';
   return 'Não consegui entrar com Google. Tente de novo.';
 }
 

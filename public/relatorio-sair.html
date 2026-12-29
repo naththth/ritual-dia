@@ -14,10 +14,10 @@ a.volta{display:inline-block;margin-top:8px;color:#974325}
 </style></head>
 <body><main>
 <h1 id="t">Não receber mais o relatório do mês?</h1>
-<p id="p">Você deixa de receber o relatório do mês e as novidades do Rittu por e-mail. Os avisos da sua conta continuam, e dá para voltar a receber em Ajustes, Privacidade.</p>
+<p id="p">Você deixa de receber o relatório do mês e as novidades da Rittu por e-mail. Os avisos da sua conta continuam, e dá para voltar a receber em Ajustes, Privacidade.</p>
 <button id="ok" type="button">Confirmar</button>
 <p id="msg" class="erro" role="status" hidden></p>
-<a class="volta" href="./">Voltar ao Rittu</a>
+<a class="volta" href="./">Voltar à Rittu</a>
 </main>
 <script>
 (function () {
@@ -30,7 +30,7 @@ a.volta{display:inline-block;margin-top:8px;color:#974325}
     fetch(FUNCAO + '?s=' + encodeURIComponent(token), { method: 'POST' }).then(function (r) {
       if (!r.ok) throw new Error('x');
       document.getElementById('t').textContent = 'Pronto, você não receberá mais.';
-      document.getElementById('p').textContent = 'Se mudar de ideia, é só ligar de novo em Ajustes, Privacidade, dentro do Rittu.';
+      document.getElementById('p').textContent = 'Se mudar de ideia, é só ligar de novo em Ajustes, Privacidade, dentro da Rittu.';
       ok.hidden = true;
     }).catch(function () { ok.disabled = false; msg.hidden = false; msg.textContent = 'Não consegui agora. Tente de novo em instantes.'; });
   });

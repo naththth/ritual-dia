@@ -4,7 +4,7 @@ export const AREAS = [
   { id: 'treino', nome: 'treino', cor: 'salvia', titulo: 'treino não é print.', texto: 'A semana fica à vista e cada série tem o planejado de um lado e o que você fez do outro.', itens: ['Força, corrida e descanso no mesmo lugar', 'Recebe arquivo .fit do relógio e treinos do intervals.icu', 'Tem treinador? O plano é o que essa pessoa passou'], alt: 'Tela Treino, com a semana, o tempo treinado e o treino de força do dia' },
   { id: 'dieta', nome: 'dieta', cor: 'caramelo', titulo: 'a dieta cabe no prato.', texto: 'Um anel mostra quanto já foi e quanto falta. A água soma com um toque.', itens: ['Calorias, proteína, carboidrato e gordura pela tabela TACO', 'A próxima refeição já mostra o que cabe nela', 'Com a IA, dá para fotografar o prato e conferir antes de gravar'], alt: 'Tela Dieta, com o anel de calorias, os macros e a água do dia' },
   { id: 'cuidados', nome: 'cuidados', cor: 'rosa', titulo: 'a ordem importa.', texto: 'O que você já tem no banheiro aparece na sequência de aplicação, com o modo de usar de cada um.', itens: ['Rosto, corpo e cabelo, de manhã e à noite', 'Pele irritada? Um toque troca por uma rotina mais simples', 'Tem dermatologista? A rotina é a que ela passou'], alt: 'Tela Cuidados, com a rotina da noite em passos' },
-  { id: 'mente', nome: 'mente', cor: 'uva', titulo: 'como você está?', texto: 'Humor, energia e sono em cerca de trinta segundos. Zero é o seu normal, não o dos outros.', itens: ['Com o tempo, dá para ver o que se repete', 'Remédios e vitaminas com horário', 'Respiração guiada para quando o dia aperta'], nota: 'O Rittu não substitui acompanhamento profissional. Se estiver difícil agora, ligue para o CVV no 188: é gratuito e funciona 24 horas.', alt: 'Tela Mente, com o humor do dia e as horas de sono' },
+  { id: 'mente', nome: 'mente', cor: 'uva', titulo: 'como você está?', texto: 'Humor, energia e sono em cerca de trinta segundos. Zero é o seu normal, não o dos outros.', itens: ['Com o tempo, dá para ver o que se repete', 'Remédios e vitaminas com horário', 'Respiração guiada para quando o dia aperta'], nota: 'A Rittu não substitui acompanhamento profissional. Se estiver difícil agora, ligue para o CVV no 188: é gratuito e funciona 24 horas.', alt: 'Tela Mente, com o humor do dia e as horas de sono' },
   { id: 'habitos', nome: 'hábitos', cor: 'laranja', titulo: 'conta o que quiser.', texto: 'Xícaras de chá, páginas, alongamento. Se dá para contar, dá para acompanhar.', itens: ['Sim ou não, número, escala ou soma', 'Meta para alcançar ou teto para não passar', 'Hábitos e metas vêm em todos os planos'], alt: 'Tela Rastreadores, com leitura, xícaras de chá e alongamento' },
   { id: 'tarefas', nome: 'tarefas', cor: 'creme2', titulo: 'a lista que cabe no dia.', texto: 'Você escolhe o que entra hoje. O resto espera a vez.', itens: ['Conversa com Google Tasks e Todoist, nos dois sentidos', 'Marcou lá, aparece aqui', 'Lembrete na hora que você escolher'], alt: 'Tela Tarefas, com as tarefas abertas e as do dia' },
   { id: 'pauta', nome: 'pauta', cor: 'salvia', titulo: 'cinco notícias. depois, acabou.', texto: 'Uma edição por dia, dos assuntos que você escolheu, com o que cada notícia muda na sua vida.', itens: ['Pronta no horário que você marcar', 'Você diz quais veículos prefere e quais evita', 'A partir do plano Ritmo'], alt: 'Tela Pauta, com uma notícia de exemplo na capa' },
@@ -45,16 +45,16 @@ export const COMPARA = [
 ];
 
 export const DUVIDAS = [
-  ['Tem na App Store ou na Play Store?', 'Não. O Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
+  ['Tem na App Store ou na Play Store?', 'Não. A Rittu abre no navegador, e dá para instalar na tela inicial do iPhone e do Android em poucos toques.'],
   ['Quanto custa?', 'Quem entra por convite usa tudo, com IA, por 14 dias, sem pagar e sem informar cartão. Depois segue no Começo, que é grátis. Se quiser assinar, os <a href="{raiz}planos/">planos pagos</a> vão de R$ 49,90 a R$ 209,90 por mês.' + promo(' Até o Carnaval, 9 de fevereiro, o anual sai 10% mais barato.') + ' Quem veio por convite tem 20% de desconto na primeira assinatura: nos 3 primeiros meses, no mensal, ou no primeiro ano inteiro, no anual.'],
   ['Posso cancelar quando quiser?', 'Sim, no próprio app. A assinatura deixa de renovar, e você usa até o fim do mês ou do ano que já pagou.'],
   ['Preciso ter conta Google?', 'Sim. O convite vale para um e-mail, e é com a conta Google desse e-mail que você entra. Serve Gmail ou e-mail próprio que use o Google.'],
   ['Funciona sem internet?', 'Funciona para registrar e consultar: uma cópia fica no seu aparelho e sobe quando a conexão volta. O que depende de IA precisa de rede.'],
   ['Com o que ele se conecta?', 'Com intervals.icu (que recebe Garmin e outros relógios), Hevy com assinatura Pro, Google Tasks, Todoist e as agendas do Google, Outlook e Apple, só para leitura. Também lê arquivos .fit e o CSV do MyFitnessPal, Cronometer e Lose It.'],
   ['Quem vê os meus dados?', 'Eles ficam na sua conta. Não há anúncio e nada é vendido. Quando você usa a IA, ela recebe só o necessário para responder, e dá para desligá-la. Está tudo na <a href="{raiz}privacidade.html">política de privacidade</a>.'],
-  ['O Rittu substitui nutricionista, treinador ou médico?', 'Não. Ele organiza, mostra e sugere. Quem decide sobre a sua saúde é você, com quem acompanha você.'],
+  ['A Rittu substitui nutricionista, treinador ou médico?', 'Não. Ela organiza, mostra e sugere. Quem decide sobre a sua saúde é você, com quem acompanha você.'],
   // Sempre a última e sem falar em desistir (pedido dela em 28/12/2026); o prazo de 7 dias a lei manda informar.
-  ['Como excluo minha conta ou peço reembolso?', 'A conta é excluída no app, em Ajustes, Privacidade, e os registros são apagados na hora. Antes, dá para baixar tudo. O reembolso de uma assinatura pode ser pedido em até 7 dias da contratação, sem explicar o motivo, pelo e-mail <a href="mailto:contato@rittuapp.com.br?subject=Reembolso%20do%20Rittu">contato@rittuapp.com.br</a>. Peça antes de excluir a conta. Passar do mensal para o anual não abre um prazo novo.']
+  ['Como excluo minha conta ou peço reembolso?', 'A conta é excluída no app, em Ajustes, Privacidade, e os registros são apagados na hora. Antes, dá para baixar tudo. O reembolso de uma assinatura pode ser pedido em até 7 dias da contratação, sem explicar o motivo, pelo e-mail <a href="mailto:contato@rittuapp.com.br?subject=Reembolso%20da%20Rittu">contato@rittuapp.com.br</a>. Peça antes de excluir a conta. Passar do mensal para o anual não abre um prazo novo.']
 ];
 
 export const PALETAS = [['vinho', '#D8DCBA', '#3D130D', '#F2743E'], ['mar', '#5CC8C0', '#0F2A36', '#0F2A36'], ['mata', '#C9E45A', '#1F2A17', '#1F2A17'], ['ameixa', '#F08CA0', '#321A3A', '#321A3A'], ['grafite', '#B7C4CF', '#17191B', '#FF7A45'], ['escuro', '#1D0906', '#F5EFEA', '#F2743E']];
@@ -63,16 +63,16 @@ export const TONS = [['direta', 'Hoje pede treino leve. Você dormiu 5 horas.'],
 
 export const AVISOS = [['Sono', 'Você dormiu 5h06.', '#3A4020'], ['Agenda', 'Reunião às 10h.', '#93BDB0'], ['Vitamina', 'Hora de tomar.', '#E3A857'], ['Treino', 'Hoje tem perna. Carga alta.', '#F2743E'], ['Dieta', 'Registre o café da manhã.', '#D9A491'], ['Água', 'Você está atrás da meta.', '#5E9A88'], ['Leitura', '12 dias sem aparecer.', '#3D130D'], ['Treino', 'Não quebre a sequência!', '#F2743E'], ['Dieta', 'Registre o almoço.', '#D9A491'], ['Agenda', 'Reunião em 5 minutos.', '#93BDB0']];
 
-export const CLIPES = [['manha', 'Gravação do Rittu da manhã: como acordou, humor e o básico do dia'], ['almoco', 'Gravação da Dieta: água somada com um toque e as refeições do dia'], ['treino', 'Gravação do Treino: séries marcadas uma a uma'], ['noite', 'Gravação do Rittu da noite: humor do dia e resumo'], ['semana', 'Gravação dos Indicadores: sono, humor, treino e peso da semana']];
+export const CLIPES = [['manha', 'Gravação da Rittu da manhã: como acordou, humor e o básico do dia'], ['almoco', 'Gravação da Dieta: água somada com um toque e as refeições do dia'], ['treino', 'Gravação do Treino: séries marcadas uma a uma'], ['noite', 'Gravação da Rittu da noite: humor do dia e resumo'], ['semana', 'Gravação dos Indicadores: sono, humor, treino e peso da semana']];
 
 /** pasta: [título da aba, descrição, nome no menu] */
 export const PAGINAS = {
-  '': ['Rittu - seu dia inteiro num app só', 'Treino, comida, pele, sono, tarefas e hábitos no mesmo lugar. O Rittu abre por convite: peça o seu.', 'O aplicativo'],
-  'como-funciona': ['Como funciona - Rittu', 'Um dia no Rittu: abre de manhã, registra com um toque, treina, fecha à noite e vê a semana no domingo.', 'Como funciona'],
+  '': ['Rittu - seu dia inteiro num app só', 'Treino, comida, pele, sono, tarefas e hábitos no mesmo lugar. A Rittu abre por convite: peça o seu.', 'O aplicativo'],
+  'como-funciona': ['Como funciona - Rittu', 'Um dia na Rittu: abre de manhã, registra com um toque, treina, fecha à noite e vê a semana no domingo.', 'Como funciona'],
   areas: ['Áreas - Rittu', 'Treino, dieta, cuidados, mente, hábitos, tarefas, pauta, carreira, leitura e ciclo. Ligue só as que quiser.', 'Áreas'],
-  ia: ['IA - Rittu', 'A IA do Rittu olha o dia inteiro, fala do seu jeito, mostra o que sabe e pode ser desligada.', 'IA'],
-  planos: ['Planos - Rittu', 'Começo, Rotina, Ritmo, Rito e Rito Livre: o que cada plano do Rittu inclui e o que vem com o convite.', 'Planos'],
+  ia: ['IA - Rittu', 'A IA da Rittu olha o dia inteiro, fala do seu jeito, mostra o que sabe e pode ser desligada.', 'IA'],
+  planos: ['Planos - Rittu', 'Começo, Rotina, Ritmo, Rito e Rito Livre: o que cada plano da Rittu inclui e o que vem com o convite.', 'Planos'],
   duvidas: ['Dúvidas - Rittu', 'Instalação, preço, conta Google, internet, integrações e dados: as perguntas antes de pedir o convite.', 'Dúvidas'],
-  convite: ['Peça o seu convite - Rittu', 'Deixe o seu e-mail Google e entre na lista do Rittu.', 'Pedir convite'],
-  assinar: ['Assinar - Rittu', 'Confira o plano, o valor mensal ou anual e as regras de cancelamento antes de assinar o Rittu.', 'Assinar']
+  convite: ['Peça o seu convite - Rittu', 'Deixe o seu e-mail Google e entre na lista da Rittu.', 'Pedir convite'],
+  assinar: ['Assinar - Rittu', 'Confira o plano, o valor mensal ou anual e as regras de cancelamento antes de assinar a Rittu.', 'Assinar']
 };

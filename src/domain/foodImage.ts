@@ -1,4 +1,4 @@
-// Foto de cada alimento: a dela (câmera ou galeria) ou uma referência achada na internet pelo servidor do Rittu.
+// Foto de cada alimento: a dela (câmera ou galeria) ou uma referência achada na internet pelo servidor da Rittu.
 import { update } from '../db/db';
 import type { Food } from '../db/types';
 

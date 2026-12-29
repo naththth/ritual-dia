@@ -1,4 +1,4 @@
-// Miniatura da embalagem de cada produto: achada na internet pelo servidor do Rittu ou tirada por ela.
+// Miniatura da embalagem de cada produto: achada na internet pelo servidor da Rittu ou tirada por ela.
 import { update } from '../db/db';
 import type { Product } from '../db/types';
 

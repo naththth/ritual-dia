@@ -26,7 +26,7 @@ O relatório do mês nunca leva Mente, ciclo, peso, sono, exames nem o que a IA 
 Desde 29/12/2026 a política traz só os principais nomes e os tipos de serviço, em duas frases (pedido dela, para enxugar). Esta lista responde a quem pedir por e-mail (art. 18, VII). Serviço novo entra aqui; de tipo novo, entra também na política.
 - Supabase hospeda a conta, os registros e os arquivos, em servidores em São Paulo. Cada conta só acessa o que é dela.
 - Anthropic, Google ou OpenAI recebem o necessário para responder quando a IA é usada. A leitura do dia, a Pauta e a semana de treino rodam sozinhas se estiverem ligadas.
-- Stripe recebe nome, e-mail e dados do cartão, se você assinar um plano. O número do cartão não passa pelo Rittu.
+- Stripe recebe nome, e-mail e dados do cartão, se você assinar um plano. O número do cartão não passa pela Rittu.
 - Zoho recebe nome, e-mail e o texto das mensagens enviadas sobre a conta.
 - Open-Meteo recebe a posição da cidade informada, para o clima.
 - Open Food Facts recebe o nome ou o código de barras do alimento pesquisado.

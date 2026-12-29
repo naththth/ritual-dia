@@ -144,7 +144,7 @@ export function BrandPosts() {
         <Acao className="btn btn-ink btn-sm" onClick={() => add()} disabled={!title.trim()} aria-label="Adicionar pauta"><Plus size={18} /></Acao>
       </div>}
       <div className="list">
-        {list.length === 0 && <p className="small muted">{tab === 'publicado' ? 'Nada publicado ainda.' : tab === 'agendado' ? 'Nenhum post programado.' : 'Nenhuma pauta. As ideias do Rittu da noite aparecem aqui.'}</p>}
+        {list.length === 0 && <p className="small muted">{tab === 'publicado' ? 'Nada publicado ainda.' : tab === 'agendado' ? 'Nenhum post programado.' : 'Nenhuma pauta. As ideias da Rittu da noite aparecem aqui.'}</p>}
         {list.map((x) => (
           <button key={x.id} className="li-row tap" onClick={() => setOpenId(x.id)} data-testid="post-row">
             {x.images?.[0] ? <img className="li-thumb" src={x.images[0]} alt="" loading="lazy" /> : <span className="li-thumb li-nothumb"><Linkedin size={20} /></span>}
@@ -160,7 +160,7 @@ export function BrandPosts() {
       <section className="block b-paper" style={{ marginTop: 18 }}>
         <span className="rt-label" style={{ marginTop: 0 }}>Posts por semana</span>
         <div className="chips">{[0, 1, 2, 3, 4].map((n) => <Chip key={n} on={(br.perWeek ?? 0) === n && !br.off} onClick={() => void saveBrand({ perWeek: n, off: n === 0 })}>{n === 0 ? 'Desligado' : n}</Chip>)}</div>
-        <span className="rt-label">Dias de lembrar no Rittu da manhã</span>
+        <span className="rt-label">Dias de lembrar na Rittu da manhã</span>
         <div className="chips">{[1, 2, 3, 4, 5, 6, 7].map((n) => <Chip key={n} on={(br.days ?? []).includes(n)} onClick={() => void saveBrand({ days: (br.days ?? []).includes(n) ? (br.days ?? []).filter((x) => x !== n) : [...(br.days ?? []), n].sort() })}>{WEEKDAY_SHORT[n]}</Chip>)}</div>
       </section>
       <PlanilhaLinkedin posts={live} />

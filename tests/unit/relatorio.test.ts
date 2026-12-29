@@ -108,7 +108,7 @@ describe('leitura da IA', () => {
 
 describe('o e-mail', () => {
   const links = { app: 'https://x/app', planos: 'https://x/planos', seumes: 'https://x/mes' };
-  const o = { assunto: 'Seu fevereiro no Rittu', abertura: 'Olá, {nome}! Este é o resumo do seu mês.', links, sair: 'https://x/sair#abc', contato: 'contato@rittuapp.com.br' };
+  const o = { assunto: 'Seu fevereiro na Rittu', abertura: 'Olá, {nome}! Este é o resumo do seu mês.', links, sair: 'https://x/sair#abc', contato: 'contato@rittuapp.com.br' };
   const d = dadosDeExemplo('Ana <b>');
   const h = emailHtml(d, o), t = emailTexto(d, o);
   it('escapa o que vem da pessoa, traz os cinco planos e os links', () => {
@@ -127,7 +127,7 @@ describe('o e-mail', () => {
     expect(h).not.toMatch(/border-(left|right)|inset/i); expect(h + t).not.toMatch(/desist|reembols|arrepend/i);
   });
   it('o texto não usa ponto médio, e o assunto troca {mes}', () => {
-    expect(h + t).not.toContain('·'); expect(assuntoDe('Seu {mes} no Rittu', d)).toBe('Seu fevereiro no Rittu');
+    expect(h + t).not.toContain('·'); expect(assuntoDe('Seu {mes} na Rittu', d)).toBe('Seu fevereiro na Rittu');
   });
 });
 

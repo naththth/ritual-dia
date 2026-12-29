@@ -54,8 +54,8 @@ select public.relatorio_gravar('00000000-0000-0000-0000-000000000002', '2027-02'
 select pg_temp.ok(public.relatorio_alvos('2027-02') = '[]'::jsonb and (select dados->>'nome' from ritual.relatorios) = 'Ana', 'um relatório por mês, o primeiro vale');
 select public.admin_montar(); select pg_temp.ok(exists (select 1 from ritual.emails where tipo = 'relatorio_mensal' and para = 'ana@x.com' and ref = '2027-02'), 'o relatório entra na fila');
 select pg_temp.ok((select public.email_reservar(id) is null from ritual.emails where tipo = 'relatorio_mensal'), 'texto do modelo sem aprovação não sai');
-set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; set role authenticated; select public.admin_modelo('relatorio_mensal','Seu {mes} no Rittu','Olá, {nome}! Resumo do seu mês.',true); reset role;
-select pg_temp.ok((select public.email_reservar(id)->>'assunto' = 'Seu fevereiro de 2027 no Rittu' or public.email_reservar(id) is null from ritual.emails where tipo = 'relatorio_mensal'), 'o {mes} vira o nome do mês');
+set request.jwt.claim.sub='00000000-0000-0000-0000-000000000001'; set role authenticated; select public.admin_modelo('relatorio_mensal','Seu {mes} na Rittu','Olá, {nome}! Resumo do seu mês.',true); reset role;
+select pg_temp.ok((select public.email_reservar(id)->>'assunto' = 'Seu fevereiro de 2027 na Rittu' or public.email_reservar(id) is null from ritual.emails where tipo = 'relatorio_mensal'), 'o {mes} vira o nome do mês');
 update ritual.emails set estado = 'pendente' where tipo = 'relatorio_mensal';
 select pg_temp.ok((select public.relatorio_do_email(id)->>'abertura' = 'Olá, Ana! Resumo do seu mês.' from ritual.emails where tipo = 'relatorio_mensal'), 'a prévia usa o texto aprovado');
 select public.relatorio_clique('00000000-0000-0000-0000-000000000002', '2027-02', 'planos'); select public.relatorio_clique('00000000-0000-0000-0000-000000000002', '2027-03', 'planos');

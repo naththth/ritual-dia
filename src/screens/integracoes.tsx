@@ -49,7 +49,7 @@ function PorChave({ id, titulo, icone, resumo, oque, passos, campo, conexao, onC
         <div className="row wrap" style={{ gap: 8 }}>
           {acao && <Acao className="btn btn-ink btn-sm" disabled={busy} onClick={() => faz(async () => toast(await acao.run(), undefined, 'default', { important: true }))}>{busy ? 'Atualizando…' : acao.label}</Acao>}
           {mais && <button className="btn btn-soft btn-sm" onClick={() => setOutro(!outro)}>{mais}</button>}
-          <Acao className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou no Rittu continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</Acao>
+          <Acao className="btn btn-soft btn-sm" disabled={busy} onClick={async () => { if (await ask({ title: `Desconectar ${titulo}?`, text: 'A chave é apagada do servidor. O que já entrou na Rittu continua aqui.', ok: 'Desconectar' })) await faz(onDesconectar); }}>Desconectar</Acao>
         </div>
         {outro && <div style={{ marginTop: 12 }}>{form}</div>}
       </> : form}

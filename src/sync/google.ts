@@ -1,4 +1,4 @@
-// Login com Google que volta direto para o app. Pelo Supabase, a tela do Google mostrava o endereço do servidor; assim, mostra o do Rittu.
+// Login com Google que volta direto para o app. Pelo Supabase, a tela do Google mostrava o endereço do servidor; assim, mostra o da Rittu.
 // O Google devolve a prova de quem é a pessoa depois do # do endereço; o Supabase confere a prova e abre a sessão.
 const CLIENTE = '58855969573-vtsf6uacidcem15madglh5b53jq40p3c.apps.googleusercontent.com';
 /** Só onde o endereço de volta está cadastrado no Google Cloud. Fora daqui, o login segue pelo Supabase. */

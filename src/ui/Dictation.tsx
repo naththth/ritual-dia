@@ -19,7 +19,7 @@ export function MicButton({ onText, label = 'Falar', compact = false }: { onText
       for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) onText(e.results[i][0].transcript.trim());
     };
     r.onerror = (e: any) => { if (e.error === 'service-not-allowed') toast('O ditado está desligado neste aparelho. Use o microfone do teclado.', undefined, 'error');
-      else if (e.error === 'not-allowed') toast('Libere o microfone para o Rittu nas permissões do site.', undefined, 'error'); setOn(false); };
+      else if (e.error === 'not-allowed') toast('Libere o microfone para a Rittu nas permissões do site.', undefined, 'error'); setOn(false); };
     r.onend = () => setOn(false);
     rec.current = r;
     try { r.start(); setOn(true); } catch { toast('O ditado não abriu aqui. Use o microfone do teclado.', undefined, 'error'); }

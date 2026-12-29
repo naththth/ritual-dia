@@ -282,7 +282,7 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 .tp-msg.erro { color: var(--wine-txt); }
 .tp-texto { min-height: 150px; resize: vertical; overflow: auto; }
 
-/* Constância e o botão da IA dividem a linha no Hoje: a constância toma o espaço que sobra e o Rittu vira um botão quadrado ao lado.
+/* Constância e o botão da IA dividem a linha no Hoje: a constância toma o espaço que sobra e a Rittu vira um botão quadrado ao lado.
    Sozinho na linha (sem constância), o botão volta à forma larga. */
 .hoje-par { display: flex; align-items: stretch; gap: 10px; margin: 0 0 14px; }
 .hoje-par .jg-atalho { flex: 1 1 0; min-width: 0; width: auto; margin: 0; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; }

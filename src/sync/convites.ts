@@ -21,4 +21,4 @@ export interface Pedido { email: string; areas: string[]; indicado_por?: string 
 export const listarPedidos = async (): Promise<Pedido[]> => (await rpc('pedidos_listar')) ?? [];
 export const apagarPedido = (email: string) => rpc('pedido_apagar', { p_email: email });
 export const textoDoConvite = (email: string) =>
-  `Te convidei para usar o Rittu. Abra ${location.href.split('#')[0].split('?')[0]} e toque em entrar com Google usando o e-mail ${email}. Dá para instalar pelo próprio navegador. Você tem 14 dias com tudo liberado e depois segue grátis, com 2 áreas à sua escolha.`;
+  `Te convidei para usar a Rittu. Abra ${location.href.split('#')[0].split('?')[0]} e toque em entrar com Google usando o e-mail ${email}. Dá para instalar pelo próprio navegador. Você tem 14 dias com tudo liberado e depois segue grátis, com 2 áreas à sua escolha.`;

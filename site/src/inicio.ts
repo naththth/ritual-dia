@@ -83,7 +83,7 @@ const marcar = (l: HTMLButtonElement[], b: HTMLButtonElement) => l.forEach((x) =
 const fala = $('.fala'), tons = $$<HTMLButtonElement>('.tons button'); tons.forEach((b) => b.addEventListener('click', () => { marcar(tons, b); fala.classList.remove('fala-n'); $('p', fala).textContent = b.dataset.fala!; void fala.offsetWidth; fala.classList.add('fala-n'); }));
 const cores = $('#cores'); if (cores) {
   const amostras = $$<HTMLButtonElement>('.amostras button'); let dentro = false; const pintar = () => { ponto.style.background = dentro ? $('[aria-pressed=true]', cores).dataset.p! : ''; };
-  amostras.forEach((b) => b.addEventListener('click', () => { marcar(amostras, b); cores.style.setProperty('--f', b.dataset.f!); cores.style.setProperty('--t', b.dataset.t!); pintar(); $$<HTMLImageElement>('[data-tela]', cores).forEach((t) => { const on = t.dataset.tela === b.dataset.cor; t.classList.toggle('on', on); t.alt = on ? `Tela Hoje do Rittu na cor ${b.dataset.cor}` : ''; }); }));
+  amostras.forEach((b) => b.addEventListener('click', () => { marcar(amostras, b); cores.style.setProperty('--f', b.dataset.f!); cores.style.setProperty('--t', b.dataset.t!); pintar(); $$<HTMLImageElement>('[data-tela]', cores).forEach((t) => { const on = t.dataset.tela === b.dataset.cor; t.classList.toggle('on', on); t.alt = on ? `Tela Hoje da Rittu na cor ${b.dataset.cor}` : ''; }); }));
   new IntersectionObserver(([e]) => { dentro = e.isIntersecting; pintar(); }, { threshold: .25 }).observe(cores);
 }
 

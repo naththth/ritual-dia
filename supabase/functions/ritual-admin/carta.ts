@@ -1,4 +1,4 @@
-// O e-mail do Rittu, com a identidade do app. Puro, sem dependência: a função ritual-admin envia e o admin mostra a prévia com este mesmo arquivo.
+// O e-mail da Rittu, com a identidade do app. Puro, sem dependência: a função ritual-admin envia e o admin mostra a prévia com este mesmo arquivo.
 // O texto vem do banco, aprovado por ela, e não muda aqui: esta parte só veste. Programa de e-mail pede tabela, estilo na própria marca e imagem pronta.
 // As capas ficam em public/email e nascem de scripts/capas-email.mjs.
 
@@ -7,9 +7,9 @@ const VINHO = '#3D130D', LARANJA = '#F2743E', CREME = '#F5EFEA', TINTA = '#6A544
 const TITULO = "'Unbounded','Trebuchet MS',Verdana,sans-serif", TEXTO = "'Figtree','Segoe UI',Helvetica,Arial,sans-serif";
 
 interface Veste { capa: 'entrada' | 'semana' | 'planos' | 'conta'; altura: number; botao?: [string, string] }
-const ABRIR: [string, string] = ['Abrir o Rittu', `${APP}/`], PLANOS: [string, string] = ['Ver os planos', `${APP}/#/planos`];
+const ABRIR: [string, string] = ['Abrir a Rittu', `${APP}/`], PLANOS: [string, string] = ['Ver os planos', `${APP}/#/planos`];
 const VESTE: Record<string, Veste> = {
-  convite: { capa: 'entrada', altura: 320, botao: ['Entrar no Rittu', `${APP}/`] },
+  convite: { capa: 'entrada', altura: 320, botao: ['Entrar na Rittu', `${APP}/`] },
   boas_vindas: { capa: 'entrada', altura: 320, botao: ABRIR },
   meio_teste: { capa: 'semana', altura: 320, botao: ['Abrir Sua semana', `${APP}/#/semana`] },
   fim_teste: { capa: 'planos', altura: 200, botao: PLANOS },
@@ -31,8 +31,8 @@ function partes(corpo: string): string[] {
 
 export function carta(tipo: string | undefined, assunto: string, corpo: string): { html: string; texto: string } {
   const v = VESTE[tipo ?? ''] ?? VESTE.novidade, p = partes(corpo), saudacao = /^Olá/.test(p[0] ?? '') ? p.shift()! : '';
-  const quem = tipo === 'convite' ? 'Você recebeu este e-mail porque há um convite do Rittu para este endereço.' : 'Você recebeu este e-mail porque tem uma conta no Rittu.';
-  const texto = [saudacao, ...p, ...(v.botao ? [`${v.botao[0]}: ${v.botao[1]}`] : []), 'Nathalie Ribeiro\nCEO do Rittu'].filter(Boolean).join('\n\n');
+  const quem = tipo === 'convite' ? 'Você recebeu este e-mail porque há um convite da Rittu para este endereço.' : 'Você recebeu este e-mail porque tem uma conta na Rittu.';
+  const texto = [saudacao, ...p, ...(v.botao ? [`${v.botao[0]}: ${v.botao[1]}`] : []), 'Nathalie Ribeiro\nCEO da Rittu'].filter(Boolean).join('\n\n');
   const par = (x: string) => `<p style="margin:0 0 18px;font-family:${TEXTO};font-size:17px;line-height:1.6;color:${VINHO}">${linha(x)}</p>`;
   const html = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(assunto)}</title>
@@ -51,7 +51,7 @@ ${v.botao ? `<table role="presentation" class="bt" cellpadding="0" cellspacing="
 </td></tr>
 <tr><td class="ass" style="padding:8px 44px 38px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E8DDD5"><tr>
 <td width="68" style="padding-top:24px"><img src="${APP}/email/simbolo.png" width="52" height="52" alt="" style="display:block;border:0"></td>
-<td style="padding-top:24px"><div style="font-family:${TITULO};font-weight:500;font-size:17px;line-height:1.3;color:${VINHO}">Nathalie Ribeiro</div><div style="font-family:${TEXTO};font-size:15px;line-height:1.5;color:${TINTA}">CEO do Rittu</div></td>
+<td style="padding-top:24px"><div style="font-family:${TITULO};font-weight:500;font-size:17px;line-height:1.3;color:${VINHO}">Nathalie Ribeiro</div><div style="font-family:${TEXTO};font-size:15px;line-height:1.5;color:${TINTA}">CEO da Rittu</div></td>
 </tr></table></td></tr></table>
 <p style="margin:22px 0 0;font-family:${TEXTO};font-size:15px;font-weight:600;line-height:1.5;color:${VINHO}">Seu dia inteiro num app só.</p>
 <p style="margin:6px 0 0;font-family:${TEXTO};font-size:14px;line-height:1.6;color:${TINTA}"><a href="${SITE}" style="color:${TINTA}">rittuapp.com.br</a> &nbsp; <a href="https://www.instagram.com/rittu.app" style="color:${TINTA}">@rittu.app</a></p>

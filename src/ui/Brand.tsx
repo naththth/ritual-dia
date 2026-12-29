@@ -1,4 +1,4 @@
-/** Marca do Rittu: a semana em roda, com o dia de hoje em destaque. A rotina que se repete. */
+/** Marca da Rittu: a semana em roda, com o dia de hoje em destaque. A rotina que se repete. */
 export function RitualMark({ size = 26, ring = 'currentColor', dot = 'var(--wine)' }: { size?: number; ring?: string; dot?: string }) {
   return (
     <svg className="rmark" width={size} height={size} viewBox="0 0 100 100" aria-hidden focusable="false">

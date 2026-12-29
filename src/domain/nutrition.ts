@@ -141,7 +141,7 @@ export async function searchMarcas(q: string, limit = 12): Promise<OffFood[]> {
   return searchList(await loadMarcas(), q, (o) => `${o.name} ${o.brand ?? ''}`, limit);
 }
 
-/** Busca de marcas: pelo servidor do Rittu (sem bloqueio do navegador, Brasil primeiro); sem login, direto no Open Food Facts. */
+/** Busca de marcas: pelo servidor da Rittu (sem bloqueio do navegador, Brasil primeiro); sem login, direto no Open Food Facts. */
 export async function searchOFF(q: string, signal?: AbortSignal): Promise<OffFood[]> {
   const { supabase, useSync } = await import('../sync/sync');
   if (supabase && useSync.getState().session) {

@@ -121,7 +121,7 @@ export function RitualScreen() {
         <span className="rt-tally num">{d.count}/{d.steps.length}</span>
       </div>
       {/* Cada passo é um botão: dá para voltar e mexer no que já registrou. */}
-      <div className="rt-progress" role="tablist" aria-label="Passos do Rittu">
+      <div className="rt-progress" role="tablist" aria-label="Passos da Rittu">
         {d.steps.map((s, k) => (
           <button key={s} role="tab" aria-selected={k === idx} className={`${d.done[s] ? 'on' : ''} ${k === idx ? 'cur' : ''}`} onClick={() => go(k)} data-testid={`rt-tab-${s}`}>
             <i /><span>{LABEL[s]}</span>
@@ -199,7 +199,7 @@ function CheckinStep({ p, date, d, onDone }: { p: P; date: DateKey; d: RitualDat
             <label><span>Deitei</span><TimeInput value={bed} onChange={setBed} label="Deitei às" /></label>
             <label><span>Acordei</span><TimeInput value={wake} onChange={(v) => { setWake(v); setWakeFrom(undefined); }} label="Acordei às" /></label>
           </div>
-          {wakeFrom && <p className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu o Rittu hoje.'}</p>}
+          {wakeFrom && <p className="rt-hint" style={{ textAlign: 'left' }} data-testid="rt-wake-from">{wakeFrom === 'alarm' ? 'Pela hora em que você mexeu no alarme.' : 'Pela primeira vez que abriu a Rittu hoje.'}</p>}
           {!w?.sleepH && bedToWakeH(bed, wake) ? <p className="rt-hint" style={{ textAlign: 'left' }}>Sem dado do relógio ainda: {bedToWakeH(bed, wake)!.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h na cama.</p> : null}
         </div>
       )}

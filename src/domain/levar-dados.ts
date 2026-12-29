@@ -7,7 +7,7 @@ export async function levarDados(comFotos: boolean): Promise<boolean> {
   const file = new File([JSON.stringify(b)], backupFileName(), { type: 'application/json' });
   await setMeta('lastBackup', Date.now());
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Backup do Rittu' }); return false; } catch { /* cancelado: baixa o arquivo */ }
+    try { await navigator.share({ files: [file], title: 'Backup da Rittu' }); return false; } catch { /* cancelado: baixa o arquivo */ }
   }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');

@@ -193,6 +193,6 @@ $c$);
 /* ---------- Texto: rascunho, à espera da aprovação dela ---------- */
 -- novidade = true: quem pediu para não receber novidades também não recebe o relatório.
 insert into ritual.email_modelo (tipo, nome, quando, ordem, novidade, assunto, corpo) values
-('relatorio_mensal', 'Relatório do mês', 'Todo dia 1, para quem está no Começo', 10, true, 'Seu {mes} no Rittu',
- 'Olá, {nome}! Este é o resumo do seu mês, feito com o que você registrou no Rittu.')
+('relatorio_mensal', 'Relatório do mês', 'Todo dia 1, para quem está no Começo', 10, true, 'Seu {mes} na Rittu',
+ 'Olá, {nome}! Este é o resumo do seu mês, feito com o que você registrou na Rittu.')
 on conflict (tipo) do nothing;

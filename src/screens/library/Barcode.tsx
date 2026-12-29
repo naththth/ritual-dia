@@ -73,7 +73,7 @@ function BarcodeSheet({ open, onClose, onFound, semTabela }: { open: boolean; se
           setTimeout(loop, 250);
         };
         loop();
-      } catch { setStatus('Sem acesso à câmera. Libere a câmera para o Rittu ou digite o código.'); }
+      } catch { setStatus('Sem acesso à câmera. Libere a câmera para a Rittu ou digite o código.'); }
     })();
     return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
   }, [open]);

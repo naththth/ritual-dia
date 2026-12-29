@@ -356,7 +356,7 @@ export function ChatButton({ domain, label, doPlano }: { domain: Domain; label: 
   if (semIA && !doPlano && !cortesia && !open) return abertas && area !== 'pele' ? <p className="small muted" data-testid={`cortesia-usada-${area}`}>Você já usou a cortesia da IA nesta área. Ajuste os dias abaixo à mão ou <a className="lk" href="#/planos">veja os planos com IA</a>.</p> : null;
   return (
     <>
-      {cortesia && !doPlano && <p className="small" style={{ margin: '12px 0 0' }} data-testid={`cortesia-${area}`}><b>Cortesia do Rittu.</b> A IA monta um plano com você, uma vez, sem custo. Depois, os ajustes são seus.</p>}
+      {cortesia && !doPlano && <p className="small" style={{ margin: '12px 0 0' }} data-testid={`cortesia-${area}`}><b>Cortesia da Rittu.</b> A IA monta um plano com você, uma vez, sem custo. Depois, os ajustes são seus.</p>}
       <button className="btn btn-wine btn-block" style={{ margin: '8px 0' }} disabled={!ok} onClick={() => setOpen(true)} data-testid="ai-build">
         <Sparkles size={18} />{semIA && !doPlano ? `Montar ${area === 'dieta' ? 'minha dieta' : 'minha semana'} com a IA` : label}
       </button>

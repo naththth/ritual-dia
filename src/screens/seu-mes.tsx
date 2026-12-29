@@ -21,7 +21,7 @@ export function SeuMesScreen() {
       </section>)}
       <section className="block b-honey sm-leitura" data-testid="sm-leitura">
         <div className="bh"><h2>Como a IA lê o seu mês</h2></div>
-        <p className="small sm-rotulo">{d.leituraDe === 'ia' ? 'Escrita pela IA do Rittu' : 'O mês em poucas palavras'}</p>
+        <p className="small sm-rotulo">{d.leituraDe === 'ia' ? 'Escrita pela IA da Rittu' : 'O mês em poucas palavras'}</p>
         {d.cruzamento && <p className="sm-cruz"><b>{d.cruzamento.titulo}.</b> {d.cruzamento.fato}</p>}
         {d.leitura.map((p, i) => <p key={i}>{p}</p>)}
       </section>

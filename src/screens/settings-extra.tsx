@@ -110,7 +110,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
   if (!sp) {
     return (
       <Fold id="sono" title="Sono" icon={<Moon size={19} />} testId="sleep" summary="Ainda sem horário de acordar">
-        <p className="small" style={{ marginTop: 0 }}>Diga a que horas quer acordar e quantas horas quer dormir. O Rittu calcula a hora de deitar, avisa antes e organiza o resto do dia em volta.</p>
+        <p className="small" style={{ marginTop: 0 }}>Diga a que horas quer acordar e quantas horas quer dormir. A Rittu calcula a hora de deitar, avisa antes e organiza o resto do dia em volta.</p>
         <button className="btn btn-ink btn-sm" onClick={() => setR({ sleep: DEFAULT_SLEEP })} data-testid="sleep-start">Definir meu horário de sono</button>
       </Fold>
     );
@@ -149,7 +149,7 @@ function SleepSection({ r, setR: setR0 }: { r: Reminders; setR: (p: Partial<Remi
       </div>
       <Acao className="btn btn-ink btn-block" style={{ marginTop: 12 }} onClick={organize} data-testid="sleep-organize">Organizar meus horários pelo sono</Acao>
       <p className="field-hint">Ajusta pele da manhã, café, abertura do dia, fechar o dia e pele da noite em volta desses horários. Almoço, lanche e jantar ficam como estão.</p>
-      {sp.alarm && <p className="field-hint">O alarme do Rittu é uma notificação que toca e vibra até você tocar nela. {aparelho() === 'iphone' ? 'O iPhone pode silenciá-la no modo Foco e não a deixa vibrar sem parar' : 'O Android pode segurá-la no modo Não perturbe ou na economia de bateria'}, então deixe também o despertador do celular às {sp.wake} como garantia.</p>}
+      {sp.alarm && <p className="field-hint">O alarme da Rittu é uma notificação que toca e vibra até você tocar nela. {aparelho() === 'iphone' ? 'O iPhone pode silenciá-la no modo Foco e não a deixa vibrar sem parar' : 'O Android pode segurá-la no modo Não perturbe ou na economia de bateria'}, então deixe também o despertador do celular às {sp.wake} como garantia.</p>}
     </Fold>
   );
 }
@@ -180,7 +180,7 @@ export function IntervalsSection() {
     <Fold title="Relógio e apps de treino" icon={<Link2 size={19} />} testId="intervals" summary={conn?.connected ? `Conectado pelo intervals.icu${conn.lastSync ? ` - ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`  : 'Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh'}>
       {!session ? <p className="small">Entre com Google para conectar.</p> : conn?.connected ? (
         <>
-          <p className="small" style={{ marginTop: 4 }}>Conectado pelo intervals.icu. A cada hora o Rittu envia os treinos planejados dos próximos 7 dias: os pedais aparecem no MyWhoosh e as corridas vão ao relógio, com alvo de FC em cada bloco. E recebe os treinos feitos, sono, VFC, FC de repouso e passos.{conn.lastSync ? ` Última atualização: ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
+          <p className="small" style={{ marginTop: 4 }}>Conectado pelo intervals.icu. A cada hora a Rittu envia os treinos planejados dos próximos 7 dias: os pedais aparecem no MyWhoosh e as corridas vão ao relógio, com alvo de FC em cada bloco. E recebe os treinos feitos, sono, VFC, FC de repouso e passos.{conn.lastSync ? ` Última atualização: ${new Date(conn.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</p>
           <div className="row wrap" style={{ gap: 8 }}>
             <Acao className="btn btn-ink btn-sm" onClick={run} disabled={busy} data-testid="intervals-sync"><RefreshCw size={15} />{busy ? 'Atualizando…' : 'Atualizar agora'}</Acao>
             <Acao className="btn btn-soft btn-sm" onClick={async () => { try { await desconectar('intervals'); await update<'settings'>('settings', { intervals: { connected: false } }); } catch (e: any) { toast(e.message, undefined, 'error'); } }}>Desconectar</Acao>
@@ -188,7 +188,7 @@ export function IntervalsSection() {
         </>
       ) : (
         <>
-          <p className="small" style={{ marginTop: 4 }}>A ponte é o intervals.icu, gratuito. Ele conversa com Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh, Oura e outros: traz treinos, sono, variação cardíaca e passos, e leva os treinos do Rittu para o relógio e o rolo.</p>
+          <p className="small" style={{ marginTop: 4 }}>A ponte é o intervals.icu, gratuito. Ele conversa com Garmin, Polar, Suunto, Coros, Wahoo, Zwift, MyWhoosh, Oura e outros: traz treinos, sono, variação cardíaca e passos, e leva os treinos da Rittu para o relógio e o rolo.</p>
           <ol className="small" style={{ paddingLeft: 18, margin: '6px 0 10px' }}>
             <li>Crie a conta em intervals.icu. Em Settings, conecte direto o seu relógio e os apps em que treina, sem passar pelo Strava.</li>
             <li>No fim da página Settings, em Developer Settings, gere a <b>API Key</b> e copie o <b>Athlete ID</b> (começa com "i").</li>
@@ -229,7 +229,7 @@ export function DevAssistSection() {
       ) : (
         <>
           <ol className="small" style={{ paddingLeft: 18, margin: '6px 0 10px' }}>
-            <li>No computador, abra <b>claude.ai/code/routines</b> e entre na tarefa <b>Ajustes do Rittu</b>.</li>
+            <li>No computador, abra <b>claude.ai/code/routines</b> e entre na tarefa <b>Ajustes da Rittu</b>.</li>
             <li>Em <b>Select a trigger</b>, toque em <b>Add another trigger</b>, escolha <b>API</b> e depois <b>Generate token</b>.</li>
             <li>Copie o endereço e a chave (ela só aparece uma vez) e cole aqui. A chave fica guardada só no servidor.</li>
           </ol>

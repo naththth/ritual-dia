@@ -21,7 +21,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const PLANOS = ['completo', 'ia', 'ia_mais', 'ilimitado'];
 const data = (s: unknown) => (Number(s) > 0 ? new Date(Number(s) * 1000).toISOString() : null);
 
-/** O que interessa de uma assinatura da Stripe. null = não é do Rittu. */
+/** O que interessa de uma assinatura da Stripe. null = não é da Rittu. */
 function retrato(s: any) {
   const item = s?.items?.data?.[0], preco = item?.price, user = String(s?.metadata?.user_id ?? '');
   if (!/^[0-9a-f-]{36}$/i.test(user) || String(s.status).startsWith('incomplete')) return null;
@@ -60,11 +60,11 @@ function correio() {
   const user = Deno.env.get('ZOHO_USUARIO') ?? 'contato@rittuapp.com.br';
   // Porta 465: o Supabase não deixa sair pelas portas 25 e 587.
   const t = nodemailer.createTransport({ host: Deno.env.get('ZOHO_SERVIDOR') ?? 'smtppro.zoho.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 20_000 });
-  // Relatório do mês: HTML e cabeçalho de descadastro próprios. Os demais e-mails seguem a carta do Rittu (carta.ts).
+  // Relatório do mês: HTML e cabeçalho de descadastro próprios. Os demais e-mails seguem a carta da Rittu (carta.ts).
   type Extra = { html?: string; saiUmClique?: string };
   return { mandar: (para: string, assunto: string, corpo: string, tipo?: string, titulo = assunto, extra: Extra = {}) => {
     const c = extra.html ? { texto: corpo, html: extra.html } : carta(tipo, titulo, corpo);
-    return t.sendMail({ from: { name: 'Nathalie, do Rittu', address: user }, to: para, subject: assunto, text: c.texto, html: c.html,
+    return t.sendMail({ from: { name: 'Nathalie, da Rittu', address: user }, to: para, subject: assunto, text: c.texto, html: c.html,
       ...(extra.saiUmClique ? { headers: { 'List-Unsubscribe': `<${extra.saiUmClique}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}) });
   }, fechar: () => t.close() };
 }

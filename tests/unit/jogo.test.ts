@@ -146,7 +146,7 @@ describe('planos e regras', () => {
     expect(saldo(apurar(antigo, {}, '2027-01-05', [], true), '2027-01-05')).toBe(65);
     expect(saldo(apurar(antigo, {}, '2027-01-05'), '2027-01-05')).toBe(0);
   });
-  it('passar as telas do Rittu sem responder não vale como check-in', () => {
+  it('passar as telas da Rittu sem responder não vale como check-in', () => {
     expect(respondeu({})).toBe(false);
     expect(respondeu({ a: '  ' })).toBe(false);
     expect(respondeu({ trained: 'sim' })).toBe(true);

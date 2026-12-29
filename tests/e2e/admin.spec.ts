@@ -79,7 +79,7 @@ test('a prévia mostra o e-mail como chega, inteiro e sem passar da tela', async
   await page.goto('./#/admin/emails');
   await page.getByTestId('adm-email').first().getByText('Ver o e-mail').click();
   const f = page.frameLocator('[data-testid=adm-previa]');
-  await expect(f.getByText('CEO do Rittu')).toBeVisible(); await expect(f.getByRole('link', { name: 'Ver os planos' })).toBeVisible();
+  await expect(f.getByText('CEO da Rittu')).toBeVisible(); await expect(f.getByRole('link', { name: 'Ver os planos' })).toBeVisible();
   await page.waitForTimeout(800);
   const m = await page.getByTestId('adm-previa').evaluate((e: HTMLIFrameElement) => { const d = e.contentDocument!; return { sobra: d.documentElement.scrollWidth - e.clientWidth, falta: d.body.scrollHeight - e.clientHeight, imagens: [...d.images].every((i) => i.naturalWidth > 0) }; });
   expect(m.sobra).toBeLessThanOrEqual(0); expect(m.falta).toBeLessThanOrEqual(2); expect(m.imagens).toBe(true);

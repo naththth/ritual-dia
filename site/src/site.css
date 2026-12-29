@@ -1,4 +1,4 @@
-/* Site do Rittu. Cor em campo cheio, Unbounded com o peso contando a história e o ponto laranja (o hoje) andando pela página. */
+/* Site da Rittu. Cor em campo cheio, Unbounded com o peso contando a história e o ponto laranja (o hoje) andando pela página. */
 @font-face { font-family: Unb; font-weight: 200 900; font-display: swap; src: url('../../node_modules/@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2') format('woff2'); }
 @font-face { font-family: Fig; font-weight: 300 900; font-display: swap; src: url('../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2'); }
 :root { --vinho: #3D130D; --laranja: #F2743E; --caramelo: #E3A857; --salvia: #D8DCBA; --rosa: #F4C5B0; --uva: #7A2540; --oliva: #3A4020; --creme: #F5EFEA; --mola: cubic-bezier(.3, 1.5, .5, 1); --sai: cubic-bezier(.2, .8, .2, 1); --lado: clamp(20px, 5vw, 72px); }

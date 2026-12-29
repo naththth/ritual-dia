@@ -111,7 +111,7 @@ describe('Google Tasks: conciliação', () => {
     expect(locals.find((x) => x.title === 'Ligar para a mãe')!.categoryId).toBe('cat:pessoal');
     expect(g.calls.length).toBe(0);
 
-    // Ela muda a prioridade aqui (só no Rittu): nada sobe.
+    // Ela muda a prioridade aqui (só na Rittu): nada sobe.
     await update<'task'>(t.id, { priority: 'alta' });
     await syncGoogleTasks({ force: true, api: g.api });
     expect(g.calls.length).toBe(0);
@@ -239,7 +239,7 @@ describe('Google Tasks: conciliação', () => {
     expect(top(dois).map((x) => x.title)).toEqual(['Fica comigo']);
   });
 
-  it('só no Rittu: nada sai do app', async () => {
+  it('só na Rittu: nada sai do app', async () => {
     const g = fakeGoogle();
     await create('settings', { id: 'settings', tasksApp: 'ritual' } as any);
     await create('task', baseTask({ title: 'Só minha' }));

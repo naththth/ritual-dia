@@ -36,7 +36,7 @@ test('versão nova: um aviso só, sem cobrir nada, em qualquer tamanho', async (
       await expect(page.getByTestId('aviso-fixo')).toBeVisible();
       await page.waitForTimeout(1200);
     }
-    await expect(page.getByText('Versão nova do Rittu pronta')).toHaveCount(1);
+    await expect(page.getByText('Versão nova da Rittu pronta')).toHaveCount(1);
     for (const [width, height] of TAMANHOS) {
       await page.setViewportSize({ width, height });
       for (const rota of ['#/', '#/treino', '#/alimentacao/refeicao?m=almoco', '#/ajustes']) {

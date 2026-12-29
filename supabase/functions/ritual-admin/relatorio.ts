@@ -240,7 +240,7 @@ export function fatosParaIA(d: Dados): string {
 }
 
 export const SISTEMA_IA = [
-  'Você escreve, em português do Brasil, a leitura do mês de uma pessoa que usa o Rittu, a partir dos números que recebe.',
+  'Você escreve, em português do Brasil, a leitura do mês de uma pessoa que usa a Rittu, a partir dos números que recebe.',
   'Use só os números recebidos, escritos como vieram. Não invente nem calcule valores novos, não compare com outras pessoas e não cite o que não foi enviado.',
   'Descreva o que os números mostram e, no máximo, o que vale observar no mês seguinte. Não faça diagnóstico, não prescreva dieta, treino, dose nem remédio, e não julgue o corpo. Se algo pedir cuidado de saúde, diga só que vale conversar com um profissional.',
   'Escreva dois parágrafos curtos, de até 60 palavras cada, em texto corrido, direto e maduro. Sem emojis, listas, exclamações, clichês motivacionais ou jargão. Use traço (-), nunca ponto médio.',
@@ -282,8 +282,8 @@ export interface OpcoesDoEmail {
   sair: string;
   contato: string;
 }
-export const ASSUNTO_PADRAO = 'Seu {mes} no Rittu';
-const ABERTURA_PADRAO = 'Olá, {nome}! Este é o resumo do seu mês, feito com o que você registrou no Rittu.';
+export const ASSUNTO_PADRAO = 'Seu {mes} na Rittu';
+const ABERTURA_PADRAO = 'Olá, {nome}! Este é o resumo do seu mês, feito com o que você registrou na Rittu.';
 export const assuntoDe = (modelo: string, d: Pick<Dados, 'nomeMes' | 'nome'>) => (modelo || ASSUNTO_PADRAO).replace(/\{mes\}/g, d.nomeMes.split(' de ')[0]).replace(/\{nome\}/g, d.nome).replace(/, ,/g, ',').replace(/\s{2,}/g, ' ').trim();
 const abre = (t: string, nome: string) => (t || ABERTURA_PADRAO).replace(/, \{nome\}/g, nome ? `, ${nome}` : '').replace(/\{nome\}/g, nome);
 
@@ -307,7 +307,7 @@ function blocoPlano(p: (typeof PLANOS)[number], recomendado: boolean, motivo: st
 /** O e-mail em HTML: tabelas e estilo direto, porque Gmail e Outlook ignoram o resto. Sem faixa colorida na lateral dos blocos. */
 export function emailHtml(d: Dados, o: OpcoesDoEmail): string {
   const leitura = d.leitura.map((p) => `<p style="margin:0 0 12px;color:${COR.tinta};font-size:16px;line-height:25px">${esc(p)}</p>`).join('');
-  const rotuloLeitura = d.leituraDe === 'ia' ? 'Leitura escrita pela IA do Rittu' : 'O mês em poucas palavras';
+  const rotuloLeitura = d.leituraDe === 'ia' ? 'Leitura escrita pela IA da Rittu' : 'O mês em poucas palavras';
   const teasers = d.teasers.length
     ? `<tr><td style="padding:8px 0 4px"><div style="font-family:${TITULOS};font-size:20px;color:${COR.tinta};padding-bottom:4px">O que mais a IA lê no seu mês</div><div style="color:${COR.suave};font-size:14px;line-height:21px;padding-bottom:10px">Cruzamentos que o seu mês já permite. A leitura completa de cada um fica nos planos com IA.</div></td></tr>`
       + d.teasers.map((t) => `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.cartao};border-radius:12px"><tr><td style="padding:13px 16px;color:${COR.tinta};font-size:15px;line-height:20px">${esc(t.titulo)}</td><td align="right" style="padding:13px 16px;color:${COR.apagada};font-size:13px;white-space:nowrap">Planos com IA</td></tr></table></td></tr>`).join('') : '';
@@ -327,7 +327,7 @@ ${teasers}
 ${PLANOS.map((p) => blocoPlano(p, p.id === d.recomendado.plano, d.recomendado.motivo)).join('')}
 <tr><td align="center" style="padding:14px 0 8px"><a href="${esc(o.links.planos)}" style="display:inline-block;background:${COR.botao};color:${COR.tinta};font-weight:bold;font-size:16px;text-decoration:none;padding:14px 26px;border-radius:999px">Ver os planos no app</a></td></tr>
 <tr><td align="center" style="padding:6px 0 22px"><a href="${esc(o.links.seumes)}" style="color:${COR.vinho};font-size:14px">Abrir este relatório no app</a></td></tr>
-<tr><td style="padding:16px 4px 0;border-top:1px solid ${COR.linha};color:${COR.apagada};font-size:12px;line-height:18px">Você recebe este e-mail porque usa o Rittu e autorizou o tratamento dos seus dados com IA ao entrar. Os números e a leitura saem só do que você registrou. Dúvidas? Responda a este e-mail ou escreva para ${esc(o.contato)}.<br><a href="${esc(o.sair)}" style="color:${COR.apagada}">Não quero mais receber o relatório do mês</a></td></tr>
+<tr><td style="padding:16px 4px 0;border-top:1px solid ${COR.linha};color:${COR.apagada};font-size:12px;line-height:18px">Você recebe este e-mail porque usa a Rittu e autorizou o tratamento dos seus dados com IA ao entrar. Os números e a leitura saem só do que você registrou. Dúvidas? Responda a este e-mail ou escreva para ${esc(o.contato)}.<br><a href="${esc(o.sair)}" style="color:${COR.apagada}">Não quero mais receber o relatório do mês</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

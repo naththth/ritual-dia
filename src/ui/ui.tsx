@@ -205,7 +205,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, suffix, label }: {
   );
 }
 
-/* Ilustrações de traço único para estados vazios (desenhadas para o Rittu) */
+/* Ilustrações de traço único para estados vazios (desenhadas para a Rittu) */
 export function ArtCup() {
   return (
     <svg width="84" height="64" viewBox="0 0 84 64" fill="none" stroke="var(--wine)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

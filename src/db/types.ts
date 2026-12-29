@@ -65,7 +65,7 @@ export interface Settings extends Base {
   guia?: { tour?: 'novo' | 'visto'; dicas?: ModuleId[] };
   /** Dispensou a sugestão de rastreadores no Hoje. */
   rastreadoresVistos?: boolean;
-  /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só no Rittu. */
+  /** Onde as tarefas vivem: Google Tasks (padrão), Todoist ou só na Rittu. */
   tasksApp?: TasksApp;
   /** Integrações por conta (a chave fica só no servidor). */
   conexoes?: { hevy?: Conexao; agenda?: Conexao; todoist?: Conexao };
@@ -586,9 +586,9 @@ export interface Wellness extends Base {
   sleepManualH?: number;
   /** Deitar e acordar confirmados por ela no ritual da manhã (o relógio só manda a duração). */
   timesConfirmed?: boolean;
-  /** Peso digitado no Rittu: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
+  /** Peso digitado na Rittu: a sincronização não sobrescreve e leva a correção ao intervals.icu. */
   weightManual?: boolean;
-  /** Gordura corporal digitada no Rittu (vale sobre a do relógio) e medida do abdômen. */
+  /** Gordura corporal digitada na Rittu (vale sobre a do relógio) e medida do abdômen. */
   bodyFatManual?: boolean; abdomen?: number;
   /** Do relógio, pelo intervals.icu. Escalas subjetivas (dor, motivação, lesão, qualidade do sono) de 1 = melhor a 4 = pior. */
   spO2?: number; sleepingHR?: number; respiration?: number; vo2max?: number; bodyFat?: number; systolic?: number; diastolic?: number; glucose?: number;

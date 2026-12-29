@@ -1,8 +1,8 @@
-// Google Tasks: é onde as tarefas dela vivem, para ver e anotar também no PC. O Rittu guarda uma cópia de cada tarefa
+// Google Tasks: é onde as tarefas dela vivem, para ver e anotar também no PC. A Rittu guarda uma cópia de cada tarefa
 // (o resto do app continua lendo as tarefas daqui, inclusive sem internet) e concilia nos dois sentidos:
 // - lista DBC <-> categoria de trabalho da Carreira; lista Pessoal <-> todo o resto;
 // - título, descrição (nota), dia (data), situação e subtarefas vão e voltam;
-// - prioridade, lembrete com horário, etiquetas e o resto ficam só no Rittu (o Google não tem esses campos).
+// - prioridade, lembrete com horário, etiquetas e o resto ficam só na Rittu (o Google não tem esses campos).
 // Quem mudou por último ganha quando os dois lados mudaram a mesma tarefa.
 import { create as createStore } from 'zustand';
 import { db, get, notifyWrite, update } from '../db/db';
@@ -150,7 +150,7 @@ export async function syncGoogleTasks(opts: { force?: boolean; api?: Api; now?: 
   const now = opts.now ?? Date.now;
   if (running) return 0;
   app = (await get<'settings'>('settings'))?.tasksApp ?? 'google';
-  // Só no Rittu: nada sai daqui.
+  // Só na Rittu: nada sai daqui.
   if (app === 'ritual') { useGTasks.setState({ state: 'local', error: undefined }); return 0; }
   const nome = NOME_APP[app];
   const daLa = (id: string) => id.startsWith(pre());

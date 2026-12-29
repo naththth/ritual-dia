@@ -231,7 +231,7 @@ export function SettingsScreen() {
         <span className="label">Inteligência artificial</span>
         <div className="chips"><Chip on={!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: false })} testId="ia-ligada">Ligada</Chip><Chip on={!!settings?.semIA} onClick={() => void update<'settings'>('settings', { semIA: true })} testId="ia-desligada">Desligada</Chip></div>
         <p className="field-hint">Desligada, nada vai para os provedores de IA. O resto do app funciona igual.</p>
-        {medicao && <Switch on={!settings?.semMedicao} label="Ajudar a melhorar o Rittu" hint="Conta só as áreas que você abre, nunca o que registra ou conversa." onChange={(v) => { void update<'settings'>('settings', { semMedicao: !v }); if (!v) void pararMedicao(); }} testId="medicao" />}
+        {medicao && <Switch on={!settings?.semMedicao} label="Ajudar a melhorar a Rittu" hint="Conta só as áreas que você abre, nunca o que registra ou conversa." onChange={(v) => { void update<'settings'>('settings', { semMedicao: !v }); if (!v) void pararMedicao(); }} testId="medicao" />}
         {receberEmail !== undefined && <Switch on={receberEmail} label="Relatório do mês por e-mail" hint="Os números do seu mês e a leitura da IA, no dia 1. Vale também para novidades do app." onChange={(v) => { void mudarReceberEmail(v).catch((e) => toast(e.message, undefined, 'error')); }} testId="receber-email" />}
         {settings?.consent && <p className="small muted" style={{ marginBottom: 0 }}>Você autorizou o uso dos dados em {new Date(settings.consent.at).toLocaleDateString('pt-BR')}.</p>}
         {settings?.consent && (

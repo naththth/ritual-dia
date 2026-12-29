@@ -25,7 +25,7 @@ export function Onboarding() {
   // Até saber se há login, não mostra a entrada: gravar antes disso passaria à frente da conta.
   if (!ready) return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}><Wordmark /></div>;
   if (step === 'import') return <ImportStep />;
-  // Com conta, espera a primeira leitura da nuvem: se já houver um Rittu lá, ele abre pronto; e gravar aqui antes
+  // Com conta, espera a primeira leitura da nuvem: se já houver uma Rittu lá, ela abre pronta; e gravar aqui antes
   // disso passaria por cima dos ajustes de quem só trocou de aparelho.
   if (session && !lastSync) return (
     <div className="screen no-nav" data-testid="onb-espera"><div className="hero"><Wordmark /><h1 style={{ marginTop: 36 }}>Buscando<b>seus dados</b></h1>
@@ -43,7 +43,7 @@ function Vitrine() {
   return <div className="vitrine" aria-hidden>{itens.map(([p, a, t]) => <Cena key={p} passo={p} r={EXEMPLO} areas={[a]}><p className="wz-dim"><span className="wz-dim-t">{t}</span></p></Cena>)}</div>;
 }
 
-// O Rittu é só com conta (decisão dela em 28/12/2026). Entrar sem ela existe apenas em desenvolvimento e nos testes.
+// A Rittu é só com conta (decisão dela em 28/12/2026). Entrar sem ela existe apenas em desenvolvimento e nos testes.
 const SEM_CONTA = !supabase || ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 function Start({ onLocal, onNovo }: { onLocal: () => void; onNovo: () => void }) {

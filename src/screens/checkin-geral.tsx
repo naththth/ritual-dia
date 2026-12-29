@@ -1,6 +1,6 @@
 import '../styles/checkin.css';
 // As perguntas do check-in para qualquer pessoa: energia, corpo, mente, espírito e as áreas ligadas. Um toque cada, tudo opcional.
-// Serve ao Rittu da manhã e da noite e ao check-in da Mente. Regras e textos em src/domain/checkin.ts.
+// Serve à Rittu da manhã e da noite e ao check-in da Mente. Regras e textos em src/domain/checkin.ts.
 import { useModulos } from '../db/hooks';
 import { ESCALAS, SENTIDO, SENTIDO_PERGUNTA, marcasGerais, perguntasDoDia, type EscalaGeral, type P } from '../domain/checkin';
 import type { DateKey } from '../lib/dates';

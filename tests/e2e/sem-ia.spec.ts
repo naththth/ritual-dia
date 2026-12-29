@@ -50,7 +50,7 @@ const comIA = (page: Page) => page.addInitScript(() => {
     if (t === 'plano_ler') return { texto: 'Segunda: agachamento 4x6' };
     if (c.etapa === 'perguntas') return { mensagem: 'Só uma pergunta.', perguntas: [{ id: 'q1', texto: 'Quantos dias?', opcoes: ['2', '3'] }] };
     if (c.dominio === 'food') return { mensagem: 'Pronto.', refeicoes: [{ key: 'r1', mealType: 'almoco', name: 'Almoço base', items: [] }], week: { 1: { almoco: 'r1' } } };
-    return { mensagem: 'Pronto.', templates: [{ key: 'a', name: 'Força do Rittu', modality: 'musculacao', duration: 45, intensity: 'moderada' }], week: { 1: ['a'] } };
+    return { mensagem: 'Pronto.', templates: [{ key: 'a', name: 'Força da Rittu', modality: 'musculacao', duration: 45, intensity: 'moderada' }], week: { 1: ['a'] } };
   };
 });
 const pedidos = (page: Page) => page.evaluate(() => (window as any).__pedidos as string[]);
@@ -64,17 +64,17 @@ test('cortesia: monta a semana uma vez, e depois a área fica por conta da pesso
   await page.getByTestId('ai-build').click();
   await page.getByRole('button', { name: '3', exact: true }).click();
   await page.getByTestId('chat-build').click();
-  await expect(page.getByTestId('chat-draft')).toContainText('Força do Rittu');
+  await expect(page.getByTestId('chat-draft')).toContainText('Força da Rittu');
   // Fechou sem querer: o plano montado continua lá, sem gastar outra tentativa.
   await page.getByTestId('plan-chat').getByRole('button', { name: 'Fechar' }).first().click();
   await expect(page.getByTestId('plan-chat')).toHaveCount(0);
   await page.getByTestId('ai-build').click();
-  await expect(page.getByTestId('chat-draft')).toContainText('Força do Rittu');
+  await expect(page.getByTestId('chat-draft')).toContainText('Força da Rittu');
   await page.getByTestId('chat-apply').click();
   await expect(page.getByTestId('plan-chat')).toHaveCount(0);
   await expect(page.getByTestId('cortesia-usada-treino')).toBeVisible();
   await expect(page.getByTestId('ai-build')).toHaveCount(0);
-  await expect(page.getByTestId('area-treino-plano')).toContainText('Força do Rittu');
+  await expect(page.getByTestId('area-treino-plano')).toContainText('Força da Rittu');
   expect(await pedidos(page)).toEqual(['training:perguntas', 'training:montar']);
   if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/shots/c-depois.png', fullPage: true });
   // A dieta tem a dela.
