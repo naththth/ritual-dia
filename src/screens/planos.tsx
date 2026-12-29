@@ -6,7 +6,7 @@ import { PageHead, iconeModulo } from './common';
 import { useModulos, useSettings } from '../db/hooks';
 import { update } from '../db/db';
 import type { ModuleId } from '../db/types';
-import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, precoAnual, reais, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
+import { CATALOGO, DESCONTO, MAX_AREAS, anualComConvite, centavosDaCobranca, comDesconto, descontoAnual, diasDoConvite, economiaAnual, nomeDoPlano, precoAnual, reais, resumoDoPlano, SEMPRE, SO_COM_IA, type Ciclo, type Plano, type PlanoPago } from '../domain/planos';
 import { MODULOS, TODOS, ligadosPor, moduloInfo } from '../domain/modulos';
 import { atualizarRecursos, cancelarAssinatura, escolherAreas, paginaDePagamento, useRecursos } from '../sync/recursos';
 import { toast } from '../state/store';
@@ -31,6 +31,20 @@ export function AvisoDoConvite() {
       <span className="ia-selo" aria-hidden><Ticket size={18} /></span>
       <span className="grow"><b>{acabou ? 'Seus 14 dias completos terminaram' : faltam === 1 ? 'Último dia com tudo liberado' : `Mais ${faltam} dias com tudo liberado`}</b><span className="small">{acabou ? 'Escolha as 2 áreas que continuam abertas' : 'Veja o que muda depois'}</span></span>
       <ArrowRight size={18} aria-hidden />
+    </button>
+  );
+}
+
+/** No Hoje: sempre diz em qual plano a pessoa está. No convite, mostra os dias que faltam e o que vem depois. */
+export function PlanoNoHoje() {
+  const r = useRecursos();
+  const nav = useNavigate();
+  if (!r.plano) return null;
+  return (
+    <button className="plano-hoje" onClick={() => nav('/planos')} data-testid="plano-hoje" data-plano={r.plano}>
+      <span className="ia-selo" aria-hidden><Ticket size={16} /></span>
+      <span className="grow"><b>Plano {nomeDoPlano(r.plano, r.conviteAte)}</b><span className="small">{resumoDoPlano(r.plano, r.conviteAte)}</span></span>
+      <ArrowRight size={16} aria-hidden />
     </button>
   );
 }
@@ -157,6 +171,7 @@ export function PlanosScreen() {
       {voltou && <p className="notice" role="status" data-testid="plano-voltou">{r.paga ? 'Assinatura confirmada. Seu plano já está valendo.' : 'Confirmando o pagamento. Leva alguns segundos.'}</p>}
       {cancelada && <p className="notice" role="status" data-testid="plano-cancelado">{cancelada}</p>}
       {porEmail && <a className="btn btn-ink btn-block" href="mailto:nath@autherahub.com.br?subject=Reembolso%20do%20Rittu" data-testid="pedir-reembolso">Enviar pedido por e-mail</a>}
+      <section className="block b-paper" data-testid="plano-atual"><small className="muted">Seu plano agora</small><b style={{ display: 'block', fontSize: '1.15em' }}>{nomeDoPlano(r.plano, r.conviteAte)}</b><p className="small" style={{ margin: '4px 0 0' }}>{resumoDoPlano(r.plano, r.conviteAte)}{r.plano === 'convite' && r.conviteAte ? ` Vale até ${data(r.conviteAte)}.` : ''}</p></section>
       {fora && <section className="block b-paper" data-testid="plano-fora"><b>{r.plano === 'convite' && r.conviteAte ? 'Seus 14 dias completos' : fora[0]}</b><p className="small" style={{ margin: '4px 0 0' }}>{fora[1]}{r.plano === 'convite' && r.conviteAte ? ` Valem até ${data(r.conviteAte)}. ${r.paga ? 'Depois, vale o plano que você assina.' : SEM_PERDER}` : ''}</p></section>}
       {ver && r.plano === 'convite' && r.conviteAte && <p className="notice" role="status" data-testid="plano-espera">Você ainda está nos 14 dias completos. A assinatura abre quando eles terminarem, e o plano que você escolheu está logo abaixo.</p>}
       {r.desconto && <section className="block b-honey" data-testid="plano-desconto"><b>{DESCONTO.porcento}% de desconto por ter vindo com convite</b><p className="small" style={{ margin: '4px 0 0' }}>Vale na sua primeira assinatura, em qualquer plano pago: nos {DESCONTO.meses} primeiros meses, no mensal, ou no primeiro ano inteiro, no anual{descontoAnual() ? `, somado aos ${descontoAnual()}% de lá` : ''}.</p></section>}

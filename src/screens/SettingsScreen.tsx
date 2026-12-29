@@ -17,6 +17,7 @@ import { toast } from '../state/store';
 import { Instalar } from '../ui/Instalar';
 import { Chip, useConfirm, NumberInput, Fold } from '../ui/ui';
 import { useRecursos } from '../sync/recursos';
+import { nomeDoPlano, resumoDoPlano } from '../domain/planos';
 import { Convites } from './convites-ui';
 import { RemindersSection, DevAssistSection } from './settings-extra';
 
@@ -26,6 +27,8 @@ export function SettingsScreen() {
   const settings = useSettings();
   const administra = useRecursos((r) => r.convites);
   const comPlano = useRecursos((r) => !!r.plano);
+  const planoAtual = useRecursos((r) => nomeDoPlano(r.plano, r.conviteAte));
+  const planoResumo = useRecursos((r) => resumoDoPlano(r.plano, r.conviteAte));
   const { session, state, lastSync, error } = useSync();
   const dirty = useDirtyCount();
   const restoreInput = useRef<HTMLInputElement>(null);
@@ -103,7 +106,7 @@ export function SettingsScreen() {
       </section>
 
       <button className="lib-item" onClick={() => nav('/personalizar')} data-testid="set-personalizar"><span className="lib-icon"><Palette size={20} /></span><span className="grow"><b>Personalizar</b><br /><span className="small muted">O que acompanhar, atalhos, cores e quem define cada plano</span></span><ChevronRight size={18} /></button>
-      {comPlano && <button className="lib-item" style={{ marginTop: 10 }} onClick={() => nav('/planos')} data-testid="set-planos"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Planos</b><br /><span className="small muted">O seu plano e o que cada um inclui</span></span><ChevronRight size={18} /></button>}
+      {comPlano && <button className="lib-item" style={{ marginTop: 10 }} onClick={() => nav('/planos')} data-testid="set-planos"><span className="lib-icon"><CreditCard size={20} /></span><span className="grow"><b>Planos</b><br /><span className="small muted">Plano {planoAtual}. {planoResumo}</span></span><ChevronRight size={18} /></button>}
 
       <h2 className="set-group">Sua rotina</h2>
       <section className="block b-paper">

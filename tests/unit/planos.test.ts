@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import ts from 'typescript';
-import { CATALOGO, DESCONTO, FIM_DO_ANUAL, anualComConvite, precoAnual, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
+import { CATALOGO, DESCONTO, FIM_DO_ANUAL, anualComConvite, nomeDoPlano, resumoDoPlano, precoAnual, comDesconto, diasDoConvite, areasDoPlano } from '../../src/domain/planos';
 import { TODOS, alternar, definirLimite, modulosDe } from '../../src/domain/modulos';
 
 const fonte = fs.readFileSync('supabase/functions/ritual-pagar/index.ts', 'utf8');
@@ -87,5 +87,17 @@ describe('pagamento', () => {
   });
   it('monta campos aninhados como a Stripe lê', () => {
     expect(g.formulario({ a: { b: [{ c: 1 }] }, d: undefined, e: true })).toEqual([['a[b][0][c]', '1'], ['e', 'true']]);
+  });
+});
+
+describe('plano à vista', () => {
+  it('diz em qual plano a pessoa está, inclusive no convite', () => {
+    const agora = Date.parse('2027-01-10T12:00:00Z');
+    expect(nomeDoPlano('completo')).toBe('Rotina');
+    expect(nomeDoPlano('gratis')).toBe('Começo');
+    expect(nomeDoPlano('convite', '2027-01-20T12:00:00Z')).toBe('Convite - completo');
+    expect(resumoDoPlano('convite', '2027-01-20T12:00:00Z', agora)).toBe('Faltam 10 dias com tudo liberado. Depois, o Começo (grátis).');
+    expect(resumoDoPlano('convite', '2027-01-10T20:00:00Z', agora)).toContain('Último dia');
+    expect(resumoDoPlano(undefined)).toBe('');
   });
 });

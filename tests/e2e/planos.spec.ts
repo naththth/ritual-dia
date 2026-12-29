@@ -80,8 +80,9 @@ test('convite: vê até quando vale, o desconto e, quando acaba, escolhe as 2 á
   await abrirPlanos(page, { plano: 'convite', teto: 200, usos: 10, conviteAte: em(1.5), desconto: true, venda: true });
   await expect(page.getByTestId('plano-fora')).toContainText('Seus 14 dias completos'); await expect(page.getByTestId('plano-fora')).toContainText('segue no Começo');
   await expect(page.getByTestId('plano-desconto')).toContainText('20%'); await expect(page.getByTestId('pl-ia')).toContainText('R$ 63,92'); await expect(page.getByTestId('assinar-ia')).toHaveCount(0);
+  await expect(page.getByTestId('plano-atual')).toContainText('Convite - completo'); await expect(page.getByTestId('plano-atual')).toContainText('Depois, o Começo');
   await shot(page, 'convite');
-  await page.goto('./#/'); await expect(page.getByTestId('aviso-convite')).toContainText('Mais 2 dias'); await shot(page, 'convite-hoje');
+  await page.goto('./#/'); await expect(page.getByTestId('aviso-convite')).toContainText('Mais 2 dias'); await expect(page.getByTestId('plano-hoje')).toContainText('Faltam 2 dias com tudo liberado'); await shot(page, 'convite-hoje');
   await page.addInitScript((ate) => { (window as any).__RITUAL_TEST_RECURSOS = { links: false, convites: false, plano: 'gratis', teto: 0, venda: true, conviteAte: ate, desconto: true }; }, em(-1));
   await page.reload(); await page.getByTestId('aviso-convite').click();
   await expect(page.getByTestId('areas-gratis')).toContainText('Escolha 2 áreas');
@@ -90,6 +91,7 @@ test('convite: vê até quando vale, o desconto e, quando acaba, escolhe as 2 á
 test('quem não veio por convite não vê desconto nem aviso', async ({ page }) => {
   await abrirPlanos(page, { plano: 'gratis', teto: 0, venda: true });
   await expect(page.getByTestId('plano-desconto')).toHaveCount(0); await page.goto('./#/'); await expect(page.getByTestId('day-title')).toBeVisible(); await expect(page.getByTestId('aviso-convite')).toHaveCount(0);
+  await expect(page.getByTestId('plano-hoje')).toContainText('Plano Começo');
 });
 
 test('mensal ou anual: a escolha muda o preço, a confirmação e o que vai para o pagamento', async ({ page }) => {

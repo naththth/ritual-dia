@@ -66,3 +66,22 @@ export function areasDoPlano(ligadas: ModuleId[], plano: Plano | undefined, area
   const livres = areas?.length ? areas : cabem.filter((m) => m !== SEMPRE).slice(0, MAX_AREAS);
   return [...livres, SEMPRE];
 }
+
+/** Como a pessoa vê o plano dela. Convite e dona não são planos à venda, mas ela precisa saber em qual está. */
+export function nomeDoPlano(p?: Plano, conviteAte?: string): string {
+  if (p === 'dona') return 'Administração';
+  if (p === 'convite') return conviteAte ? 'Convite - completo' : 'Convite';
+  return CATALOGO.find((c) => c.id === p)?.nome ?? '';
+}
+/** Frase curta do plano atual, para o Hoje e os Ajustes: no convite, quanto falta e o que vem depois. */
+export function resumoDoPlano(p?: Plano, conviteAte?: string, agora = Date.now()): string {
+  if (!p) return '';
+  if (p === 'convite' && conviteAte) {
+    const n = diasDoConvite(conviteAte, agora);
+    return `${n <= 1 ? 'Último dia' : `Faltam ${n} dias`} com tudo liberado. Depois, o Começo (grátis).`;
+  }
+  if (p === 'dona') return 'Tudo liberado, sem cobrança.';
+  if (p === 'gratis') return '2 áreas à sua escolha, mais hábitos e metas.';
+  if (p === 'completo') return 'Todas as 9 áreas de registro.';
+  return 'Todas as áreas, com IA.';
+}

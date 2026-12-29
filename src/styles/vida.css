@@ -277,3 +277,10 @@ html, body, #root { overflow-x: clip; }
 .tp-msg { margin: 10px 0 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .tp-msg.erro { color: var(--wine-txt); }
 .tp-texto { min-height: 150px; resize: vertical; overflow: auto; }
+
+/* Selo do plano no Hoje: igual ao convite do Hoje, com cantos de card para caber duas linhas de texto em português sem corte. */
+.plano-hoje { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 10px; padding: 10px 16px 10px 10px; border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--ink) 40%, transparent); }
+.plano-hoje:active { transform: scale(.985); }
+.plano-hoje .grow { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.plano-hoje b, .plano-hoje .small { overflow-wrap: anywhere; }
+.plano-hoje .small { color: var(--ink-2); }
