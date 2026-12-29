@@ -168,6 +168,7 @@ Tela, botão ou texto que dependa de IA usa `useSemIA()` (`src/ui/semia.ts`): no
 
 ## Ciclo menstrual só para mulheres (pedido dela em 28/12/2026)
 `temCiclo` e `modulosPara`, em `src/domain/modulos.ts`, decidem no app inteiro: vale o sexo do Perfil, perguntado na primeira tela da entrada; sem ele, o tratamento no feminino ou o ciclo já acompanhado. Tela, etiqueta ou pergunta nova sobre ciclo olha `useModulos().has('ciclo')`; lista de áreas para escolher usa `modulosPara`.
+
 ## Admin (28/12/2026)
 - Um segundo aplicativo, só para a conta mais antiga: `/admin`, pelo menu, no celular e no computador. Telas em `src/screens/admin.tsx` (carregadas à parte), contas em `src/domain/admin.ts`, chamadas em `src/sync/admin.ts`, banco em `supabase/sql/admin.sql` (roda por último). Quem barra é o servidor: toda função confere `ritual.dona()`.
 - Regra dela: nada de conversa, registro nem do que a IA sabe de alguém. O painel lê de `records` só o cadastro (`settings`); o último acesso vem da sessão; `admin.test.ts` confere. Campo novo passa por essa lista.
