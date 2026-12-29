@@ -191,6 +191,7 @@ button[aria-busy='true'] { cursor: progress; animation: espera 1.4s ease-in-out 
 .aceite { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; margin-top: 22px; padding: 14px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line-2); font-size: 15px; line-height: 1.4; cursor: pointer; }
 .aceite input { flex: 0 0 24px; width: 24px; height: 24px; min-height: 24px; margin: 0; padding: 0; accent-color: var(--wine); }
 .aceite:has(:checked) { border-color: var(--wine); }
+.aceite + .field-hint { margin-top: 10px; padding: 0 14px; }
 
 /* Convites */
 .convite { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid rgba(127, 110, 95, .25); margin-top: 10px; min-width: 0; }

@@ -23,6 +23,10 @@ test('retirar a autorização trava o app; aceitar de novo libera', async ({ pag
   await page.reload();
   await expect(page.getByTestId('aceitar')).toBeDisabled();
   await expect(page.getByTestId('levar-dados')).toBeVisible();
+  // Curto (pedido dela em 29/12/2026), mas com tudo o que a pessoa precisa autorizar de forma expressa.
+  const aceite = (await page.locator('.aceite').textContent())!;
+  for (const parte of ['18 anos', 'termos de uso', 'saúde', 'IA', 'fora do Brasil', 'relatório mensal', 'política de privacidade']) expect(aceite).toContain(parte);
+  expect(aceite.length).toBeLessThan(250);
   await page.getByTestId('wz-aceite').check();
   await page.getByTestId('aceitar').click();
   await expect(page.getByTestId('consentimento')).toHaveCount(0);

@@ -23,7 +23,7 @@ export function Consentimento({ retirado }: { retirado: boolean }) {
         <Wordmark />
         <h1 style={{ marginTop: 28, fontSize: 40 }}>{retirado ? 'Autorização' : 'Seus dados,'}<b>{retirado ? 'retirada' : 'sua decisão'}</b></h1>
         <p>{retirado ? 'A IA, as integrações e os lembretes estão desligados. Seus registros continuam guardados até você excluir a conta. Para voltar a usar, autorize de novo.'
-          : 'A política de privacidade foi atualizada e agora há termos de uso. Leia e confirme para continuar.'}</p>
+          : 'A política de privacidade mudou. Confirme para continuar.'}</p>
       </div>
       <div className="stack">
         <Aceite on={ok} onChange={setOk} />
