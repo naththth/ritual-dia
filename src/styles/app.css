@@ -1932,6 +1932,7 @@ body:has(.save-bar) .bottomnav2, body:has(.chat-input) .bottomnav2, body:has(.ri
 /* Tela muito estreita: o botão cede espaço para a palavra não quebrar no meio */
 @media (max-width: 340px) { .tl3 .tl2-card { gap: 8px; padding: 10px; } .tl3 .tl2-card .pill-act { padding: 0 10px; font-size: 13px; } }
 .tl-next .tn-art { position: absolute; right: -34px; top: -2px; pointer-events: none; }
+@media (max-width: 599px) { .tl-next .tn-art { right: -16px; } } /* no celular, o desenho vai só até a borda da tela */
 .tl-next .tn-in { position: relative; max-width: 58%; }
 .tl-next .tn-k { font-size: 13px; font-weight: 600; }
 .tl-next .tn-t { font-family: var(--f-display); font-size: 24px; font-weight: 700; line-height: 1.05; margin-top: 6px; }
