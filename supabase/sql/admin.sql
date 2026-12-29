@@ -248,7 +248,7 @@ declare r jsonb;
 begin
   update ritual.emails e set estado = 'enviando', erro = null, mudou_em = now(), assunto = ritual.email_pronto(m.assunto, e.user_id)
     from ritual.email_modelo m where m.tipo = e.tipo and e.id = p_id and e.estado in ('pendente', 'falhou') and m.aprovado_em is not null and ritual.email_vale(e)
-    returning jsonb_build_object('para', e.para, 'assunto', e.assunto, 'corpo', ritual.email_pronto(m.corpo, e.user_id)) into r;
+    returning jsonb_build_object('para', e.para, 'tipo', e.tipo, 'assunto', e.assunto, 'corpo', ritual.email_pronto(m.corpo, e.user_id)) into r;
   return r;
 end $$;
 create or replace function public.email_resultado(p_id bigint, p_erro text) returns void language sql security definer set search_path = '' as $$

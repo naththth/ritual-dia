@@ -86,8 +86,9 @@
 .adm-email b, .adm-email .muted { overflow-wrap: anywhere; }
 .adm-email p { margin: 0; }
 .adm-e-topo { display: flex; flex-wrap: wrap; gap: 6px; }
-.adm-email summary { min-height: 40px; display: flex; align-items: center; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.adm-corpo { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper-2); border-radius: 16px; padding: 14px; font-size: 15px; line-height: 1.5; }
+.adm-email summary, .adm-previa summary { min-height: 40px; display: flex; align-items: center; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.adm-previa { margin-top: 8px; }
+.adm-previa iframe { display: block; width: 100%; border: 1px solid var(--line-2); border-radius: 18px; background: #F5EFEA; }
 .adm-texto summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; min-height: 44px; }
 .adm-texto summary::-webkit-details-marker { display: none; }
 .adm-texto summary > span:first-child { min-width: 0; }

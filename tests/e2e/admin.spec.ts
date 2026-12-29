@@ -62,7 +62,7 @@ test('e-mail só sai com texto aprovado e com o toque dela', async ({ page }) =>
   const cartas = page.getByTestId('adm-email'); await expect(cartas).toHaveCount(2);
   await expect(cartas.first().getByTestId('adm-enviar')).toHaveCount(0);
   await cartas.first().getByTestId('adm-aprovar-antes').click();
-  await page.getByTestId('adm-texto-fim_teste').locator('summary').click();
+  await page.getByTestId('adm-texto-fim_teste').locator('summary').first().click();
   await page.getByLabel('Assunto').first().fill('Assunto novo');
   await page.getByTestId('adm-aprovar-fim_teste').click();
   await expect(page.getByTestId('adm-texto-fim_teste')).toContainText('Aprovado');
@@ -72,6 +72,18 @@ test('e-mail só sai com texto aprovado e com o toque dela', async ({ page }) =>
   await expect(page.locator('.sheet')).toContainText('pessoa12@exemplo.com'); await page.getByTestId('confirm-ok').click();
   await expect(cartas).toHaveCount(1);
   expect(await page.evaluate(() => (window as any).__chamou.find((c: any) => c[0] === 'enviar')[1].ids)).toEqual([1]);
+});
+
+test('a prévia mostra o e-mail como chega, inteiro e sem passar da tela', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 }); await abrir(page);
+  await page.goto('./#/admin/emails');
+  await page.getByTestId('adm-email').first().getByText('Ver o e-mail').click();
+  const f = page.frameLocator('[data-testid=adm-previa]');
+  await expect(f.getByText('CEO do Rittu')).toBeVisible(); await expect(f.getByRole('link', { name: 'Ver os planos' })).toBeVisible();
+  await page.waitForTimeout(800);
+  const m = await page.getByTestId('adm-previa').evaluate((e: HTMLIFrameElement) => { const d = e.contentDocument!; return { sobra: d.documentElement.scrollWidth - e.clientWidth, falta: d.body.scrollHeight - e.clientHeight, imagens: [...d.images].every((i) => i.naturalWidth > 0) }; });
+  expect(m.sobra).toBeLessThanOrEqual(0); expect(m.falta).toBeLessThanOrEqual(2); expect(m.imagens).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/capas/previa.png', fullPage: true });
 });
 
 test('sem a senha do Zoho e sem medição, o admin explica o que falta', async ({ page }) => {

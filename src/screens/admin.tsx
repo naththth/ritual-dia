@@ -16,6 +16,7 @@ import { Chip, Seg, Switch, useConfirm } from '../ui/ui';
 import { Wordmark } from '../ui/Brand';
 import { useLargo } from '../ui/largura';
 import { Convites } from './convites-ui';
+import { carta } from '../../supabase/functions/ritual-admin/carta';
 
 const dia = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).replace('.', '') : 'Sem data');
 const quando = (iso: string | null | undefined, agora: string) => { const d = diasDesde(iso, agora); return d === undefined ? 'Nunca abriu' : d <= 0 ? 'Hoje' : d === 1 ? 'Ontem' : `Há ${d} dias`; };
@@ -282,7 +283,7 @@ function Emails({ p, lig, ler }: Ctx) {
         <div className="adm-e-topo"><span className="adm-selo t-n">{NOME_EMAIL(p, e.tipo)}</span>{e.estado !== 'pendente' && <span className="adm-selo t-r"><TriangleAlert size={13} aria-hidden />{ESTADO[e.estado]}</span>}</div>
         <b>{e.assunto}</b><span className="small muted">Para {e.para}</span>
         {e.erro && <p className="small" role="alert">{e.erro}</p>}
-        {e.corpo && <details><summary className="small">Ler o e-mail</summary><p className="adm-corpo">{e.corpo}</p></details>}
+        {e.corpo && <Previa tipo={e.tipo} assunto={e.assunto} corpo={e.corpo} rotulo="Ver o e-mail" />}
         <div className="row wrap" style={{ gap: 8 }}>
           {aprovado(e.tipo) ? <Acao className="btn btn-ink btn-sm" disabled={ocupado || !lig?.correio || e.estado === 'enviando'} onClick={() => mandar([e])} data-testid="adm-enviar"><Send size={15} aria-hidden />{e.estado === 'falhou' ? 'Enviar de novo' : 'Enviar'}</Acao> : <button className="btn btn-soft btn-sm" onClick={() => setAba('textos')} data-testid="adm-aprovar-antes">Aprovar o texto antes</button>}
           {e.corpo && <button className="btn btn-soft btn-sm" onClick={() => void navigator.clipboard.writeText(`${e.assunto}\n\n${e.corpo}`).then(() => toast('Texto copiado', undefined, 'default', { important: true }), () => toast('Não consegui copiar.', undefined, 'error'))}>Copiar</button>}
@@ -298,6 +299,15 @@ function Emails({ p, lig, ler }: Ctx) {
     {confirmEl}
   </div>;
 }
+const exemplo = (t: string) => t.replace(/\{nome\}/g, 'Ana').replace(/\{data\}/g, '31/01/2027').replace(/\{plano\}/g, 'Ritmo');
+/** O e-mail como chega, montado pelo mesmo arquivo que a função usa para enviar. Sem script, e a altura acompanha o conteúdo. */
+function Previa({ tipo, assunto, corpo, rotulo }: { tipo: string; assunto: string; corpo: string; rotulo: string }) {
+  const [aberta, setAberta] = useState(false), [alto, setAlto] = useState(600);
+  const medir = (f: HTMLIFrameElement) => { const d = f.contentDocument; if (d?.body) setAlto(Math.ceil(d.body.scrollHeight)); };
+  return <details className="adm-previa" onToggle={(e) => setAberta(e.currentTarget.open)}><summary className="small">{rotulo}</summary>
+    {aberta && <iframe title={`Prévia: ${assunto}`} sandbox="allow-same-origin" srcDoc={carta(tipo, assunto, corpo).html.replaceAll('https://app.rittuapp.com.br/email/', `${window.location.origin}${import.meta.env.BASE_URL}email/`)} style={{ height: alto }} onLoad={(e) => { const f = e.currentTarget; medir(f); setTimeout(() => medir(f), 600); }} data-testid="adm-previa" />}
+  </details>;
+}
 function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; correio: boolean; ask: (o: { title: string; text?: string; ok: string }) => Promise<boolean> }) {
   const [assunto, setAssunto] = useState(m.assunto), [corpo, setCorpo] = useState(m.corpo), [ocupado, setOcupado] = useState(false);
   const mudou = assunto.trim() !== m.assunto || corpo.trim() !== m.corpo;
@@ -312,6 +322,7 @@ function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; 
     <summary><span><b>{m.nome}</b><small>{m.quando}</small></span>{m.aprovado_em && !mudou ? <span className="adm-selo t-v"><Check size={13} aria-hidden />Aprovado</span> : <span className="adm-selo t-a">Para aprovar</span>}</summary>
     <label className="label" htmlFor={`as-${m.tipo}`}>Assunto</label><input id={`as-${m.tipo}`} value={assunto} maxLength={150} onChange={(e) => setAssunto(e.target.value)} onBlur={guardar} />
     <label className="label" htmlFor={`co-${m.tipo}`}>Texto</label><textarea id={`co-${m.tipo}`} value={corpo} maxLength={5000} rows={14} onChange={(e) => setCorpo(e.target.value)} onBlur={guardar} />
+    <Previa tipo={m.tipo} assunto={exemplo(assunto)} corpo={exemplo(corpo)} rotulo="Ver como chega" />
     <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
       {(!m.aprovado_em || mudou) && <Acao className="btn btn-ink btn-sm" disabled={ocupado || falta} onClick={() => aprovar()} data-testid={`adm-aprovar-${m.tipo}`}><Check size={16} aria-hidden />Aprovar o texto</Acao>}
       <Acao className="btn btn-soft btn-sm" disabled={ocupado || !correio} onClick={() => fazer(async () => { await gravando.current; await testarEmail(m.tipo); }, 'Teste enviado para o seu e-mail')}>Mandar um teste para mim</Acao>

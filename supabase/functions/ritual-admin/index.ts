@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import nodemailer from "npm:nodemailer@6.9.16";
+import { carta } from "./carta.ts";
 
 // Tela de admin: só a conta que administra (ou o agendador, para reler a Stripe). verify_jwt false, autenticação própria.
 //  - stripe: relê as assinaturas na Stripe e guarda um retrato (ritual.stripe_espelho), sem dado de cartão
@@ -57,7 +58,7 @@ function correio() {
   const user = Deno.env.get('ZOHO_USUARIO') ?? 'contato@rittuapp.com.br';
   // Porta 465: o Supabase não deixa sair pelas portas 25 e 587.
   const t = nodemailer.createTransport({ host: Deno.env.get('ZOHO_SERVIDOR') ?? 'smtppro.zoho.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 15_000, greetingTimeout: 15_000, socketTimeout: 20_000 });
-  return { mandar: (para: string, assunto: string, corpo: string) => t.sendMail({ from: { name: 'Nathalie, do Rittu', address: user }, to: para, subject: assunto, text: corpo }), fechar: () => t.close() };
+  return { mandar: (para: string, assunto: string, corpo: string, tipo?: string, titulo = assunto) => { const c = carta(tipo, titulo, corpo); return t.sendMail({ from: { name: 'Nathalie, do Rittu', address: user }, to: para, subject: assunto, text: c.texto, html: c.html }); }, fechar: () => t.close() };
 }
 /** O motivo em português, sem repassar o texto cru do servidor de e-mail. */
 function motivo(e: any): string {
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
       if (b.action === 'teste') {
         const { data: m } = await admin.rpc('email_exemplo', { p_tipo: String(b.tipo ?? ''), p_user: quem.user.id });
         if (!m) return json({ error: 'E-mail desconhecido.' }, 404);
-        try { await c.mandar(quem.user.email!, `[Teste] ${m.assunto}`, m.corpo); } catch (e) { return json({ error: motivo(e) }, 502); }
+        try { await c.mandar(quem.user.email!, `[Teste] ${m.assunto}`, m.corpo, String(b.tipo), m.assunto); } catch (e) { return json({ error: motivo(e) }, 502); }
         return json({ ok: true });
       }
       const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(Number).filter((n: number) => Number.isSafeInteger(n) && n > 0))].slice(0, 20);
@@ -107,7 +108,7 @@ Deno.serve(async (req) => {
         const { data: m, error } = await admin.rpc('email_reservar', { p_id: id });
         if (error || !m) { falhas.push('Um e-mail não saiu: o texto não está aprovado ou o aviso perdeu a validade.'); continue; }
         let erro: string | null = null;
-        try { await c.mandar(m.para, m.assunto, m.corpo); enviados++; } catch (e) { erro = motivo(e); falhas.push(erro); }
+        try { await c.mandar(m.para, m.assunto, m.corpo, m.tipo); enviados++; } catch (e) { erro = motivo(e); falhas.push(erro); }
         const g = await admin.rpc('email_resultado', { p_id: id, p_erro: erro });
         if (g.error) console.error('email_resultado', id, g.error.message);
       }
