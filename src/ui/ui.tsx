@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Check as CheckIcon, X } from 'lucide-react';
 import { useApp, type UndoScope } from '../state/store';
@@ -64,18 +64,60 @@ export function Sheet({ open, onClose, title, sub, children, footer, testId }: {
   );
 }
 
+/** O que fica preso no pé da tela. O aviso passageiro mede e fica acima do mais alto, em qualquer tamanho de tela. */
+const NO_PE = '.bottombar, .bottombar .bh-c, .save-bar, .chat-input, .sheet .sh-foot, .wz-foot';
+
+function alturaDoPe(): number {
+  let topo = window.innerHeight;
+  document.querySelectorAll(NO_PE).forEach((el) => {
+    const b = el.getBoundingClientRect();
+    // Só conta o que está mesmo na metade de baixo da tela.
+    if (b.height && b.top < window.innerHeight && b.top > window.innerHeight / 2) topo = Math.min(topo, b.top);
+  });
+  return window.innerHeight - topo;
+}
+
+/** Avisos passageiros (erro e o que precisa de explicação): somem sozinhos. */
 export function Toasts() {
-  const toasts = useApp((s) => s.toasts);
+  const toasts = useApp((s) => s.toasts).filter((t) => !t.sticky);
   const dismiss = useApp((s) => s.dismiss);
+  const [pe, setPe] = useState<number>();
+  const algum = toasts.length > 0;
+  useLayoutEffect(() => {
+    if (!algum) return;
+    const medir = () => setPe(alturaDoPe());
+    medir();
+    // Folha que abre ou fecha e barra que entra mudam o pé sem redimensionar a janela.
+    const t = setInterval(medir, 250);
+    window.addEventListener('resize', medir);
+    return () => { clearInterval(t); window.removeEventListener('resize', medir); };
+  }, [algum]);
   return (
-    <div className="toasts" aria-live="polite">
+    <div className="toasts" aria-live="polite" style={pe === undefined ? undefined : { bottom: `calc(${Math.round(pe)}px + 14px${pe ? '' : ' + var(--safe-b)'})` }}>
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.tone === 'error' ? 'error' : ''}`} role="status">
           <span className="grow">{t.text}</span>
           {t.undo && (
             <button onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</button>
           )}
-          {t.sticky && <button aria-label="Fechar aviso" onClick={() => dismiss(t.id)} style={{ opacity: .7 }}>✕</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Aviso que espera a pessoa (versão nova): ocupa lugar no topo da tela e empurra o conteúdo, sem cobrir nada. */
+export function AvisoFixo() {
+  const avisos = useApp((s) => s.toasts).filter((t) => t.sticky);
+  const dismiss = useApp((s) => s.dismiss);
+  if (!avisos.length) return null;
+  return (
+    <div className="aviso-fixo no-print" data-testid="aviso-fixo">
+      {avisos.map((t) => (
+        <div key={t.id} className={`af-linha ${t.tone === 'error' ? 'error' : ''}`} role="status">
+          <span className="grow">{t.text}</span>
+          {t.undo && <button className="af-acao" onClick={async () => { dismiss(t.id); await t.undo!(); }}>{t.label ?? 'Desfazer'}</button>}
+          <button className="af-x" aria-label="Fechar aviso" onClick={() => dismiss(t.id)}><X size={18} /></button>
         </div>
       ))}
     </div>

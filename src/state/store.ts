@@ -65,7 +65,8 @@ export const useApp = create<AppState>((set, get) => ({
     if (tone === 'error') text = erroClaro(text);
     const id = seq++;
     // O aviso de versão nova (fixo) nunca é empurrado para fora por outro aviso.
-    const cur = get().toasts;
+    // Aviso igual a um que já está na tela troca de lugar com ele: o mesmo recado nunca aparece duas vezes.
+    const cur = get().toasts.filter((t) => t.text !== text);
     set({ toasts: [...cur.filter((t) => t.sticky), ...cur.filter((t) => !t.sticky).slice(-1), { id, text, undo, tone, ...opts }] });
     if (!opts.sticky) setTimeout(() => get().dismiss(id), undo ? 6000 : 3200);
   },

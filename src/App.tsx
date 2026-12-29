@@ -22,7 +22,7 @@ import { semIANoPlano } from './domain/planos';
 import { PlanosScreen } from './screens/planos';
 import { IntegracoesScreen } from './screens/integracoes';
 import { ComprasScreen, ResumoScreen } from './screens/levar';
-import { Toasts } from './ui/ui';
+import { AvisoFixo, Toasts } from './ui/ui';
 import { ConstanciaScreen, LojaScreen } from './screens/jogo';
 import { iniciarJogo } from './sync/jogo';
 import { DayScreen } from './screens/DayScreen';
@@ -158,11 +158,11 @@ function Shell() {
   if (!settings) return null;
   const inOnboarding = !settings.onboarded || loc.pathname.startsWith('/boas-vindas');
   if (inOnboarding && !loc.pathname.startsWith('/revisao')) {
-    return (<div className="app"><Onboarding /><Toasts /></div>);
+    return (<div className="app"><AvisoFixo /><Onboarding /><Toasts /></div>);
   }
   // Com conta, só decide depois da primeira leitura da nuvem, onde o aceite pode já estar.
   if ((!session || lastSync) && faltaAceite(settings.consent, !!session)) {
-    return (<div className="app"><Consentimento retirado={!!settings.consent?.revogado} /><Toasts /></div>);
+    return (<div className="app"><AvisoFixo /><Consentimento retirado={!!settings.consent?.revogado} /><Toasts /></div>);
   }
   // Cada área tem a cor do brilho no topo da tela.
   const p = loc.pathname;
@@ -171,6 +171,7 @@ function Shell() {
   const desligado = dono && !modulos.has(dono) ? dono : undefined;
   return (
     <div className={`app ${largo ? 'largo' : ''}`} data-area={area}>
+      <AvisoFixo />
       {/* Erro numa tela fica só nela: a barra de baixo continua e trocar de tela limpa o erro. */}
       <ErrorBoundary key={loc.pathname} inline>
       {desligado ? <ModuloDesligado id={desligado} /> : <Routes>

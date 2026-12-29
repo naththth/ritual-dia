@@ -146,6 +146,7 @@ Tela, botão ou texto que dependa de IA usa `useSemIA()` (`src/ui/semia.ts`): no
 
 ## Encaixe nas telas
 `tests/e2e/responsivo.spec.ts` abre todas as telas em sete tamanhos (320 a 844 px) e acusa texto cortado, sobreposto ou fora da tela (`fixtures/encaixe.ts`). Tela nova entra na lista `ROTAS`.
+- Nada flutua por cima do conteúdo à espera de um toque (pedido dela em 28/12/2026): aviso que espera a pessoa (`sticky`, como a versão nova) sai em `AvisoFixo`, no topo e dentro da página. Aviso passageiro (`Toasts`) mede o que está preso no pé da tela (`NO_PE`, em `ui.tsx`) e fica acima; barra nova no rodapé entra nessa lista. O mesmo texto nunca aparece duas vezes. `avisos.spec.ts` confere em sete tamanhos, com atualização de verdade.
 
 - Loja (27/12/2026): um produto Rittu por área, desenhado em `src/screens/produto.tsx` (prévias; não há fornecedor definido), com favoritos em `settings.jogo.quero`. A troca gera um cupom. Selo e produto só avançam com a área ligada (`areaLigada`).
 

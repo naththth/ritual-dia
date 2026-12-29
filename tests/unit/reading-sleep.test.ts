@@ -97,6 +97,9 @@ describe('avisos na tela', () => {
     st.toast('Versão nova', () => undefined, 'default', { sticky: true, label: 'Atualizar' });
     st.toast('Esse livro já está na sua estante.', undefined, 'default', { important: true });
     expect(useApp.getState().toasts.map((t) => t.text)).toEqual(['Versão nova', 'Falhou', 'Esse livro já está na sua estante.']);
+    // Segunda atualização antes de tocar na primeira: um aviso só.
+    st.toast('Versão nova', () => undefined, 'default', { sticky: true, label: 'Atualizar' });
+    expect(useApp.getState().toasts.filter((t) => t.text === 'Versão nova')).toHaveLength(1);
   });
 });
 

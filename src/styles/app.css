@@ -1569,8 +1569,6 @@ input[type=checkbox]:checked::after { content: ''; width: 6px; height: 11px; bor
 .fab-float:active { transform: scale(.92); }
 /* o conteúdo do fim da tela não fica embaixo do + */
 .screen { padding-bottom: calc(var(--nav-h) + 104px + var(--safe-b)); }
-/* avisos sobem para não cobrir o + */
-.toasts { bottom: calc(var(--nav-h) + 96px + var(--safe-b)); }
 /* telas com barra de salvar ou campo de conversa embaixo: o + sai para não cobrir os botões */
 /* Onde há botão fixo embaixo (barra de salvar, conversa, ritual guiado), o + sai para não cobrir o botão. */
 body:has(.save-bar) .fab-float, body:has(.chat-input) .fab-float, body:has(.ritual) .fab-float { display: none; }
@@ -2048,8 +2046,6 @@ html, body { overflow-x: clip; }
 .sheet .sh-foot { border-top: 0; box-shadow: 0 -1px 0 var(--line); padding-top: 14px; }
 
 /* Avisos: acima da barra de baixo, em pílula escura */
-.toasts { bottom: calc(96px + var(--safe-b)); }
-body:has(.save-bar) .toasts, body:has(.chat-input) .toasts { bottom: calc(92px + var(--safe-b)); }
 .toast { border-radius: 999px; min-height: 54px; padding: 8px 8px 8px 20px; box-shadow: 0 12px 28px color-mix(in srgb, var(--sombra-cor) 28%, transparent); }
 .toast button { background: rgba(255,255,255,.12); border-radius: 999px; min-height: 40px; padding: 0 14px; }
 .toast.error { background: #8F2A1E; }
@@ -2381,8 +2377,21 @@ body:has(.chat-input) .bottombar, body:has(.ritual) .bottombar { display: none; 
 /* Barra de salvar e avisos ficam acima da faixa */
 .save-bar { bottom: calc(80px + var(--safe-b)) !important; }
 body:has(.save-bar) .screen { padding-bottom: calc(180px + var(--safe-b)); }
-.toasts { bottom: calc(86px + var(--safe-b)); }
-body:has(.save-bar) .toasts { bottom: calc(150px + var(--safe-b)); }
+/* Aviso passageiro: a altura certa é medida em ui.tsx (alturaDoPe), acima do que estiver no pé da tela */
+.toasts { bottom: calc(112px + var(--safe-b)); }
+/* Aviso que espera a pessoa (versão nova): no topo e dentro da página, empurra o conteúdo em vez de cobrir */
+.aviso-fixo { padding: calc(10px + var(--safe-t)) 16px 0; display: flex; flex-direction: column; gap: 8px; }
+.aviso-fixo:has(~ .ritual) { display: none; } /* ritual guiado não é interrompido: o aviso aparece ao sair */
+.af-linha { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 6px 6px 18px; border-radius: 26px; background: var(--card); border: 1px solid var(--line-2); color: var(--ink); font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+.af-linha.error { background: #8F2A1E; border-color: transparent; color: #fff; }
+.af-linha.error .af-x { color: #fff; }
+.af-linha .grow { flex: 1; min-width: 0; }
+.af-acao { flex: 0 0 auto; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--wine); color: var(--wine-ink); font-weight: 700; white-space: nowrap; }
+.af-x { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); }
+/* O conteúdo se desfaz no fundo antes de encostar no menu: card escuro não gruda na faixa nem no círculo do Hoje */
+.app:has(> .bottombar)::after { content: ''; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: calc(120px + var(--safe-b)); max-width: 560px; margin: 0 auto; pointer-events: none; background: linear-gradient(to top, var(--paper) calc(84px + var(--safe-b)), transparent); }
+body:has(.chat-input) .app::after, body:has(.ritual) .app::after { display: none; }
+@media print { .app::after { display: none !important; } }
 /* Topo: sanduíche à esquerda, marca ao lado */
 .topbar .menu-btn { margin-left: -6px; }
 .topbar .wordmark { font-weight: 700; }
@@ -2438,7 +2447,6 @@ html:has(.save-bar) { scroll-padding-bottom: calc(170px + var(--safe-b)); }
 .save-bar .btn-ink, .save-bar .btn-wine { background: var(--wine) !important; color: var(--wine-ink) !important; }
 body:has(.save-bar) .screen { padding-bottom: calc(200px + var(--safe-b)); }
 html:has(.save-bar) { scroll-padding-bottom: calc(190px + var(--safe-b)); }
-body:has(.save-bar) .toasts { bottom: calc(164px + var(--safe-b)); }
 
 /* ===================== Check-in (Como estou / Fechar o dia) ===================== */
 .ck-mood { position: relative; overflow: hidden; border-radius: 30px; background: var(--plum); color: var(--plum-ink); padding: 18px 16px 16px; margin: 6px 0 14px; }

@@ -7,6 +7,8 @@
 @media (min-width: 600px) {
   .app { max-width: 720px; }
   .screen { padding-left: 28px; padding-right: 28px; }
+  .aviso-fixo { padding-left: 28px; padding-right: 28px; }
+  .app:has(> .bottombar)::after { max-width: none; }
   .bottombar { left: 50%; right: auto; width: min(620px, 100%); transform: translateX(-50%); border-radius: 26px 26px 0 0; }
   .sheet { max-width: 620px; }
   .md-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -38,7 +40,7 @@
 
   /* Telas de painel: cabeçalho de ponta a ponta e blocos em duas colunas, na ordem de leitura */
   .duas { column-count: 2; column-gap: 20px; }
-  .duas > :is(.topbar, .dayhead, .undo-slot, .ritual-hero, .bento, .dl) { column-span: all; }
+  .duas > :is(.topbar, .dayhead, .hoje-par, .undo-slot, .ritual-hero, .bento, .dl) { column-span: all; }
   .duas > * { break-inside: avoid; }
 
   /* Formulário e leitura não esticam: linha longa cansa */
@@ -50,7 +52,10 @@
   .sheet .sh-head { padding-top: 20px; }
   .sheet .sh-foot { padding-bottom: 18px; }
   .save-bar { left: calc(50% + var(--lat) / 2) !important; right: auto !important; bottom: 24px !important; width: min(560px, calc(100vw - var(--lat) - 60px)); transform: translateX(-50%); }
-  .toasts { left: calc(50% + var(--lat) / 2) !important; bottom: 24px !important; }
+  .toasts { left: calc(50% + var(--lat) / 2) !important; }
+  .app.largo::after { display: none; }
+  .aviso-fixo { max-width: 900px; margin: 0 auto; padding: 24px 40px 0; }
+  .aviso-fixo:has(~ .duas) { max-width: 1120px; }
 
   /* Mouse: o que é clicável responde antes do clique */
   button:not(:disabled) { cursor: pointer; }
