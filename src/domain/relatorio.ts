@@ -288,47 +288,66 @@ export const assuntoDe = (modelo: string, d: Pick<Dados, 'nomeMes' | 'nome'>) =>
 const abre = (t: string, nome: string) => (t || ABERTURA_PADRAO).replace(/, \{nome\}/g, nome ? `, ${nome}` : '').replace(/\{nome\}/g, nome);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const COR = { papel: '#F5EFEA', cartao: '#FFFFFF', tinta: '#3D130D', suave: '#65433E', apagada: '#927873', vinho: '#974325', botao: '#F2743E', linha: '#E6DDD8', destaque: '#F8E7DB' };
-const FONTE = "Helvetica, Arial, sans-serif";
-const TITULOS = "Georgia, 'Times New Roman', serif";
+// A mesma identidade da carta da Rittu (supabase/functions/ritual-admin/carta.ts): capa, fontes, cartão arredondado e assinatura.
+// Fica duplicada aqui porque este bloco não pode ter imports. Mudou a identidade lá, ajuste aqui também.
+const APP = 'https://app.rittuapp.com.br', SITE = 'https://rittuapp.com.br';
+const COR = { vinho: '#3D130D', laranja: '#F2743E', creme: '#F5EFEA', tinta: '#6A5444', suave: '#FBEADF', linha: '#E8DDD5', link: '#974325', cartao: '#FAF6F2' };
+const FONTE_TITULO = "'Unbounded','Trebuchet MS',Verdana,sans-serif", FONTE_TEXTO = "'Figtree','Segoe UI',Helvetica,Arial,sans-serif";
+
+const secao = (titulo: string, sub = '') => `<tr><td style="padding:30px 0 12px"><div style="font-family:${FONTE_TITULO};font-weight:500;font-size:19px;line-height:1.3;letter-spacing:-.01em;color:${COR.vinho}">${esc(titulo)}</div>${sub ? `<div style="padding-top:6px;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.55;color:${COR.tinta}">${esc(sub)}</div>` : ''}</td></tr>`;
 
 function blocoArea(a: AreaDados): string {
-  const linhas = a.linhas.map((l) => `<tr><td style="padding:6px 0;color:${COR.suave};font-size:14px;line-height:20px">${esc(l.rotulo)}</td><td align="right" style="padding:6px 0;color:${COR.tinta};font-size:15px;font-weight:bold;line-height:20px">${esc(l.valor)}</td></tr>`).join('');
-  return `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.cartao};border-radius:14px"><tr><td style="padding:16px 18px"><div style="font-family:${TITULOS};font-size:18px;color:${COR.tinta};padding-bottom:6px">${esc(a.titulo)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${linhas}</table></td></tr></table></td></tr>`;
+  const linhas = a.linhas.map((l, i) => `<tr><td style="padding:10px 0;${i ? `border-top:1px solid ${COR.linha};` : ''}font-family:${FONTE_TEXTO};font-size:15px;line-height:1.4;color:${COR.tinta}">${esc(l.rotulo)}</td><td align="right" style="padding:10px 0 10px 14px;${i ? `border-top:1px solid ${COR.linha};` : ''}font-family:${FONTE_TEXTO};font-size:16px;font-weight:700;line-height:1.4;color:${COR.vinho};white-space:nowrap">${esc(l.valor)}</td></tr>`).join('');
+  return `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COR.cartao}" style="background:${COR.cartao};border-radius:18px"><tr><td style="padding:18px 22px 10px"><div style="padding-bottom:4px;font-family:${FONTE_TITULO};font-weight:500;font-size:15px;line-height:1.3;color:${COR.vinho}">${esc(a.titulo)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${linhas}</table></td></tr></table></td></tr>`;
 }
 function blocoPlano(p: (typeof PLANOS)[number], recomendado: boolean, motivo: string): string {
-  const fundo = recomendado ? COR.destaque : COR.cartao;
-  const itens = p.tem.map((t) => `<div style="padding:2px 0;color:${COR.suave};font-size:14px;line-height:20px">- ${esc(t)}</div>`).join('');
-  const selo = recomendado ? `<div style="padding:0 0 8px;color:${COR.vinho};font-size:13px;font-weight:bold;line-height:18px">Combina com o seu uso: ${esc(motivo)}</div>` : '';
-  const aqui = p.id === 'gratis' ? `<span style="color:${COR.apagada};font-size:13px;font-weight:normal"> (o seu plano agora)</span>` : '';
-  return `<tr><td style="padding:0 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${fundo};border-radius:14px"><tr><td style="padding:16px 18px">${selo}<div style="font-family:${TITULOS};font-size:18px;color:${COR.tinta};padding-bottom:6px">${esc(p.nome)}${aqui}</div>${itens}</td></tr></table></td></tr>`;
+  const fundo = recomendado ? COR.suave : COR.cartao;
+  const itens = p.tem.map((t) => `<tr><td width="14" valign="top" style="padding:3px 0;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">-</td><td style="padding:3px 0;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">${esc(t)}</td></tr>`).join('');
+  const selo = recomendado ? `<div style="padding:0 0 10px;font-family:${FONTE_TEXTO};font-size:14px;font-weight:700;line-height:1.5;color:${COR.link}">Combina com o seu uso: ${esc(motivo)}</div>` : '';
+  const aqui = p.id === 'gratis' ? `<span style="font-family:${FONTE_TEXTO};font-size:13px;font-weight:400;color:${COR.tinta}"> (o seu plano agora)</span>` : '';
+  return `<tr><td style="padding:0 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${fundo}" style="background:${fundo};border-radius:18px"><tr><td style="padding:18px 22px">${selo}<div style="padding-bottom:6px;font-family:${FONTE_TITULO};font-weight:500;font-size:15px;line-height:1.3;color:${COR.vinho}">${esc(p.nome)}${aqui}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${itens}</table></td></tr></table></td></tr>`;
 }
 
-/** O e-mail em HTML: tabelas e estilo direto, porque Gmail e Outlook ignoram o resto. Sem faixa colorida na lateral dos blocos. */
+/** O e-mail em HTML, na identidade da Rittu: tabelas e estilo direto, porque Gmail e Outlook ignoram o resto. Sem faixa colorida na lateral dos blocos. */
 export function emailHtml(d: Dados, o: OpcoesDoEmail): string {
-  const leitura = d.leitura.map((p) => `<p style="margin:0 0 12px;color:${COR.tinta};font-size:16px;line-height:25px">${esc(p)}</p>`).join('');
+  const par = (t: string) => `<p style="margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:17px;line-height:1.6;color:${COR.vinho}">${esc(t)}</p>`;
   const rotuloLeitura = d.leituraDe === 'ia' ? 'Leitura escrita pela IA da Rittu' : 'O mês em poucas palavras';
+  const cruz = d.cruzamento ? `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COR.suave}" style="background:${COR.suave};border-radius:18px"><tr><td style="padding:18px 22px"><div style="padding-bottom:6px;font-family:${FONTE_TEXTO};font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${COR.link}">${esc(d.cruzamento.titulo)}</div><div style="font-family:${FONTE_TEXTO};font-size:16px;line-height:1.55;color:${COR.vinho}">${esc(d.cruzamento.fato)}</div></td></tr></table></td></tr>` : '';
   const teasers = d.teasers.length
-    ? `<tr><td style="padding:8px 0 4px"><div style="font-family:${TITULOS};font-size:20px;color:${COR.tinta};padding-bottom:4px">O que mais a IA lê no seu mês</div><div style="color:${COR.suave};font-size:14px;line-height:21px;padding-bottom:10px">Cruzamentos que o seu mês já permite. A leitura completa de cada um fica nos planos com IA.</div></td></tr>`
-      + d.teasers.map((t) => `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.cartao};border-radius:12px"><tr><td style="padding:13px 16px;color:${COR.tinta};font-size:15px;line-height:20px">${esc(t.titulo)}</td><td align="right" style="padding:13px 16px;color:${COR.apagada};font-size:13px;white-space:nowrap">Planos com IA</td></tr></table></td></tr>`).join('') : '';
-  const cruz = d.cruzamento ? `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.destaque};border-radius:14px"><tr><td style="padding:16px 18px"><div style="color:${COR.vinho};font-size:13px;font-weight:bold;padding-bottom:4px">${esc(d.cruzamento.titulo)}</div><div style="color:${COR.tinta};font-size:15px;line-height:23px">${esc(d.cruzamento.fato)}</div></td></tr></table></td></tr>` : '';
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(o.assunto)}</title></head>
-<body style="margin:0;padding:0;background:${COR.papel};font-family:${FONTE}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COR.papel}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-<tr><td style="padding:0 4px 18px"><div style="font-family:${TITULOS};font-size:26px;color:${COR.tinta};font-weight:bold">rittu</div><div style="color:${COR.apagada};font-size:14px;padding-top:2px">Seu mês: ${esc(d.nomeMes)}</div></td></tr>
-<tr><td style="padding:0 4px 18px;color:${COR.tinta};font-size:16px;line-height:25px">${esc(abre(o.abertura, d.nome))}</td></tr>
+    ? secao('O que mais a IA lê no seu mês', 'Cruzamentos que o seu mês já permite. A leitura completa de cada um fica nos planos com IA.')
+      + d.teasers.map((t) => `<tr><td style="padding:0 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COR.cartao}" style="background:${COR.cartao};border-radius:14px"><tr><td style="padding:15px 22px;font-family:${FONTE_TEXTO};font-size:16px;line-height:1.4;color:${COR.vinho}">${esc(t.titulo)}</td><td align="right" style="padding:15px 22px;font-family:${FONTE_TEXTO};font-size:13px;font-weight:700;color:${COR.link};white-space:nowrap">Planos com IA</td></tr></table></td></tr>`).join('') : '';
+  const botao = (rotulo: string, href: string) => `<table role="presentation" class="bt" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto"><tr><td bgcolor="${COR.laranja}" style="background:${COR.laranja};border-radius:999px"><a href="${esc(href)}" style="display:inline-block;padding:15px 30px;font-family:${FONTE_TEXTO};font-size:17px;font-weight:700;line-height:1.2;color:${COR.vinho};text-decoration:none;border-radius:999px;text-align:center">${esc(rotulo)}</a></td></tr></table>`;
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(o.assunto)}</title>
+<style>@font-face{font-family:'Unbounded';font-weight:500;src:url(${APP}/fontes/titulos.woff2) format('woff2')}@font-face{font-family:'Figtree';font-weight:300 900;src:url(${APP}/fontes/texto.woff2) format('woff2')}
+@media (max-width:480px){.miolo{padding:28px 20px 8px!important}.ass{padding:8px 20px 30px!important}.tit{font-size:23px!important}.bt a{display:block!important}}</style></head>
+<body style="margin:0;padding:0;background:${COR.creme}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc((d.leitura[0] ?? `Seu mês: ${d.nomeMes}`).slice(0, 140))}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COR.creme}"><tr><td align="center" style="padding:24px 12px 32px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:26px;overflow:hidden">
+<tr><td bgcolor="${COR.vinho}" style="background:${COR.vinho};border-radius:26px 26px 0 0;font-size:0;line-height:0"><a href="${esc(o.links.app)}" style="text-decoration:none"><img src="${APP}/email/semana.jpg" width="600" height="320" alt="Rittu" style="display:block;width:100%;height:auto;border:0;border-radius:26px 26px 0 0;font-family:${FONTE_TITULO};font-size:30px;line-height:80px;color:${COR.creme};text-align:center"></a></td></tr>
+<tr><td class="miolo" style="padding:38px 36px 10px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td><h1 class="tit" style="margin:0 0 6px;font-family:${FONTE_TITULO};font-weight:500;font-size:27px;line-height:1.25;letter-spacing:-.02em;color:${COR.vinho}">${esc(o.assunto)}</h1><div style="margin:0 0 22px;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">Seu mês: ${esc(d.nomeMes)}</div>${par(abre(o.abertura, d.nome))}</td></tr>
 ${d.areas.map(blocoArea).join('')}
-<tr><td style="padding:10px 0 6px"><div style="font-family:${TITULOS};font-size:20px;color:${COR.tinta};padding-bottom:2px">Como a IA lê o seu mês</div><div style="color:${COR.apagada};font-size:13px;padding-bottom:10px">${esc(rotuloLeitura)}</div></td></tr>
+${secao('Como a IA lê o seu mês', rotuloLeitura)}
 ${cruz}
-<tr><td style="padding:0 4px 14px">${leitura}</td></tr>
+<tr><td style="padding:6px 0 0">${d.leitura.map(par).join('')}</td></tr>
 ${teasers}
-<tr><td style="padding:14px 0 4px"><div style="font-family:${TITULOS};font-size:20px;color:${COR.tinta};padding-bottom:4px">O que cada plano abre</div><div style="color:${COR.suave};font-size:14px;line-height:21px;padding-bottom:10px">Cada plano inclui o que está listado, até o máximo de cada item. Para ter mais, é só passar para o seguinte.</div></td></tr>
+${secao('O que cada plano abre', 'Cada plano inclui o que está listado, até o máximo de cada item. Para ter mais, é só passar para o seguinte.')}
 ${PLANOS.map((p) => blocoPlano(p, p.id === d.recomendado.plano, d.recomendado.motivo)).join('')}
-<tr><td align="center" style="padding:14px 0 8px"><a href="${esc(o.links.planos)}" style="display:inline-block;background:${COR.botao};color:${COR.tinta};font-weight:bold;font-size:16px;text-decoration:none;padding:14px 26px;border-radius:999px">Ver os planos no app</a></td></tr>
-<tr><td align="center" style="padding:6px 0 22px"><a href="${esc(o.links.seumes)}" style="color:${COR.vinho};font-size:14px">Abrir este relatório no app</a></td></tr>
-<tr><td style="padding:16px 4px 0;border-top:1px solid ${COR.linha};color:${COR.apagada};font-size:12px;line-height:18px">Você recebe este e-mail porque usa a Rittu e autorizou o tratamento dos seus dados com IA ao entrar. Os números e a leitura saem só do que você registrou. Dúvidas? Responda a este e-mail ou escreva para ${esc(o.contato)}.<br><a href="${esc(o.sair)}" style="color:${COR.apagada}">Não quero mais receber o relatório do mês</a></td></tr>
-</table></td></tr></table></body></html>`;
+<tr><td align="center" style="padding:22px 0 8px">${botao('Ver os planos no app', o.links.planos)}</td></tr>
+<tr><td align="center" style="padding:6px 0 26px;font-family:${FONTE_TEXTO};font-size:15px"><a href="${esc(o.links.seumes)}" style="color:${COR.link};font-weight:600">Abrir este relatório no app</a></td></tr>
+</table>
+</td></tr>
+<tr><td class="ass" style="padding:8px 36px 38px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid ${COR.linha}"><tr>
+<td width="68" style="padding-top:24px"><img src="${APP}/email/simbolo.png" width="52" height="52" alt="" style="display:block;border:0"></td>
+<td style="padding-top:24px"><div style="font-family:${FONTE_TITULO};font-weight:500;font-size:17px;line-height:1.3;color:${COR.vinho}">Nathalie Ribeiro</div><div style="font-family:${FONTE_TEXTO};font-size:15px;line-height:1.5;color:${COR.tinta}">CEO da Rittu</div></td>
+</tr></table></td></tr></table>
+<p style="margin:22px 0 0;font-family:${FONTE_TEXTO};font-size:15px;font-weight:600;line-height:1.5;color:${COR.vinho}">Seu dia inteiro num app só.</p>
+<p style="margin:6px 0 0;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.6;color:${COR.tinta}"><a href="${SITE}" style="color:${COR.tinta}">rittuapp.com.br</a> &nbsp; <a href="https://www.instagram.com/rittu.app" style="color:${COR.tinta}">@rittu.app</a></p>
+<p style="margin:10px 0 0;max-width:480px;font-family:${FONTE_TEXTO};font-size:13px;line-height:1.5;color:${COR.tinta}">Você recebe este e-mail porque usa a Rittu e autorizou o tratamento dos seus dados com IA ao entrar. Os números e a leitura saem só do que você registrou. Dúvidas? Responda a este e-mail ou escreva para ${esc(o.contato)}.<br><a href="${esc(o.sair)}" style="color:${COR.tinta}">Não quero mais receber o relatório do mês</a></p>
+</td></tr></table></body></html>`;
 }
 
 /** A mesma coisa em texto, para quem lê sem HTML. */
