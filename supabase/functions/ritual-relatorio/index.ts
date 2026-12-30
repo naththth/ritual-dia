@@ -73,7 +73,7 @@ async function pedirLeitura(d: Dados): Promise<string[] | null> {
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST', signal: AbortSignal.timeout(30_000),
         headers: { 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({ model: LEVE(), max_tokens: 700, system: SISTEMA_IA, messages: [{ role: 'user', content: `${fatosParaIA(d)}\n\nResponda só com o objeto JSON pedido, começando em { e terminando em }.` }] })
+        body: JSON.stringify({ model: LEVE(), max_tokens: 2000, system: SISTEMA_IA, messages: [{ role: 'user', content: `${fatosParaIA(d)}\n\nResponda só com o objeto JSON pedido, começando em { e terminando em }.` }] })
       });
       const b = await r.json();
       if (!r.ok) throw new Error(`Anthropic ${r.status}: ${String(b?.error?.message ?? '').slice(0, 120)}`);
@@ -81,6 +81,8 @@ async function pedirLeitura(d: Dados): Promise<string[] | null> {
       const texto = (b.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('');
       const achado = conferirLeitura(JSON.parse(texto.slice(texto.indexOf('{'), texto.lastIndexOf('}') + 1))?.leitura, d);
       if (achado) return achado;
+      // Só o motivo, nunca o texto: o que a pessoa registrou não vai para o log.
+      console.error('leitura recusada', String(b.stop_reason ?? ''), Number(b.usage?.output_tokens) || 0);
     } catch (e) { console.error('leitura', String((e as Error)?.message ?? e).slice(0, 200)); }
   }
   return null;
