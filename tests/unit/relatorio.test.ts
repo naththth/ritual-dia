@@ -1,7 +1,7 @@
 // Relatório do mês do plano Começo: números, cruzamentos, conferência da leitura da IA, e-mail e links assinados. Só dados fictícios.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { assinar, assuntoDe, calcular, conferirLeitura, dadosDeExemplo, emailHtml, emailTexto, escolherPlano, fatosParaIA, lerClique, lerSair, leituraDeRegra, limites, linksDoEmail, mesAnterior, MIN_DIAS, PLANOS } from '../../src/domain/relatorio';
+import { achadosDoMes, assinar, assuntoDe, calcular, conferirLeitura, dadosDeExemplo, emailHtml, emailTexto, escolherPlano, fatosParaIA, lerClique, lerSair, leituraDeRegra, limites, linksDoEmail, mesAnterior, MIN_DIAS, PLANOS, SISTEMA_IA } from '../../src/domain/relatorio';
 import { CATALOGO } from '../../src/domain/planos';
 
 const MES = '2027-02';
@@ -154,5 +154,85 @@ describe('cópias e catálogo', () => {
   });
   it('o módulo não importa nada: as funções o levam como está', () => {
     expect(fs.readFileSync('src/domain/relatorio.ts', 'utf8')).not.toMatch(/^import /m);
+  });
+});
+
+describe('achados do mês', () => {
+  const dias = (...ns: number[]) => new Set(ns.map(dia));
+  it('não há achado com menos dias do que o mínimo', () => {
+    expect(achadosDoMes(dias(1, 2, 3), MES)).toEqual([]);
+  });
+  it('acha a maior sequência e a diferença entre as quinzenas', () => {
+    // 1 a 9 seguidos, mais o dia 12: 10 dias, todos na primeira quinzena.
+    const a = achadosDoMes(dias(1, 2, 3, 4, 5, 6, 7, 8, 9, 12), MES);
+    expect(a).toContain('A maior sequência de dias seguidos com registro foi de 9 dias, a partir do dia 1.');
+    expect(a).toContain('Primeira quinzena: registros em 10 dos 15 primeiros dias. Segunda quinzena: registros em 0 dos 13 últimos.');
+  });
+  it('acha o dia da semana mais e menos constante, só com contagens do próprio mês', () => {
+    // Fevereiro de 2027 começa numa segunda: segundas 4 de 4, sextas 0 de 4, sem empate nas pontas.
+    const a = achadosDoMes(dias(1, 8, 15, 22, 2, 9, 16, 3, 10, 4, 6, 13, 7, 14), MES);
+    expect(a).toContain('Dia da semana mais constante: você registrou em 4 das 4 segundas-feiras do mês. O menos constante: 0 das 4 sextas-feiras.');
+  });
+  it('empate no topo ou na base não vira frase sobre um dia só', () => {
+    // segundas e sábados com 4 de 4, e várias com 0: empate nas duas pontas.
+    const a = achadosDoMes(dias(1, 8, 15, 22, 6, 13, 20, 27, 2, 3), MES);
+    expect(a.some((x) => x.startsWith('Dia da semana'))).toBe(false);
+  });
+  it('mês de 31 dias e bissexto contam as ocorrências certas', () => {
+    const jan = new Set(Array.from({ length: 31 }, (_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`));
+    expect(achadosDoMes(jan, '2027-01')).toContain('A maior sequência de dias seguidos com registro foi de 31 dias, a partir do dia 1.');
+    const bis = new Set(Array.from({ length: 10 }, (_, i) => `2028-02-${String(i + 1).padStart(2, '0')}`));
+    expect(achadosDoMes(bis, '2028-02').some((x) => x.includes('dos 14 últimos'))).toBe(true); // 29 dias: 15 + 14
+  });
+  it('os achados contam só as áreas que o plano abre', () => {
+    const r = mes();
+    for (let d = 15; d <= 28; d++) r.push({ id: `l${d}`, kind: 'readlog', date: dia(d), pages: 10 });
+    const fechada = calcular(r, ['treino', 'dieta'], MES, NOME);
+    expect((fechada.achados ?? []).join(' ')).not.toContain('28');
+    expect(fechada.dias).toBeLessThan(calcular(r, ['treino', 'dieta', 'leitura'], MES, NOME).dias + 1);
+  });
+  it('relatório antigo, sem achados, continua válido', () => {
+    const d = dadosDeExemplo('Ana'); delete d.achados;
+    expect(fatosParaIA(d)).not.toContain('achado:');
+    expect(emailHtml(d, { assunto: 'x', abertura: 'Olá, {nome}!', links: { app: 'a', planos: 'b', seumes: 'c' }, sair: 's', contato: 'c@x.com' })).toContain('Olá, Ana!');
+  });
+  it('vai aos fatos da IA e a leitura passa a aceitar só até 2 insights', () => {
+    const d = calcular(mes(), ['treino', 'dieta'], MES, NOME);
+    expect(d.achados?.length).toBeGreaterThan(0);
+    expect(fatosParaIA(d)).toContain('achado: ');
+    const um = 'Nos dias com treino a média foi de 625 kcal; nos outros, 460 kcal, uma diferença que vale observar.';
+    expect(conferirLeitura([um, um, um], d)).toBeNull();
+  });
+  it('o prompt manda não julgar calorias nem peso', () => {
+    expect(SISTEMA_IA).toMatch(/Não julgue o corpo, o peso nem as calorias/);
+  });
+});
+
+describe('os planos do e-mail falam de resultado', () => {
+  it('cada plano tem uma frase de resultado, sem a palavra amostra nem exemplo, e o e-mail mostra só ela', () => {
+    const o = { assunto: 'x', abertura: 'Olá', links: { app: 'a', planos: 'b', seumes: 'c' }, sair: 's', contato: 'c@x.com' };
+    const h = emailHtml(dadosDeExemplo('Ana'), o);
+    for (const p of PLANOS) {
+      expect(p.resultado.length).toBeGreaterThan(30);
+      expect(p.resultado).not.toMatch(/amostra|exemplo/i);
+      expect(h).toContain(p.resultado);
+      expect(h).not.toContain(p.tem[0] === 'Todas as 9 áreas de registro' ? 'Liberdade para ligar e desligar áreas' : '2 áreas à sua escolha');
+    }
+  });
+});
+
+describe('relatório com leitura da IA', () => {
+  const o = { assunto: 'x', abertura: 'Olá', links: { app: 'a', planos: 'b', seumes: 'c' }, sair: 's', contato: 'c@x.com' };
+  it('mostra o rótulo da IA, mantém o cartão do cruzamento e escapa o texto', () => {
+    const d = dadosDeExemplo('Ana'); d.leituraDe = 'ia'; d.leitura = ['Texto com <b>tag</b> e 12 dias, e outro parágrafo bem escrito.'];
+    const h = emailHtml(d, o);
+    expect(h).toContain('Escrito pela IA da Rittu'); expect(h).toContain(d.cruzamento!.fato);
+    expect(h).toContain('&lt;b&gt;tag'); expect(h).not.toContain('<b>tag');
+    expect(emailTexto(d, o)).toContain(d.cruzamento!.fato);
+  });
+  it('recusa parágrafo que começa com traço ou usa travessão', () => {
+    const d = calcular(mes(), ['treino', 'dieta'], MES, NOME);
+    expect(conferirLeitura(['- Você treinou em 7 dias neste mês de fevereiro de 2027.'], d)).toBeNull();
+    expect(conferirLeitura(['Você treinou em 7 dias — um mês de fevereiro de 2027 constante.'], d)).toBeNull();
   });
 });

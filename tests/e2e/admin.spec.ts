@@ -86,6 +86,18 @@ test('a prévia mostra o e-mail como chega, inteiro e sem passar da tela', async
   if (process.env.SHOTS) await page.screenshot({ path: '/home/claude/capas/previa.png', fullPage: true });
 });
 
+test('a prévia do texto do relatório do mês mostra o relatório inteiro, com o mês trocado', async ({ page }) => {
+  const modelo = { tipo: 'relatorio_mensal', nome: 'Relatório do mês', quando: 'Todo dia 1, para quem está no Começo', assunto: 'Seu {mes} na Rittu', corpo: 'Olá, {nome}! Este é o resumo do seu mês, feito com o que você registrou na Rittu.', novidade: true, aprovado_em: null };
+  await abrir(page, { painel: painel({ modelos: [modelo] }) });
+  await page.goto('./#/admin/emails'); await page.getByRole('tab', { name: 'Textos' }).click();
+  await page.getByTestId('adm-texto-relatorio_mensal').locator('summary').first().click();
+  await page.getByTestId('adm-texto-relatorio_mensal').getByText('Ver como chega').click();
+  const f = page.frameLocator('[data-testid=adm-previa]');
+  await expect(f.getByRole('heading', { name: 'Seu fevereiro na Rittu' })).toBeVisible();
+  await expect(f.getByText('O que cada plano entrega')).toBeVisible(); await expect(f.getByText('Olá, Ana!')).toBeVisible();
+  await expect(f.locator('body')).not.toContainText('{mes}');
+});
+
 test('sem a senha do Zoho e sem medição, o admin explica o que falta', async ({ page }) => {
   await abrir(page, { painel: painel({ medicao: false }), correio: false });
   await page.goto('./#/admin/emails'); await expect(page.getByTestId('sem-zoho')).toContainText('ZOHO_SENHA'); await expect(page.getByTestId('adm-enviar').first()).toBeDisabled();

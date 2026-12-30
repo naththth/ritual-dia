@@ -17,6 +17,7 @@ import { Wordmark } from '../ui/Brand';
 import { useLargo } from '../ui/largura';
 import { Convites } from './convites-ui';
 import { carta } from '../../supabase/functions/ritual-admin/carta';
+import { assuntoDe, dadosDeExemplo, emailHtml } from '../domain/relatorio';
 
 const dia = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).replace('.', '') : 'Sem data');
 const quando = (iso: string | null | undefined, agora: string) => { const d = diasDesde(iso, agora); return d === undefined ? 'Nunca abriu' : d <= 0 ? 'Hoje' : d === 1 ? 'Ontem' : `Há ${d} dias`; };
@@ -302,13 +303,18 @@ function Emails({ p, lig, ler }: Ctx) {
     {confirmEl}
   </div>;
 }
+/** O relatório do mês com dados de exemplo, montado pelo mesmo arquivo que a função usa para enviar (o texto do editor entra como abertura). */
+const htmlDoRelatorio = (assunto: string, corpo: string) => {
+  const ex = dadosDeExemplo('Ana'), links = { app: '#', planos: '#', seumes: '#' };
+  return emailHtml(ex, { assunto: assuntoDe(assunto, ex), abertura: corpo, links, sair: '#', contato: 'contato@rittuapp.com.br' });
+};
 const exemplo = (t: string) => t.replace(/\{nome\}/g, 'Ana').replace(/\{data\}/g, '31/01/2027').replace(/\{plano\}/g, 'Ritmo');
 /** O e-mail como chega, montado pelo mesmo arquivo que a função usa para enviar. Sem script, e a altura acompanha o conteúdo. */
-function Previa({ tipo, assunto, corpo, rotulo }: { tipo: string; assunto: string; corpo: string; rotulo: string }) {
+function Previa({ tipo, assunto, corpo, rotulo, html }: { tipo: string; assunto: string; corpo: string; rotulo: string; html?: string }) {
   const [aberta, setAberta] = useState(false), [alto, setAlto] = useState(600);
   const medir = (f: HTMLIFrameElement) => { const d = f.contentDocument; if (d?.body) setAlto(Math.ceil(d.body.scrollHeight)); };
   return <details className="adm-previa" onToggle={(e) => setAberta(e.currentTarget.open)}><summary className="small">{rotulo}</summary>
-    {aberta && <iframe title={`Prévia: ${assunto}`} sandbox="allow-same-origin" srcDoc={carta(tipo, assunto, corpo).html.replaceAll('https://app.rittuapp.com.br/email/', `${window.location.origin}${import.meta.env.BASE_URL}email/`)} style={{ height: alto }} onLoad={(e) => { const f = e.currentTarget; medir(f); setTimeout(() => medir(f), 600); }} data-testid="adm-previa" />}
+    {aberta && <iframe title={`Prévia: ${assunto}`} sandbox="allow-same-origin" srcDoc={(html ?? carta(tipo, assunto, corpo).html).replaceAll('https://app.rittuapp.com.br/email/', `${window.location.origin}${import.meta.env.BASE_URL}email/`)} style={{ height: alto }} onLoad={(e) => { const f = e.currentTarget; medir(f); setTimeout(() => medir(f), 600); }} data-testid="adm-previa" />}
   </details>;
 }
 function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; correio: boolean; ask: (o: { title: string; text?: string; ok: string }) => Promise<boolean> }) {
@@ -325,7 +331,7 @@ function Texto({ m, ler, correio, ask }: { m: Modelo; ler: () => Promise<void>; 
     <summary><span><b>{m.nome}</b><small>{m.quando}</small></span>{m.aprovado_em && !mudou ? <span className="adm-selo t-v"><Check size={13} aria-hidden />Aprovado</span> : <span className="adm-selo t-a">Para aprovar</span>}</summary>
     <label className="label" htmlFor={`as-${m.tipo}`}>Assunto</label><input id={`as-${m.tipo}`} value={assunto} maxLength={150} onChange={(e) => setAssunto(e.target.value)} onBlur={guardar} />
     <label className="label" htmlFor={`co-${m.tipo}`}>Texto</label><textarea id={`co-${m.tipo}`} value={corpo} maxLength={5000} rows={14} onChange={(e) => setCorpo(e.target.value)} onBlur={guardar} />
-    <Previa tipo={m.tipo} assunto={exemplo(assunto)} corpo={exemplo(corpo)} rotulo="Ver como chega" />
+    <Previa tipo={m.tipo} assunto={exemplo(assunto)} corpo={exemplo(corpo)} rotulo="Ver como chega" html={m.tipo === 'relatorio_mensal' ? htmlDoRelatorio(assunto, corpo) : undefined} />
     <div className="row wrap" style={{ gap: 8, marginTop: 12 }}>
       {(!m.aprovado_em || mudou) && <Acao className="btn btn-ink btn-sm" disabled={ocupado || falta} onClick={() => aprovar()} data-testid={`adm-aprovar-${m.tipo}`}><Check size={16} aria-hidden />Aprovar o texto</Acao>}
       <Acao className="btn btn-soft btn-sm" disabled={ocupado || !correio} onClick={() => fazer(async () => { await gravando.current; await testarEmail(m.tipo); }, 'Teste enviado para o seu e-mail')}>Mandar um teste para mim</Acao>

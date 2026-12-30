@@ -20,8 +20,8 @@ export function SeuMesScreen() {
         <dl className="sm-linhas">{a.linhas.map((l) => <div key={l.rotulo}><dt>{l.rotulo}</dt><dd className="num">{l.valor}</dd></div>)}</dl>
       </section>)}
       <section className="block b-honey sm-leitura" data-testid="sm-leitura">
-        <div className="bh"><h2>Como a IA lê o seu mês</h2></div>
-        <p className="small sm-rotulo">{d.leituraDe === 'ia' ? 'Escrita pela IA da Rittu' : 'O mês em poucas palavras'}</p>
+        <div className="bh"><h2>O que a IA viu no seu mês</h2></div>
+        <p className="small sm-rotulo">{d.leituraDe === 'ia' ? 'Escrito pela IA da Rittu, a partir do que você registrou' : 'O mês em poucas palavras'}</p>
         {d.cruzamento && <p className="sm-cruz"><b>{d.cruzamento.titulo}.</b> {d.cruzamento.fato}</p>}
         {d.leitura.map((p, i) => <p key={i}>{p}</p>)}
       </section>
@@ -31,14 +31,13 @@ export function SeuMesScreen() {
         <ul className="sm-teasers">{d.teasers.map((t) => <li key={t.id}><span>{t.titulo}</span><span className="sm-trava"><Lock size={13} aria-hidden /> Planos com IA</span></li>)}</ul>
       </section>}
       <section className="sm-planos" data-testid="sm-planos">
-        <h2 className="sm-h">O que cada plano abre</h2>
-        <p className="small">Cada plano inclui o que está listado, até o máximo de cada item. Para ter mais, é só passar para o seguinte.</p>
+        <h2 className="sm-h">O que cada plano entrega</h2>
         {PLANOS.map((p) => {
           const rec = p.id === d.recomendado.plano;
           return <article key={p.id} className={`block ${rec ? 'b-honey' : 'b-paper'} sm-plano`} data-testid={`sm-plano-${p.id}`}>
             {rec && <p className="small sm-combina"><Sparkles size={14} aria-hidden /> Combina com o seu uso: {d.recomendado.motivo}</p>}
             <h3>{p.nome}{p.id === 'gratis' && <span className="small muted"> (o seu plano agora)</span>}</h3>
-            <ul>{p.tem.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p>{p.resultado}</p>
           </article>;
         })}
       </section>

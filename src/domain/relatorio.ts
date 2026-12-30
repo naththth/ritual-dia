@@ -26,6 +26,8 @@ export interface Dados {
   /** O que mais a IA cruzaria: só o título, nunca o resultado. */
   teasers: { id: string; titulo: string }[];
   recomendado: { plano: 'completo' | 'ia'; motivo: string };
+  /** Padrões do mês calculados por regra (dia da semana, sequência, início e fim do mês). A IA escolhe os mais fortes e interpreta. Relatórios antigos não têm. */
+  achados?: string[];
   leitura: string[];
   leituraDe: 'ia' | 'regra';
 }
@@ -208,10 +210,41 @@ export function calcular(recs: Rec[], abertas: AreaId[], mes: string, nome: stri
   const teasers = candidatos.filter((c) => c !== completo).slice(0, 3).map((c) => ({ id: c.id, titulo: c.titulo }));
   const cruzamento = completo ? { id: completo.id, titulo: completo.titulo, areas: completo.areas, fato: completo.fato } : undefined;
 
-  const dados: Dados = { v: 1, mes, nomeMes: nomeDoMes(mes), nome, dias: todosDias.size, areas, fora, cruzamento, teasers, recomendado: { plano: 'ia', motivo: '' }, leitura: [], leituraDe: 'regra' };
+  const dados: Dados = { v: 1, mes, nomeMes: nomeDoMes(mes), nome, dias: todosDias.size, areas, fora, cruzamento, teasers, achados: achadosDoMes(new Set(ORDEM.filter((id) => liberadas.has(id)).flatMap((id) => [...diasDe[id]])), mes), recomendado: { plano: 'ia', motivo: '' }, leitura: [], leituraDe: 'regra' };
   dados.recomendado = escolherPlano(dados, candidatos.length);
   dados.leitura = leituraDeRegra(dados);
   return dados;
+}
+
+/* ---------- Achados: o que o mês mostra além dos totais ---------- */
+const SEMANA = ['domingos', 'segundas-feiras', 'terças-feiras', 'quartas-feiras', 'quintas-feiras', 'sextas-feiras', 'sábados'];
+/** Padrões do mês em frases com números, só a partir dos dias com registro. Cada frase só existe se o padrão for claro. */
+export function achadosDoMes(dias: Set<string>, mes: string): string[] {
+  if (dias.size < MIN_DIAS) return [];
+  const out: string[] = [];
+  const total = Number(limites(mes).ate.slice(8));
+  const dia = (n: number) => `${mes}-${dois(n)}`;
+
+  // Dia da semana mais e menos constante, em relação às vezes que ele aconteceu no mês.
+  const ocorre = new Array(7).fill(0), tem = new Array(7).fill(0);
+  for (let n = 1; n <= total; n++) { const w = new Date(`${dia(n)}T12:00:00Z`).getUTCDay(); ocorre[w]++; if (dias.has(dia(n))) tem[w]++; }
+  const razao = (w: number) => tem[w] / ocorre[w];
+  const ordem = [...ocorre.keys()].sort((a, b) => razao(b) - razao(a) || tem[b] - tem[a]);
+  const [alto, baixo] = [ordem[0], ordem.at(-1)!];
+  const unico = razao(ordem[1]) < razao(alto) && razao(ordem.at(-2)!) > razao(baixo);
+  if (unico && razao(alto) - razao(baixo) >= 0.5 && tem[alto] >= 3)
+    out.push(`Dia da semana mais constante: você registrou em ${tem[alto]} das ${ocorre[alto]} ${SEMANA[alto]} do mês. O menos constante: ${tem[baixo]} das ${ocorre[baixo]} ${SEMANA[baixo]}.`);
+
+  // Maior sequência de dias seguidos com registro.
+  let melhor = 0, inicio = 0, atual = 0;
+  for (let n = 1; n <= total; n++) { if (dias.has(dia(n))) { atual++; if (atual > melhor) { melhor = atual; inicio = n - atual + 1; } } else atual = 0; }
+  if (melhor >= 5) out.push(`A maior sequência de dias seguidos com registro foi de ${melhor} dias, a partir do dia ${inicio}.`);
+
+  // Começo contra fim do mês.
+  let a = 0, b = 0;
+  for (let n = 1; n <= total; n++) if (dias.has(dia(n))) (n <= 15 ? a++ : b++);
+  if (Math.abs(a - b) >= 4) out.push(`Primeira quinzena: registros em ${a} dos 15 primeiros dias. Segunda quinzena: registros em ${b} dos ${total - 15} últimos.`);
+  return out;
 }
 
 /** Qual plano destacar para esta pessoa, sempre com um motivo tirado do que ela registrou. */
@@ -236,41 +269,43 @@ export function fatosParaIA(d: Dados): string {
   const linhas = [`mês: ${d.nomeMes}`, `dias com registro: ${d.dias}`];
   for (const a of d.areas) linhas.push(`${a.titulo}: ${a.linhas.map((l) => `${l.rotulo} = ${l.valor}`).join('; ')}`);
   if (d.cruzamento) linhas.push(`cruzamento (${d.cruzamento.titulo}): ${d.cruzamento.fato}`);
+  for (const a of d.achados ?? []) linhas.push(`achado: ${a}`);
   return linhas.join('\n');
 }
 
 export const SISTEMA_IA = [
-  'Você escreve, em português do Brasil, a leitura do mês de uma pessoa que usa a Rittu, a partir dos números que recebe.',
-  'Use só os números recebidos, escritos como vieram. Não invente nem calcule valores novos, não compare com outras pessoas e não cite o que não foi enviado.',
-  'Descreva o que os números mostram e, no máximo, o que vale observar no mês seguinte. Não faça diagnóstico, não prescreva dieta, treino, dose nem remédio, e não julgue o corpo. Se algo pedir cuidado de saúde, diga só que vale conversar com um profissional.',
-  'Escreva dois parágrafos curtos, de até 60 palavras cada, em texto corrido, direto e maduro. Sem emojis, listas, exclamações, clichês motivacionais ou jargão. Use traço (-), nunca ponto médio.',
-  'Responda só com JSON: {"leitura":["parágrafo 1","parágrafo 2"]}.'
+  'Você escreve, em português do Brasil, os insights do mês de uma pessoa que usa a Rittu, a partir dos fatos que recebe (cruzamento e achados).',
+  'Escolha os 2 fatos mais interessantes e escreva um parágrafo para cada, de até 70 palavras: o que os números mostram, uma hipótese cautelosa do que isso pode significar e o que vale observar no mês seguinte. Se só um fato for forte, escreva um parágrafo. Se houver um cruzamento entre áreas, prefira-o.',
+  'Use só os números recebidos, escritos como vieram. Não invente nem calcule valores novos, não compare com outras pessoas e não cite o que não foi enviado. Com poucos dias de cada lado, diga que é um indício e não uma conclusão.',
+  'Não faça diagnóstico, não prescreva dieta, treino, dose nem remédio. Não julgue o corpo, o peso nem as calorias: nada de "pouco", "muito", "bom" ou "ruim" para o que a pessoa come, e não sugira procurar profissional por causa de calorias. Só compare os números entre si.',
+  'Texto corrido, direto e maduro. Sem emojis, listas, exclamações, clichês motivacionais ou jargão. Use traço (-), nunca ponto médio.',
+  'Responda só com JSON: {"leitura":["insight 1","insight 2"]}.'
 ].join('\n');
 
 const NUM = /\d+(?:[.,]\d+)?/g;
 const numeros = (t: string) => (t.match(NUM) ?? []).map((n) => n.replace(',', '.').replace(/^0+(?=\d)/, ''));
 /** Todo número do texto da IA precisa existir nos fatos (o mês e o ano contam). Texto que inventa número é descartado. */
 export function conferirLeitura(texto: unknown, d: Dados): string[] | null {
-  if (!Array.isArray(texto) || texto.length < 1 || texto.length > 3) return null;
+  if (!Array.isArray(texto) || texto.length < 1 || texto.length > 2) return null;
   const ps = texto.map((p) => (typeof p === 'string' ? p.trim() : ''));
-  if (ps.some((p) => p.length < 20 || p.length > 600)) return null;
+  if (ps.some((p) => p.length < 20 || p.length > 700)) return null;
   const ok = new Set([...numeros(fatosParaIA(d)), ...numeros(d.mes)]);
   const milhares = new Set([...ok].map((n) => n.replace('.', '')));
   for (const p of ps) {
-    if (/[•·]|[\u{1F300}-\u{1FAFF}]|!/u.test(p)) return null;
+    if (/[•·—]|^[-–]\s|[\u{1F300}-\u{1FAFF}]|!/u.test(p)) return null;
     for (const n of numeros(p)) if (!ok.has(n) && !milhares.has(n)) return null;
   }
   return ps;
 }
 
 /* ---------- O que cada plano abre ---------- */
-/** Igual a CATALOGO em src/domain/planos.ts, sem preço (tests/unit/relatorio.test.ts compara). Quem lê entende o máximo incluído em cada plano. */
-export const PLANOS: { id: 'gratis' | 'completo' | 'ia' | 'ia_mais' | 'ilimitado'; nome: string; tem: string[] }[] = [
-  { id: 'gratis', nome: 'Começo', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta'] },
-  { id: 'completo', nome: 'Rotina', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta', 'Sem outros recursos de IA'] },
-  { id: 'ia', nome: 'Ritmo', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'] },
-  { id: 'ia_mais', nome: 'Rito', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'] },
-  { id: 'ilimitado', nome: 'Rito Livre', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'] }
+/** id, nome e tem são iguais a CATALOGO em src/domain/planos.ts, sem preço (tests/unit/relatorio.test.ts compara). resultado é o que o e-mail mostra: o que a pessoa leva, não a lista de recursos. Limites mensais viram rotina: 60 fotos = 2 refeições por dia, 12 treinos = 3 por semana, 60 mensagens = 2 por dia. */
+export const PLANOS: { id: 'gratis' | 'completo' | 'ia' | 'ia_mais' | 'ilimitado'; nome: string; tem: string[]; resultado: string }[] = [
+  { id: 'gratis', nome: 'Começo', tem: ['2 áreas à sua escolha', 'Hábitos e metas sempre incluídos', 'Troca de 1 área por mês', 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta'], resultado: 'Seu mês em números, como neste e-mail. E uma cortesia da IA em cada área: ela lê o plano do seu nutricionista ou treinador e coloca tudo no app, ou monta um para você.' },
+  { id: 'completo', nome: 'Rotina', tem: ['Todas as 9 áreas de registro', 'Liberdade para ligar e desligar áreas', 'Metas de calorias calculadas pelo seu perfil', 'Cortesia da IA, uma vez por área: traz o plano do seu profissional ou monta seu treino e sua dieta', 'Sem outros recursos de IA'], resultado: 'Todas as áreas num lugar só, com metas de calorias e proteína calculadas para o seu corpo e a sua rotina. Você abre o app e já sabe quanto comer hoje.' },
+  { id: 'ia', nome: 'Ritmo', tem: ['Todas as 9 áreas de registro', 'Notícias selecionadas, todos os dias', 'Até 60 fotos de refeição analisadas por mês', 'Até 60 mensagens por mês à sua IA e às especialistas', 'Até 12 treinos comentados por mês', 'Até 10 criações ou ajustes de planos por mês'], resultado: 'A IA lê o seu mês e mostra o que os seus dados dizem juntos. Duas refeições por dia analisadas por foto, três treinos por semana comentados e duas mensagens por dia à sua IA e às especialistas.' },
+  { id: 'ia_mais', nome: 'Rito', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Até 120 fotos de refeição analisadas por mês', 'Até 150 mensagens por mês à sua IA e às especialistas', 'Até 30 treinos comentados por mês', 'Até 20 criações ou ajustes de planos por mês'], resultado: 'Do café ao jantar, tudo lido pela IA: as 4 refeições do dia fotografadas, quase todo treino comentado e 5 mensagens por dia. E, todo dia, notícias do seu mundo com leitura mais funda.' },
+  { id: 'ilimitado', nome: 'Rito Livre', tem: ['Todas as 9 áreas de registro', 'Notícias todos os dias, com análise mais aprofundada', 'Fotos de refeição sem limite', 'Mensagens sem limite à sua IA e às especialistas', 'Treinos comentados sem limite', 'Criação e ajuste de planos sem limite'], resultado: 'Fotografe tudo, tenha todos os seus treinos comentados e converse quando precisar. Sem contar.' }
 ];
 
 /* ---------- E-mail ---------- */
@@ -302,16 +337,15 @@ function blocoArea(a: AreaDados): string {
 }
 function blocoPlano(p: (typeof PLANOS)[number], recomendado: boolean, motivo: string): string {
   const fundo = recomendado ? COR.suave : COR.cartao;
-  const itens = p.tem.map((t) => `<tr><td width="14" valign="top" style="padding:3px 0;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">-</td><td style="padding:3px 0;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">${esc(t)}</td></tr>`).join('');
   const selo = recomendado ? `<div style="padding:0 0 10px;font-family:${FONTE_TEXTO};font-size:14px;font-weight:700;line-height:1.5;color:${COR.link}">Combina com o seu uso: ${esc(motivo)}</div>` : '';
   const aqui = p.id === 'gratis' ? `<span style="font-family:${FONTE_TEXTO};font-size:13px;font-weight:400;color:${COR.tinta}"> (o seu plano agora)</span>` : '';
-  return `<tr><td style="padding:0 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${fundo}" style="background:${fundo};border-radius:18px"><tr><td style="padding:18px 22px">${selo}<div style="padding-bottom:6px;font-family:${FONTE_TITULO};font-weight:500;font-size:15px;line-height:1.3;color:${COR.vinho}">${esc(p.nome)}${aqui}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${itens}</table></td></tr></table></td></tr>`;
+  return `<tr><td style="padding:0 0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${fundo}" style="background:${fundo};border-radius:18px"><tr><td style="padding:18px 22px">${selo}<div style="padding-bottom:6px;font-family:${FONTE_TITULO};font-weight:500;font-size:15px;line-height:1.3;color:${COR.vinho}">${esc(p.nome)}${aqui}</div><div style="font-family:${FONTE_TEXTO};font-size:15px;line-height:1.6;color:${COR.tinta}">${esc(p.resultado)}</div></td></tr></table></td></tr>`;
 }
 
 /** O e-mail em HTML, na identidade da Rittu: tabelas e estilo direto, porque Gmail e Outlook ignoram o resto. Sem faixa colorida na lateral dos blocos. */
 export function emailHtml(d: Dados, o: OpcoesDoEmail): string {
   const par = (t: string) => `<p style="margin:0 0 16px;font-family:${FONTE_TEXTO};font-size:17px;line-height:1.6;color:${COR.vinho}">${esc(t)}</p>`;
-  const rotuloLeitura = d.leituraDe === 'ia' ? 'Leitura escrita pela IA da Rittu' : 'O mês em poucas palavras';
+  const rotuloLeitura = d.leituraDe === 'ia' ? 'Escrito pela IA da Rittu, a partir do que você registrou' : 'O mês em poucas palavras';
   const cruz = d.cruzamento ? `<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COR.suave}" style="background:${COR.suave};border-radius:18px"><tr><td style="padding:18px 22px"><div style="padding-bottom:6px;font-family:${FONTE_TEXTO};font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:${COR.link}">${esc(d.cruzamento.titulo)}</div><div style="font-family:${FONTE_TEXTO};font-size:16px;line-height:1.55;color:${COR.vinho}">${esc(d.cruzamento.fato)}</div></td></tr></table></td></tr>` : '';
   const teasers = d.teasers.length
     ? secao('O que mais a IA lê no seu mês', 'Cruzamentos que o seu mês já permite. A leitura completa de cada um fica nos planos com IA.')
@@ -330,11 +364,11 @@ export function emailHtml(d: Dados, o: OpcoesDoEmail): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td><h1 class="tit" style="margin:0 0 6px;font-family:${FONTE_TITULO};font-weight:500;font-size:27px;line-height:1.25;letter-spacing:-.02em;color:${COR.vinho}">${esc(o.assunto)}</h1><div style="margin:0 0 22px;font-family:${FONTE_TEXTO};font-size:14px;line-height:1.5;color:${COR.tinta}">Seu mês: ${esc(d.nomeMes)}</div>${par(abre(o.abertura, d.nome))}</td></tr>
 ${d.areas.map(blocoArea).join('')}
-${secao('Como a IA lê o seu mês', rotuloLeitura)}
+${secao('O que a IA viu no seu mês', rotuloLeitura)}
 ${cruz}
 <tr><td style="padding:6px 0 0">${d.leitura.map(par).join('')}</td></tr>
 ${teasers}
-${secao('O que cada plano abre', 'Cada plano inclui o que está listado, até o máximo de cada item. Para ter mais, é só passar para o seguinte.')}
+${secao('O que cada plano entrega')}
 ${PLANOS.map((p) => blocoPlano(p, p.id === d.recomendado.plano, d.recomendado.motivo)).join('')}
 <tr><td align="center" style="padding:22px 0 8px">${botao('Ver os planos no app', o.links.planos)}</td></tr>
 <tr><td align="center" style="padding:6px 0 26px;font-family:${FONTE_TEXTO};font-size:15px"><a href="${esc(o.links.seumes)}" style="color:${COR.link};font-weight:600">Abrir este relatório no app</a></td></tr>
@@ -354,10 +388,10 @@ ${PLANOS.map((p) => blocoPlano(p, p.id === d.recomendado.plano, d.recomendado.mo
 export function emailTexto(d: Dados, o: OpcoesDoEmail): string {
   const l = [abre(o.abertura, d.nome), '', `SEU MÊS: ${d.nomeMes.toUpperCase()}`, ''];
   for (const a of d.areas) { l.push(a.titulo); for (const x of a.linhas) l.push(`- ${x.rotulo}: ${x.valor}`); l.push(''); }
-  l.push('COMO A IA LÊ O SEU MÊS', ...(d.cruzamento ? [`${d.cruzamento.titulo}: ${d.cruzamento.fato}`, ''] : []), ...d.leitura, '');
+  l.push('O QUE A IA VIU NO SEU MÊS', ...(d.cruzamento ? [`${d.cruzamento.titulo}: ${d.cruzamento.fato}`, ''] : []), ...d.leitura, '');
   if (d.teasers.length) l.push('O QUE MAIS A IA LÊ NO SEU MÊS', ...d.teasers.map((t) => `- ${t.titulo} (planos com IA)`), '');
-  l.push('O QUE CADA PLANO ABRE');
-  for (const p of PLANOS) { l.push(`${p.nome}${p.id === d.recomendado.plano ? ` - combina com o seu uso: ${d.recomendado.motivo}` : ''}`, ...p.tem.map((t) => `- ${t}`), ''); }
+  l.push('O QUE CADA PLANO ENTREGA');
+  for (const p of PLANOS) { l.push(`${p.nome}${p.id === d.recomendado.plano ? ` - combina com o seu uso: ${d.recomendado.motivo}` : ''}`, p.resultado, ''); }
   l.push(`Ver os planos: ${o.links.planos}`, `Abrir este relatório no app: ${o.links.seumes}`, '', `Para não receber mais: ${o.sair}`, o.contato);
   return l.join('\n');
 }
