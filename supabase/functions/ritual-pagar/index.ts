@@ -44,8 +44,8 @@ const PRECOS: Record<string, { nome: string; centavos: number }> = {
   ia_mais: { nome: 'Rito', centavos: 11990 },
   ilimitado: { nome: 'Rito Livre', centavos: 20990 }
 };
-/** 10% a menos no anual até o Carnaval de 2027 (09/02, inclusive). Depois, o ano custa 12 mensalidades. Igual a FIM_DO_ANUAL, em src/domain/planos.ts. */
-const FIM_DO_ANUAL = Date.parse('2027-02-10T00:00:00-03:00');
+/** 10% a menos no anual até 14/03/2027, inclusive. Depois, o ano custa 12 mensalidades. Igual a FIM_DO_ANUAL, em src/domain/planos.ts. */
+const FIM_DO_ANUAL = Date.parse('2027-03-15T00:00:00-03:00');
 /** Mensal, ou anual cobrado de uma vez. A chave leva o valor: preço novo nasce com chave nova. */
 type Ciclo = 'mensal' | 'anual';
 const CICLOS: Ciclo[] = ['mensal', 'anual'];

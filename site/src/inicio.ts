@@ -11,9 +11,9 @@ let parado = guardado() ? guardado() === '1' : menosMovimento.matches;
 let marcado = false;
 function pedir() { if (marcado) return; marcado = true; requestAnimationFrame(() => { marcado = false; andar(); }); }
 
-/* ---------- Fase do lançamento: antes de 18/01/2027, 8h de Brasília, e depois ---------- */
-const ABRE = Date.parse('2027-01-18T08:00:00-03:00');
-const PROMO = Date.parse('2027-02-10T00:00:00-03:00'); // fim dos 10% do anual: terça de Carnaval, inclusive
+/* ---------- Fase do lançamento: antes de 15/02/2027, 8h de Brasília, e depois ---------- */
+const ABRE = Date.parse('2027-02-15T08:00:00-03:00');
+const PROMO = Date.parse('2027-03-15T00:00:00-03:00'); // fim dos 10% do anual: 14/03, inclusive
 let relogio = 0;
 function fase() {
   const falta = ABRE - Date.now();

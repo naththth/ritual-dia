@@ -2,10 +2,10 @@ BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//Rittu//Site//PT
 BEGIN:VEVENT
-UID:pedidos-2027-01-18@rittuapp.com.br
-DTSTAMP:20261228T190000Z
-DTSTART:20270118T110000Z
-DTEND:20270118T111500Z
+UID:pedidos-2027-02-15@rittuapp.com.br
+DTSTAMP:20270101T163000Z
+DTSTART:20270215T110000Z
+DTEND:20270215T111500Z
 SUMMARY:Pedir o convite da Rittu
 DESCRIPTION:Os pedidos abrem às 8h em https://rittuapp.com.br/convite/
 URL:https://rittuapp.com.br/convite/

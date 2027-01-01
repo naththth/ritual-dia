@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 const PAGINAS = ['./', './como-funciona/', './areas/', './ia/', './planos/', './duvidas/', './convite/', './assinar/'];
 // Os testes rodam com os pedidos já abertos; o de antes da abertura muda o relógio.
-test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2027-01-20T10:00:00-03:00')); });
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2027-02-20T10:00:00-03:00')); });
 const vigiar = (page: Page) => { const e: string[] = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => m.type() === 'error' && e.push(m.text())); return e; };
 
 for (const [w, h] of [[320, 568], [360, 740], [390, 844], [768, 1024], [844, 390], [1024, 700], [1366, 768], [1440, 900], [1920, 1080]]) test(`cabe em ${w} x ${h}`, async ({ page }) => {
@@ -78,8 +78,8 @@ test('pedir convite: falha não apaga o que foi preenchido', async ({ page }) =>
   await expect(page.locator('#geral-e')).toHaveText('Muitos pedidos deste lugar hoje.'); await expect(page.locator('#email')).toHaveValue('alex@exemplo.com'); await expect(page.locator('#pedido [type=submit]')).toBeEnabled();
 });
 test('a fase do lançamento muda sozinha', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-18T07:59:00-03:00')); await page.goto('./'); await expect(page.getByText('Abre em 18 de janeiro, por convite.')).toBeVisible();
-  await page.clock.setFixedTime(new Date('2027-01-18T08:01:00-03:00')); await page.reload(); await expect(page.getByText('Aberto por convite.')).toBeVisible();
+  await page.clock.setFixedTime(new Date('2027-02-15T07:59:00-03:00')); await page.goto('./'); await expect(page.getByText('Abre em 15 de fevereiro, por convite.')).toBeVisible();
+  await page.clock.setFixedTime(new Date('2027-02-15T08:01:00-03:00')); await page.reload(); await expect(page.getByText('Aberto por convite.')).toBeVisible();
 });
 test('acessibilidade, com e sem movimento, e links que existem', async ({ page, request }) => {
   test.setTimeout(180_000); const urls = new Set<string>();
@@ -128,23 +128,23 @@ test('dúvidas: abrir uma pergunta não move o título, e o ponto continua no fi
   }
 });
 
-test('antes de 18/01, 8h: o convite mostra a data no lugar do formulário, que abre na hora', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-18T07:59:00-03:00')); await page.goto('./convite/');
-  await expect(page.getByText('18 de janeiro', { exact: true })).toBeVisible(); await expect(page.locator('#pedido')).toBeHidden(); await expect(page.locator('h1')).toHaveText('peça o seu convite dia 18.');
+test('antes de 15/02, 8h: o convite mostra a data no lugar do formulário, que abre na hora', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-02-15T07:59:00-03:00')); await page.goto('./convite/');
+  await expect(page.getByText('15 de fevereiro', { exact: true })).toBeVisible(); await expect(page.locator('#pedido')).toBeHidden(); await expect(page.locator('h1')).toHaveText('peça o seu convite dia 15.');
   for (const width of [320, 390, 1024, 1440]) { await page.setViewportSize({ width, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll<HTMLElement>('.espera *')].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline')), String(width)).toBe(true); }
-  const ics = await page.request.get(new URL((await page.getByRole('link', { name: 'Colocar na agenda' }).getAttribute('href'))!, page.url()).href); expect(await ics.text()).toContain('DTSTART:20270118T110000Z');
-  await page.clock.setFixedTime(new Date('2027-01-18T08:00:01-03:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const ics = await page.request.get(new URL((await page.getByRole('link', { name: 'Colocar na agenda' }).getAttribute('href'))!, page.url()).href); expect(await ics.text()).toContain('DTSTART:20270215T110000Z');
+  await page.clock.setFixedTime(new Date('2027-02-15T08:00:01-03:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(page.locator('#email')).toBeVisible(); await expect(page.locator('.espera')).toBeHidden();
 });
 
-test('depois do Carnaval, os 10% do anual somem sozinhos do site', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-02-10T00:00:01-03:00'));
-  await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click(); const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true }); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
-  await v.click(); await page.waitForURL(/assinar/); await expect(page.locator('.contrato:visible')).toContainText('R$ 767,04'); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
-  await page.goto('./duvidas/'); await page.getByText('Quanto custa?').click(); expect(await page.locator('main').innerText()).not.toMatch(/Carnaval|10%/);
+test('depois de 14/03, os 10% do anual somem sozinhos do site', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-03-15T00:00:01-03:00'));
+  await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click(); const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true }); expect(await page.locator('main').innerText()).not.toMatch(/14 de março|10%/);
+  await v.click(); await page.waitForURL(/assinar/); await expect(page.locator('.contrato:visible')).toContainText('R$ 767,04'); expect(await page.locator('main').innerText()).not.toMatch(/14 de março|10%/);
+  await page.goto('./duvidas/'); await page.getByText('Quanto custa?').click(); expect(await page.locator('main').innerText()).not.toMatch(/14 de março|10%/);
 });
-test('página aberta na noite do Carnaval troca o preço do anual sozinha', async ({ page }) => {
-  await page.clock.install({ time: new Date('2027-02-09T23:59:50-03:00') }); await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click();
+test('página aberta na noite de 14/03 troca o preço do anual sozinha', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-14T23:59:50-03:00') }); await page.goto('./planos/'); await page.locator('.ciclos').getByRole('button', { name: 'Anual' }).click();
   const v = page.locator('.compara a.pr:visible'); await expect(v).toContainText('R$ 862,92 por ano', { useInnerText: true }); await page.clock.runFor(15_000); await expect(v).toContainText('R$ 958,80 por ano', { useInnerText: true });
 });
 

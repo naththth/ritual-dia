@@ -75,8 +75,8 @@ describe('ritual-pagar', () => {
     const cupom = feitos.find((p) => p.startsWith('POST coupons'))!; ['prod_1', 'prod_3', 'prod_5', 'prod_7'].forEach((p) => expect(cupom).toContain(p)); expect(cupom).not.toContain('prod_2');
     const doAno = feitos.filter((p) => p.startsWith('POST coupons'))[1]; ['prod_2', 'prod_4', 'prod_6', 'prod_8'].forEach((p) => expect(doAno).toContain(p)); expect(doAno).not.toContain('prod_1');
     const portal = feitos.find((p) => p.startsWith('POST billing_portal/configurations/bpc_1'))!; expect(portal).toContain('prod_8'); expect(portal).toContain('[prices][0]=price_2&'); expect(portal).not.toContain('price_3&'); expect(segredos.stripe_portal_anual).toBe('desconto');
-    // Depois do Carnaval: o portal é refeito na primeira visita, com o preço cheio, sem criar nada, e a compra cobra 12 mensalidades.
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-02-10T00:00:00-03:00') });
+    // Depois de 14/03: o portal é refeito na primeira visita, com o preço cheio, sem criar nada, e a compra cobra 12 mensalidades.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-03-15T00:00:00-03:00') });
     try {
       const base = stripe; stripe = (m, c, b) => c.startsWith('billing_portal/sessions') ? { url: 'https://billing.stripe.com/x' } : base(m, c, b);
       for (const vez of [1, 0]) { pedidos = []; conta = { plano: 'ia', venda: true, cliente: 'cus_1' }; expect((await pedir({ action: 'gerenciar' })).url).toContain('billing.stripe.com'); expect(pedidos.filter((p) => p.startsWith('POST billing_portal/configurations'))).toHaveLength(vez); expect(fez('POST prices')).toBe(false); if (vez) expect(decodeURIComponent(pedidos.find((p) => p.startsWith('POST billing_portal/configurations'))!)).toContain('[prices][0]=price_3&'); }

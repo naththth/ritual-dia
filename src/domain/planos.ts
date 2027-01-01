@@ -33,8 +33,8 @@ const centavos = (preco: string) => Number(preco.replace(/[^\d]/g, ''));
 export const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.')}`;
 export const comDesconto = (preco: string) => reais(Math.round(centavos(preco) * (100 - DESCONTO.porcento) / 100));
 export type Ciclo = 'mensal' | 'anual';
-/** 10% a menos no anual até o Carnaval de 2027, terça, 09/02, inclusive (decisão dela em 28/12/2026). Depois, o ano custa 12 mensalidades. Igual em ritual-pagar e site/conteudo.mjs. */
-export const FIM_DO_ANUAL = Date.parse('2027-02-10T00:00:00-03:00');
+/** 10% a menos no anual até 14/03/2027, inclusive, quando acabam os 14 dias do último lote de convites (decisão dela em 01/01/2027). Depois, o ano custa 12 mensalidades. Igual em ritual-pagar e site/conteudo.mjs. */
+export const FIM_DO_ANUAL = Date.parse('2027-03-15T00:00:00-03:00');
 export const descontoAnual = (agora = Date.now()) => (agora < FIM_DO_ANUAL ? 10 : 0);
 /** O valor da cobrança que a tela mostra, sem o convite: vai junto no pedido, e a função recusa se não for mais esse. */
 export const centavosDaCobranca = (preco: string, ciclo: 'mensal' | 'anual', agora = Date.now()) => centavos(ciclo === 'anual' ? precoAnual(preco, agora).ano : preco);

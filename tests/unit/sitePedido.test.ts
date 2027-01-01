@@ -16,7 +16,7 @@ describe('pedido de convite no site', () => {
   it('os planos do site são os do app: nomes, preços e quantidades', () => {
     expect(PLANOS.map((p) => p.nome)).toEqual(CATALOGO.map((c) => c.nome.toLowerCase()));
     PLANOS.slice(1).forEach((p, i) => { expect(reais(p.preco)).toBe(CATALOGO[i + 1].preco); for (const [com, dia] of [[true, FIM_DO_ANUAL - 1], [false, FIM_DO_ANUAL]] as const) { expect(reais(anual(p.preco, com))).toBe(precoAnual(CATALOGO[i + 1].preco, dia).ano); expect(reais(comConvite(p.preco, true, com))).toBe(anualComConvite(CATALOGO[i + 1].preco, dia)); } expect(p.id).toBe(CATALOGO[i + 1].id); expect(reais(comConvite(p.preco))).toBe(comDesconto(CATALOGO[i + 1].preco)); });
-    expect(FIM_NO_SITE).toBe(FIM_DO_ANUAL); expect(readFileSync('site/src/inicio.ts', 'utf8')).toContain("PROMO = Date.parse('2027-02-10T00:00:00-03:00')");
+    expect(FIM_NO_SITE).toBe(FIM_DO_ANUAL); expect(readFileSync('site/src/inicio.ts', 'utf8')).toContain("PROMO = Date.parse('2027-03-15T00:00:00-03:00')");
     const linha = (n: string) => COMPARA.find(([x]) => x.startsWith(n))![1], num = (t: unknown) => /\d+/.exec(String(t))?.[0];
     for (const [n, item] of [['Fotos', /fotos/], ['Mensagens', /mensagens/], ['Treinos', /treinos comentados/], ['Treino e dieta', /criações/]] as const) for (const i of [2, 3]) expect(num(linha(n)[i])).toBe(num(CATALOGO[i].tem.find((t) => item.test(t))));
     COMPARA.forEach(([, v]) => expect(v).toHaveLength(5));

@@ -191,7 +191,7 @@ export function PlanosScreen() {
           return (
             <section key={c.id} className={`pl ${meu ? 'meu' : ''}`} data-testid={`pl-${c.id}`} aria-label={`Plano ${c.nome}`}>
               <div className="pl-topo"><h3>{c.nome}</h3><span className="pl-preco"><b>{anual && c.id !== 'gratis' ? precoAnual(c.preco).mes : c.preco}</b>{c.id !== 'gratis' && <small>por mês</small>}</span></div>
-              {anual && c.id !== 'gratis' && <p className="small" data-testid="preco-ano" style={{ margin: '2px 0 6px' }}><b>{precoAnual(c.preco).ano}</b> por ano, cobrados de uma vez.{descontoAnual() ? ` Só até o Carnaval, 9 de fevereiro: ${economiaAnual(c.preco)} a menos em 12 meses.` : ''}</p>}
+              {anual && c.id !== 'gratis' && <p className="small" data-testid="preco-ano" style={{ margin: '2px 0 6px' }}><b>{precoAnual(c.preco).ano}</b> por ano, cobrados de uma vez.{descontoAnual() ? ` Só até 14 de março: ${economiaAnual(c.preco)} a menos em 12 meses.` : ''}</p>}
               {r.desconto && c.id !== 'gratis' && <p className="small" data-testid="preco-convite" style={{ margin: '2px 0 6px' }}>Com o convite, <b>{anual ? anualComConvite(c.preco) : comDesconto(c.preco)}</b> {anual ? 'no primeiro ano' : `por mês nos ${DESCONTO.meses} primeiros meses`}.</p>}
               <p className="pl-acesso">{c.id === 'gratis' ? 'Sem pagar, você acessa:' : 'Com esse valor, você acessa:'}</p>
               <ul>{c.tem.map((t) => <li key={t}><Check size={15} strokeWidth={3} aria-hidden /><span>{t}</span></li>)}</ul>
